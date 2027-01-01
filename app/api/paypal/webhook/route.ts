@@ -47,13 +47,14 @@ export async function POST(req: NextRequest) {
         if (!resource.id) throw paymentError('paypal_sale_id_missing')
         await (await import('../../../../lib/payments/paypalSubscription0101')).reverseSale(db, `sale:${resource.id}`, eventId)
         break
-      case 'CUSTOMER.DISPUTE.CREATED': {
+      case 'CUSTOMER.DISPUTE.CREATED':
+      case 'CUSTOMER.DISPUTE.RESOLVED': {
         const transactions = resource.disputed_transactions
         if (!Array.isArray(transactions) || !transactions.length) throw paymentError('paypal_dispute_transaction_missing')
-        const { reverseSale } = await import('../../../../lib/payments/paypalSubscription0101')
+        const { handleDispute } = await import('../../../../lib/payments/paypalSubscription0101')
         for (const row of transactions) {
           if (!row.seller_transaction_id) throw paymentError('paypal_dispute_transaction_missing')
-          await reverseSale(db, 'sale:' + row.seller_transaction_id, eventId)
+          await handleDispute(db, 'sale:' + row.seller_transaction_id, eventId, event.event_type === 'CUSTOMER.DISPUTE.RESOLVED', resource.dispute_outcome?.outcome_code)
         }
         break
       }
@@ -68,6 +69,9 @@ export async function POST(req: NextRequest) {
       // Activation is not proof of a settled charge. The first verified SALE
       // activates and grants once, even if it arrives before ACTIVATED.
       case 'BILLING.SUBSCRIPTION.ACTIVATED':
+        if (resource.id)
+          await (await import('../../../../lib/payments/paypalConflict0101')).stopSecond(db, String(resource.id), eventId)
+        break
       default:
         break
     }

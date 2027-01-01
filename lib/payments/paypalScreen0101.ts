@@ -38,12 +38,24 @@ export async function paypalAudience(req: NextRequest, db: PaymentDb, user: User
 }
 
 export async function screenTerms(req: NextRequest, db: PaymentDb, user: User, tier: PayPalTier, billing: PayPalBilling, rule: RegraDoCredito) {
-  const audience = await paypalAudience(req, db, user)
-  if (!audience) return null
+  if (billing !== 'monthly') return null
   const q = req.nextUrl.searchParams
+  const recovery = !q.has('screen')
+  if (recovery) {
+    if (q.get('from') !== 'card_recovery' || q.has('video') || q.has('film_complete')) return null
+    // A URL alone never establishes eligibility. Match the authenticated account,
+    // initial card decline and tier within the recovery campaign's seven days.
+    const failure = await db.from('events').select('id').eq('name', 'checkout_payment_failed')
+      .eq('user_id', user.id).eq('path', '/api/stripe/webhook').eq('metadata->>source', 'stripe_webhook')
+      .eq('metadata->>stage', 'initial').eq('metadata->>payment_method_family', 'card').eq('metadata->>tier', tier)
+      .gt('created_at', new Date(Date.now() - 7 * 86400000).toISOString()).limit(1)
+    if (failure.error || !failure.data?.length) return null
+  }
+  const audience = await paypalAudience(req, db, user, recovery ? 'public' : PAYPAL_NA_TELA_0101)
+  if (!audience) return null
   const price = await checkoutPlanAmounts(req, async () => false, user.id)
-  if (!price || price.settlement !== 'usd' || price.first !== Number(q.get('first')) ||
-      price.full !== Number(q.get('full')) || price.full !== paypalPlanMinor(tier, billing) ||
+  if (!price || price.settlement !== 'usd' || ((!recovery || q.has('first') || q.has('full')) &&
+      (price.first !== Number(q.get('first')) || price.full !== Number(q.get('full')))) || price.full !== paypalPlanMinor(tier, billing) ||
       (audience.paid && price.first !== price.full) || price.first <= 0 || price.first > price.full) return null
   let film: Record<string, string> | null = null
   if (q.has('video') || q.has('film_complete')) {
@@ -77,7 +89,7 @@ export async function checkPlan(id: string, terms: ScreenTerms) {
         const trial = i < prices.length - 1
         const price = cycle.pricing_scheme?.fixed_price
         return cycle.sequence !== i + 1 || cycle.tenure_type !== (trial ? 'TRIAL' : 'REGULAR') || cycle.total_cycles !== (trial ? 1 : 0) ||
-          cycle.frequency?.interval_count !== 1 || cycle.frequency?.interval_unit !== (terms.billing === 'annual' ? 'YEAR' : 'MONTH') ||
+          cycle.frequency?.interval_count !== 1 || cycle.frequency?.interval_unit !== 'MONTH' ||
           price?.currency_code !== 'USD' || Number(price?.value) !== prices[i] / 100
       })) throw paymentError('paypal_plan_terms_mismatch')
 }

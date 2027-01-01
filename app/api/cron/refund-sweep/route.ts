@@ -230,6 +230,13 @@ export async function GET(req: NextRequest) {
   }
   console.log('[cron/refund-sweep]', JSON.stringify({ renders, animate, cinematic, animatePublished, avatar, errors }))
 
+  try {
+    const admin = guiasAdmin()
+    if (admin) await (await import('@/lib/payments/paypalConflict0101')).scanPairs(admin)
+  } catch {
+    errors.push('paypal_pair_scan_failed')
+  }
+
   // 200 mesmo com erro parcial: as três varreduras são idempotentes e rodam de
   // novo na hora seguinte. Um 5xx aqui só produziria ruído sem ação possível.
   return NextResponse.json({ ok: errors.length === 0, renders, animate, cinematic, animatePublished, adsV2, clips, media, enhance, guias, errors })

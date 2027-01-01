@@ -18,11 +18,11 @@ async function screen(req: NextRequest, metric = false) {
     if (metric && req.headers.get('sec-fetch-site') === 'same-origin') {
       const { name, tier, billing } = await req.json()
       if (['paypal_button_shown', 'paypal_button_clicked'].includes(name) &&
-          ['starter', 'basic', 'pro'].includes(tier) && ['monthly', 'annual'].includes(billing))
+          ['starter', 'basic', 'pro'].includes(tier) && billing === 'monthly')
         await paypalMetric(req, db, name, { country: audience.country, tier, billing })
     }
     const prices = Object.fromEntries((['starter', 'basic', 'pro'] as PayPalTier[]).map(tier =>
-      [tier, { monthly: paypalPlanMinor(tier, 'monthly'), annual: paypalPlanMinor(tier, 'annual') }]))
+      [tier, { monthly: paypalPlanMinor(tier, 'monthly') }]))
     return NextResponse.json({ enabled: true, paid: audience.paid, prices }, { headers: { 'Cache-Control': 'private, no-store' } })
   } catch { return hidden() }
 }

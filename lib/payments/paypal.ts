@@ -5,7 +5,7 @@ import {
 import {
   type PaymentDb, fulfillAlternativePayment, recordAlternativeOrder, requirePaymentProfile,
   paymentError, paymentWasReversed, reversePayment, updatePaymentProfile,
-  GrantNotAppliedError, insertEvent,
+  GrantNotAppliedError, insertEvent, readEvent,
 } from './alternative'
 
 const PROTECTED_EMAILS = new Set([
@@ -49,6 +49,20 @@ export async function fulfillPaypalCapture(db: PaymentDb, captureId: string, eve
   })
 }
 
+// A timeout after applying credits must not bypass reconciliation when the
+// next delivery already sees a terminal subscription. A normal cancellation
+// after a checked grant is handled by the subscription lifecycle instead.
+async function reconcileUnchecked(db: PaymentDb, paymentId: string, subId: string, eventId: string) {
+  const sale = await readEvent(db, 'paypal', 'success:' + paymentId)
+  if (!sale?.metadata.snapshot || sale.metadata.paypal_subscription_id !== subId ||
+      await readEvent(db, 'paypal', 'checked:' + paymentId)) return
+  const { reverseSale } = await import('./paypalSubscription0101')
+  await reverseSale(db, paymentId, eventId)
+  await insertEvent(db, 'paypal', 'cancel-grant:' + paymentId, 'paypal_activation_cancelled', sale.user_id,
+    { payment_id: paymentId, refund_due: true })
+  await revokePaypalSubscription(db, subId, eventId)
+}
+
 export async function fulfillPaypalSale(db: PaymentDb, saleId: string, eventId: string) {
   if (!saleId) throw paymentError('paypal_sale_id_missing')
   const sale = await fetchPaypalResource(`/v1/payments/sale/${encodeURIComponent(saleId)}`)
@@ -59,23 +73,26 @@ export async function fulfillPaypalSale(db: PaymentDb, saleId: string, eventId: 
   if (sale.state === 'partially_refunded') {
     const { reviewPartialRefund } = await import('./paypalSubscription0101')
     await reviewPartialRefund(db, paymentId, eventId)
-    return 'reversed'
   }
   if (['refunded', 'reversed'].includes(sale.state)) {
     const { reverseSale } = await import('./paypalSubscription0101')
     await reverseSale(db, paymentId, eventId)
     return 'reversed'
   }
-  if (sale.state !== 'completed') throw paymentError('paypal_sale_not_settled')
+  if (sale.state !== 'completed' && sale.state !== 'partially_refunded') throw paymentError('paypal_sale_not_settled')
   if (sale.amount?.currency !== 'USD' || !Number.isFinite(Number(sale.amount?.total)) || Number(sale.amount?.total) <= 0) {
     throw paymentError('paypal_sale_amount_invalid')
   }
-  if (await paymentWasReversed(db, 'paypal', `subscription:${subId}`)) return 'reversed'
+  if (await paymentWasReversed(db, 'paypal', `subscription:${subId}`)) {
+    await reconcileUnchecked(db, paymentId, subId, eventId)
+    return 'reversed'
+  }
   const sub = await fetchPaypalResource(`/v1/billing/subscriptions/${encodeURIComponent(subId)}`)
   if (sub.id !== subId) throw paymentError('paypal_subscription_mismatch')
   if (sub.status !== 'ACTIVE') {
     if (['CANCELLED', 'EXPIRED'].includes(sub.status)) {
       await reversePayment(db, 'paypal', `subscription:${subId}`, eventId)
+      await reconcileUnchecked(db, paymentId, subId, eventId)
       return 'reversed'
     }
     throw paymentError('paypal_subscription_not_active')
@@ -87,22 +104,34 @@ export async function fulfillPaypalSale(db: PaymentDb, saleId: string, eventId: 
   const valorPagoUsdMinor = Math.round(Number(sale.amount?.total) * 100) // KINEO-STUDIO39-OMNI16-0812 — USD conferido acima; a cobrança do Studio de US$ 59 segue com 470
   const screen = String(sub.custom_id).endsWith('|0101')
   if (screen !== Boolean(mapped.screen)) throw paymentError('paypal_plan_source_mismatch')
+  const profile = await requirePaymentProfile(db, userId)
+  if (profile.paypal_subscription_id === subId) {
+    const pair = await db.from('profiles').select('stripe_subscription_id').eq('id', userId).maybeSingle()
+    if (pair.error || !pair.data) throw paymentError('paypal_pair_lookup_failed')
+    if (pair.data.stripe_subscription_id) {
+      await (await import('./paypalConflict0101')).alertPair(db, subId, pair.data.stripe_subscription_id)
+      // Never replace the active card plan while the duplicate is under review.
+      return 'duplicate'
+    }
+  }
   const handler = screen ? await import('./paypalSubscription0101') : null
   const cycle = handler ? await handler.verifiedCycle(db, userId, sub, sale, mapped) : null
   if (cycle && (cycle.terms.rule !== regra || !Number.isSafeInteger(cycle.terms.credits) || cycle.terms.credits <= 0))
     throw paymentError('paypal_grant_terms_invalid')
   const expected = cycle?.expected ?? mapped.priceMinor ?? Math.round(Number(PAYPAL_TIER_USD[mapped.tier][mapped.billing]) * 100)
   if (!/^\d+(\.\d{1,2})?$/.test(sale.amount.total) || valorPagoUsdMinor !== expected) throw paymentError('paypal_sale_price_mismatch')
-  const profile = await requirePaymentProfile(db, userId)
   if ((profile.paypal_subscription_id && profile.paypal_subscription_id !== subId) ||
       (screen && profile.is_pro && profile.paypal_subscription_id !== subId)) {
+    if (screen && await (await import('./paypalConflict0101')).stopSecond(db, subId, eventId, paymentId)) return 'duplicate'
     await insertEvent(db, 'paypal', 'conflict:' + paymentId, 'two_active_subscriptions', userId,
       { subscription_ref: subId, other_ref: profile.paypal_subscription_id, payment_id: paymentId, refund_due: true })
+    if (screen) return 'duplicate'
     throw paymentError('paypal_subscription_changed')
   }
   if (!screen && profile.paypal_subscription_id === subId && PROTECTED_EMAILS.has(String(profile.email ?? '').toLowerCase())) return 'protected'
+  const snapshot: Record<string, unknown> = {}
   const outcome = await fulfillAlternativePayment({ db, provider: 'paypal', eventId, paymentId, userId, renewal: cycle?.renewal,
-    metadata: { rail: 'paypal', credit_rule: regra, ...(cycle ? { paid_at: new Date(cycle.time).toISOString(), renewal: cycle.renewal,
+    metadata: { rail: 'paypal', credit_rule: regra, ...(cycle ? { snapshot, paid_at: new Date(cycle.time).toISOString(), renewal: cycle.renewal,
         amount_paid: expected, billing_reason: cycle.renewal ? 'subscription_cycle' : 'subscription_create',
         ...(cycle.renewal ? {} : cycle.terms.film) } : {}), tier: mapped.tier, billing: mapped.billing, currency: String(sale.amount?.currency ?? '').toLowerCase(),
       amount_total: valorPagoUsdMinor,
@@ -117,12 +146,22 @@ export async function fulfillPaypalSale(db: PaymentDb, saleId: string, eventId: 
       try {
         if (await paymentWasReversed(db, 'paypal', `subscription:${subId}`)) throw paymentError('paypal_subscription_reversed')
       } catch { throw new GrantNotAppliedError('paypal_subscription_pregrant_check_failed') }
-      if (cycle) await activateSubscription(db, userId, mapped.tier, subId, valorPagoUsdMinor, regra, cycle.terms.credits)
+      if (cycle) await activateSubscription(db, userId, mapped.tier, subId, valorPagoUsdMinor, regra, cycle.terms.credits, snapshot)
       else await activateSubscription(db, userId, mapped.tier, subId, valorPagoUsdMinor, regra)
     },
     recordOrder: () => recordAlternativeOrder(db, 'paypal_events', { id: paymentId, type: 'sub_sale' }),
   })
-  if (outcome === 'granted' && cycle && handler) await handler.afterSale(db, userId, paymentId, cycle)
+  if (outcome === 'granted' && cycle && handler) {
+    // Repeat this check on retry if the provider was unavailable after the grant.
+    const fresh = await fetchPaypalResource('/v1/billing/subscriptions/' + encodeURIComponent(subId))
+    if (fresh.id !== subId || fresh.custom_id !== sub.custom_id) throw paymentError('paypal_postgrant_mismatch')
+    if (fresh.status !== 'ACTIVE' || await paymentWasReversed(db, 'paypal', 'subscription:' + subId)) {
+      await reconcileUnchecked(db, paymentId, subId, eventId)
+      return 'reversed'
+    }
+    await insertEvent(db, 'paypal', 'checked:' + paymentId, 'paypal_grant_checked', userId, { payment_id: paymentId })
+    await handler.afterSale(db, userId, paymentId, cycle)
+  }
   return outcome
 }
 
@@ -141,8 +180,14 @@ export async function revokePaypalSubscription(db: PaymentDb, subId: string, eve
   if (readPaypalCustomId(sub.custom_id).userId !== data.id) throw paymentError('paypal_cancel_owner_mismatch')
   if (sub.status !== 'SUSPENDED') await insertEvent(db, 'paypal', 'ended:' + subId, 'subscription_ended', data.id,
     { subscription_ref: subId, rail: 'paypal', status: sub.status })
-  await updatePaymentProfile(db, data.id, (profile) => profile.paypal_subscription_id === subId
-    ? { is_pro: false, plan: 'free', paypal_subscription_id: sub.status === 'SUSPENDED' ? subId : null } : { video_credits: profile.video_credits })
+  const stripeLink = await db.from('profiles').select('stripe_subscription_id').eq('id', data.id).maybeSingle()
+  if (stripeLink.error || !stripeLink.data) throw paymentError('paypal_unlink_lookup_failed')
+  const stripeId = stripeLink.data.stripe_subscription_id
+  await updatePaymentProfile(db, data.id, profile => {
+    if (profile.paypal_subscription_id !== subId) return { video_credits: profile.video_credits }
+    const paypal_subscription_id = sub.status === 'SUSPENDED' ? subId : null
+    return stripeId ? { paypal_subscription_id } : { is_pro: false, plan: 'free', paypal_subscription_id }
+  }, { stripe_subscription_id: stripeId })
   return sub.status !== 'SUSPENDED'
 }
 

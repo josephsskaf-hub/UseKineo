@@ -208,20 +208,6 @@ class RetryableCheckoutAnalyticsError extends Error {
   }
 }
 
-// A guest or stale checkout can finish after the buyer subscribed through PayPal.
-// Keep failures retryable under the same Stripe guard as the surrounding operation.
-async function stopStripeIfPayPal(db: AdminClient, user: string, subscription: unknown, reference: string, guest = false) {
-  try {
-    const id = stripeObjectId(subscription)
-    if (!id) throw new Error('missing_subscription')
-    const { stopDuplicateStripe } = await import('@/lib/payments/stopDuplicateStripe0101')
-    return await stopDuplicateStripe(db, stripe, user, id, reference, guest)
-  } catch {
-    if (guest) throw new RetryableCheckoutAnalyticsError('PayPal guest conflict needs retry')
-    throw new RetryableEntitlementError('PayPal conflict needs retry')
-  }
-}
-
 function stripeObjectId(value: unknown): string | null {
   if (typeof value === 'string' && value.trim()) return value
   if (value && typeof value === 'object' && 'id' in value) {
@@ -2242,7 +2228,6 @@ export async function POST(req: NextRequest) {
           // conflito vira marcador (a página /checkout/guest lê) + evento com dono, e o fundador é avisado (1×/sessão).
           // A renovação desta 2ª assinatura cai no ramo "superseded" e não toca o perfil.
           if (guestOwner.conflict) {
-            const duplicateStopped = guestOwner.conflict === 'active_paypal_plan' && await stopStripeIfPayPal(supabase, guestOwner.userId, session.subscription, session.id, true)
             const { error: conflictMarkerError } = await supabase
               .from('stripe_events')
               .insert({ id: guestConflictMarkerId(session.id) })
@@ -2259,7 +2244,6 @@ export async function POST(req: NextRequest) {
                 version: GUEST_CHECKOUT_VERSION,
                 stripe_session_id: session.id,
                 stripe_subscription_id: typeof session.subscription === 'string' ? session.subscription : session.subscription?.id ?? null,
-                ...(duplicateStopped ? { refund_due: true, renewal_stopped: true } : {}),
                 conflict: guestOwner.conflict,
                 tier: session.metadata?.tier ?? null,
                 amount_total: session.amount_total ?? null,
@@ -2276,10 +2260,8 @@ export async function POST(req: NextRequest) {
               text:
                 `Sessão ${session.id} pagou ${paidAmountLabel(session.amount_total, session.currency)} (${session.metadata?.tier ?? 'plano'}) ` +
                 `com um e-mail que já tem acesso pago (${guestOwner.conflict}). Nada foi concedido nem sobrescrito: a conta ` +
-                (duplicateStopped
-                  ? `segue no PayPal. A nova assinatura Stripe foi encerrada. Conferir e devolver a cobrança duplicada. user_id=${guestOwner.userId}`
-                  : `segue no plano de antes e esta 2ª assinatura está ativa na Stripe. Decidir: reembolsar/cancelar a nova ` +
-                    `ou trocar o plano à mão. user_id=${guestOwner.userId}`),
+                `segue no plano de antes e esta 2ª assinatura está ativa na Stripe. Decidir: reembolsar/cancelar a nova ` +
+                `ou trocar o plano à mão. user_id=${guestOwner.userId}`,
             })
             entitlementConfirmed = true
             entitlementPending = false
@@ -2512,9 +2494,6 @@ export async function POST(req: NextRequest) {
             )
           }
 
-          if (currentProfile?.stripe_subscription_id !== subscriptionId && await stopStripeIfPayPal(supabase, userId, subscriptionId, session.id)) {
-            return NextResponse.json({ received: true, duplicate_subscription: true })
-          }
           const regraNaConta = regraGravada(currentProfile?.credit_rule)
           if (!regraNaConta) {
             throw new RetryableEntitlementError(`Failed to read the account credit rule (${userId})`)
@@ -3219,9 +3198,6 @@ export async function POST(req: NextRequest) {
             `Renewal Customer identity mismatch (${renewalUserId}, ${subscriptionId})`
           )
         }
-        if (renewalProfile.stripe_subscription_id !== subscriptionId && await stopStripeIfPayPal(supabase, renewalUserId, subscriptionId, invoice.id ?? subscriptionId)) {
-          return NextResponse.json({ received: true, duplicate_subscription: true })
-        }
         if (
           renewalProfile.stripe_subscription_id &&
           renewalProfile.stripe_subscription_id !== subscriptionId
@@ -3306,7 +3282,6 @@ export async function POST(req: NextRequest) {
               video_credits: contaLida.video_credits,
               stripe_subscription_id: contaLida.stripe_subscription_id,
               credit_rule: contaLida.credit_rule,
-              paypal_subscription_id: null, // A concurrent PayPal grant must make this write miss.
             })
               .select('id')
               .maybeSingle()
@@ -3485,7 +3460,6 @@ export async function POST(req: NextRequest) {
           .from('profiles')
           .select('id, stripe_subscription_id')
           .eq('stripe_customer_id', customerId)
-          .is('paypal_subscription_id', null)
           .maybeSingle()
         if (subscriptionProfileError) {
           throw new RetryableEntitlementError(
@@ -3538,7 +3512,6 @@ export async function POST(req: NextRequest) {
         const { data: updatedSubscriptionProfile, error: subscriptionUpdateErr } = await sobreOLido(supabase
           .from('profiles')
           .update(subscriptionPatch)
-          .is('paypal_subscription_id', null)
           .eq('id', subscriptionProfile.id), { stripe_subscription_id: subscriptionProfile.stripe_subscription_id })
           .select('id')
           .maybeSingle()

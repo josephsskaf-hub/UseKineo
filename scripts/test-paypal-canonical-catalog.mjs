@@ -151,17 +151,19 @@ const routeClientSecret = process.env.PAYPAL_CLIENT_SECRET
 process.env.PAYPAL_CLIENT_ID = 'route-test-client'
 process.env.PAYPAL_CLIENT_SECRET = 'route-test-secret'
 try {
+  equal((await checkoutRoute.GET({ nextUrl: { searchParams: new URLSearchParams('tier=basic') } })).location,
+    'https://www.usekineo.com/pricing', 'unmarked links cannot start recovery')
   const loggedOutRecovery = await checkoutRoute.GET({
-    nextUrl: { searchParams: new URLSearchParams('tier=basic') },
+    nextUrl: { searchParams: new URLSearchParams('tier=basic&from=card_recovery') },
   })
   equal(
     loggedOutRecovery.location,
-    'https://www.usekineo.com/login?reason=checkout&redirect=%2Fapi%2Fpaypal%2Fcheckout%3Ftier%3Dbasic%26billing%3Dmonthly%26resumed%3D1',
+    'https://www.usekineo.com/login?reason=checkout&redirect=%2Fapi%2Fpaypal%2Fcheckout%3Ftier%3Dbasic%26billing%3Dmonthly%26resumed%3D1%26from%3Dcard_recovery',
     'executed route sends a logged-out recovery buyer to login with the exact Creator checkout',
   )
 
   const staleResume = await checkoutRoute.GET({
-    nextUrl: { searchParams: new URLSearchParams('tier=basic&billing=monthly&resumed=1') },
+    nextUrl: { searchParams: new URLSearchParams('tier=basic&billing=monthly&resumed=1&from=card_recovery') },
   })
   ok(staleResume.location.startsWith('https://www.usekineo.com/pricing?checkout_error='), 'executed route stops a stale-session auth loop at pricing')
 

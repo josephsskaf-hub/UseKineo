@@ -41,7 +41,7 @@ export function resolvePaypalCheckoutIntent(
 
   const screen = params.get('screen')
   const first = params.get('first'), full = params.get('full')
-  let extra = ''
+  let extra = params.get('from') === 'card_recovery' ? '&from=card_recovery' : ''
   if (screen !== null) {
     if (screen !== '0101' || !first || !full || !/^\d{1,7}$/.test(first) || !/^\d{1,7}$/.test(full)) return null
     extra = `&screen=0101&first=${first}&full=${full}`

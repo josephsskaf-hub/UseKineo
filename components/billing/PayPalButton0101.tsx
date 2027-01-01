@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { PayPalBilling, PayPalTier } from '@/lib/paypalCatalog'
 import type { RegraDoCredito } from '@/lib/credits/regraDoCredito2701'
 
-type Audience = { enabled: boolean; paid: boolean; prices: Record<PayPalTier, Record<PayPalBilling, number>> }
+type Audience = { enabled: boolean; paid: boolean; prices: Record<PayPalTier, { monthly: number }> }
 export function usePayPalScreen() {
   const [audience, set] = useState<Audience | null>(null)
   useEffect(() => {
@@ -65,7 +65,7 @@ type Props = {
 export function PayPalButton({ audience, tier, billing, first, full, rule, video, film, disabled }: Props) {
   const ref = useRef<HTMLButtonElement>(null)
   const visible = audience?.enabled && (!audience.paid || first === full) &&
-    full === audience.prices?.[tier]?.[billing] && (billing !== 'annual' || first === full)
+    billing === 'monthly' && full === audience.prices?.[tier]?.[billing]
   const metric = (name: string) => {
     void fetch('/api/paypal/screen', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ name, tier, billing }) }).catch(() => {})
