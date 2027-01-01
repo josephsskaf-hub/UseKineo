@@ -1,0 +1,21 @@
+execucao 53122477407 · tipos success · montagem success
+
+## RESUMO
+total 16 · verdes 13 · novos 0 · vermelhos nos dois 3 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-dupla-abre-3012.mjs
+test-espera-curta-2912.mjs
+test-fala-limpa-2712.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
