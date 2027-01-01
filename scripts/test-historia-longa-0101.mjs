@@ -132,24 +132,28 @@ for(const emPe of [true,false]){
 }
 console.log('PASS três regressões, empate, mínimo de falas e transcrições')
 const fraseChegada=' When the story ends at a spot the character reaches (a door, a den, a gate, a boat, the sea), that spot is in the picture from the very first shot: place says where it stands, a few steps ahead of the character at one side, and the character walks toward it. But when discovering that spot is the surprise of the ending, place leaves it out and s3 says what brings it into view: a curtain opens, a corner is turned, the fog lifts.'
+const fraseLuz=' That light comes from the sky or from something fixed there, never from a thing a character carries, follows or finds.'
 const baseChegada=carregar(execFileSync('git',['show','4de91c86b:'+mod],{encoding:'utf8'}))
 const interna=carregar(fonte), publica=carregar(modoChegada0101('public')(mod,fonte))
 assert.equal(interna.CHEGADA_VISIVEL_0101,'internal')
-for(const [longa,ancora] of [[false,'It never changes.'],[true,'Use one continuous setting.']]){
+for(const [longa,ancora,ancoraLuz] of [[false,'It never changes.','and its light, 10 to 14 words.'],[true,'Use one continuous setting.','background and light in 10 to 14 words.']]){
+  const comRegras=t=>t.replaceAll(ancora,ancora+fraseChegada).replaceAll(ancoraLuz,ancoraLuz+fraseLuz)
   for(const emPe of [true,false]){
     const original=JSON.stringify(await pedidos(baseChegada,longa,emPe))
     assert.equal(original.split(ancora).length,3)
-    const esperado=original.replaceAll(ancora,ancora+fraseChegada)
+    assert.equal(original.split(ancoraLuz).length,3)
+    const esperado=comRegras(original)
     assert.equal(JSON.stringify(await pedidos(h,longa,emPe)),original)
     assert.equal(JSON.stringify(await pedidos(interna,longa,emPe,true,true)),esperado)
     const cliente=JSON.stringify(await pedidos(baseChegada,longa,emPe,false))
     assert.equal(JSON.stringify(await pedidos(interna,longa,emPe,false)),cliente)
-    assert.equal(JSON.stringify(await pedidos(publica,longa,emPe,false,true)),cliente.replaceAll(ancora,ancora+fraseChegada))
+    assert.equal(JSON.stringify(await pedidos(publica,longa,emPe,false,true)),comRegras(cliente))
   }
   for(const troca of ['',ancora+' '+ancora]){
     const alterada=carregar(fonte.replace(ancora,troca))
     const original=JSON.stringify(await pedidos(baseChegada,longa,true))
-    assert.equal(JSON.stringify(await pedidos(alterada,longa,true)),original.replaceAll(ancora,troca))
+    // Sem uma das âncoras, só a regra dela fica de fora.
+    assert.equal(JSON.stringify(await pedidos(alterada,longa,true,true,true)),original.replaceAll(ancora,troca).replaceAll(ancoraLuz,ancoraLuz+fraseLuz))
   }
 }
 console.log('PASS chegada visível nas duas versões, conta comum, off e âncoras ausentes ou repetidas')
@@ -345,7 +349,7 @@ const comChegada=sala()
 for(const topic of [ideia,'A baker carries a loaf away.']){
   const x=await comChegada({topic})
   assert.equal(x.meta.historia.chegada_visivel,true)
-  assert.ok(x.luna[1][0].messages[0].content.includes(fraseChegada))
+  for(const regra of [fraseLuz,fraseChegada]) assert.ok(x.luna[1][0].messages[0].content.includes(regra))
   for(const [b,op] of [[{},{user:fora}],[{como_cliente:true},{}]]){
     assert.equal(bytes(await comChegada({topic,...b},op)),bytes(await agora({topic,...b},op)))
   }
