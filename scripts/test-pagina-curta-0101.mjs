@@ -86,6 +86,8 @@ function verify(html) {
   }
 }
 const html = render(load, page)
+// The browser reads a style sheet raw, so an escaped character there differs from what React expects and the page is built twice.
+assert.doesNotMatch(html, /<style[^>]*>[^<]*&(?:gt|lt|quot|amp|#x27);/)
 verify(html)
 assert.throws(() => verify(html.replace('One Paragraph In', '')), /missing/)
 assert.throws(() => verify(html.replace('A perfect match', '')), assert.AssertionError)

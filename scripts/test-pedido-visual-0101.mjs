@@ -265,3 +265,51 @@ const reserva=await filme(undefined,'Market clip: man with round glasses, an ora
 assert.ok(reserva.prompt && fotosDe(reserva).some(p=>p.includes('orange headscarf')),JSON.stringify(fotosDe(reserva).map(p=>p.slice(0,500))))
 for(const p of [...fotosDe(reserva),reserva.prompt])assert.doesNotMatch(p,/dark blue jacket|grey t-shirt/i)
 console.log('PASS ficha da ideia sem artigo com o escritor antigo')
+
+// Régua dos fatos: artigo, preposição, termo de câmera e flexão não reprovam. Cor, quantidade e objeto, sim.
+{
+  const {semLugarRepetido0101}=load(chave)
+  for (const [fato,cena,ok] of [
+    ['steam curls into a bright 7','watches steam curling into a bright 7',true],
+    ['an orange jacket and white gloves','orange jacket, white gloves',true],
+    ['handheld camera at dawn in golden light','handheld, golden light, dawn',true],
+    ['blue rubber gloves','wearing rubber gloves',false],
+    ['three drops of ink','two drops of ink',false],
+    ['ring','string of lights',false],
+  ]) assert.equal(fatosPresentes0101('1: '+fato,[cena,'','']),ok,fato)
+  const lugar='tabletop at dawn, soft early light'
+  assert.equal(semLugarRepetido0101('Tiny robot unfolds a paper ladder, clay animation, '+lugar,lugar),'Tiny robot unfolds a paper ladder, clay animation')
+  assert.equal(semLugarRepetido0101('White horse gallops, red mane,','black sand beach'),'White horse gallops, red mane')
+  assert.equal(semLugarRepetido0101(lugar,lugar),'tabletop at dawn')
+}
+
+// As duas escritas correm juntas: a completa vence a que chegou antes com um fato a menos.
+async function duasEscritas(primeira,segunda){
+  let n=0
+  const api=createOfflineLoader({globals})(mod)
+  const chamar=async c=>{
+    const {name}=c.response_format.json_schema
+    if(name==='leitura_historia_3112') return okHistoria
+    if(name==='leitura_ideia_3112') return okIdeia
+    if(!visual(c)) return JSON.stringify({...resposta,kind:'story',lettering:undefined})
+    const qual=++n
+    await new Promise(r=>setTimeout(r,qual===1?5:40))
+    return JSON.stringify(qual===1?primeira:qual===2?segunda:resposta)
+  }
+  const r=await api.disputar3112({casa:true,emPe0101:true,longa:true,lerVisual:true,somenteVisual:false,inicioDaRota:Date.now(),
+    ideia,lingua:'en',faixa:{min:34,max:48},prazoMs:35000,chamar},async()=>velho)
+  return {r,n}
+}
+{
+  const semSete={...resposta,s2:pessoa+' watches the steam rise'}
+  const comprida={...resposta,l3:resposta.l3+' '+resposta.l2+' '+resposta.l1}
+  for (const ruim of [semSete,comprida]) {
+    const {r,n}=await duasEscritas(ruim,resposta), h=r.historia??r.meta?.historia
+    assert.equal(h.ok,true,JSON.stringify(h)); assert.equal(h.vencedora,2); assert.ok(!h.segunda); assert.equal(n,2)
+  }
+  const {r,n}=await duasEscritas(semSete,semSete), h=r.historia??r.meta?.historia
+  assert.equal(n,3); assert.equal(h.segunda.motivo,'visual'); assert.equal(h.ok,true)
+  const outra=await duasEscritas(semSete,{...resposta,kind:'other'})
+  assert.equal(outra.n,3)
+}
+console.log('PASS régua dos fatos, lugar uma vez só e a melhor das duas escritas')
