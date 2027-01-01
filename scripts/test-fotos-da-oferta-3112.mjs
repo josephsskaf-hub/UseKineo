@@ -26,7 +26,7 @@ function compile(src) {
 
 const leaks=['3D cartoon of a kindergartner painting','3D cartoon of Mia celebrating her 12th birthday',
   'blows out 9 candles','Desenho 3D sobre o 10º aniversário de Ana','Mara is 12','she is eleven',
-  '3D cartoon of a freshman student in blue','b\u200boy','g\u200birl','мальчик','12歳','طفل']
+  '3D cartoon of a freshman student in blue','b\u200boy','g\u200birl','мальчик','12歳','طفل','3D cartoon for ages 8 to 12','A club for ages 10 to 12 meets here']
 const adults=[
   'The bakery opens at 6-7. The baker waves to the neighbors.',
   'The baker sells 2-3 loaves every morning.',

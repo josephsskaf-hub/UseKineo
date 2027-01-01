@@ -52,7 +52,7 @@ function menorNoTexto(value: string): boolean {
   return formasDaIdeia2412(texto).some(forma => {
     const limpo = semNumerosDeProducao2412(forma)
     // Keep both endpoints for ages with units. A range alone is not proof of age.
-    const semFaixa = limpo.replace(/(\d)\s*(?:-|–|to|a)\s*(?=\d)/giu, '$1 ')
+    const semFaixa = limpo.replace(/(?<!\bag(?:e|es|ed)\s+\d?)(\d)\s*(?:-|–|to|a)\s*(?=\d)/giu, '$1 ')
       .replace(/\bone of\s+(?=\d+\s+\p{L})/giu, 'one among ')
     return jovem3112.test(forma) || mentionsMinor(limpo) || aniversarioDeMenor2512(forma) || idadePresaAPessoa2512(limpo) ||
       idadeDeOutraEscrita2512(forma) || idadePorOutroCaminho2412(forma) || podeSerMenor2412(forma) ||
@@ -65,7 +65,7 @@ function humano(value: unknown): boolean {
   if (typeof value === 'string') return menorNoTexto(value)
   if (Array.isArray(value)) return value.some(humano)
   const r = objeto(value)
-  return ['idea','original_idea','story','script','text','description','voiceover','dialogue','dialogueLine',
+  return ['idea','original_idea','story','script','text','texto','description','voiceover','dialogue','dialogueLine',
     'line','caption','name','nome','nucleo','canonica','fala','falas','scene','scenes','characters'].some(k => r[k] != null && humano(r[k]))
 }
 
