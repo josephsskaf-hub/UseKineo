@@ -1,4 +1,5 @@
 import { ALVO_LUFS_2412, TETO_DBTP_2412 } from '../audioVolume2412'
+import type { MedidasWhisper0101 } from '../compose'
 import { loudnorm2612, type GuardarAudio2612 } from './volumeDaFala2612'
 import { ehModeloGeminiDoGratis } from './trialOmni0212'
 
@@ -15,13 +16,43 @@ const ESPERA_MS = 2_000
 const ABAIXO_DB = 10
 // Cena quieta continua quieta: nunca subir o som original mais do que isto.
 const SUBIDA_MAX_DB = 6
+
+// Calibrado na bancada em 01/01 com clipes nossos: voz de verdade ficou acima de
+// -0,46 e frase inventada pelo leitor em cima de barulho, abaixo de -0,71.
+const MAX_NO_SPEECH = 0.5
+const MIN_LOGPROB = -0.6
+const MIN_PALAVRAS = 2
+type Intervalo = { de: number; ate: number }
+export function vozDeVerdade0101(
+  trechos: readonly (Intervalo & Pick<MedidasWhisper0101, 'no_speech' | 'logprob'>)[],
+  palavras: readonly (Intervalo & { palavra: string })[],
+): boolean {
+  let n = 0
+  return trechos.some(t => {
+    if (!finito(t.no_speech) || t.no_speech < 0 || t.no_speech >= MAX_NO_SPEECH ||
+        !finito(t.logprob) || t.logprob <= MIN_LOGPROB || !finito(t.de) || !finito(t.ate) || t.de < 0 || t.ate <= t.de) return false
+    for (const p of palavras) {
+      // O meio da palavra decide de qual lado da emenda ela fica.
+      const meio = (p.de + p.ate) / 2
+      if (!finito(meio) || p.de < 0 || p.ate < p.de || meio < t.de || meio >= t.ate) continue
+      n += p.palavra.split(/\s+/u).filter(s => /[\p{L}\p{N}]/u.test(s)).length
+      if (n >= MIN_PALAVRAS) return true
+    }
+    return false
+  })
+}
+
+/** Palavras lidas em cima de barulho. Faltou um número de certeza: vale como voz. */
+export const falaInventada0101 = (l?: Leitura) => !!l && l.trechos.length > 0 &&
+  l.trechos.every(t => finito(t.no_speech) && finito(t.logprob)) && !vozDeVerdade0101(l.trechos, l.falas)
+type Leitura = { trechos: Parameters<typeof vozDeVerdade0101>[0]; falas: Parameters<typeof vozDeVerdade0101>[1] }
 type Faixa = { url: string; volume: string }
 type Resultado = { motivo: string; faixa?: Faixa }
 type Entradas = {
   clipe: string
   userId: string
   generationId: string
-  contar: (url: string, sinal: AbortSignal) => Promise<number | null>
+  contar: (url: string, sinal: AbortSignal, medir: (m: MedidasWhisper0101 & Partial<Leitura>) => void) => Promise<number | null>
   guardar: GuardarAudio2612
 }
 type Origem = {
@@ -70,6 +101,8 @@ export function iniciarSom0101(a: Entradas) {
   const controle = new AbortController()
   const { signal } = controle
   let lufs: number | null = null, palavras: number | null = null
+  let medidas: MedidasWhisper0101 | undefined
+  let lida: Leitura | undefined
   let limite = inicio + PRAZO_MS
   const medir = async () => {
     const chave = process.env.FAL_KEY ?? process.env.FAL_API_KEY
@@ -82,14 +115,17 @@ export function iniciarSom0101(a: Entradas) {
     return { origem: d?.audio?.url, pico: s?.input_true_peak, nivel: s?.output_integrated, teto: s?.output_true_peak }
   }
   const ouvir = async () => {
-    const n = await a.contar(a.clipe, signal)
+    const n = await a.contar(a.clipe, signal, ({ no_speech, logprob, compressao, trechos, falas }) => {
+      medidas = { no_speech, logprob, compressao }
+      if (trechos && falas) lida = { trechos, falas }
+    })
     if (n !== null && Number.isSafeInteger(n) && n >= 0) palavras = n
     return palavras
   }
   const conferir = async (): Promise<Resultado> => {
     const [som, n] = await Promise.all([medir(), ouvir()])
     if (n === null) return { motivo: 'transcricao' }
-    if (n >= 2) return { motivo: 'voz' }
+    if (n >= 2 && !falaInventada0101(lida)) return { motivo: 'voz' }
     if (!som || lufs === null || !finito(som.pico) || typeof som.origem !== 'string' ||
         !/^https:\/\//.test(som.origem)) return { motivo: 'sem_medida' }
     if (lufs <= -60) return { motivo: 'baixo' }
@@ -128,7 +164,7 @@ export function iniciarSom0101(a: Entradas) {
         r = { motivo: 'prazo' }
       }
       if (r.motivo === 'falha') controle.abort()
-      return { ...r, lufs, palavras, ms: fim - inicio }
+      return { ...r, lufs, palavras, medidas, ms: fim - inicio }
     })
   return async (source: Record<string, unknown>) => {
     const agora = Date.now()
@@ -139,6 +175,6 @@ export function iniciarSom0101(a: Entradas) {
     const r = await leitura
     const entrou = !!r.faixa && misturar(source, a.clipe, r.faixa)
     return { entrou, motivo: r.faixa && !entrou ? 'montagem' : r.motivo,
-      lufs: r.lufs, palavras: r.palavras, ms: r.ms, espera_ms: Date.now() - agora }
+      lufs: r.lufs, palavras: r.palavras, ms: r.ms, espera_ms: Date.now() - agora, ...r.medidas }
   }
 }
