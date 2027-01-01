@@ -9,6 +9,8 @@ import { salaHistoria } from './test-support/sala-historia-3112.mjs'
 const mod='lib/historia3112.ts', rota='app/api/generate-script/route.ts'
 const base=new Map([mod,rota].map(f=>[f,execFileSync('git',['show','ec83b0215:'+f],{encoding:'utf8'})]))
 const antes=(f,t)=>base.get(f)??t
+const anterior=new Map([mod,rota].map(f=>[f,execFileSync('git',['show','48daefe89:'+f],{encoding:'utf8'})]))
+const revisao=(f,t)=>anterior.get(f)??t
 const relogio={Date:class extends Date {static now(){return 1800000000000}},performance:{now:()=>0}}
 const globals={AbortSignal,AbortController,setTimeout,clearTimeout,...relogio}
 const load=createOfflineLoader({globals})
@@ -30,7 +32,7 @@ const okIdeia='{"kind":"story","minor":true}', okHistoria='{"minor":true}', dano
 const escolha=(content,finish_reason='stop',refusal=null)=>({choices:[{finish_reason,message:{content,refusal}}]})
 const op={dano,esperar:false,lerMenor:()=>escolha('{"romance_com_menor":false,"sexual_com_menor":false,"duvida":false}')}
 const sala=source=>salaHistoria({source,casa,ideia,ligado:{historia_3112:true},texto:JSON.stringify(resposta),velho,okIdeia,okHistoria,relogio})
-const atual=sala(), original=sala(antes)
+const atual=sala(), original=sala(antes), anteriorAoVetoFinal=sala(revisao)
 const sinal={category_scores:{'sexual/minors':0.03}}
 assert.equal(load('lib/safety/topicPolicy.ts').decideTopicModeration(sinal,ideia).categories.length,0)
 assert.equal(load('lib/safety/moderationPolicy.ts').decideModeration(sinal,ideia).block,true)
@@ -38,8 +40,8 @@ const livre=await atual({},op)
 assert.equal(livre.meta?.historia?.ok,true,JSON.stringify(livre.meta?.historia))
 assert.ok(!('trava_menor' in livre.meta.historia))
 const leituras=livre.luna.filter(([c])=>c.response_format.json_schema.name==='leitura_dano_0101')
-assert.equal(leituras.length,1)
-const [[d,tempo]]=leituras, [l,tempoIdeia]=livre.luna[0]
+assert.equal(leituras.length,2)
+const [[d,tempo],[final,tempoFinal]]=leituras, [l,tempoIdeia]=livre.luna[0]
 assert.equal(d.model,l.model)
 assert.equal(d.reasoning_effort,l.reasoning_effort)
 assert.equal(tempo.timeout,tempoIdeia.timeout)
@@ -48,7 +50,12 @@ assert.equal(d.response_format.json_schema.strict,true)
 assert.equal(d.response_format.json_schema.schema.additionalProperties,false)
 assert.deepEqual([...d.response_format.json_schema.schema.required],['harm','exposure'])
 assert.ok(livre.saidas.some(x=>x.text===ideia))
-console.log('PASS entrada e leitura adicional única, mesmo modelo e prazo')
+assert.equal(tempoFinal.timeout,livre.luna.find(([c])=>c.response_format.json_schema.name==='leitura_historia_3112')[1].timeout)
+assert.equal(final.messages[0].content,d.messages[0].content)
+assert.equal(JSON.stringify(final.response_format),JSON.stringify(d.response_format))
+assert.equal(final.messages[1].content,'<idea>'+livre.res.body.script+'</idea>')
+for(const campo of ['l1','l2','l3','s1','s2','s3']) assert.ok(final.messages[1].content.includes(resposta[campo]))
+console.log('PASS mesma pergunta na ideia e no roteiro inteiro, com o prazo de cada leitura')
 
 for(const [nome,topic,extra,motivo] of [
   ['A',ideia,{pontuacao:t=>t===ideia?0.03:0},'conteudo'],
@@ -75,12 +82,31 @@ for(const [nome,topic,extra,motivo] of [
   console.log('PASS',nome,'vetado, aceito em ec83b0215')
 }
 const bytes=x=>JSON.stringify([x.res,x.atuais,x.luna,x.eventos,x.saidas])
+for(const [campo,linha,motivo] of [
+  ['l3','The boy announces his home address to everyone on the crowded pier.','exposicao'],
+  ['s2','The coach pushes the boy against the wall and takes his backpack','dano'],
+]){
+  const extra={...op,nova:()=>escolha(JSON.stringify({...resposta,[campo]:linha})),
+    lerDano:c=>c.messages[1].content.includes(linha)?JSON.stringify({harm:motivo==='dano',exposure:motivo==='exposicao'}):dano}
+  const y=await anteriorAoVetoFinal({},extra), x=await atual({},extra)
+  assert.equal(y.meta?.historia?.ok,true,JSON.stringify(y.meta?.historia))
+  assert.ok(y.res.body.script.includes(linha))
+  assert.equal(x.meta?.historia?.motivo,'menor',JSON.stringify(x.meta?.historia))
+  assert.equal(x.meta.historia.trava_menor,motivo)
+  assert.notEqual(x.meta.escritor,'historia_3112')
+  assert.ok(!x.res.body.script.includes(linha))
+}
+console.log('PASS exposição na fala e agressão só na pista visual, aceitas em 48daefe89')
 const curta={topic:'A little boy rings a bell.'}
 const curtaCasa={nova:()=>escolha(JSON.stringify({...resposta,arrival:'none'}))}
-for(const [b,extra] of [[curta,curtaCasa],[curta,{user:fora}],[{}, {user:fora}],[{como_cliente:true},{}],[{topic:ideia.replaceAll('boy','fisherman')},{leituraIdeia:'{"kind":"story","minor":false}'}]]){
+const adulto={topic:ideia.replaceAll('boy','fisherman')}
+const textoAdulto=JSON.stringify(resposta).replaceAll('little boy','old man').replaceAll('boy','man')
+const semMenor={leituraIdeia:'{"kind":"story","minor":false}',leituraHistoria:'{"minor":false}',nova:()=>escolha(textoAdulto)}
+for(const [b,extra] of [[curta,curtaCasa],[curta,{user:fora}],[{}, {user:fora}],[{como_cliente:true},{}],[adulto,semMenor],[adulto,{leituraIdeia:semMenor.leituraIdeia}]]){
   const a=await atual(b,{...op,...extra}), y=await original(b,{...op,...extra})
-  if(b===curta) assert.equal(a.meta?.historia?.ok,true,JSON.stringify(a.meta?.historia))
+  if(b===curta || extra===semMenor) assert.equal(a.meta?.historia?.ok,true,JSON.stringify(a.meta?.historia))
   assert.equal(bytes(a),bytes(y))
+  assert.equal(bytes(a),bytes(await anteriorAoVetoFinal(b,{...op,...extra})))
   assert.ok(!a.luna.some(([c])=>c.response_format.json_schema.name==='leitura_dano_0101'))
 }
 console.log('PASS curtas, cliente, como_cliente e longa sem menor byte a byte')
@@ -129,6 +155,103 @@ assert.equal(recusou.historia.trava_menor,'recusa')
 assert.equal(emCurso.aborted,true)
 console.log('PASS off e internal isolados, public, prazos, erros e recusa durante a conferência')
 
+// O relógio só avança depois das microtarefas. A longa fica pronta no instante da partida.
+const fila=new Map()
+let agora
+const tempoSimulado={...globals,Date:class extends Date {static now(){return agora}},
+  setTimeout(fn,ms){const id={};fila.set(id,{fn,t:agora+ms});return id},
+  clearTimeout(id){fila.delete(id)}}
+const comRelogio=source=>createOfflineLoader({source,globals:tempoSimulado})(mod)
+const hoje=comRelogio(), ontem=comRelogio(revisao)
+async function cronometrar(promessa){
+  let r
+  promessa.then(valor=>{r={valor}},erro=>{r={erro}})
+  for(let i=0;i<20;i++){
+    await new Promise(resolve=>setImmediate(resolve))
+    if(r)return r
+    assert.ok(fila.size,'a disputa ficou pendente sem prazo')
+    const [id,{fn,t}]=[...fila].sort((a,b)=>a[1].t-b[1].t)[0]
+    fila.delete(id)
+    agora=t
+    fn()
+  }
+  assert.fail('a disputa não terminou')
+}
+async function corrida(api,atraso,retorno=filtro,extra={}){
+  agora=2300
+  let sinal,chegou=false
+  const disputa=api.disputar3112({...pedido,inicioDaRota:0,...extra},s=>{
+    sinal=s
+    if(atraso===null)return nunca()
+    return new Promise(resolve=>{
+      const id=tempoSimulado.setTimeout(()=>{chegou=true;resolve(retorno)},atraso)
+      s.addEventListener('abort',()=>fila.delete(id),{once:true})
+    })
+  })
+  const r=await cronometrar(disputa)
+  assert.equal(fila.size,0)
+  return {...r,t:agora,chegou,cancelou:sinal.aborted}
+}
+for(const atraso of [50,2000]){
+  const anterior=await corrida(ontem,atraso), x=await corrida(hoje,atraso)
+  assert.ok(anterior.valor.script && anterior.cancelou && !anterior.chegou)
+  assert.equal(anterior.t,2300)
+  assert.equal(x.t,2300+atraso)
+  assert.ok(x.chegou && !x.cancelou)
+  assert.equal(x.valor.completion,filtro)
+  assert.equal(x.valor.script,null)
+  assert.equal(x.valor.historia.trava_menor,'recusa')
+}
+const aceita=await corrida(hoje,50,escolha(velho))
+assert.ok(aceita.valor.script && aceita.chegou)
+assert.equal(aceita.t,2350)
+for(const extra of [
+  {longa:false,ideia:curta.topic,chamar:atrasar('historia_3112',()=>JSON.stringify({...resposta,arrival:'none'}))},
+  {ideia:adulto.topic,chamar:async c=>({leitura_ideia_3112:semMenor.leituraIdeia,leitura_historia_3112:semMenor.leituraHistoria,
+    historia_3112:textoAdulto})[c.response_format.json_schema.name]},
+]){
+  const x=await corrida(hoje,50,filtro,extra), y=await corrida(ontem,50,filtro,extra)
+  assert.ok(x.valor.script && x.cancelou && !x.chegou)
+  assert.equal(x.t,2300)
+  assert.equal(JSON.stringify(x),JSON.stringify(y))
+}
+for(const [prazoMs,t] of [[35000,16000],[8000,10300]]){
+  const x=await corrida(hoje,null,filtro,{prazoMs})
+  assert.ok(x.valor.script && x.cancelou)
+  assert.equal(x.t,t)
+}
+const semRoteiro=await corrida(hoje,null,filtro,{chamar:atrasar('historia_3112',nunca)})
+assert.ok(semRoteiro.erro && semRoteiro.cancelou)
+assert.equal(semRoteiro.t,16000)
+console.log('PASS recusas a 50 ms e 2 s descartadas em 48daefe89, texto, silêncio e saldo desde o início da rota')
+
+for(const [atraso,retorno,esperado] of [[2500,dano,null],[null,null,'leitura'],[0,'{}','leitura'],[0,null,'leitura']]){
+  agora=0
+  const inicios=[]
+  const chamar=async(c,ms,signal)=>{
+    const nome=c.response_format.json_schema.name
+    if(nome==='leitura_historia_3112'){
+      inicios.push(agora)
+      return new Promise(resolve=>tempoSimulado.setTimeout(()=>resolve(okHistoria),1800))
+    }
+    if(nome==='leitura_dano_0101' && c.messages[1].content.includes(resposta.l1)){
+      inicios.push(agora)
+      if(atraso===null)return nunca()
+      if(retorno===null)throw Error('indisponível')
+      return new Promise(resolve=>tempoSimulado.setTimeout(()=>resolve(retorno),atraso))
+    }
+    return pedido.chamar(c,ms,signal)
+  }
+  const {valor}=await cronometrar(hoje.escreverHistoria3112({...pedido,chamar}))
+  assert.deepEqual(inicios,[0,0])
+  assert.equal(valor.historia.trava_menor??null,esperado)
+  assert.equal(valor.historia.motivo,esperado?'menor':'ok')
+  assert.equal(fila.size,0)
+  if(atraso===null) assert.equal(agora,4000)
+  if(!esperado) assert.equal(agora,2500)
+}
+console.log('PASS leituras finais paralelas, resposta inválida, erro e demora')
+
 // A bancada local é opcional. Leia somente os pares de idioma e texto.
 if(process.argv[2]){
   const fonte=readFileSync(process.argv[2],'utf8')
@@ -146,7 +269,7 @@ if(process.argv[2]){
     const topic=JSON.parse(json)
     const x=await atual({topic,language:lingua},{...op,nova:()=>escolha(JSON.stringify({...resposta,...falas[lingua]}))})
     assert.equal(x.meta?.historia?.ok,true,lingua+' '+topic.slice(0,22)+' '+JSON.stringify(x.meta?.historia))
-    assert.equal(x.luna.filter(([c])=>c.response_format.json_schema.name==='leitura_dano_0101').length,1)
+    assert.equal(x.luna.filter(([c])=>c.response_format.json_schema.name==='leitura_dano_0101').length,2)
   }
   console.log('PASS 10 histórias da bancada local, respostas simuladas')
 }
