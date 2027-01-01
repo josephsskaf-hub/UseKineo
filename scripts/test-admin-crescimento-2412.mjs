@@ -31,7 +31,7 @@ const run = (over = {}) => {
   // the board: newest week first, both readings joined by date, a missing reading is a dash and never a zero
   const q = C.quadroDasSemanas(w, g), row = (b, name) => b.linhas.find(l => l.nome === name).valores
   assert.equal(q.semanas[0].de, '2026-12-17')
-  assert.deepEqual([row(q, 'Visitas de país que compra').slice(0, 2), row(q, 'Podem comprar').slice(0, 2), row(q, 'Parte que faz filme no 1º dia').slice(0, 2), row(q, 'Nota dos filmes').slice(0, 2), row(q, 'Tentaram o 2º filme').slice(0, 2)].map(x => [...x]), [[null, 70], [3, 3], [67, 100], [7.5, 7], [1, 1]])
+  assert.deepEqual([row(q, 'Pessoas de país que compra').slice(0, 2), row(q, 'Podem comprar').slice(0, 2), row(q, 'Parte que faz filme no 1º dia').slice(0, 2), row(q, 'Nota dos filmes').slice(0, 2), row(q, 'Tentaram o 2º filme').slice(0, 2)].map(x => [...x]), [[null, 70], [3, 3], [67, 100], [7.5, 7], [1, 1]])
   const half = C.quadroDasSemanas(w, undefined)
   assert.deepEqual([row(half, 'Contas novas')[0], row(half, 'Podem comprar')[0], C.quadroDasSemanas(undefined, undefined)], [null, 3, null])
   const other = C.quadroDasSemanas(undefined, g)
@@ -71,6 +71,6 @@ assert.match(row('Contas novas'), /pn-sobe.*▲ 25%/)
 assert.match(row('Nota dos filmes'), /pn-desce.*▼ 10%/)
 assert.match(row('Filmes com nota 8 ou mais'), /▼ 20 pontos/)
 assert.match(row('Dinheiro que entrou'), /▲ 50%/)
-assert.doesNotMatch(row('Visitas de país que compra'), /pn-dif/)
+assert.doesNotMatch(row('Pessoas de país que compra'), /pn-dif/)
 assert.ok(!screen.includes('Estamos crescendo?'), 'one set of signals on the page, not two')
 console.log('ok · full weeks, buyer countries, first-day film, second film · 14 mutants caught')

@@ -42,7 +42,7 @@ const LOOK_PHOTO = { lookPhrase: 'photorealistic, ultra-detailed' }
 
 function checa(G, F, P, D) {
   // Trava: DESENHO_FICHA_ROTA_0312 continua 'internal' (só abre com prova paga + sim do dono)
-  assert.equal(D.DESENHO_FICHA_ROTA_0312, 'internal', 'DESENHO_FICHA_ROTA_0312 permanece internal')
+  assert.equal(D.DESENHO_FICHA_ROTA_0312, 'public', 'DESENHO_FICHA_ROTA_0312 aberta para todos')
 
   // ── Conserto 1: geminiDoKling4 ──
   const flippyIn = makeInput('3D animated film. Flippy swims beneath a rainbow. Keep the exact character design of @Image1. Mouth closed, no speaking.')

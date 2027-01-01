@@ -10,7 +10,7 @@ import { fichaHistorica0101 as comFichaAntiga, modos0101 } from './test-support/
 const base = '3ae6818dd'
 const geracao = 'app/api/generate-video-cinematic/route.ts', montagem = 'app/api/compose/route.ts'
 const pedido = 'lib/cinematic/pedidoSomDeCena0101.ts', som = 'lib/cinematic/somDeCena0101.ts'
-const antigos = new Map([geracao, montagem, 'lib/compose.ts', ...['cenaDoRoteirista3112','reservaVidu3112',
+const antigos = new Map([geracao, montagem, 'lib/compose.ts', ...['desenhoFichaRota0312','cenaDoRoteirista3112','reservaVidu3112',
   'geminiNaEsteiraAsync2511','claim','volumeDaFala2612','volumeDaFalaGuardar2612'].map(f => 'lib/cinematic/'+f+'.ts')]
   .map(f => [f,execFileSync('git',['show',base+':'+f],{encoding:'utf8',maxBuffer:5e6}).replaceAll('\r','')]))
 const main = (f,t) => antigos.get(f) ?? t
@@ -86,7 +86,8 @@ async function montar({r,fontes}) {
   assert.equal(fontes.length,aceitos,'repetição não envia outra montagem')
   return {eventos:r.evento('som_de_cena_0101'),faixas:fontes[0].elements.filter(e=>e.type==='audio' && e.track===16)}
 }
-if(!process.argv.includes('--rapido')) {
+if(!process.argv.includes('--rapido') && !process.argv.includes('--exclusoes')) {
+execFileSync(process.execPath,[process.argv[1],'--exclusoes'],{stdio:'inherit'})
 // A referência histórica envia 720p. Isole o som na comparação interna e mantenha as duas chaves ativas para o cliente.
 const semRascunho=modoRascunho('off')
 const atual=await filme({source:semRascunho})
@@ -157,6 +158,9 @@ const { no_speech, logprob, compressao } = vetado.eventos[0]
 assert.deepEqual([no_speech, logprob, compressao], [0.2, -0.4, 1.6])
 assert.doesNotMatch(JSON.stringify(vetado.eventos),/outra|pessoa|privado|segredo|frase|texto|trechos/)
 assert.equal(vetado.faixas.length,0)
+console.log('OK três cortes, veto à voz')
+}
+if(process.argv.includes('--exclusoes')){
 const idea='An otter refuses to share a shell in a 3D cartoon'
 const fala=await local('lib/cinematic/escritorDeDialogo2511.ts').escreverDialogo2511({ideia:idea,segundos:15,regua:'cliente',umPersonagem:true,
   chamar:async()=>JSON.stringify({speakers:[{role:'otter',name:'',age:45,gender:'man',look:'sleek brown fur and a red scarf'}],
@@ -180,7 +184,8 @@ for(const caso of ['falado','infantil','faladoAtual']) {
   assert.ok(envios[0].length)
   for(const envio of envios.slice(1)) assert.deepEqual(envio,envios[0],caso)
 }
-console.log('OK três cortes, veto à voz, filme falado e infantil')
+console.log('OK filme falado e infantil')
+process.exit(0)
 }
 // Mesmos adaptadores de imagem, texto e referência usados pelos três envios do Omni.
 const rota=readFileSync(montagem,'utf8')
