@@ -107,7 +107,7 @@ assert.equal(semMaioria.entraHistoria3112(ligado,empate,15,true,colado(empate)),
 const semMinimo=carregar(fonte.replace('falas + turnosExtras >= 2','falas + turnosExtras >= 1'))
 const unica='“'+boa.l1+' '+boa.l2+' '+boa.l3+'”'
 assert.equal(semMinimo.entraHistoria3112(ligado,unica,15,true,colado(unica)),false)
-const regra=' Every line must sound natural read aloud: nouns keep their articles or possessives, verbs keep their subject and object, and nothing reads like notes or a headline. Never use a semicolon. Name each character or thing the first time a line mentions it: a pronoun only points to something these lines already named. When a line is too long, drop a detail, never a word that grammar needs.'
+const regra=' Every line must sound natural read aloud: nouns keep their articles or possessives, verbs keep their subject and object, and nothing reads like notes or a headline. Never use a semicolon or a colon. Name each character or thing the first time a line mentions it: a pronoun only points to something these lines already named. When a line is too long, drop a detail, never a word that grammar needs.'
 const marco='leave small steps out rather than listing them.'
 assert.equal(bancada.system.split(regra).length,2)
 assert.ok(bancada.system.includes(marco+regra))
@@ -133,7 +133,8 @@ for(const emPe of [true,false]){
 console.log('PASS três regressões, empate, mínimo de falas e transcrições')
 const fraseChegada=' When the story ends at a spot the character reaches (a door, a den, a gate, a boat, the sea), that spot is in the picture from the very first shot: place says where it stands, a few steps ahead of the character at one side, and the character walks toward it. But when discovering that spot is the surprise of the ending, place leaves it out and s3 says what brings it into view: a curtain opens, a corner is turned, the fog lifts.'
 const fraseLuz=' That light comes from the sky or from something fixed there, never from a thing a character carries, follows or finds. If the idea says that thing is the only light, the place is simply dark.'
-const baseChegada=carregar(execFileSync('git',['show','4de91c86b:'+mod],{encoding:'utf8'}))
+// Dois-pontos no meio da frase eram lidos como nome de quem fala.
+const baseChegada=carregar(execFileSync('git',['show','4de91c86b:'+mod],{encoding:'utf8'}).replace('Never use a semicolon.','Never use a semicolon or a colon.'))
 const interna=carregar(fonte), publica=carregar(modoChegada0101('public')(mod,fonte))
 assert.equal(interna.CHEGADA_VISIVEL_0101,'internal')
 for(const [longa,ancora,ancoraLuz] of [[false,'It never changes.','and its light, 10 to 14 words.'],[true,'Use one continuous setting.','background and light in 10 to 14 words.']]){
