@@ -6,16 +6,16 @@
 // pose, ângulo, luz e cabelo nunca. Palavra que o código não conhece, campo sem resposta ou "unclear" = não julga. Módulo puro: sem rede, sem banco.
 import { idadeDoTexto2612 } from '@/lib/cinematic/aparenciaDaFolha2612'
 
-/** Cada peça tem a sua chave; 'off' = o de antes, byte a byte. 'casa' = só a conta da casa. Nascem em 'casa' (27/12): a CEO olha as folhas de teste da sonda, retrato contra ficha, e abre para todos. */
+/** Cada peça tem a sua chave. 'casa' vale só para contas internas. */
 export type ModoFotoComFicha2612 = 'off' | 'casa' | 'public'
 export const FOTO_COM_FICHA_2612: Readonly<Record<'retrato' | 'folha' | 'blocos' | 'curto' | 'cedo' | 'conferente' | 'texto', ModoFotoComFicha2612>> = {
-  retrato: 'casa', // no filme realista a referência é pedida como retrato fotográfico, não como ficha de desenho
-  folha: 'casa', // a referência é lida antes de virar foto ou vídeo: errada = uma nova; errada de novo = só aquele personagem fica sem ela
-  blocos: 'casa', // o filme em blocos vai só com a referência lida; as fotos de cena feitas com ela, que ninguém usava, não são mais pagas
-  curto: 'casa', // SO-A-FOTO-QUE-VAI-2712 — o filme de 15 s com a folha aceita só faz a foto que o motor recebe, e o retrato aparece na tela de espera. Só vale com `folha` aberta para a mesma conta: é a leitura que aceita
-  cedo: 'casa', // FICHA-CEDO-2712 — a folha é pedida assim que o elenco fica pronto, e a voz do filme de 15 s é medida ao lado das fotos: o filme sai antes para o motor. Só vale com `folha` aberta para a mesma conta
-  conferente: 'casa', // o conferente das fotos com personagem só descreve, e o código compara
-  texto: 'casa', // o texto da ficha, da folha e do plano: o bebê marcado como bicho é gente, a estrela com jeito de gente fica como o autor disse, e o plano que só tem uma porta não chama a pessoa. Abrir junto com as outras
+  retrato: 'public', // no filme realista a referência é pedida como retrato fotográfico, não como ficha de desenho
+  folha: 'public', // a referência é lida antes de virar foto ou vídeo: errada = uma nova; errada de novo = só aquele personagem fica sem ela
+  blocos: 'public', // o filme em blocos vai só com a referência lida; as fotos de cena feitas com ela, que ninguém usava, não são mais pagas
+  curto: 'public', // SO-A-FOTO-QUE-VAI-2712 — o filme de 15 s com a folha aceita só faz a foto que o motor recebe, e o retrato aparece na tela de espera. Só vale com `folha` aberta para a mesma conta: é a leitura que aceita
+  cedo: 'public', // FICHA-CEDO-2712 — a folha é pedida assim que o elenco fica pronto, e a voz do filme de 15 s é medida ao lado das fotos: o filme sai antes para o motor. Só vale com `folha` aberta para a mesma conta
+  conferente: 'public', // o conferente das fotos com personagem só descreve, e o código compara
+  texto: 'public', // o texto da ficha, da folha e do plano: o bebê marcado como bicho é gente, a estrela com jeito de gente fica como o autor disse, e o plano que só tem uma porta não chama a pessoa. Abrir junto com as outras
 }
 export const fotoComFichaLigada2612 = (peca: keyof typeof FOTO_COM_FICHA_2612, casa: boolean, chaves = FOTO_COM_FICHA_2612): boolean => chaves[peca] === 'public' || (chaves[peca] === 'casa' && casa)
 

@@ -24,11 +24,22 @@ export const COISA = (role_en, kind) => PESSOA(null, { role_text: 'the ' + role_
 export const BEBE = { elenco: { protagonist: COISA('baby', 'animal'), supporting: [] }, ideia: 'The baby, a newborn baby, wakes up alone in a quiet house.', falas: NADIA.falas.map((x) => x.replace(/Nadia, the driver,|Nadia/g, 'The baby')), visuais: NADIA.visuais.map((x) => x.replace(/Nadia/g, 'the baby')) }
 export const TERROR = { elenco: { protagonist: PESSOA('Nadia', { gender_if_stated: 'female' }), supporting: [COISA('star', 'creature')] }, ideia: 'A horror story. Nadia is a bus driver, 44 years old. The star is an anthropomorphic star with long arms that haunts the village.', falas: ORIN.falas.map((x) => x.replace(/A small bear named Orin|Orin/g, 'Nadia').replace(/the first star/, 'the first light').replace(/a kite/g, 'the star').replace(/[Tt]he kite/g, 'The star')), visuais: ORIN.visuais.map((x) => x.replace(/Orin/g, 'Nadia').replace(/the kite/g, 'the star')) }
 export const CURTA = { ...NADIA, falas: ['Every night the last bus leaves with one empty seat.', 'Nadia, the driver, checks it, and it is always warm.', 'Then the bell rings once, and nobody is there.'], visuais: ['Nadia drives an empty bus at night', 'Nadia touches a worn bus seat', 'Nadia stands by the open bus door'] }
+// As duas execuções assinam o mesmo pedido no mesmo instante, inclusive a URL completa do aviso.
+const instanteDoPedido = Date.now()
 export async function filmar(h, { corpo = {}, email = 'a@example.org', le = () => ({}), olha = () => ({}), quebra = () => false /* (texto do pedido) => esta imagem não sai */, diz = () => null /* (texto, pedido) => o que o teste responde antes de todos */, source = ABERTA, ...outros } = {}) {
+  const transformar = source
+  source = (f, t) => {
+    const s = transformar ? transformar(f, t) : t
+    return f === 'lib/cinematic/aviso3112.ts' ? s.replace('const t = String(Date.now())', 'const t = String(' + instanteDoPedido + ')') : s
+  }
   const nomes = new Map(), quebradas = new Set(), pedidos = [], leituras = [], vezes = {}, roteiro = h.falas.map((x, i) => `${['HOOK (0-4s)', 'MICRO REWARD 1', 'MICRO REWARD 2', 'MICRO REWARD 3', 'ESCALATION', 'RHYTHM', 'PAYOFF'][i]}: [Pexels: ${h.visuais[i]}] ${x}`).join('\n\n')
   const nomeia = (url, p) => { const base = /Character reference sheet|tudio photograph of (?:one )?real/.test(p) ? 'folha-' + (/(?:nobody else|nothing else|only them): (?:the )?([\p{L}-]+)/u.exec(p)?.[1] ?? '?').toLowerCase() : (/flux/.test(url) ? 'base' : 'cena') + '-' + (h.visuais.findIndex((v) => p.includes(v)) + 1); vezes[base] = (vezes[base] ?? 0) + 1; return `${base}-${vezes[base]}` }
   const r = await pedirFilme({ ...(source ? { source } : {}), email, perfil: { video_credits: 400, plan: 'creator', has_paid: true, trial_status: null }, script: roteiro, idea: h.ideia, corpo: { duration: 30, voice_mode: 'narrator', dialogue_or_ask: undefined, dialogue_idea: undefined, script_mode: 'verbatim', engine: 'seedance', ...corpo }, ...outros,
-    redeAntes: async (url, init) => { const m = /^https:\/\/queue\.fal\.run\/(fal-ai\/(?:flux|nano)[^?]*?)(?:\/requests\/([^/?]+)(\/status)?)?$/.exec(url.split('?')[0]), J = (o) => new Response(JSON.stringify(o), { status: 200, headers: { 'content-type': 'application/json' } }); if (!m) return null
+    redeAntes: async (url, init) => {
+      // true percorre todas as reservas até Kling. O número 1 recusa apenas o primeiro Omni.
+      if (outros.recusaDoMotor === true && /\/vidu\/q4\//.test(url) && init.method === 'POST')
+        return Response.json({detail:[{type:'schema'}]}, {status:422})
+      const m = /^https:\/\/queue\.fal\.run\/(fal-ai\/(?:flux|nano)[^?]*?)(?:\/requests\/([^/?]+)(\/status)?)?$/.exec(url.split('?')[0]), J = (o) => new Response(JSON.stringify(o), { status: 200, headers: { 'content-type': 'application/json' } }); if (!m) return null
       if (m[2]) return m[3] ? J({ status: 'COMPLETED' }) : J({ images: quebradas.has(m[2]) ? [] : [{ url: img(nomes.get(m[2])), width: 768, height: 1376 }] })
       const id = randomUUID(), nome = nomeia(url, init.corpo.prompt); nomes.set(id, nome); if (quebra(init.corpo.prompt)) quebradas.add(id); pedidos.push({ nome, imagens: (init.corpo.image_urls ?? []).map((u) => /media\/(.+)\.png/.exec(u)[1]), prompt: init.corpo.prompt }); return J({ request_id: id }) },
     iaAntes: (t, c) => { const meu = diz(t, c); if (meu) return meu; const imagens = [...t.matchAll(/fal\.media\/([\w-]+)\.png/g)].map((m) => m[1]), alvo = imagens.at(-1) ?? null

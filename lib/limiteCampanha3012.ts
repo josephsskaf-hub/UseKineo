@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { paisQueCompra } from '@/lib/admin/painel/paisQueCompra'
 import { kling4TrialReserveMilliusd } from '@/lib/kling4TrialBudget'
+import { fotoComFichaLigada2612 } from './cinematic/figurasDaFoto2612'
 
 export const LIMITE_POR_GRUPO_3012 = true
 const TETO_OUTROS_MILLIUSD = 20_000
@@ -31,14 +32,23 @@ export function cabeNoGrupo(filmes: readonly Filme[], reserva: number): boolean 
 // O razão só aceita três valores fixos. Usar o maior
 // entre o custo possível e o valor já retido, uma vez por geração do mesmo dia.
 export async function cabemPerdas3112(db: SupabaseClient, pais: string | null, dia: string,
-  corrida?: { jobId: string; conferir?: (limite: number) => boolean }) {
+  corrida?: { jobId: string; conferir?: (limite: number) => boolean }, adicionais = 0) {
   try {
-    const perdas = await db.from('events').select('session_id,metadata', { count: 'exact' })
-      .eq('name', 'reserva_vidu_3112').gte('created_at', dia)
+    const eventos = db.from('events').select('session_id,metadata', { count: 'exact' })
+    const perdas = await (fotoComFichaLigada2612('curto', false) && typeof eventos.then === 'function' && typeof eventos.in === 'function'
+      ? eventos.in('name', ['reserva_vidu_3112', 'custo_fotos_3112'])
+      : eventos.eq('name', 'reserva_vidu_3112')).gte('created_at', dia)
     if (perdas.error || !perdas.data || perdas.data.length !== perdas.count) return false
-    if (!perdas.data.length && !corrida) return true
-    const custos = new Map<string, number>()
+    if (!perdas.data.length && !corrida && !adicionais) return true
+    const custos = new Map<string, number>(), inicio = new Map<string, number>(), queda = new Map<string, number>()
     for (const p of perdas.data) {
+      const valor = p.metadata?.fotos_milliusd
+      if (valor != null) {
+        if (!Number.isSafeInteger(valor) || valor < 0) return false
+        const etapa = p.metadata.etapa === 'inicio' ? inicio : queda
+        etapa.set(p.session_id, Math.max(etapa.get(p.session_id) ?? 0, valor))
+        continue
+      }
       const custo = Math.round(10_000 * Math.max(Number(p.metadata?.custo_perdido_usd ?? 0),
         Number(p.metadata?.cost_usd ?? p.metadata?.custo_perdido_usd)))
       if (!Number.isSafeInteger(custo) || custo < 0) return false
@@ -48,16 +58,18 @@ export async function cabemPerdas3112(db: SupabaseClient, pais: string | null, d
       .select('job_id,country,reserved_milliusd,settled_milliusd,released_at,race_reserved', { count: 'exact' })
       .eq('request_day', dia).gt('reserved_milliusd', 0)
     if (q.error || !q.data || q.data.length !== q.count) return false
-    const filmes = q.data.map(f => ({ ...f, released_at: null, settled_milliusd: Math.max(custos.get(f.job_id) ?? 0,
+    const fotos = (id: string) => (inicio.get(id) ?? 0) + (queda.get(id) ?? 0)
+    const filmes = q.data.map(f => ({ ...f, released_at: null, settled_milliusd: fotos(f.job_id) + Math.max(custos.get(f.job_id) ?? 0,
       f.released_at ? 0 : f.settled_milliusd ?? (f.race_reserved ? 3584 : f.reserved_milliusd)) }))
     const livre = 60_000 - filmes.reduce((s, f) => s + f.settled_milliusd, 0)
     const fora = grupoDoFilme(pais) === 'outros'
     if (livre < 0 || fora && !cabeNoGrupo(filmes, 0)) return false
+    if (adicionais && (livre < adicionais || fora && !cabeNoGrupo(filmes, adicionais))) return false
     if (!corrida) return true
     const i = q.data.findIndex(f => f.job_id === corrida.jobId && !f.released_at && f.race_reserved)
     if (i < 0) return false
     const margem = fora ? Math.min(livre, TETO_OUTROS_MILLIUSD - usadoNoGrupo(filmes)) : livre
-    return corrida.conferir?.(filmes[i].settled_milliusd + margem) ?? true
+    return corrida.conferir?.(filmes[i].settled_milliusd - fotos(corrida.jobId) + margem) ?? true
   } catch { return false }
 }
 

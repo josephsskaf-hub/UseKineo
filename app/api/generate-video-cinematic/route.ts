@@ -1,4 +1,6 @@
 import { complementoVidu3112 } from '@/lib/cinematic/acompanharVidu3112'
+import { observarBase3112 } from '@/lib/cinematic/fotoBaseBasta3112'
+import { registrarFotos3112, valorFotos3112 } from '@/lib/cinematic/custoFotos3112'
 import { acertarTeto2912 } from '@/lib/cinematic/motorCaiu2912'
 import { acessoVidu3112, custoVidu3112 } from '@/lib/cinematic/reservaVidu3112'
 import { forcarBloco3112 } from '@/lib/cinematic/forcarBloco3112'
@@ -74,7 +76,7 @@ import { KLING4_TRIAL_LIVE, kling4TrialEligible } from '@/lib/kling4TrialPolicy'
 import { KLING4_TRIAL_MAX_SECONDS, KLING4_TRIAL_MAX_SECONDS_ENSAIO, kling4TrialTetoDaFala, kling4TrialClipSeconds, kling4TrialClipCostUsd } from '@/lib/kling4TrialPolicy' // KINEO-K4-GRATIS-20S-1711
 import { submitKling4TrialVideo, orchestrateKling4Trial, buildKling4TrialInput, kling4TrialSceneDurations, kling4TrialClipTotal /* KINEO-K4-GRATIS-20S-1711 */, approvedKling4TrialStills, KLING4_DURACAO_PELA_VOZ, duracaoPelaVozLigada, type Kling4TrialResult } from '@/lib/kling4Trial' // KINEO-K4-DURACAO-PELA-VOZ-1311: + interruptor
 import { reserveKling4Trial, recordKling4TrialFilm } from '@/lib/kling4TrialBudget'
-import { grupoCheio } from '@/lib/limiteCampanha3012'
+import { cabemPerdas3112, grupoCheio } from '@/lib/limiteCampanha3012'
 import { roteiroFaladoNoPortao2511, falasDoRoteiroSemElenco2511, PALAVRAS_MIN_NO_FILME_FALADO_CLIENTE_2611 } from '@/lib/cinematic/roteiroFalado2511' // KINEO-FALA-DOS-PERSONAGENS-2511 — o piso próprio do falado nos portões de tamanho
 import { characterVoiceAvailable, drawnFilm2412 } from '@/lib/cinematic/characterVoiceAvailable'
 import { bichoFalaLigado2412, bichoNoFilme2412, doisComBicho2412 } from '@/lib/cinematic/bichoFala2412' // KINEO-BICHO-FALA-2412
@@ -4689,12 +4691,17 @@ ${prompt}`) } catch { return null } })()
     const fotosDeTexto3112 = typeof FOTO_DO_MESMO_FILME_3112 !== 'undefined' && FOTO_DO_MESMO_FILME_3112 === 'public' &&
       claimQuality === 'cinematic_ai' && !estrelaAtiva && !privatePair && !desenhoInfantil.ativo && !body.characterId &&
       !qualidadeHerdada && !body.brollScenes?.some(s => s.userFootageUrl) ? new Set<string>() : null
+    const custoImagens3112 = typeof fotoComFichaLigada2612 === 'function' && fotoComFichaLigada2612('curto', false) &&
+      typeof kling4TrialCandidate !== 'undefined' && kling4TrialCandidate && !isPaidUser && !casaExata0212 ? { flux: 0, nano: 0 } : null
     const generateCinematicSceneStill = (pedido: Parameters<typeof gerarStillOuRetrato2612>[0]): Promise<string | null> => {
       const cedo = folhasCedo2712?.tomar(chaveDaFolha(pedido)), agora = () => {
         const gerada = gerarStillOuRetrato2612({ ...pedido, casa2612: casaExata0212 })
-        if (!fotosDeTexto3112) return gerada
+        if (!fotosDeTexto3112 && !custoImagens3112) return gerada
         return gerada.then(url => {
-          if (url) fotosDeTexto3112.add(url)
+          if (url) {
+            fotosDeTexto3112?.add(url)
+            if (custoImagens3112) custoImagens3112.flux++
+          }
           return url
         })
       }
@@ -9569,11 +9576,26 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
     // KINEO-FOTO-COM-FICHA-2612 — a folha de cada personagem é lida antes de virar foto ou vídeo, em todo filme que gera folha, para todas as contas
     const folhasDoFilme2612 = novasFolhasDoFilme2612()
     // SO-A-FOTO-QUE-VAI-2712 — as fotos feitas com a folha; as cenas que ficaram sem; o pedido das que só a reserva usa, para fazer na hora; e o retrato que a tela de espera recebeu, contado no evento de sempre como a cena 0
-    const comFicha2712: string[] = [], cenasSemFoto2712 = new Set<number>(), fotosNaQueda2712: FotoNaQueda2712[] = [], retrato2712: { url: string | null } = { url: null }
+    const comFicha2712: string[] = [], cenasSemFoto2712 = new Set<number>(), fotosNaQueda2712: FotoNaQueda2712[] = [], retrato2712: { url: string | null; publicar?: (oculto: boolean) => void } = { url: null }
+    const base3112 = typeof observarBase3112 === 'function' && typeof fotosDeTexto3112 !== 'undefined' && fotosDeTexto3112 &&
+      lerFolhas2612 && fotoComFichaLigada2612('curto', casa2612) && fotoComFichaLigada2612('conferente', casa2612)
+      ? observarBase3112({
+        casa: casaExata0212 || !!contaDaCasaNoEnsaio2412,
+        curto: kling4TrialCandidate && duration === 15 && aspectRequested === '9:16' && !falaExigida2412 && !bancoProvaStills,
+        herdado: !!(qualidadeHerdada || herancaPersonagem0612 || filmCompleteId || seriesParentVideoId0612),
+        estrela: !!(estrelaAtiva || estrelaFicha), pessoal: !!(customLead || castRequest || privatePair || body.characterId || ensaioPersonagemFixo),
+        infantil: desenhoInfantil.ativo, elenco: elencoDoAjuste,
+      }) : null
     const contaRetrato2712 = (estado_final: 'PASS' | 'DESCARTADA', url: string | null | undefined, motivo?: string): void => {
       if (!url || (estado_final === 'PASS') === !!retrato2712.url) return
       retrato2712.url = estado_final === 'PASS' ? url : null
-      void writeServerEvent({ name: STILL_CRITIC_EVENTO, userId: user.id, path: '/api/generate-video-cinematic', sessionId: generationId, metadata: { generation_id: generationId, path_kind: 'retrato', cena: 0, estado_final, url_final: url, ...(motivo ? { motivo } : {}) } }).catch(() => false)
+      const publicar = (oculto = false) => void writeServerEvent({ name: STILL_CRITIC_EVENTO, userId: user.id, path: '/api/generate-video-cinematic', sessionId: generationId, metadata: { generation_id: generationId, path_kind: 'retrato', cena: 0, estado_final, url_final: url, ...(oculto && { refaz_com_ficha: true }), ...(motivo ? { motivo } : {}) } }).catch(() => false)
+      if (estado_final === 'PASS' && kling4TrialCandidate) retrato2712.publicar = publicar
+      else {
+        retrato2712.publicar?.(true)
+        delete retrato2712.publicar
+        publicar()
+      }
     }
     // KINEO-FICHA-FIEL-2612 — quem está no plano leva a ficha dele; quem não está, não. Só com as fichas que o motor recebe como estão (nome famoso trocado pelo papel fica fora).
     const elencoDoPlano2612 = typeof fielAoPedido2612 !== 'undefined' && fielAoPedido2612 && classicVisualMode === 'character_story' && typeof elencoDoAjuste !== 'undefined' ? () => /* filme sem rosto ou com apresentador: o plano fica como está */ [...elencoDoAjuste, ...soNoTexto2612.filter((x) => !elencoDoAjuste.some((y) => y.nome.toLowerCase() === x.nome.toLowerCase() || (y.tipo === 'humano' && y.nucleo.toLowerCase() === x.nucleo.toLowerCase())))].filter((x) => (papelVisual2411?.(x.canonica, Infinity) ?? x.canonica) === x.canonica) : () => []
@@ -10155,7 +10177,8 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
             if ((portaCartoon0612?.usarFolhaPronta && portaCartoon0612.urlFolhaPronta && f.protagonista) || herancaPersonagem0612?.referencias.some((r) => r.nome.toLowerCase() === f.nome.toLowerCase())) { if (lerFolhas2612) folhasDoFilme2612.aceitas.add(f.nome); if (f.nome === donoDoRetrato2712) contaRetrato2712('PASS', portaCartoon0612?.usarFolhaPronta && f.protagonista ? portaCartoon0612.urlFolhaPronta : herancaPersonagem0612?.referencias.find((r) => r.nome.toLowerCase() === f.nome.toLowerCase())?.url); return }
             const pedido = pedidoDaFolha3011(f, i, semNome2612), chave = chaveDaFolha(pedido), folha = folhasAdiantadas3011.tomar(chave) ?? gerarStillDaCasa3011(pedido)
             folhasAdiantadas3011.guardar(chave, folha) // o bloco da folha pega esta mesma imagem: nada é pago duas vezes
-            folhasConferidas2612.set(f.nome, folha.then((url) => (url ? conferirFolha2612({ ficha: f, url, filmeFotorreal: !desenhoInfantil.ativo && !isStylizedLook(styleAnchor), lookPhrase: styleAnchor.lookPhrase, refaz: refaz2612.has(f.nome) || (lerFolhas2612 && !juizInteiro2612) /* KINEO-FOTO-COM-FICHA-2612 — ninguém perde a folha por uma leitura só */, ...(lerFolhas2612 ? { esperado: esperadoDoTexto2612(f, generoPeloNome(f.nome)), fechada: !juizInteiro2612 } : {}) /* KINEO-FOTO-COM-FICHA-2612 */ }, { gerar: (instrucao) => gerarStillDaCasa3011({ ...pedido, scenePrompt: folhaRefeita2612(pedido.scenePrompt, instrucao), seed: (generationSeed + 7_919 * (201 + i)) % 2_147_483_647 }) }) : null)).catch(() => null))
+            const leitura = folha.then((url) => (url ? conferirFolha2612({ ficha: f, url, filmeFotorreal: !desenhoInfantil.ativo && !isStylizedLook(styleAnchor), lookPhrase: styleAnchor.lookPhrase, refaz: refaz2612.has(f.nome) || (lerFolhas2612 && !juizInteiro2612) /* KINEO-FOTO-COM-FICHA-2612 — ninguém perde a folha por uma leitura só */, ...(lerFolhas2612 ? { esperado: esperadoDoTexto2612(f, generoPeloNome(f.nome)), fechada: !juizInteiro2612 } : {}) /* KINEO-FOTO-COM-FICHA-2612 */ }, { gerar: (instrucao) => gerarStillDaCasa3011({ ...pedido, scenePrompt: folhaRefeita2612(pedido.scenePrompt, instrucao), seed: (generationSeed + 7_919 * (201 + i)) % 2_147_483_647 }) }) : null)).catch(() => null)
+            folhasConferidas2612.set(f.nome, lerFolhas2612 && typeof comPrazo2812 === 'function' ? comPrazo2812(leitura, 30_000) : leitura)
           })
           if (donoDoRetrato2712) void folhasConferidas2612.get(donoDoRetrato2712)?.then((c) => { if (c?.serve) contaRetrato2712('PASS', c.url) })
         }
@@ -10212,7 +10235,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
       const criticarStillClassico = async (idx: number, url: string, filme = criticoFilme): Promise<{ idx: number; url: string; animar?: boolean }> => { // KINEO-JUIZ-STILL-1410 · KINEO-REPROVADA-NAO-ANIMA-1111: animar
         if (!filme) return { idx, url } // KINEO-JUIZ-STILL-1410
         const cenaC = scenes[idx] // KINEO-JUIZ-STILL-1410
-        const julgado = await julgarStillDoFilme({ indice: idx, url, referencia: referenciaDaCena(qualidadeHerdada ?? qualitySnapshot, fichasDaCena2812(idx, classicScenePrompts[idx], cenaC.voiceover ?? '')), mostra: cenaC.aiPrompt || cenaC.stockSearchQuery || cenaC.description, fala: cenaC.voiceover ?? '', prompt: classicScenePrompts[idx], seed: generationSeed, ...(typeof umSoNaCena2612 === 'function' && typeof objeto2512 !== 'undefined' ? umSoNaCena2612(classicScenePrompts[idx], objeto2512) : {}) /* KINEO-CONTA-O-OBJETO-2612 */, ...(typeof olhar2612 !== 'undefined' ? olhar2612 : {}) /* KINEO-FOTOS-QUE-COMBINAM-2612 */ }, { // KINEO-JUIZ-STILL-1410 // KINEO-QUALIDADE-TODOS-MOTORES-2910
+        const julgado = await julgarStillDoFilme({ indice: idx, url, referencia: referenciaDaCena(qualidadeHerdada ?? qualitySnapshot, fichasDaCena2812(idx, classicScenePrompts[idx], cenaC.voiceover ?? '')), mostra: cenaC.aiPrompt || cenaC.stockSearchQuery || cenaC.description, fala: cenaC.voiceover ?? '', prompt: classicScenePrompts[idx], seed: generationSeed, ...(typeof umSoNaCena2612 === 'function' && typeof objeto2512 !== 'undefined' ? umSoNaCena2612(classicScenePrompts[idx], objeto2512) : {}) /* KINEO-CONTA-O-OBJETO-2612 */, ...(typeof olhar2612 !== 'undefined' ? olhar2612 : {}) /* KINEO-FOTOS-QUE-COMBINAM-2612 */, ...(typeof base3112 !== 'undefined' && base3112 && idx === 0 ? { base3112 } : {}) }, { // KINEO-JUIZ-STILL-1410 // KINEO-QUALIDADE-TODOS-MOTORES-2910
           filme, herdado: qualidadeHerdada?.approvedStills.find(s => s.url === url), fichas: fichasDaCena2812(idx, classicScenePrompts[idx], cenaC.voiceover ?? ''), ...(typeof casa2612 !== 'undefined' && casa2612 ? { casa2612 } : {}) /* KINEO-FOTO-COM-FICHA-2612 */, // KINEO-QUALIDADE-TODOS-MOTORES-2910 // KINEO-JUIZ-STILL-1410
           gerarStill: (scenePrompt, seed, pollWindowMs) => generateCinematicSceneStill({ scenePrompt: visualParaImagemOuReserva(scenePrompt, idx), styleSuffix: '', ...(romanceAdulto.ativo ? { adultSuffix: ROMANCE_ADULT_SUFFIX } : {}), seed, pollWindowMs, aspect: aspectRequested }), // KINEO-JUIZ-STILL-1410
         }) // KINEO-JUIZ-STILL-1410
@@ -10529,6 +10552,19 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
       // SO-A-FOTO-QUE-VAI-2712 — no filme de 15 s, a mesma ideia: ou o motor recebe a folha, e nenhuma foto é feita com ela; ou recebe uma foto só, e é feita a da primeira cena
       const curto2712 = typeof folhaVaiAoMotor2712 === 'function' && typeof folhasDoFilme2612 !== 'undefined' && lerFolhas2612 && fotoComFichaLigada2612('curto', casa2612) && kling4TrialCandidate && aspectRequested === '9:16' && scenes.length > 1 && !bancoProvaStills && !desenhoInfantil.ativo && !qualidadeHerdada && !ensaioPersonagemFixo
       const vaiAFolha2712 = curto2712 && (!!falaExigida2412 /* sem a folha de quem fala, este filme não sai */ || folhaVaiAoMotor2712({ snapshot: qualitySnapshot, elenco: snapshotCast([...elencoP], customLead), folhas: [...folhaDe].filter(([nome]) => !folhasReprovadas2411.has(nome)).map(([nome, url]) => ({ nome, url })), email: user.email, estilizado: isStylizedLook(styleAnchor), textoDoFilme: [prompt, pedidoDoCliente ?? ''].join('\n'), desenho: desenhoFicha0312.admissao }))
+      const primeira3112 = sceneStills[0]
+      const basta3112 = typeof base3112 !== 'undefined' && base3112 && curto2712 && !vaiAFolha2712 && primeira3112 &&
+        fotosDeTexto3112?.has(primeira3112) && filaP[0]?.indice === 0 && folhasDoFilme2612.aceitas.has(elencoP[0].nome) &&
+        !folhasReprovadas2411.has(elencoP[0].nome) &&
+        bancoProvaCriticoFlux.some(r => r.cena === 1 && stillFoiAprovado(r, primeira3112)) &&
+        base3112.basta(primeira3112, elencoP[0], generoPeloNome(elencoP[0].nome), isStylizedLook(styleAnchor))
+      if (basta3112) {
+        filaP.shift()
+        folhaDe.set(elencoP[0].nome, primeira3112)
+        if (qualitySnapshot) qualitySnapshot.characterReferences = [{ nome: elencoP[0].nome, url: primeira3112 }]
+        retrato2712.url = null
+        delete retrato2712.publicar
+      }
       const semFoto2612 = (c: { indice: number; nomes: string[] }): boolean => typeof folhasDoFilme2612 !== 'undefined' && ((fotoComFichaLigada2612('blocos', casa2612) && vaiEmBlocos2612 && !desenhoInfantil.ativo && !fotosDasCenasLigadas2512(casa2612, (body as { fotos_2512?: unknown }).fotos_2512)) || (curto2712 && (vaiAFolha2712 || c.indice > 0)))
         && c.nomes.some((n) => folhaDe.has(n)) && c.nomes.every((n) => !folhaDe.has(n) || folhasDoFilme2612.aceitas.has(n))
       if (curto2712 && !vaiAFolha2712) for (const c of filaP) if (semFoto2612(c)) fotosNaQueda2712.push({ marca: marcaDaFoto2712(c.indice + 1), cena: c.indice + 1, prompt: visualParaImagemOuReserva(promptDoStillComFolhaAjuste(classicScenePrompts[c.indice], fichasDaCena(c), aspectRequested), c.indice), mostra: visuaisP[c.indice] ?? '', fala: scenes[c.indice].voiceover ?? '', folhas: folhasDaCena(c), quem: fotoComFichaLigada2612('conferente', casa2612), pessoas: fichasDaCena(c).map((f) => ({ nome: f.nome, nucleo: f.nucleo, tipo: f.tipo, canonica: f.canonica, genero: f.genero ?? null, url: folhaDe.get(f.nome) as string, visto: folhasDoFilme2612.quem.get(f.nome) ?? null })) }) // SO-A-FOTO-QUE-VAI-2712 — o Kling 4, quando o Gemini recusa, usa as fotos do meio: o pedido de cada uma fica pronto para essa hora
@@ -10540,7 +10576,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
       let semFotoPorque2712: DecisaoDaReferencia = curto2712 && !vaiAFolha2712 ? 'so_abertura' : 'so_folha' // SO-A-FOTO-QUE-VAI-2712
       for (const c of cenasP) if (semFoto2612(c)) contaDescartada2712(c.indice, sceneStills[c.indice], semFotoPorque2712)
       const vagasP3011 = novasVagasDaFolha(velocidadeLigada(FOTOS_COM_FOLHA_3011, user.email)) // KINEO-VELOCIDADE-3011 — 8 vagas (a casa) e recuo para 4 quando um envio falha (429/limite); cliente e 'off': 4, como sempre
-      const trabalhadorP = async (vaga = 0 /* KINEO-VELOCIDADE-3011 */) => { while (filaP.length > 0 && Date.now() < prazoP && vagasP3011.segue(vaga) /* KINEO-VELOCIDADE-3011 */) { const c = filaP.shift()!; let r = await gerarStillComFolha({ prompt: visualParaImagemOuReserva(promptDoStillComFolhaAjuste(classicScenePrompts[c.indice], fichasDaCena(c), aspectRequested), c.indice), imageUrls: folhasDaCena(c), aspect: aspectRequested, userId: user.id, engine: `personagem:${personagemMotor}`, pollWindowMs: Math.max(5_000, Math.min(40_000, prazoP - Date.now())), fichas: fichasDaCena(c) }); motivosP[r.motivo] = (motivosP[r.motivo] ?? 0) + 1; if (r.envioFalhou) vagasP3011.bateu() /* KINEO-VELOCIDADE-3011 — o envio falhou (o 429 que a falQueue já repetiu): as vagas extras param */; const planoR = r.url ? null : planoDaRetentativa(r, prazoP - Date.now()); if (r.url) referenciaP[c.indice] = 'ok'; else if (planoR) { const r2 = await gerarStillComFolha({ prompt: visualParaImagemOuReserva(promptDoStillComFolhaAjuste(classicScenePrompts[c.indice], fichasDaCena(c), aspectRequested), c.indice), imageUrls: folhasDaCena(c), aspect: aspectRequested, userId: user.id, engine: `personagem:${personagemMotor}`, pollWindowMs: planoR.janelaMs, fichas: fichasDaCena(c), retomar: planoR.retomar }); if (r2.url) { r = r2; referenciaP[c.indice] = 'retry_ok' } } /* KINEO-ELENCO-TRAVA-0311 — (a) UMA 2ª tentativa dentro do prazo do lote: o prazo estourado LÊ o mesmo pedido; POST novo só com a fal dizendo FAILED ou foto fora do formato; envio que lançou (ambíguo) nunca é repetido — vai direto à vizinha / texto_ficha */ if (r.reconferida && r.url) reconferidasP++; if (r.url) stillsP[c.indice] = r.url } } // KINEO-META95-PERSONAGEM-AJUSTE-2010 — formato do filme por extenso + sem painel; still fora do formato ou barrado = o FLUX; era: gerarStillDaEstrela({ prompt: promptDoStillComFolha(…) … })
+      const trabalhadorP = async (vaga = 0 /* KINEO-VELOCIDADE-3011 */) => { while (filaP.length > 0 && Date.now() < prazoP && vagasP3011.segue(vaga) /* KINEO-VELOCIDADE-3011 */) { const c = filaP.shift()!; let r = await gerarStillComFolha({ prompt: visualParaImagemOuReserva(promptDoStillComFolhaAjuste(classicScenePrompts[c.indice], fichasDaCena(c), aspectRequested), c.indice), imageUrls: folhasDaCena(c), aspect: aspectRequested, userId: user.id, engine: `personagem:${personagemMotor}`, pollWindowMs: Math.max(5_000, Math.min(40_000, prazoP - Date.now())), fichas: fichasDaCena(c), ...(typeof custoImagens3112 !== 'undefined' && custoImagens3112 ? { conta: custoImagens3112 } : {}) }); motivosP[r.motivo] = (motivosP[r.motivo] ?? 0) + 1; if (r.envioFalhou) vagasP3011.bateu() /* KINEO-VELOCIDADE-3011 — o envio falhou (o 429 que a falQueue já repetiu): as vagas extras param */; const planoR = r.url ? null : planoDaRetentativa(r, prazoP - Date.now()); if (r.url) referenciaP[c.indice] = 'ok'; else if (planoR) { const r2 = await gerarStillComFolha({ prompt: visualParaImagemOuReserva(promptDoStillComFolhaAjuste(classicScenePrompts[c.indice], fichasDaCena(c), aspectRequested), c.indice), imageUrls: folhasDaCena(c), aspect: aspectRequested, userId: user.id, engine: `personagem:${personagemMotor}`, pollWindowMs: planoR.janelaMs, fichas: fichasDaCena(c), retomar: planoR.retomar, ...(typeof custoImagens3112 !== 'undefined' && custoImagens3112 ? { conta: custoImagens3112 } : {}) }); if (r2.url) { r = r2; referenciaP[c.indice] = 'retry_ok' } } /* KINEO-ELENCO-TRAVA-0311 — (a) UMA 2ª tentativa dentro do prazo do lote: o prazo estourado LÊ o mesmo pedido; POST novo só com a fal dizendo FAILED ou foto fora do formato; envio que lançou (ambíguo) nunca é repetido — vai direto à vizinha / texto_ficha */ if (r.reconferida && r.url) reconferidasP++; if (r.url) stillsP[c.indice] = r.url } } // KINEO-META95-PERSONAGEM-AJUSTE-2010 — formato do filme por extenso + sem painel; still fora do formato ou barrado = o FLUX; era: gerarStillDaEstrela({ prompt: promptDoStillComFolha(…) … })
       if (filaP.length > 0) await Promise.all(Array.from({ length: Math.min(vagasP3011.largura, filaP.length) }, (_, vaga) => trabalhadorP(vaga))) // KINEO-META95-PERSONAGEM-2010 · KINEO-VELOCIDADE-3011 — era: Math.min(4, filaP.length), () => trabalhadorP()
       if (vagasP3011.recuou()) console.log(`[personagem] gen=${generationId} KINEO-VELOCIDADE-3011 recuo para ${4} vagas (envio falhou no limite da fal)`) // KINEO-VELOCIDADE-3011
       const criticoP = novoFilmeDoCritico(modoDoCriticoDoStill() === 'off' ? 'off' : 'enforce', { prazo: Date.now() + PERSONAGEM_CRITICO_PRAZO_MS }) // KINEO-META95-PERSONAGEM-AJUSTE-2010 — o edit leva 15-40 s: 35 s de prazo matavam a refação; era: { prazo: Date.now() + 35_000 }
@@ -10554,7 +10590,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
         const fichas = fichasDaCena(c) // KINEO-META95-PERSONAGEM-2010
         const julgado = await criticarStill({ indice: c.indice, url: stillsP[c.indice] as string, mostra: visuaisP[c.indice], fala: scenes[c.indice].voiceover ?? '', prompt: promptDoStillComFolhaAjuste(classicScenePrompts[c.indice], fichas, aspectRequested), seed: generationSeed, referencia: { url: folhasDaCena(c)[0], descricao: fichas.map((f) => f.canonica).join('; ') }, ...(typeof umSoNaCena2612 === 'function' && typeof objeto2512 !== 'undefined' && !(kling4TrialCandidate && !porta0212) /* o filme grátis não refaz por contagem a foto com personagem, US$ 0,15 cada */ ? umSoNaCena2612(classicScenePrompts[c.indice], objeto2512) : {}) /* KINEO-CONTA-O-OBJETO-2612 */, ...(typeof folhasDoFilme2612 !== 'undefined' && fotoComFichaLigada2612('conferente', casa2612) ? quemNaFoto2612(elencoP.filter((f) => c.nomes.includes(f.nome)), { mostra: visuaisP[c.indice], fala: scenes[c.indice].voiceover ?? '' }, folhasDoFilme2612.quem, generoPeloNome) : {}) /* KINEO-FOTO-COM-FICHA-2612 */, ...(typeof comOlho2712 === 'function' && typeof casa2612 !== 'undefined' ? comOlho2712(casa2612, { folhas: fichas.map((f) => ({ nome: f.nome, url: folhaDe.get(f.nome) as string, descricao: f.canonica })) }) : {}) /* OLHO-QUE-ENXERGA-2712 */, ...(typeof olhar2612 !== 'undefined' ? olhar2612 : {}) /* KINEO-FOTOS-QUE-COMBINAM-2612 */ }, { // KINEO-META95-PERSONAGEM-AJUSTE-2010 — a foto nova parte do MESMO prompt do still (formato + sem painel); era: promptDoStillComFolha(classicScenePrompts[c.indice], fichas)
           filme: criticoP, tetoCenaMs: PERSONAGEM_CRITICO_TETO_CENA_MS, janelaRegeracaoMs: PERSONAGEM_REGERACAO_JANELA_MS, minRegeracaoMs: PERSONAGEM_REGERACAO_MIN_MS, relatarMotivo: true, // KINEO-META95-PERSONAGEM-AJUSTE-2010 — CAUSA da refação que não saía (regeracao_ok=false): o crítico esperava a foto nova 9 s (janela do FLUX) e o edit leva 15-40 s → provider_timeout; era: filme: criticoP,
-          gerarStill: async (promptNovo, _seed, pollWindowMs) => { const r = await gerarStillComFolha({ prompt: visualParaImagemOuReserva(promptNovo, c.indice), imageUrls: folhasDaCena(c), aspect: aspectRequested, userId: user.id, engine: `personagem:${personagemMotor}`, pollWindowMs, fichas }); return { url: r.url, motivo: r.motivo } }, // KINEO-META95-PERSONAGEM-AJUSTE-2010 — a foto nova também sai do edit com a folha, com formato e moderação conferidos, e o MOTIVO vai ao relato; era: (await gerarStillDaEstrela({ … })).url
+          gerarStill: async (promptNovo, _seed, pollWindowMs) => { const r = await gerarStillComFolha({ prompt: visualParaImagemOuReserva(promptNovo, c.indice), imageUrls: folhasDaCena(c), aspect: aspectRequested, userId: user.id, engine: `personagem:${personagemMotor}`, pollWindowMs, fichas, ...(typeof custoImagens3112 !== 'undefined' && custoImagens3112 ? { conta: custoImagens3112 } : {}) }); return { url: r.url, motivo: r.motivo } }, // KINEO-META95-PERSONAGEM-AJUSTE-2010 — a foto nova também sai do edit com a folha, com formato e moderação conferidos, e o MOTIVO vai ao relato; era: (await gerarStillDaEstrela({ … })).url
         }) // KINEO-META95-PERSONAGEM-2010
         stillDecisionReports.push(julgado.relato) // KINEO-JUIZ-ESTADOS-3010
         relatosP.push(julgado.relato) // KINEO-META95-PERSONAGEM-2010
@@ -10590,7 +10626,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
           const fichas = fichasDaCena(c)
           const prompt = visualParaImagemOuReserva(promptDoStillComFolhaAjuste(classicScenePrompts[c.indice], fichas, aspectRequested), c.indice)
           return (await gerarStillComFolha({ prompt, imageUrls: folhasDaCena(c), aspect: aspectRequested, userId: user.id,
-            engine: 'personagem:' + personagemMotor, pollWindowMs: PERSONAGEM_REGERACAO_JANELA_MS, fichas })).url
+            engine: 'personagem:' + personagemMotor, pollWindowMs: PERSONAGEM_REGERACAO_JANELA_MS, fichas, ...(typeof custoImagens3112 !== 'undefined' && custoImagens3112 ? { conta: custoImagens3112 } : {}) })).url
         })
       }
       if (folhaServeAReferencia2411(relatosP)) folhasDaReferencia2411 = Array.from(folhaDe, ([nome, url]) => ({ nome, url })) // KINEO-FOLHA-DA-REFERENCIA-2411 — toda identidade reprovada veio com 'estilo' (a imagem-chave em outro meio, não outro personagem): a folha serve à referência, que não usa imagem-chave
@@ -10611,6 +10647,11 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
         }
         // o filme não vai mostrar este rosto: o retrato sai da tela de espera, e a reserva não mistura as fotos dele com a abertura de outro
         if (!vaiAFolha2712 && !daFolha) { contaRetrato2712('DESCARTADA', retrato2712.url, 'fora_do_filme'); if (temNaAbertura) { fotosNaQueda2712.length = 0; semFotoPorque2712 = 'texto_ficha' } }
+        if (typeof basta3112 !== 'undefined' && basta3112) semFotoPorque2712 = 'so_abertura'
+        if (retrato2712.url && (vaiAFolha2712 || (daFolha && cenasP.some(c => c.indice === 0 && folhasDaCena(c).includes(retrato2712.url!))))) {
+          retrato2712.publicar?.(false)
+          delete retrato2712.publicar
+        }
       }
       for (let i = 0; i < scenes.length; i++) if (stillsP[i]) sceneStills[i] = stillsP[i] // KINEO-META95-PERSONAGEM-2010 — o still com folha vence o FLUX daquela cena
       if (portaCartoon0612?.ativa && desenhoInfantil.ativo) { // KINEO-CARTOON-DUAS-PORTAS-0612 — no Cartoon, quadro reprovado por identidade (ou fallback sem_folha reprovado) NUNCA segue ao motor
@@ -10684,6 +10725,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
         }
         qualitySnapshot.approvedStills = qualitySnapshot.approvedStills.filter(s => sceneStills.includes(s.url))
         if (typeof folhasDoFilme2612 !== 'undefined' && folhasDoFilme2612.semFoto > 0) qualitySnapshot.approvedStills = qualitySnapshot.approvedStills.filter((s) => !s.characterNames.some((n) => folhaDe.has(n))) // KINEO-FOTO-COM-FICHA-2612 — a foto-base mostra outro rosto: quem herdar este filme usa a folha
+        if (typeof basta3112 !== 'undefined' && basta3112) registrarStillAprovado(primeira3112, classicScenePrompts[0], scenes[0].voiceover ?? '', [elencoP[0].nome])
         for (const r of relatosP) {
           const i = r.cena - 1
           if (stillsP[i] && sceneStills[i] === stillsP[i] && stillFoiAprovado(r, stillsP[i]!))
@@ -11066,9 +11108,14 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
     const fazFotosDaReserva2712 = async (): Promise<void> => {
       if (!kling4ApprovedStills.some((u) => u && !semMarca2712(u)) || !temMarca2712(pedidoDoKling2712().input)) return
       const pedidas = fotosNaQueda2712.filter((p) => kling4ApprovedStills[p.cena - 1] === p.marca), resta = Math.min(PRAZO_DAS_FOTOS_NA_QUEDA_MS, 230_000 - (Date.now() - bancoProvaT0))
+      const contaGratis = typeof custoImagens3112 !== 'undefined' && custoImagens3112 && !porta0212 && !retomadaSemH3_1012
+      const cabem = !contaGratis || !pedidas.length || resta < 20_000 ||
+        await cabemPerdas3112(cinematicAdmin, paisDoRequest(req.headers), new Date().toISOString().slice(0, 10), undefined, valorFotos3112(0, pedidas.length))
       const quem = fotosNaQuedaDeVerdade2712({ userId: user.id, casa: casa2612 }), t0 = Date.now()
-      const feitas = pedidas.length > 0 && resta >= 20_000 ? await fazFotosNaQueda2712(pedidas, quem, resta) : new Map<string, string>()
+      const feitas = cabem && pedidas.length > 0 && resta >= 20_000 ? await fazFotosNaQueda2712(pedidas, quem, resta) : new Map<string, string>()
       naQueda2712.r = { pedidas: pedidas.length, feitas: feitas.size, ms: Date.now() - t0, ...(quem.atrasadas.length ? { atrasadas: [...quem.atrasadas] } : {}) }
+      if (typeof registrarFotos3112 === 'function' && contaGratis)
+        await registrarFotos3112({ generationId, userId: user.id }, 'queda', 0, quem.conta.nano)
       kling4ApprovedStills.forEach((u, i) => { if (!u || semMarca2712(u)) return; const url = feitas.get(u) ?? null; kling4ApprovedStills[i] = url; if (url) comFicha2712.push(url) })
     }
     tempos2912.fim('referencias')
@@ -11432,6 +11479,9 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
     if (kling4TrialCandidate && scenes.length === 3 && scenes.every(s => [6, 7, 8].includes(s.clipSeconds ?? 6)) && kling4Fala?.cabe) { // KINEO-K4-NARRACAO-CABE-0111: + fala medida ≤ 15,5 s
       // Ambas as reservas do grátis (inclusive a nova tentativa de 14/12) passam por aqui.
       const gratis3012 = !porta0212 && !retomadaSemH3_1012 && !casaExata0212 && !isPaidUser
+      if (gratis3012 && typeof registrarFotos3112 === 'function' && typeof custoImagens3112 !== 'undefined' && custoImagens3112 && personagemRelatoFinal) {
+        await registrarFotos3112({ generationId, userId: user.id }, 'inicio', custoImagens3112.flux, custoImagens3112.nano)
+      }
       const pararNoTeto = async (grupo: 'outros' | 'geral') => {
         const script = body.prompt?.trim() ?? ''
         const idea = (typeof body.original_idea === 'string' && body.original_idea.trim()) || script

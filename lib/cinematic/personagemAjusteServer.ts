@@ -18,10 +18,11 @@ import type { FichaDePersonagem } from '@/lib/cinematic/folhaDePersonagem'
 const BYTES_DO_CABECALHO = 65_535
 const BYTES_PRAZO_MS = 5_000
 
-const pedir: DepsStillComFolha['pedir'] = async (input, pollWindowMs, retomar) => {
+const comContagem = (conta?: { nano: number }): DepsStillComFolha['pedir'] => async (input, pollWindowMs, retomar) => {
   let requestId: string
   try {
     requestId = retomar || await submitFalQueueOnce(ESTRELA_EDIT_SLUG, input) // KINEO-ELENCO-TRAVA-0311 — retomar: o pedido já feito (prazo estourado) só é LIDO de novo, sem novo POST pago
+    if (conta && !retomar) conta.nano++
   } catch (err) {
     console.warn('[personagem] submit do edit falhou (cena volta ao still de hoje):', err instanceof Error ? err.message : String(err))
     return { url: null, motivo: 'provider_failed', envioFalhou: true } // KINEO-ELENCO-TRAVA-0311 — o POST lançou (ambíguo ou recusado): sem id, NUNCA se posta de novo (lib/falQueue: transporte/5xx podem ter cobrado)
@@ -37,7 +38,10 @@ const pedir: DepsStillComFolha['pedir'] = async (input, pollWindowMs, retomar) =
         const img = r?.data?.images?.[0] ?? r?.images?.[0]
         return img?.url ? { url: img.url, motivo: 'ok', largura: img.width ?? null, altura: img.height ?? null } : { url: null, motivo: 'provider_failed' }
       }
-      if (st.status === 'FAILED') return { url: null, motivo: 'provider_failed', requestId, jobFalhou: true } // KINEO-ELENCO-TRAVA-0311 — a fal DISSE que o job falhou: só este caso de provider_failed pode ganhar um novo POST
+      if (st.status === 'FAILED') {
+        if (conta && !retomar) conta.nano--
+        return { url: null, motivo: 'provider_failed', requestId, jobFalhou: true } // KINEO-ELENCO-TRAVA-0311 — a fal DISSE que o job falhou: só este caso de provider_failed pode ganhar um novo POST
+      }
       authFails = 0
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err)
@@ -52,6 +56,7 @@ const pedir: DepsStillComFolha['pedir'] = async (input, pollWindowMs, retomar) =
   return { url: null, motivo: 'provider_timeout', requestId } // KINEO-ELENCO-TRAVA-0311 — o id volta para a 2ª tentativa continuar lendo este pedido
 }
 
+const pedir = comContagem()
 const bytes: DepsStillComFolha['bytes'] = async (url) => {
   const ctrl = new AbortController()
   const timer = setTimeout(() => ctrl.abort(), BYTES_PRAZO_MS)
@@ -76,6 +81,7 @@ export async function gerarStillComFolha(args: {
   pollWindowMs: number
   fichas: ReadonlyArray<Pick<FichaDePersonagem, 'tipo'>>
   retomar?: string | null // KINEO-ELENCO-TRAVA-0311 — o pedido do prazo estourado, lido de novo (sem novo POST)
+  conta?: { nano: number }
 }): Promise<ResultadoStillComFolha> {
   const key = process.env.FAL_KEY
   if (!key) return { url: null, motivo: 'no_key', razao: null, reconferida: false }
@@ -83,7 +89,7 @@ export async function gerarStillComFolha(args: {
   const r = await stillComFolha(
     { prompt: args.prompt, imageUrls: args.imageUrls, aspect: args.aspect, fichas: args.fichas, pollWindowMs: args.pollWindowMs, meta: { engine: args.engine }, ...(args.retomar ? { retomar: args.retomar } : {}) }, // KINEO-ELENCO-TRAVA-0311
     {
-      pedir,
+      pedir: args.conta ? comContagem(args.conta) : pedir,
       bytes,
       moderar: async (texto, imageUrls, meta) => {
         const v = await moderateContent({ surface: 'estrela', stage: 'output', userId: args.userId, text: texto, imageUrls, meta })
@@ -91,6 +97,7 @@ export async function gerarStillComFolha(args: {
       },
     },
   )
+
   if (r.motivo !== 'ok') console.warn(`[personagem] still com folha recusado (${r.motivo}${r.razao !== null ? `, razão ${r.razao}` : ''}) — a cena fica com o FLUX de hoje`)
   return r
 }

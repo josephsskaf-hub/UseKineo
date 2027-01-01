@@ -31,6 +31,7 @@ export function fotosAprovadas2712(linhas: readonly { metadata?: unknown }[]): {
     const m = (l?.metadata && typeof l.metadata === 'object' ? l.metadata : {}) as Record<string, unknown>, cena = numero(m.cena)
     if (cena === null || !endereco(m.url_final)) continue
     if (m.estado_final === 'DESCARTADA') { fora.add(m.url_final); refeitaCaiu.add(cena) }
+    if (cena === 0 && m.refaz_com_ficha === true) continue
     if (m.estado_final === 'PASS') { fora.delete(m.url_final); cenas.set(cena, [...(cenas.get(cena) ?? []), { url: m.url_final, seraRefeita: m.refaz_com_ficha === true }]) }
   }
   const porCena = new Map<number, string>()
