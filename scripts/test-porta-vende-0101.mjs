@@ -167,7 +167,7 @@ function screenContracts(change = (_, text) => text) {
 screenContracts()
 const brokenScreens = [
   [door, 'billing="monthly"', 'billing="annual"'],
-  [door, 'video={videoId}', 'video="wrong"'],
+  [door, 'video={second ? undefined : videoId}', 'video="wrong"'],
   [comparison, 'film={intentId}', 'film={videoId}'],
   [returnPath, '!paypal && !', '!'],
   [pricingPath, 'portaPlanNotice(menuLanguage, false)', 'portaPlanNotice(menuLanguage, true)'],
@@ -175,7 +175,7 @@ const brokenScreens = [
   [door, 'title={line}', 'title=""'],
   [cssPath, 'li[data-photo=true]::after', 'li[data-photo=false]::after'],
   [cssPath, '.pf-scenes p { display:-webkit-box;', '.pf-scenes p { display:none;'],
-  [cssPath, '-webkit-line-clamp:3', '-webkit-line-clamp:5'],
+  [cssPath, '.pf-scenes p { -webkit-line-clamp:3', '.pf-scenes p { -webkit-line-clamp:5'],
   [cssPath, 'aspect-ratio:9/16', 'aspect-ratio:16/9'],
   [returnPath, "removeAttribute('poster')", "removeAttribute('title')"],
   [returnPath, 'className="pf-player"', 'className="pf-player" autoPlay'],

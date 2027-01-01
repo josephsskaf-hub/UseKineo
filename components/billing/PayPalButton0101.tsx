@@ -28,14 +28,14 @@ export function usePayPalScreen() {
 }
 
 const pending = 'kineo_pp_0101'
-export function PayPalNotice({ door = false }: { door?: boolean }) {
+export function PayPalNotice({ door = false, second }: { door?: boolean; second?: string }) {
   const [notice, set] = useState('')
   useEffect(() => {
     function check() {
       const state = new URLSearchParams(window.location.search).get('paypal')
       const waiting = (document.cookie ?? '').split('; ').includes(pending + '=1')
       if (door) {
-        if (waiting) window.location.replace('/pricing?paypal=back')
+        if (waiting) window.location.replace(second ? '/film-complete?cancelled=1&intent=' + encodeURIComponent(second) : '/pricing?paypal=back')
         return
       }
       if (waiting) document.cookie = pending + '=; Max-Age=0; Path=/; Secure; SameSite=Lax'
@@ -46,7 +46,7 @@ export function PayPalNotice({ door = false }: { door?: boolean }) {
     check()
     window.addEventListener('pageshow', check)
     return () => window.removeEventListener('pageshow', check)
-  }, [door])
+  }, [door, second])
   return notice ? <p role="status" lang="en" style={{ textAlign: 'center', margin: '12px auto' }}>{notice} <a href="/account?tab=billing">Account</a></p> : null
 }
 

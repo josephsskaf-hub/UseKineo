@@ -74,6 +74,9 @@ import { filmDispatchErrorMessage } from '@/lib/cinematic/standardFilmOffer0212'
 import { freeFilmNoticeCopy, freeFilmRefused } from '@/lib/entrega/freeFilmNotice2212'
 import { avisoDeConteudo, fraseDaFalha, pedidoSemMotor, respostaSemCobranca, saldoDeAgora } from '@/lib/entrega/saidaDaFalha2312'
 import FreeFilmNotice from '@/components/create/FreeFilmNotice'
+import SecondFilm from '@/components/growth/SecondFilm0101'
+import { restoreSecondEditor, secondEligible, type DeviceFilm } from '@/lib/growth/segundoFilme0101'
+import { nativeFilmApp } from '@/lib/growth/filmReturn0101'
 import { kling4TrialReplacement } from '@/lib/kling4TrialClaim'
 import { fitFrameToVideo } from '@/lib/frameFit'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -1401,6 +1404,14 @@ export default function GenerateClient({
   // exatamente o que sempre fez. `anotherRoutedRef` garante que ninguém fica
   // preso: o 2º clique no mesmo botão faz o reset de verdade.
   const [nextIdeasCount, setNextIdeasCount] = useState(0)
+  const [suggestedFilm, suggestFilm] = useState<{ video: string; text: string } | null>(null)
+  const [secondLive, enableSecond] = useState(false)
+  const [deviceHint, setDeviceHint] = useState<DeviceFilm>()
+  const [secondRequest, askSecond] = useState<{ idea: string; device?: DeviceFilm } | null>(null)
+  useEffect(() => {
+    const pending = initialUserId && restoreSecondEditor(initialUserId)
+    if (pending) askSecond(pending)
+  }, [initialUserId])
   const nextShortsAnchorRef = useRef<HTMLDivElement | null>(null)
   const anotherRoutedRef = useRef(false)
 
@@ -4159,6 +4170,8 @@ export default function GenerateClient({
           setCleanOfferAccount(readConfirmedFreeOfferAccount(data))
           const normalizedPlan = typeof data.plan === 'string' ? data.plan.toLowerCase() : null
           setCommercialPlan(normalizedPlan)
+          enableSecond(data.secondFilm === true && !nativeFilmApp())
+          setDeviceHint(data.deviceFilm)
           const hasEntitlementFields =
             data.entitlementsResolved === true &&
             (typeof data.hasPaid === 'boolean' ||
@@ -12056,6 +12069,10 @@ export default function GenerateClient({
         }
         if (!res.ok) {
           setError(filmDispatchErrorMessage(res.status, data, cinematicPayload.duration, cinematicPayload.aspect ?? '9:16', capacityLocale) ?? GENERIC_ERROR)
+          const device = (data as Record<string, unknown> | null)?.deviceFilm
+          if (freeFilmRefused(res.status, data) && (device === 'made' || device === 'claimed')) {
+            askSecond({ idea: (ideiaDoPlanoRef.current ?? prompt).trim(), device })
+          }
           // KINEO-STAGE-ERROR-DETAIL-2026-08-15 — mesma dívida do compose_not_ok.
           trackGenerationFailure('generating', 'cinematic_dispatch_not_ok', {
             httpStatus: res.status,
@@ -13549,6 +13566,12 @@ export default function GenerateClient({
     if (phase === 'script_preview') {
       aoAbrirPlanos.current = registrarPlanos
       setShowUpgradeModal(true)
+      return
+    }
+    if (!episodeOffer && secondLive && !ideiaNovaNaEsperaRef.current && reason === 'credits' && notPaidProven &&
+        !searchParams?.get('resume') && !searchParams?.get('session_id') && prompt.trim() && prompt.length <= 2000 &&
+        secondEligible(commercialPlan, paidAccount, credits, (filmsDelivered ?? 0) > 0, filmsDelivered === 0 && !!deviceHint, regraDaConta)) {
+      askSecond({ idea: prompt, device: filmsDelivered === 0 ? deviceHint : undefined })
       return
     }
     if (!episodeOffer && vaiAosPlanos2512({ filmesEntregues: filmsDelivered, nuncaPagou: notPaidProven, pagante: paidAccount, motivo: resolvedReason, ideia: prompt, voltouDoPagamento: Boolean(searchParams?.get('resume') || searchParams?.get('session_id')), filmeSendoFeito: ideiaNovaNaEsperaRef.current }) && saveStudioDraftNow()) {
@@ -16326,6 +16349,12 @@ export default function GenerateClient({
     irParaACaixa('/create/film?checkout_return=' + id)
   }, [abrirCaixa, activeRenderRestoreResolved, consultouFilme, serverActiveRender, wallV1PackSyncing, initialUserId, searchParams])
 
+  if (secondLive && secondRequest && !hasPaid && !isStarter && !isCreator && !isStudio) {
+    return <main className="mx-auto max-w-xl px-4 py-10">
+      <SecondFilm actor={initialUserId} immediate language={language} suggestion={secondRequest.idea} device={secondRequest.device}
+        onExit={idea => { askSecond(null); setPhase('idle'); setPrompt(idea) }} />
+    </main>
+  }
   if (parada3112) {
     const aviso = aviso3112(capacityLocale, parada3112.source, parada3112.category)
     return <main className="fluxo-filme mx-auto max-w-2xl px-5 py-10" data-fluxo-a-filme="script" dir="auto">
@@ -16587,6 +16616,11 @@ export default function GenerateClient({
     ? savedIdeas.list
     : episodiosDoPronto?.map(ep => ({ title: ep.title, prompt: ep.seed, angle: ep.rotulo ?? '' })) ?? null
   const episodeVoice = voiceMode === 'characters' ? voiceMode : undefined
+  const nextBox = secondLive && destaque && publicVideoId && notPaidProven && !playerFailed &&
+    secondEligible(commercialPlan, hasPaid || isStarter || isCreator || isStudio, credits, true, false, regraDaConta)
+  const nextIdea = (suggestedFilm && suggestedFilm.video === publicVideoId && suggestedFilm.text) ||
+    filmIdeas?.[0]?.prompt || episodiosDoPronto?.[0]?.seed || (nextEpisode?.parentId === publicVideoId && nextEpisode?.title) ||
+    `What happens next in “${analysis?.title || prompt.slice(0, 120)}”?`
   const ideiaCurta = duration === 15 ? episodiosDoPronto?.[0] : undefined
   const continuacao = mostrarEpisodio && telaDoFluxo === 'ready' && !showFilmNextSteps && publicVideoId ? {
     aguardando: !ideiaCurta && nextEpisodeLoading && !editionNextStory,
@@ -19105,7 +19139,10 @@ export default function GenerateClient({
                   <span aria-hidden="true">⬇</span> {readyLabels?.download ?? 'Download'} MP4
                 </a>
               </>}
-              followUp={<>{readyOfferForFilm(<>
+              followUp={<>{nextBox && publicVideoId ?
+                <SecondFilm actor={initialUserId} video={publicVideoId} language={language} suggestion={nextIdea}>
+                  {fullVersionOfferEligible && <FilmReadyFullVersionUpsell videoId={publicVideoId} actor={initialUserId} umaOferta freeFilmSeconds={finalVideoSeconds ?? duration} />}
+                </SecondFilm> : readyOfferForFilm(<>
                 {renderDownloadUpsell('top')}
                 {/* KINEO-FUNIL2-0112 — com o cartão do download limpo na tela, o "Make another film" sai: uma oferta só. */}
                 {showReadyOffer && !sameFilmRequested && !readyPlansBelowPlayer && (
@@ -19119,7 +19156,7 @@ export default function GenerateClient({
                 )}
               </>)}
               {/* SERIE-NO-PRONTO-2512 — os episódios que já saíram do fim da página: sobem para baixo da oferta. */}
-              {mostrarEpisodio && telaDoFluxo === 'ready' && <ProximosEpisodios key={publicVideoId} videoId={publicVideoId} engine={aiEngine === 'hollywood' ? 'hollywood' : 'seedance'} duration={duration} language={language} aspect={aspectRequested} voiceMode={episodeVoice} aoChegar={setSerieDoPronto} soBusca={Boolean(episode2Seed) && !showFilmNextSteps} />}</>}
+              {mostrarEpisodio && telaDoFluxo === 'ready' && <ProximosEpisodios key={publicVideoId} videoId={publicVideoId} engine={aiEngine === 'hollywood' ? 'hollywood' : 'seedance'} duration={duration} language={language} aspect={aspectRequested} voiceMode={episodeVoice} aoChegar={setSerieDoPronto} soBusca={!!nextBox || (Boolean(episode2Seed) && !showFilmNextSteps)} />}</>}
               share={<>
                 {publicVideoId && <ImpulsoFilmShareButton key={publicVideoId} videoId={publicVideoId}
                   publicPath={publicPagePublished ? publicSharePath() : null}
@@ -19256,7 +19293,7 @@ export default function GenerateClient({
               {publicVideoId && episodeActor === initialUserId && (
                 <QualityRefundNotice2712 ownerId={initialUserId} videoId={publicVideoId} />
               )}
-              {destaque && (readyPlansBelowPlayer || shortPlansBelowPlayer) && (
+              {!nextBox && destaque && (readyPlansBelowPlayer || shortPlansBelowPlayer) && (
                 <div className="done-episode-plans">
                   {showNextFilmBenefit
                     ? <NextFilmBenefit language={capacityLocale} canContinue={Boolean(episode2Seed)} />
@@ -19267,7 +19304,7 @@ export default function GenerateClient({
                   </div>
                 </div>
               )}
-                {mostrarEpisodio && publicVideoId && finalVideoUrl && episode2Seed && !showFilmNextSteps && (
+                {!nextBox && mostrarEpisodio && publicVideoId && finalVideoUrl && episode2Seed && !showFilmNextSteps && (
                   <FilmDirections episodios={episodiosDoPronto} continuacao={continuacao} poster={capaDaSerie} key={publicVideoId} videoId={publicVideoId} title={episode2Seed}
                     source={finalVideoUrl} surface="delivery" duration={duration} language={language} settings={{ aspect: normalizeAspect(aspectRequested), look: filmLook, voiceMode: episodeVoice }}
                     engine={motorDoEpisodio} />
@@ -21334,6 +21371,8 @@ export default function GenerateClient({
             <NextShortsSection
               key={publicVideoId}
               supplied={filmIdeas}
+              ideaOnly={!!nextBox}
+              onFirstIdea={idea => { if (publicVideoId) suggestFilm({ video: publicVideoId, text: idea }) }}
               onLoaded={(n) => setNextIdeasCount(n)}
               topic={prompt}
               title={analysis.title}

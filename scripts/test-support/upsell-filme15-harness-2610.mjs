@@ -37,9 +37,12 @@ export function world(overrides = {}) {
       in(key, values) { predicates.push(row => values.includes(field(row, key))); return q },
       not(key, operator, value) { if (operator !== 'is' || value !== null) throw new Error('unexpected predicate'); predicates.push(row => field(row, key) != null); return q },
       gte(key, value) { predicates.push(row => String(field(row, key) ?? '') >= value); return q },
+      neq(key, value) { predicates.push(row => field(row, key) !== value); return q },
+      lt(key, value) { predicates.push(row => field(row, key) < value); return q },
       order(key, opts) { ordering.push([key, opts?.ascending !== false, opts?.nullsFirst === true]); return q },
       limit(value) { max = value; return q },
       insert(value) { action = 'insert'; payload = value; return q },
+      delete() { action = 'delete'; return q },
       update(value) { action = 'update'; payload = value; return q },
       async maybeSingle() { const out = execute(); return { ...out, data: out.data?.[0] ?? null } },
       then(resolve, reject) { return Promise.resolve().then(execute).then(resolve, reject) },
@@ -56,6 +59,7 @@ export function world(overrides = {}) {
       let selected = rows.filter(row => predicates.every(predicate => predicate(row)))
       if (ordering.length) selected.sort((a, b) => { for (const [key, ascending, nullsFirst] of ordering) { const av = field(a, key), bv = field(b, key); const n = av == null && bv != null ? (nullsFirst ? -1 : 1) : bv == null && av != null ? (nullsFirst ? 1 : -1) : String(av).localeCompare(String(bv)) * (ascending ? 1 : -1); if (n) return n } return 0 })
       selected = selected.slice(0, max)
+      if (action === 'delete') ctx.tables[table] = rows.filter(row => !selected.includes(row))
       if (action === 'update') for (const row of selected) Object.assign(row, clone(payload))
       return { data: clone(selected), error: null }
     }

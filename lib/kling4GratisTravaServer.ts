@@ -17,6 +17,24 @@ import {
 
 const FATIA = 200
 
+/** Read-only hint. An activation alone is not proof of delivery. */
+export async function deviceFilmSignal(db: SupabaseClient, userId: string, email?: string | null): Promise<'made' | 'claimed' | undefined> {
+  if (KLING4_GRATIS_TRAVA_1111 === 'off' || contaDaCasaExata(email ?? null)) return
+  try {
+    const own = await db.from('trial_signup_fingerprints').select('fingerprint_hash,created_at')
+      .eq('user_id', userId).order('created_at', { ascending: true }).limit(1).maybeSingle()
+    if (own.error || !own.data?.fingerprint_hash || !own.data.created_at) return
+    const prior = await db.from('trial_signup_fingerprints').select('user_id').eq('fingerprint_hash', own.data.fingerprint_hash)
+      .eq('outcome', 'activated').neq('user_id', userId).lt('created_at', own.data.created_at)
+      .gte('created_at', new Date(Date.now() - KLING4_GRATIS_DIGITAL_JANELA_DIAS * 86400000).toISOString()).limit(1).maybeSingle()
+    if (prior.error || !prior.data?.user_id) return
+    try {
+      const { hasMatureFreeDelivery } = await import('@/lib/freeWeeklyFilmGrant')
+      return await hasMatureFreeDelivery(db, prior.data.user_id, new Date().toISOString()) ? 'made' : 'claimed'
+    } catch { return 'claimed' }
+  } catch { return }
+}
+
 async function lerProva(db: SupabaseClient, userId: string, email: string | null, now: number): Promise<Kling4GratisProva> {
   let outrasNaDigitalAntes: number | null = null
   let caixasQueJaReceberam: string[] | null = null

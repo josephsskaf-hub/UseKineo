@@ -21,11 +21,14 @@ import { trackEvent, trackClosedEvent } from '@/lib/analytics'
 import { createCrossTabResultVideoEmitter, createResultVideoValueSampler } from '@/lib/growth/resultVideoValueSample'
 import { PremiereResult } from '@/components/premiere/Premiere'
 import FilmReadyFullVersionUpsell from '@/components/FilmReadyFullVersionUpsell'
+import SecondFilm from '@/components/growth/SecondFilm0101'
 import FilmDeliveryPlanOffer from '@/components/premiere/FilmDeliveryPlanOffer'
 import { filmReadyEventMeta } from '@/lib/growth/filmeProntoAviso0912'
 import type { OfertaDaRevelacao } from '@/lib/growth/ofertaDaRevelacao0912'
 
 export interface FilmeDaRevelacao {
+  second?: boolean
+  suggestion?: string
   id: string
   url: string
   poster: string | null
@@ -157,13 +160,18 @@ export default function FilmReadyReveal({ film, actor, requestedId, oferta, from
               campaign={campaign ?? null} language={language} impression={impression} placement="checkout_return"
               confirmPlan />
           </div>
+        ) : film.second && oferta !== 'none' ? (
+          <SecondFilm actor={actor} video={film.id} language={language} suggestion={film.suggestion || `What happens next in “${film.title}”?`}>
+            {oferta === 'full_version' && <FilmReadyFullVersionUpsell
+              videoId={film.id} actor={actor} umaOferta freeFilmSeconds={film.seconds} />}
+          </SecondFilm>
         ) : oferta === 'full_version' ? (
           <FilmReadyFullVersionUpsell videoId={film.id} actor={actor} umaOferta freeFilmSeconds={film.seconds} />
         ) : oferta === 'next_film' ? (
           <FilmDeliveryPlanOffer currency={null} region="standard" canContinue={false} />
         ) : null}
       </PremiereResult>
-      {mostrar && !retryOwner && film.settings && <EmailDirections key={film.id} film={film} />}
+      {mostrar && !retryOwner && !film.second && film.settings && <EmailDirections key={film.id} film={film} />}
       <QualityRefundNotice2712 ownerId={actor} videoId={film.id} />
       <p className="mt-4 text-center text-xs" style={{ color: 'var(--muted2)' }}>
         <a href="/library" style={{ color: 'var(--muted2)' }}>{labels.films}</a>

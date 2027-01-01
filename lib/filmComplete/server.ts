@@ -115,11 +115,15 @@ export function canCheckoutFilm(intent: FilmCompleteIntent, userId: string, now 
  * null = não deu para ler: a rota do filme para antes de calcular o preço.
  */
 export async function regraDoFilmeNovo(conta: Pick<SupabaseClient, 'from'>, userId: string, generationId: string, filmCompleteId: unknown): Promise<RegraDoCredito | null> {
+  // A new screenplay has no cast to inherit, but keeps the reservation's credit rule.
+  const second = filmCompleteId == null && generationId?.startsWith('filmcomplete-')
+  if (second) filmCompleteId = generationId.slice('filmcomplete-'.length)
   if (typeof filmCompleteId === 'string') {
     const db = filmCompleteAdmin()
     if (!db) return null
     try {
       const intent = await loadFilmCompleteIntent(db, userId, filmCompleteId)
+      if (second && intent?.metadata.surface !== 'second_film') return regraDaConta(conta, userId)
       if (intent && intent.generationId === generationId && text(intent.metadata.paid_session_id)) return lerRegraDoCredito(intent.metadata.credit_rule)
     } catch { return null }
   }
@@ -191,7 +195,8 @@ export async function createFilmCompleteIntent(db: SupabaseClient, userId: strin
 }
 
 export function filmCompleteCheckoutMetadata(intent: FilmCompleteIntent): Record<string, string> {
-  return { film_complete_id: intent.id, film_complete_source_video_id: intent.sourceVideoId, film_complete_version: FILM_COMPLETE_VERSION }
+  return { film_complete_id: intent.id, film_complete_source_video_id: intent.sourceVideoId, film_complete_version: FILM_COMPLETE_VERSION,
+    ...(intent.metadata?.surface === 'second_film' ? { origin: 'second_film' } : {}) }
 }
 
 export async function filmCompleteStatus(db: SupabaseClient, intent: FilmCompleteIntent): Promise<Record<string, unknown>> {
@@ -347,7 +352,8 @@ export async function startFilmComplete(db: SupabaseClient, intent: FilmComplete
   let minted: Awaited<ReturnType<typeof mintUserSession>> | null = null
   try {
     // KINEO-QUALIDADE-TODOS-MOTORES-2910 — freeze legacy recovery before screenplay/provider work; both dispatch engines reuse it.
-    const sourceQuality = await sourceQualityForIntent(db, intent)
+    const second = intent.metadata.surface === 'second_film'
+    const sourceQuality = second ? null : await sourceQualityForIntent(db, intent)
     if (sourceQuality && !readFilmQualitySnapshot(next.source_quality)) {
       next.source_quality = sourceQuality
       next.source_generation_id = sourceQuality.sourceGenerationId
@@ -410,7 +416,7 @@ export async function startFilmComplete(db: SupabaseClient, intent: FilmComplete
     }
     const response = await io.fetch(`${origin}/api/generate-video-cinematic`, {
       method: 'POST', headers: { ...cabecalhoDaCasa2912(intent.userId, intent.generationId), 'content-type': 'application/json', cookie: minted.session.cookie }, cache: 'no-store',
-      body: JSON.stringify({ generationId: intent.generationId, prompt: dispatchPrompt, language: intent.language, engine, duration: seconds, ...(useKling4 ? { kling4_expect_promo: true } : {}), script_mode: text(next.dispatch_script_mode) || 'verbatim', allow_shorter_duration: false, aspect: text(intent.metadata.source_aspect) || '9:16', film_complete_id: intent.id }), // KINEO-QUALIDADE-TODOS-MOTORES-2910 — renderer loads private source_quality by paid, owner-bound intent
+      body: JSON.stringify({ generationId: intent.generationId, prompt: dispatchPrompt, language: intent.language, engine, duration: seconds, ...(useKling4 ? { kling4_expect_promo: true } : {}), script_mode: text(next.dispatch_script_mode) || 'verbatim', allow_shorter_duration: false, aspect: text(intent.metadata.source_aspect) || '9:16', ...(second ? {} : { film_complete_id: intent.id }) }), // KINEO-QUALIDADE-TODOS-MOTORES-2910 — renderer loads private source_quality by paid, owner-bound intent
       signal: AbortSignal.timeout(240_000),
     })
     const result = await response.json().catch(() => ({})) as Meta
@@ -429,6 +435,13 @@ export async function startFilmComplete(db: SupabaseClient, intent: FilmComplete
       return { ...status, state: 'starting' }
     }
     await update({ state, http_status: response.status, ...(response.status === 402 ? { launch_at: null } : {}) })
+    if (second && response.ok) {
+      try {
+        await db.from('events').insert({ id: filmCompleteId(intent.userId, 'second:started:' + intent.id),
+          user_id: intent.userId, name: 'second_film_started', path: '/api/film-complete/start',
+          metadata: { origin: 'second_film', film_complete_id: intent.id } })
+      } catch { /* Delivery does not depend on analytics. */ }
+    }
     // KINEO-VERSAO-COMPLETA-NUNCA-MUDA-1111 — nunca mudo: recusa do render e saldo abaixo do custo avisam a casa (1 vez por motivo).
     if (state === 'failed') await devolverReserva(intent, io) // KINEO-RESERVA-FILME-COMPLETO-1111 — recusa da rota: a reserva volta (estorno idempotente; se a rota já estornou, devolve 0)
     if (state === 'failed') await avisarPedidoPreso(db, intent, io, 'failed', `cinematic_http_${response.status}`, { reason_from_route: text(result.reason) || null })

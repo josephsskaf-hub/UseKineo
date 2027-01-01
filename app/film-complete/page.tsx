@@ -21,7 +21,7 @@ import { voltaCopy } from '@/lib/growth/voltaDoPagamento2512'
 import { downloadHref } from '@/lib/downloadNosso' // KINEO-DOWNLOAD-NOSSO-1311 — baixar pelo nosso domínio, nunca o endereço do Supabase
 
 type State = 'awaiting_payment' | 'waiting_entitlement' | 'starting' | 'processing' | 'completed' | 'failed' | 'unavailable'
-type Status = { state: State; intentId: string; sourceVideoId?: string; sourceVideoUrl?: string; sourceTitle?: string; sourcePoster?: string; videoId?: string; videoUrl?: string; actor?: string; sourceSeconds?: number | null }
+type Status = { second?: import('@/lib/growth/segundoFilme0101').SecondOrder; state: State; intentId: string; sourceVideoId?: string; sourceVideoUrl?: string; sourceTitle?: string; sourcePoster?: string; videoId?: string; videoUrl?: string; actor?: string; sourceSeconds?: number | null }
 const STATES = new Set<State>(['awaiting_payment', 'waiting_entitlement', 'starting', 'processing', 'completed', 'failed', 'unavailable'])
 const UUID = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i
 
@@ -160,6 +160,13 @@ function FilmCompleteContent() {
   const loginReturn = `/film-complete?${new URLSearchParams({ ...(intentId ? { intent: intentId } : {}), ...(cancelled ? { cancelled: '1' } : paypal ? { provider: 'paypal' } : { session_id: session }) }).toString()}`
 
   if (saved && nativeFilmApp()) return <main><a href="/library">{copy.films}</a></main>
+  if (oferta && currentStatus?.second) return <main className="sf-return" lang={language} dir={rtl}>
+    <h1 dir="auto">{currentStatus.second.title}</h1>
+    <p dir="auto">{currentStatus.second.idea}</p>
+    <ol>{currentStatus.second.scenes.map((line, i) => <li key={i} dir="auto">{line}</li>)}</ol>
+    <FilmPlanComparison key={oferta.intentId} second {...oferta} language={language} />
+    <Link href="/library">{copy.films}</Link>
+  </main>
   if (oferta) return <main style={{ minHeight: '80vh', background: 'var(--bg)', color: 'var(--text)', padding: '28px 16px 48px', display: 'flex', justifyContent: 'center' }}>
     <section lang={language} dir={rtl} data-kineo="film15-full-result" data-volta="oferta" style={{ width: '100%', maxWidth: 560, boxSizing: 'border-box' }}>
       {compare && sourceUrl ? <>

@@ -99,7 +99,9 @@ export async function GET(req: NextRequest) {
     const planId = await ensurePlan(admin, tier, billing, terms)
     await api.checkPlan(planId, terms)
     const customId = accountRef + '|0101'
-    const cancel = '/pricing?paypal=cancelled&billing=' + billing + (terms.film ? '&film_complete=' + terms.film.film_complete_id : '')
+    const cancel = terms.film?.origin === 'second_film'
+      ? '/film-complete?cancelled=1&intent=' + terms.film.film_complete_id
+      : '/pricing?paypal=cancelled&billing=' + billing + (terms.film ? '&film_complete=' + terms.film.film_complete_id : '')
     const { approval } = await import('@/lib/payments/paypalApproval0101')
     const approve = await approval(admin, user.id, { ...terms, planId, customId }, idempotencyKey =>
       paypalFetch('/v1/billing/subscriptions', {

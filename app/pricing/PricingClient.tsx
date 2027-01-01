@@ -2279,6 +2279,7 @@ export default function PricingClient({ donoInicial, envio, initialBilling = 'an
   </>
   const compraGuardada = pedidoDoFilme
     ? <p data-kineo="film15-plans" dir="auto" style={{ color: 'var(--text)', textAlign: 'center', margin: '8px auto 14px', fontSize: 14, lineHeight: 1.5 }}>
+        {!sourceFilmId && <a href={`/film-complete?intent=${encodeURIComponent(pedidoDoFilme)}&cancelled=1`}>{filmPlanCopy(menuLanguage).back}</a>}
         {sourceFilmId && <a href={`/studio/film-ready?v=${encodeURIComponent(sourceFilmId)}`}
           style={{ display: 'block', padding: '12px', fontWeight: 750, textDecoration: 'underline' }}>{filmPlanCopy(menuLanguage).back}</a>}
       </p>
