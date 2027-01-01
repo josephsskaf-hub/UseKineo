@@ -26,9 +26,9 @@ export function visitasDeGente<T extends Evento>(linhas: readonly T[], fim: numb
     if (!id || !p || sessoes.has(id)) continue
     const em = Date.parse(e.created_at), desde = em - Date.parse(p.created_at)
     if (!(em <= fim && desde >= 0)) continue
-    const ficou = e.name === 'visit_stay' && (Number(e.seconds ?? e.metadata?.seconds) >= 6 ||
+    const ficou = e.name === 'visit_stay' && (Number(e.seconds ?? e.metadata?.seconds) >= 10 ||
       sim(e.clicked ?? e.metadata?.clicked) || sim(e.scrolled ?? e.metadata?.scrolled))
-    if (desde >= 6000 || ficou || ENTRADAS.includes(e.name)) sessoes.set(id, p)
+    if (desde >= 10_000 || ficou || ENTRADAS.includes(e.name)) sessoes.set(id, p)
   }
   const pessoas = new Map<string, T>(), aberturas = new Set<string>()
   for (const [id, p] of inicio) {
