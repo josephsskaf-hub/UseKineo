@@ -230,6 +230,25 @@ function flagEmoji(cc: string | null): string {
 
 // ── page ────────────────────────────────────────────────────────────────────
 
+async function PayPalReviews() {
+  const db = serviceClient()
+  if (!db) return null
+  const { eachPage, pending } = await import('@/lib/payments/paypalConflict0101')
+  const rows: { id: string; user_id: string | null; metadata: Record<string, unknown> }[] = []
+  try { await eachPage(() => pending(db), async row => { rows.push(row) }) }
+  catch { return <p role="alert">Could not load PayPal reviews.</p> }
+  if (!rows.length) return null
+  return <section style={CARD} className="p-4 mb-6">
+    <h2 className="font-bold">PayPal reviews ({rows.length})</h2>
+    <p className="text-sm">Check payment and delivery first. Marking a review resolved only stops reminders.</p>
+    {rows.map(row => <form key={row.id} id={row.id} method="post" action="/api/admin/payment-rails" className="my-4">
+      <strong>{String(row.metadata.reason)} · {row.user_id ?? 'Account unknown'}</strong>
+      <pre className="whitespace-pre-wrap break-all text-xs my-2">{JSON.stringify(row.metadata, null, 2)}</pre>
+      <button className="rounded border px-3 py-2" name="review" value={row.id}>Mark resolved</button>
+    </form>)}
+  </section>
+}
+
 export default async function AdminPayingPage() {
   const supabase = createClient()
   const {
@@ -260,6 +279,7 @@ export default async function AdminPayingPage() {
 
   return (
     <Shell>
+      <PayPalReviews />
       <header className="mb-6">
         <div className="font-black uppercase tracking-widest mb-1" style={{ fontSize: '0.62rem', color: '#5FD4A4' }}>
           Admin · Paying customers

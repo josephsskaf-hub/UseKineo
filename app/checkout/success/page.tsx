@@ -156,6 +156,7 @@ export default function CheckoutSuccessPage() {
     q: new URLSearchParams(window.location.search),
     actor,
     fetch: window.fetch.bind(window),
+    onSwitch: () => setAccess('switch'),
     onReceipt(data) {
       setReceipt(data)
       retomaRelogio()

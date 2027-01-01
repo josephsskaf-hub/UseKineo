@@ -7,7 +7,7 @@
 //      /claude-connector; lib/engineWall.ts e lib/homeVideoCuration.ts iguais à base;
 //   E. /claude-connector: utm_source/referrer com chatgpt|openai abre a aba ChatGPT e troca "Try it in Claude" por
 //      "Try it in ChatGPT" (mesmo catálogo); o selo "Engine set · <motor>" saiu;
-//   F. /chatgpt: primeiro conectar (os passos da aba ChatGPT, a URL /api/mcp/studio), depois copiar; o prompt técnico
+//   F. /chatgpt: primeiro conectar (os passos do plugin), depois copiar; o prompt técnico
 //      só dentro da caixa recolhida, sem HOOK/MICRO REWARD no texto corrido;
 //   R. render real (react-dom/server, código NOVO, sem o desfaz): as 11 variações das páginas saem com o menu, 4 cards, a
 //      vitrine onde havia galeria, sem fundo escuro neutro e sem texto claro do tema preto;
@@ -148,15 +148,15 @@ ok(/if \(vemDoChatgpt\(sp\.get\('utm_source'\), document\.referrer\)\) setTab\('
 const origem = rd('app/claude-connector/AiOrigin.tsx')
 ok(/Try it in ChatGPT/.test(origem) && /Try it in Claude/.test(origem) && /Try in ChatGPT ↗/.test(origem) && /vemDoChatgpt\(new URLSearchParams\(window\.location\.search\)\.get\('utm_source'\), document\.referrer\)/.test(origem), 'a galeria troca "Try it in Claude" por "Try it in ChatGPT" pela mesma regra')
 const conector = rd('app/claude-connector/page.tsx')
-ok(/<TryItHeading h2Style=\{h2\}/.test(conector) && /chatgptHref=\{chatgptPromptHref\(pr\.prompt\)\}/.test(conector) && /PRESETS\.map\(/.test(conector), 'mesmo catálogo (PRESETS) nos dois casos')
+ok(/<TryItHeading h2Style=\{h2\}/.test(conector) && /chatgptHref=\{chatgptPromptHref\(`\$\{pr\.prompt\} \$\{CHATGPT_PLUGIN_HELP\}`\)\}/.test(conector) && /PRESETS\.map\(/.test(conector), 'mesmo catálogo (PRESETS) nos dois casos')
 ok(!/Engine set ·/.test(conector.replace(/\{\/\*[\s\S]*?\*\/\}/g, '').replace(/\/\/.*$/gm, '')),'o selo "Engine set · <motor>" saiu dos cartões')
 
 // ── F. /chatgpt ─────────────────────────────────────────────────────────────────────────────────────────────────────
 console.log('\nF. /chatgpt: primeiro conectar, depois copiar; jargão só na caixa')
 const pg = rd('app/chatgpt/page.tsx')
 const cola = rd('app/chatgpt/ChatgptPastePanel.tsx')
-ok(pg.indexOf('<ChatgptConnectSteps pasteNote={false} />') > 0 && pg.indexOf('<ChatgptConnectSteps') < pg.indexOf('<ChatgptPastePanel'), 'conectar vem antes de copiar o prompt')
-ok(/export function ChatgptConnectSteps/.test(painel) && /<ChatgptConnectSteps \/>/.test(painel) && /CopyField value=\{CLAUDE_STUDIO_MCP_SERVER_URL\}/.test(painel), 'os passos são os MESMOS da aba ChatGPT da /claude-connector')
+ok(pg.indexOf('<ChatgptPluginGuide />') > 0 && pg.indexOf('<ChatgptPluginGuide') < pg.indexOf('<ChatgptPastePanel'), 'conectar vem antes de copiar o prompt')
+ok(/export function ChatgptConnectSteps/.test(painel) && /<ChatgptConnectSteps \/>/.test(painel) && [painel, rd('app/chatgpt/ChatgptPluginGuide.tsx')].every(src => src.includes('CHATGPT_STUDIO_STEPS_EN.map') && src.includes('href={CHATGPT_SCRIPTS_LISTING_URL}')), 'os passos são os MESMOS da aba ChatGPT da /claude-connector')
 ok(/CLAUDE_STUDIO_MCP_SERVER_URL = 'https:\/\/www\.usekineo\.com\/api\/mcp\/studio'/.test(rd('lib/claudeConnect.ts')), 'a URL é https://www.usekineo.com/api/mcp/studio')
 const corrido = pg.replace(/\/\/.*$/gm, '').replace(/\{\/\*[\s\S]*?\*\/\}/g, '').replace(/\/\*[\s\S]*?\*\//g, '')
 ok(!/HOOK|MICRO REWARD|ESCALATION|PAYOFF/.test(corrido), 'nenhum HOOK/MICRO REWARD/ESCALATION/PAYOFF no texto da página')

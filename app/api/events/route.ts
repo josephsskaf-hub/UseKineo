@@ -160,6 +160,9 @@ const SERVER_ONLY_EVENTS = new Set([
   // dono e o post de origem de cada indicação nova; forjado pelo navegador, inventaria cadastro "por post" no painel.
   'affiliate_signup_attribution_result',
   'payment_success',
+  'paypal_stripe_duplicado_0101', 'paypal_activation_cancelled', 'paypal_dispute_review',
+  'paypal_cancel_review', 'paypal_refund_review', 'paypal_refund', 'paypal_subscription_terms',
+  'paypal_approval_slot', 'paypal_return_reference', 'paypal_review',
   'checkout_attempted',
   'checkout_auth_required',
   'checkout_started',

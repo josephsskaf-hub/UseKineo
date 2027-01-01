@@ -1,3 +1,4 @@
+import { CHATGPT_PLUGIN_NAME, CHATGPT_PLUGIN_SUMMARY, CHATGPT_SCRIPTS_LISTING_URL, CHATGPT_STUDIO_ACCESS_EN } from '@/lib/mcp/chatgptInstallGuide0612'
 // KINEO-CHATGPT-INTENT-2026-08-10 — /chatgpt-to-youtube-shorts.
 //
 // POR QUE ESTA PÁGINA EXISTE (dado medido, não palpite): docs/SPRINT-2026-08-10
@@ -73,9 +74,9 @@ const HANDOFF_ERROR_MESSAGES: Readonly<Record<string, string>> = {
   rate_limited: `Too many links came from this source in the last hour — wait a little and try the link again, or paste the script below.`,
   unavailable: `Kineo could not process that link just now — try it again in a moment, or paste the script below.`,
 }
-const UPDATED = 'December 10, 2026'
+const UPDATED = 'January 1, 2027'
 const DATE_PUBLISHED = '2026-08-13'
-const DATE_MODIFIED = '2026-12-10'
+const DATE_MODIFIED = '2027-01-01'
 
 const SHORTS_SPEC = 'https://support.google.com/youtube/answer/10059070?hl=en'
 const MONETIZATION_POLICY = 'https://support.google.com/youtube/answer/1311392?hl=en'
@@ -88,17 +89,17 @@ export const metadata: Metadata = {
     'Turn a ChatGPT script into a narrated, captioned 9:16 faceless YouTube Short: exact prompt format, spoken word budget, and 5-step pipeline to MP4.',
   alternates: { canonical: `${BASE}/chatgpt-to-youtube-shorts` },
   openGraph: {
-    title: 'ChatGPT to YouTube Shorts — the full workflow (2026)',
+    title: 'ChatGPT to YouTube Shorts — the full workflow',
     description:
-      'Where ChatGPT stops, the prompt that gives you a usable narration script, the word budget per Short, and how to turn it into a finished faceless video.',
+      CHATGPT_PLUGIN_SUMMARY,
     url: `${BASE}/chatgpt-to-youtube-shorts`,
     type: 'article',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'ChatGPT to YouTube Shorts (2026)',
+    title: 'ChatGPT to YouTube Shorts',
     description:
-      'ChatGPT writes the words. Something else has to voice, match footage, caption and export. The pipeline, step by step.',
+      CHATGPT_PLUGIN_SUMMARY,
   },
 }
 
@@ -137,27 +138,27 @@ const HANDOFF: readonly Handoff[] = [
   },
   {
     step: 'Voiceover',
-    chatgpt: 'A chat window returns text. Voice mode talks to you; it does not export a narration track for a video.',
+    chatgpt: 'A narration script ready to read aloud.',
     still: 'A text-to-speech voice rendered to an audio file, timed against the script.',
   },
   {
     step: 'Visuals',
-    chatgpt: 'It can generate images, and on paid tiers short silent clips. Both arrive one at a time.',
+    chatgpt: 'A shot list or a description of each scene.',
     still: 'Clips or stills chosen per line of narration, cropped to 9:16, and long enough to cover each line.',
   },
   {
     step: 'Captions',
-    chatgpt: 'It can print the words. It cannot time them.',
+    chatgpt: 'A draft of the caption text.',
     still: 'Word-level timing aligned to the audio and burned into the frame.',
   },
   {
     step: 'Assembly and export',
-    chatgpt: 'Not something a chat assistant does.',
+    chatgpt: 'An editing plan.',
     still: 'A renderer that stitches audio, visuals and captions into one vertical MP4 you can upload.',
   },
   {
     step: 'Doing it again tomorrow',
-    chatgpt: 'You re-prompt from scratch, and drift away from whatever worked.',
+    chatgpt: 'A new script or a follow-up to the last one.',
     still: 'A fixed structure you reuse, so the only variable left is the idea.',
   },
 ]
@@ -250,7 +251,7 @@ const FAILURES: readonly Failure[] = [
 const FAQ: { q: string; a: string }[] = [
   {
     q: 'Can ChatGPT make YouTube Shorts?',
-    a: 'Not end to end. ChatGPT is excellent at the writing half — topics, angles, hooks, narration, titles and descriptions. It does not return a narration audio track, it does not time captions to that audio, and it does not assemble a vertical MP4 you can upload. On paid tiers it can generate short silent video clips one at a time, which is a different thing from producing a finished, narrated, captioned Short. In practice people use ChatGPT for the script and a video generator for everything after it.',
+    a: `Yes. Ask ${CHATGPT_PLUGIN_NAME} for a vertical Short. ${CHATGPT_PLUGIN_SUMMARY} ${CHATGPT_STUDIO_ACCESS_EN} You download and post it yourself.`,
   },
   {
     q: 'What is the fastest way to turn a ChatGPT script into a video?',
@@ -363,6 +364,13 @@ export default function ChatGptToYouTubeShortsPage() {
   const p: CSSProperties = { fontSize: '1rem', color: '#d2d2d7', lineHeight: 1.7, margin: '0 0 14px' }
   const small: CSSProperties = { fontSize: '0.9rem', color: MUTED, lineHeight: 1.6, margin: '0 0 14px' }
   const link: CSSProperties = { color: ACCENT, textDecoration: 'none' }
+  const citationLead = <>
+    You asked ChatGPT for a Short and it gave you words. A faceless Short is narration plus timed captions
+    plus footage that matches what is being said, exported as a vertical MP4. With{' '}
+    <a style={link} href={CHATGPT_SCRIPTS_LISTING_URL}>{CHATGPT_PLUGIN_NAME}</a>, you can make it in ChatGPT
+    after you review the script, duration and credits and confirm. This page gives you a prompt that produces
+    a script a video generator can actually use, and covers the handoff that turns it into a posted video.
+  </>
   const th: CSSProperties = {
     textAlign: 'left',
     padding: '13px 15px',
@@ -423,10 +431,7 @@ export default function ChatGptToYouTubeShortsPage() {
           </p>
         ) : (
           <p style={{ fontSize: '1.08rem', color: '#d2d2d7', lineHeight: 1.65, margin: '16px 0 0', maxWidth: 780 }}>
-            You asked ChatGPT for a Short and it gave you words. That is the half it is good at. A Short is narration
-            plus timed captions plus footage that matches what is being said, exported as a vertical MP4 — and none of
-            those four come out of a chat window. This page marks exactly where ChatGPT stops, gives you a prompt that
-            produces a script a video generator can actually use, and covers the handoff that turns it into a posted video.
+            {citationLead}
           </p>
         )}
 
@@ -503,25 +508,21 @@ export default function ChatGptToYouTubeShortsPage() {
         </section>
         {heroV2 && (
           <p style={{ fontSize: '1rem', color: '#d2d2d7', lineHeight: 1.65, margin: '24px 0 0', maxWidth: 780 }}>
-            You asked ChatGPT for a Short and it gave you words. That is the half it is good at. A Short is narration
-            plus timed captions plus footage that matches what is being said, exported as a vertical MP4 — and none of
-            those four come out of a chat window. This page marks exactly where ChatGPT stops, gives you a prompt that
-            produces a script a video generator can actually use, and covers the handoff that turns it into a posted video.
+            {citationLead}
           </p>
         )}
 
-        <h2 style={h2}>Where ChatGPT stops</h2>
+        <h2 style={h2}>From a script to a finished Short</h2>
         <p style={p}>
-          Seven jobs stand between an idea and an uploaded Short. ChatGPT owns the first two outright and cannot do
-          four of them at all. Reading the table row by row is the fastest way to see which tool you are actually
-          missing.
+          The table shows what you get from a writing prompt alone. The Kineo plugin can handle voiceover, visuals,
+          captions and assembly in the same ChatGPT conversation. {CHATGPT_STUDIO_ACCESS_EN}
         </p>
         <div style={{ ...CARD, padding: 4, margin: '0 0 12px', overflowX: 'auto' }}>
           <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 560 }}>
             <thead>
               <tr>
                 <th style={th}>Job</th>
-                <th style={th}>What ChatGPT does</th>
+                <th style={th}>ChatGPT with a writing prompt alone</th>
                 <th style={{ ...th, color: ACCENT }}>What you still need</th>
               </tr>
             </thead>
@@ -537,8 +538,7 @@ export default function ChatGptToYouTubeShortsPage() {
           </table>
         </div>
         <p style={small}>
-          The four rows ChatGPT cannot cover are the reason a &ldquo;ChatGPT Shorts workflow&rdquo; usually turns into
-          four separate tools. Collapsing them back into one is the whole argument for a{' '}
+          You can also turn the same script into a finished Short on the website with the{' '}
           <Link href="/faceless-video-generator" style={link}>faceless video generator</Link>.
         </p>
 
