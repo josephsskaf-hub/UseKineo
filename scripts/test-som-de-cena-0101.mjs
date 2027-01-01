@@ -247,7 +247,7 @@ async function ensaio({n=0,tempo=600,outras=1000,medida=medicao,segundos=15,erro
   const r=await p
   assert.equal(chamadas.length,1)
   assert.deepEqual(chamadas[0],['https://fal.run/fal-ai/ffmpeg-api/loudnorm',{audio_url:clipe,integrated_loudness:-15,true_peak:-2,loudness_range:11,print_summary:true}])
-  assert.ok(r.espera_ms<=2000)
+  assert.ok(r.espera_ms<=4000)
   if(r.motivo==='prazo') { assert.ok(sinal.aborted);assert.equal(guardou,0) }
   const faixa=r.entrou?filme.elements.pop():null
   assert.deepEqual(filme,structuredClone(fonte),'ordem e duração, voz, música e capa intactas')
@@ -261,17 +261,18 @@ assert.equal((await ensaio({medida:alto})).faixa.volume,'31.6%','dez abaixo da v
 assert.equal((await ensaio({medida:{...medicao,input_integrated:-50}})).faixa.volume,'5%','cena quieta continua quieta')
 const quieta={...medicao,input_integrated:-40}
 assert.equal((await ensaio({medida:quieta})).faixa.volume,'15.8%','sobe no máximo nove')
-for(const [tempo,outras,espera,entrou] of [[600,1000,0,true],[1500,1000,500,true],[3000,1000,2000,false],[18000,1000,2000,false],[14000,13000,0,false],[13000,11500,500,false]]) {
+assert.equal((await ensaio({medida:{...medicao,output_integrated:-22,output_true_peak:-9}})).faixa.volume,'70.7%','abaixo do alvo entra com o ganho do nível medido')
+for(const [tempo,outras,espera,entrou] of [[600,1000,0,true],[1500,1000,500,true],[3000,1000,2000,true],[6000,1000,4000,false],[18000,1000,4000,false],[14000,13000,0,false],[13000,11500,500,false]]) {
   const {r}=await ensaio({tempo,outras,n:1})
   assert.equal(r.entrou,entrou)
   assert.equal(r.espera_ms,espera)
-  assert.equal(r.ms,Math.min(tempo,12000,outras+2000))
+  assert.equal(r.ms,Math.min(tempo,12000,outras+4000))
   console.log('ms conferência / outras etapas / acréscimo',tempo,outras,r.espera_ms,r.motivo)
 }
 for(const [caso,motivo] of [[{n:2},'voz'],[{n:34},'voz'],[{n:null},'transcricao'],[{n:-1},'transcricao'],[{erro:'whisper'},'falha'],
   [{erro:'fal'},'falha'],[{erro:'upload'},'falha'],[{arquivo:false},'arquivo'],[{segundos:9},'arquivo'],[{segundos:16},'arquivo'],
   [{medida:null},'sem_medida'],[{medida:{...medicao,input_integrated:-61}},'baixo'],[{medida:{...medicao,input_true_peak:null}},'sem_medida'],
-  [{medida:{...medicao,output_true_peak:1}},'nivel_invalido'],[{medida:{...medicao,output_integrated:-10}},'nivel_invalido']]) {
+  [{medida:{...medicao,output_true_peak:1}},'nivel_invalido'],[{medida:{...medicao,output_integrated:-10}},'nivel_invalido'],[{medida:{...medicao,output_integrated:-31}},'nivel_invalido']]) {
   const {r,faixa,guardou}=await ensaio(caso)
   assert.equal(r.motivo,motivo,JSON.stringify(caso))
   assert.equal(faixa,null)
@@ -324,7 +325,7 @@ const mutantes=[
   ['SUBIDA_MAX_DB = 9','SUBIDA_MAX_DB = 26',{medida:quieta},r=>r.faixa.volume==='15.8%'],
   ['TETO_DBTP_2412 - som.teto','100',{medida:{...alto,output_true_peak:0}},r=>parseFloat(r.faixa.volume)<26],
   ['url: arquivo.url','url: som.origem',{},r=>r.faixa.source.includes('b.test')],
-  ['ESPERA_MS = 2_000','ESPERA_MS = 200',{tempo:1500},r=>r.r.entrou],
+  ['ESPERA_MS = 4_000','ESPERA_MS = 200',{tempo:1500},r=>r.r.entrou],
   ['PRAZO_MS = 12_000','PRAZO_MS = 22_000',{tempo:13000,outras:14000},r=>!r.r.entrou],
   ['duration: video.duration','duration: 10',{},r=>r.faixa.duration===15],
   ['speed: video.speed',"speed: '100%'",{fonte:lento},r=>r.faixa.speed===video.speed],
