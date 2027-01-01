@@ -7,7 +7,7 @@ import { FILM_COMPLETE_CAMPAIGN, FILM_COMPLETE_ENGINE, FILM_COMPLETE_INTENT_EVEN
 import { FILM_COMPLETE_STUCK_EVENT, FILM_COMPLETE_WRITER_REJECTED_EVENT, filmCompleteAfterRejection, filmCompleteWriterRetryNote, filmCompleteWriterVerdict } from '@/lib/growth/filmComplete' // KINEO-VERSAO-COMPLETA-NUNCA-MUDA-1111
 import { FILM_COMPLETE_ENTITLED_PLANS, filmCompletePaidTier } from '@/lib/growth/filmComplete' // KINEO-VERSAO-COMPLETA-STARTER-1111
 import { COMPOSE_CLAIM_EVENT } from '@/lib/composeClaim'
-import { CINEMATIC_CLAIM_EVENT, cinematicClaimId } from '@/lib/cinematic/claim'
+import { CINEMATIC_CLAIM_EVENT, cinematicClaimId, sealPaidPreflight } from '@/lib/cinematic/claim'
 import { mintUserSession } from '@/lib/mcp/studioSession'
 import { depoisDaResposta } from '@/lib/posResposta'
 import { narrationLanguage, resolveNarrationLanguage } from '@/lib/textLanguage'
@@ -85,9 +85,13 @@ export async function loadFilmCompleteQuality(db: SupabaseClient, userId: string
   return sourceQualityForIntent(db, intent)
 }
 
+const orderIdForGeneration = (generation: string) => generation.slice('filmcomplete-'.length).split('-r')[0]
+const generationFor = (id: string, restart: unknown) => typeof restart === 'number' && Number.isSafeInteger(restart) && restart > 0
+  ? `filmcomplete-${id}-r${restart}` : `filmcomplete-${id}`
+
 export async function verifiedPaidLaunch(db: SupabaseClient, userId: string, generationId: string, signature: string | null) {
   if (!generationId.startsWith('filmcomplete-') || !pedidoDaCasa2912(signature, userId, generationId)) return false
-  const order = await loadFilmCompleteIntent(db, userId, generationId.slice('filmcomplete-'.length))
+  const order = await loadFilmCompleteIntent(db, userId, orderIdForGeneration(generationId))
   return order?.generationId === generationId && order.metadata.state === 'starting' &&
     !!text(order.metadata.launch_owner) && !!text(order.metadata.paid_session_id)
 }
@@ -100,7 +104,7 @@ export async function loadFilmCompleteIntent(db: SupabaseClient, userId: string,
   const m = data?.metadata && typeof data.metadata === 'object' ? data.metadata as Meta : null
   if (!data || data.user_id !== userId || !m || m.version !== FILM_COMPLETE_VERSION ||
       !FILM_COMPLETE_UUID.test(text(m.source_video_id)) || id !== filmCompleteId(userId, text(m.source_video_id)) ||
-      text(m.generation_id) !== `filmcomplete-${id}` || !text(m.prompt) || text(m.prompt).length > 12000) return null
+      text(m.generation_id) !== generationFor(id, m.restart) || !text(m.prompt) || text(m.prompt).length > 12000) return null
   return { id, userId, sourceVideoId: text(m.source_video_id), prompt: text(m.prompt), script: text(m.source_script), topic: text(m.source_topic), language: text(m.language) || 'en', generationId: text(m.generation_id), metadata: m }
 }
 
@@ -124,7 +128,7 @@ export function canCheckoutFilm(intent: FilmCompleteIntent, userId: string, now 
 export async function regraDoFilmeNovo(conta: Pick<SupabaseClient, 'from'>, userId: string, generationId: string, filmCompleteId: unknown): Promise<RegraDoCredito | null> {
   // A new screenplay has no cast to inherit, but keeps the reservation's credit rule.
   const second = filmCompleteId == null && generationId?.startsWith('filmcomplete-')
-  if (second) filmCompleteId = generationId.slice('filmcomplete-'.length)
+  if (second) filmCompleteId = orderIdForGeneration(generationId)
   if (typeof filmCompleteId === 'string') {
     const db = filmCompleteAdmin()
     if (!db) return null
@@ -209,6 +213,10 @@ export function filmCompleteCheckoutMetadata(intent: FilmCompleteIntent): Record
 export async function filmCompleteStatus(db: SupabaseClient, intent: FilmCompleteIntent): Promise<Record<string, unknown>> {
   const base = { intentId: intent.id, sourceVideoId: intent.sourceVideoId, sourceVideoUrl: /^https:\/\//.test(text(intent.metadata.source_video_url)) ? text(intent.metadata.source_video_url) : null, generationId: intent.generationId, targetSeconds: FILM_COMPLETE_TARGET_SECONDS, retryHref: `/api/film-complete/checkout?intent=${intent.id}` }
   if (!text(intent.metadata.paid_session_id)) return { ...base, state: canCheckoutFilm(intent, intent.userId) ? 'awaiting_payment' : 'unavailable' }
+  if (intent.metadata.state === 'closing') return { ...base, state: 'starting', waiting: true }
+  if (intent.metadata.timeout_closed === intent.generationId) {
+    return { ...base, state: 'failed', restartId: intent.generationId, refunded: intent.metadata.credits_reserve === 'released' }
+  }
   const [composeResult, birthResult] = await Promise.all([
     db.from('events').select('metadata').eq('user_id', intent.userId).eq('name', COMPOSE_CLAIM_EVENT)
       .eq('session_id', intent.generationId).order('created_at', { ascending: false }).limit(1).maybeSingle(),
@@ -241,9 +249,10 @@ export async function filmCompleteStatus(db: SupabaseClient, intent: FilmComplet
   }
   if (claim?.metadata?.status === 'settled') return { ...base, state: 'processing' }
   // 'done' still needs deterministic debit settlement; the rescue cron only takes 'settled'.
-  if (claim?.metadata?.status === 'done') return { ...base, state: 'starting' }
+  if (claim?.metadata?.status === 'done') return { ...base, state: 'starting', submitted: true }
   const state: FilmCompleteState = intent.metadata.state === 'failed' ? 'failed' : intent.metadata.state === 'waiting_entitlement' ? 'waiting_entitlement' : 'starting'
-  return { ...base, state }
+  const submitted = !!compose || !!claim && claim.metadata?.resolution_reason !== 'paid_preflight_wait'
+  return { ...base, state, ...(submitted ? { submitted: true } : state === 'failed' ? { neverSubmitted: true } : { waiting: true }) }
 }
 
 export interface FilmCompleteIo {
@@ -258,6 +267,8 @@ export interface FilmCompleteIo {
   reserve?: (db: SupabaseClient, input: { userId: string; billingReference: string; cost: number }) => Promise<FilmCompleteReserve>
   /** KINEO-RESERVA-FILME-COMPLETO-1111 — devolve a reserva pela mesma chave (idempotente: só o 1º estorno devolve). Ausente = nada. */
   release?: (billingReference: string) => Promise<number>
+  seal?: (db: SupabaseClient, intent: FilmCompleteIntent) => Promise<boolean>
+  notify?: (db: SupabaseClient, intent: FilmCompleteIntent, refunded: boolean) => Promise<void>
 }
 
 // ═══ KINEO-RESERVA-FILME-COMPLETO-1111 [CEO 11/11] ═════════════════════════════════════════════════════════════════════
@@ -287,9 +298,9 @@ async function reservaDoFilme(db: SupabaseClient, intent: FilmCompleteIntent, io
     return await io.reserve(db, { userId: intent.userId, billingReference: filmCompleteBillingReference(intent.userId, intent.generationId), cost: filmCompleteReserveCredits(intent) })
   } catch { return 'unavailable' }
 }
-async function devolverReserva(intent: FilmCompleteIntent, io: FilmCompleteIo): Promise<void> {
-  if (!io.release) return
-  try { await io.release(filmCompleteBillingReference(intent.userId, intent.generationId)) } catch { /* a varredura de sempre segue como rede */ }
+async function devolverReserva(intent: FilmCompleteIntent, io: FilmCompleteIo): Promise<number> {
+  if (!io.release) return 0
+  try { return await io.release(filmCompleteBillingReference(intent.userId, intent.generationId)) } catch { return 0 }
 }
 // KINEO-VERSAO-COMPLETA-K4-2910 — a versão completa sai em Kling 4.0 quando o servidor confirma a promo do assinante (0 crédito).
 // Medido 29/10: o 1º comprador vindo do filme grátis em Kling 4.0 recebeu a versão completa em Seedance, pagou 35 cr e viu o estilo
@@ -297,6 +308,8 @@ async function devolverReserva(intent: FilmCompleteIntent, io: FilmCompleteIo): 
 export const FILM_COMPLETE_KLING4_ENGINE = 'hollywood' as const
 export const FILM_COMPLETE_KLING4_SECONDS = 30
 const REAL_IO: FilmCompleteIo = { now: () => Date.now(), mint: mintUserSession, fetch: (...args) => fetch(...args),
+  seal: (db, intent) => sealPaidPreflight(db, process.env.SUPABASE_SERVICE_ROLE_KEY ?? '', intent.userId, intent.generationId, filmCompleteReserveCredits(intent)),
+  notify: async (...args) => (await import('./startFailureEmail')).sendStartFailure(...args),
   // KINEO-RESERVA-FILME-COMPLETO-1111 — o mesmo ponto único de débito (variante de serviço) e o mesmo estorno da casa.
   // Carregados só na hora, como o alerta: o débito e o estorno não entram no caminho de quem só lê o pedido.
   reserve: async (db, { userId, billingReference, cost }) => {
@@ -329,10 +342,92 @@ async function avisarPedidoPreso(db: SupabaseClient, intent: FilmCompleteIntent,
   try { await io.alert({ key, subject, text: body }) } catch { /* nunca lança */ }
 }
 
+const START_WINDOW = 30 * 60_000
+function startExpired(m: Meta, now: number) {
+  const since = Math.max(Date.parse(text(m.paid_at)), Date.parse(text(m.first_refusal_at)) || 0, Date.parse(text(m.restart_at)) || 0)
+  return now >= since + START_WINDOW
+}
+
+function temporaryRefusal(m: Meta, now: number, delay: unknown) {
+  const wait = Math.min(3 * 60_000, Math.max(60_000, Number(delay) || 60_000))
+  return {
+    state: 'starting', launch_at: null,
+    first_refusal_at: text(m.first_refusal_at) || new Date(now).toISOString(),
+    retry_after_at: new Date(now + wait).toISOString(),
+  }
+}
+
+// A stale browser or cron snapshot cannot replace a newer lease, timeout or restart.
+async function replaceOrder(db: SupabaseClient, intent: FilmCompleteIntent, metadata: Meta) {
+  const { data, error } = await db.from('events').update({ metadata }).eq('id', intent.id)
+    .eq('user_id', intent.userId).eq('name', FILM_COMPLETE_INTENT_EVENT)
+    .eq('metadata', JSON.stringify(intent.metadata)).select('id').maybeSingle()
+  if (error) throw new Error('film_complete_transition_unavailable')
+  return data?.id === intent.id
+}
+
+async function finishTimeout(db: SupabaseClient, intent: FilmCompleteIntent, io: FilmCompleteIo) {
+  const m = intent.metadata
+  const notifying = m.state === 'notifying'
+  const lease = Date.parse(text(m.launch_at))
+  if (io.now() - lease < (notifying || m.state === 'closing' ? 60_000 : 5 * 60_000)) return
+  const owned = { ...m, state: notifying ? 'notifying' : 'closing', launch_owner: randomUUID(), launch_at: new Date(io.now()).toISOString() }
+  if (!await replaceOrder(db, intent, owned)) return
+  let current = { ...intent, metadata: owned as Meta }
+  if (!notifying) {
+    if (!await io.seal?.(db, intent)) {
+      // A submission may already have won the race for the generation.
+      await replaceOrder(db, current, { ...m, launch_owner: owned.launch_owner, launch_at: null, state: 'starting' })
+      return
+    }
+    const reference = filmCompleteBillingReference(intent.userId, intent.generationId)
+    const readDebit = async () => {
+      const { data, error } = await db.from('credit_debits').select('refunded_at')
+        .eq('render_id', reference).eq('user_id', intent.userId).maybeSingle()
+      if (error) throw new Error('film_timeout_debit_unavailable')
+      return data
+    }
+    const debit = await readDebit()
+    const reserved = !!debit || m.credits_reserve === 'reserved'
+    if (reserved && !debit?.refunded_at && !(await devolverReserva(intent, io) > 0) && !(await readDebit())?.refunded_at) {
+      // Zero can also mean an unavailable RPC. Leave the sealed order for reconciliation.
+      return
+    }
+    const closed = { ...owned, state: 'notifying', timeout_closed: intent.generationId,
+      credits_reserve: reserved ? 'released' : 'uncharged', closed_at: new Date(io.now()).toISOString() }
+    if (!await replaceOrder(db, current, closed)) return
+    current = { ...intent, metadata: closed }
+    await avisarPedidoPreso(db, current, io, 'failed', 'start_timeout_' + intent.generationId)
+  }
+  try { await io.notify?.(db, current, current.metadata.credits_reserve === 'released') }
+  catch { return } // The next pass uses the same email idempotency key.
+  await replaceOrder(db, current, { ...current.metadata, state: 'failed', launch_at: null })
+}
+
+export async function restartFilmComplete(db: SupabaseClient, intent: FilmCompleteIntent, origin: string, restartId: string, io: FilmCompleteIo = REAL_IO) {
+  const m = intent.metadata
+  if (!text(m.paid_session_id) || restartId !== intent.generationId || m.timeout_closed !== restartId ||
+      !['failed', 'notifying'].includes(text(m.state))) return filmCompleteStatus(db, intent)
+  const restart = Number(m.restart || 0) + 1
+  const generationId = generationFor(intent.id, restart)
+  const metadata: Meta = { ...m, restart, generation_id: generationId, restart_at: new Date(io.now()).toISOString(),
+    state: 'starting', launch_owner: randomUUID(), launch_at: null, credits_reserve: null }
+  for (const key of ['first_refusal_at', 'retry_after_at', 'timeout_closed', 'closed_at', 'http_status', 'credits_reserved_at', 'retry_checked_at']) delete metadata[key]
+  if (await replaceOrder(db, intent, metadata)) return startFilmComplete(db, { ...intent, generationId, metadata }, origin, io)
+  const fresh = await loadFilmCompleteIntent(db, intent.userId, intent.id)
+  return fresh ? filmCompleteStatus(db, fresh) : { state: 'unavailable' }
+}
+
 /** A leased launch, plus the cinematic route's existing signed claim, reuse ONE deterministic generation on every retry. */
 export async function startFilmComplete(db: SupabaseClient, intent: FilmCompleteIntent, origin: string, io: FilmCompleteIo = REAL_IO): Promise<Record<string, unknown>> {
   if (!text(intent.metadata.paid_session_id)) return filmCompleteStatus(db, intent)
   const status = await filmCompleteStatus(db, intent)
+  if (intent.metadata.state === 'notifying' || intent.metadata.state === 'closing' ||
+      (status.waiting && startExpired(intent.metadata, io.now()))) {
+    await finishTimeout(db, intent, io)
+    const fresh = await loadFilmCompleteIntent(db, intent.userId, intent.id)
+    return fresh ? filmCompleteStatus(db, fresh) : status
+  }
   if (status.state === 'completed' || status.state === 'processing' || status.state === 'failed') return status
   if (Date.parse(text(intent.metadata.retry_after_at)) > io.now()) return { ...status, state: 'starting' }
   const { data: profile, error: pe } = await db.from('profiles').select('email, has_paid, plan').eq('id', intent.userId).maybeSingle()
@@ -401,7 +496,10 @@ export async function startFilmComplete(db: SupabaseClient, intent: FilmComplete
       const parsed = parseUserScript(script)
       const verdict = filmCompleteWriterVerdict({ httpOk: writer.ok, status: writer.status, stillShort: written.stillShort, hasMarkers: parsed.hasMarkers, segments: parsed.segments.length, targetSeconds: written.targetSeconds, expectedSeconds: seconds })
       if (!verdict.ok) {
-        if (verdict.transient) { await update({ state: 'starting', launch_at: null, writer_http_status: writer.status }); return { ...status, state: 'starting' } }
+        if (verdict.transient) {
+          await update({ ...temporaryRefusal(next, io.now(), written.retry_after_ms), writer_http_status: writer.status })
+          return { ...status, state: 'starting', waiting: true }
+        }
         // KINEO-VERSAO-COMPLETA-NUNCA-MUDA-1111 — recusa da régua conta tentativa: 'starting' (a fila escreve de novo) até a 3ª.
         const after = filmCompleteAfterRejection(intent.metadata.writer_rejections)
         const detail = { attempt: after.attempts, writer_http_status: writer.status, words: typeof written.words === 'number' ? written.words : null, min_words: typeof written.minWords === 'number' ? written.minWords : null, target_seconds: Number(written.targetSeconds) || null }
@@ -436,9 +534,8 @@ export async function startFilmComplete(db: SupabaseClient, intent: FilmComplete
       return { ...status, state: 'starting' }
     }
     if (response.status === 429 || response.status === 503) {
-      const wait = Math.min(15 * 60_000, Math.max(60_000, Number(result.retry_after_ms) || 60_000))
-      await update({ state: 'starting', http_status: response.status, launch_at: null, retry_after_at: new Date(io.now() + wait).toISOString() })
-      return { ...status, state: 'starting' }
+      await update({ ...temporaryRefusal(next, io.now(), result.retry_after_ms), http_status: response.status })
+      return { ...status, state: 'starting', waiting: true }
     }
     const state = response.ok ? 'processing' : response.status === 402 ? 'waiting_entitlement' : response.status >= 400 && response.status < 500 && result.pending !== true ? 'failed' : 'starting'
     // The scenes written before payment were refused by the film route without a charge: the usual writer takes over once, so a paid film never dies on them.
@@ -498,6 +595,10 @@ export async function settleFilmComplete(db: SupabaseClient, session: Pick<Strip
   // KINEO-RESERVA-FILME-COMPLETO-1111 — o filme é debitado AQUI, no mesmo instante em que o plano foi concedido (o webhook só chama
   // esta função depois da concessão), antes de a pessoa voltar à tela. O motor reservado fica gravado: o início não troca para o
   // Kling 4.0 de 0 cr com o filme já pago em Seedance. Falhou a reserva: o início tenta de novo antes do escritor.
+  if (intent.metadata.timeout_closed || intent.metadata.state === 'closing' || startExpired(intent.metadata, io.now())) {
+    await startFilmComplete(db, intent, origin, io)
+    return
+  }
   let paidIntent = intent
   const engineSalvo = text(intent.metadata.dispatch_engine)
   const kling4 = engineSalvo ? engineSalvo === FILM_COMPLETE_KLING4_ENGINE : !text(intent.metadata.dispatch_prompt) && io.kling4Free ? await io.kling4Free(db, userId) : false
@@ -522,21 +623,31 @@ export async function settleFilmComplete(db: SupabaseClient, session: Pick<Strip
   if (!depoisDaResposta('film-complete-start', task)) await task()
 }
 
-/** Existing minute cron retries one paid launch that never reached a cinematic claim (for example, a closed return tab). */
+/** The minute cron has separate bounded passes for recent payments and older orders. */
 export async function retryPaidFilmCompleteIntents(
   db: SupabaseClient, origin: string, now = Date.now(),
   launch: typeof startFilmComplete = startFilmComplete,
 ): Promise<{ scanned: number; scheduled: number }> {
-  const { data: rows, error } = await db.from('events').select('id, user_id, metadata')
+  const cutoff = new Date(now - START_WINDOW).toISOString()
+  const pendingOrders = () => db.from('events').select('id, user_id, metadata')
     .eq('name', FILM_COMPLETE_INTENT_EVENT).eq('metadata->>version', FILM_COMPLETE_VERSION)
-    .in('metadata->>state', ['starting', 'waiting_entitlement']).not('metadata->>paid_session_id', 'is', null)
-    .gte('metadata->>paid_at', new Date(now - 48 * 60 * 60_000).toISOString())
+    .in('metadata->>state', ['starting', 'waiting_entitlement', 'closing', 'notifying']).not('metadata->>paid_session_id', 'is', null)
     // Unchecked intents go first; repeated entitlement waits cannot monopolize the bounded retry pass.
     .order('metadata->>retry_checked_at', { ascending: true, nullsFirst: true })
     .order('created_at', { ascending: true }).limit(10)
-  if (error) throw new Error('film_complete_retry_unavailable')
-  let scanned = 0
-  for (const row of rows ?? []) {
+  const recent = await pendingOrders().gte('metadata->>paid_at', cutoff)
+  const older = await pendingOrders().lt('metadata->>paid_at', cutoff)
+  // Older failures could be saved before an interrupted refund. Only an open
+  // debit without a submission is eligible, never a previously delivered film.
+  const failed = await db.from('events').select('id,user_id,metadata')
+    .eq('name', FILM_COMPLETE_INTENT_EVENT).eq('metadata->>version', FILM_COMPLETE_VERSION)
+    .eq('metadata->>state', 'failed').eq('metadata->>credits_reserve', 'reserved')
+    .not('metadata->>paid_session_id', 'is', null).lt('metadata->>paid_at', cutoff)
+    .is('metadata->>reserve_checked_at', null).order('created_at', { ascending: true }).limit(3)
+  if (recent.error || older.error || failed.error) throw new Error('film_complete_retry_unavailable')
+  let scanned = 0, scheduled = 0, launches = 0
+  for (const row of [...(recent.data ?? []), ...(older.data ?? []), ...(failed.data ?? [])]) {
+    if (scheduled >= 5) break
     scanned++
     if (!FILM_COMPLETE_UUID.test(text(row.user_id)) || !FILM_COMPLETE_UUID.test(text(row.id))) continue
     const intent = await loadFilmCompleteIntent(db, text(row.user_id), text(row.id))
@@ -544,9 +655,27 @@ export async function retryPaidFilmCompleteIntents(
     const paidAt = Date.parse(text(intent.metadata.paid_at))
     if (!Number.isFinite(paidAt) || paidAt > now) continue
     const observed = await filmCompleteStatus(db, intent)
-    const retire = ['processing', 'completed', 'failed'].includes(String(observed.state))
+    if (intent.metadata.state === 'failed') {
+      const { data: debit, error } = await db.from('credit_debits').select('refunded_at')
+        .eq('render_id', filmCompleteBillingReference(intent.userId, intent.generationId)).eq('user_id', intent.userId).maybeSingle()
+      if (error) continue
+      if (!debit || debit.refunded_at || !observed.neverSubmitted) {
+        await replaceOrder(db, intent, { ...intent.metadata, reserve_checked_at: new Date(now).toISOString() })
+        continue
+      }
+      if (!startExpired(intent.metadata, now)) continue
+      const metadata = { ...intent.metadata, state: 'closing', launch_owner: randomUUID(), launch_at: null }
+      if (!await replaceOrder(db, intent, metadata)) continue
+      await launch(db, { ...intent, metadata }, origin)
+      scheduled++
+      continue
+    }
+    const closing = ['closing', 'notifying'].includes(text(intent.metadata.state))
+    const due = closing || (observed.waiting && startExpired(intent.metadata, now))
+    const retire = !closing && ['processing', 'completed', 'failed'].includes(String(observed.state))
     const leaseAt = Date.parse(text(intent.metadata.launch_at))
-    if (!retire && Number.isFinite(leaseAt) && now - leaseAt < 5 * 60_000) continue
+    if (!retire && Number.isFinite(leaseAt) && now - leaseAt < (closing ? 60_000 : 5 * 60_000)) continue
+    if (!retire && !due && launches >= 1) continue
     const metadata = { ...intent.metadata, retry_checked_at: new Date(now).toISOString(), ...(retire ? { state: observed.state } : {}) }
     // Compare the complete JSON snapshot: a concurrent writer/launcher may have frozen the screenplay
     // since our read. A lost CAS skips this intent instead of overwriting that newly saved text or lease.
@@ -555,11 +684,12 @@ export async function retryPaidFilmCompleteIntents(
       .eq('metadata', JSON.stringify(intent.metadata)).select('id').maybeSingle()
     if (re) throw new Error('film_complete_retry_reconcile_unavailable')
     if (!reconciled || retire) continue
-    if (Date.parse(text(intent.metadata.retry_after_at)) > now) continue
+    if (!due && Date.parse(text(intent.metadata.retry_after_at)) > now) continue
     const currentIntent = { ...intent, metadata }
     const task = async () => { await launch(db, currentIntent, origin) }
     if (!depoisDaResposta('film-complete-retry', task)) await task()
-    return { scanned, scheduled: 1 }
+    scheduled++
+    if (!due) launches++
   }
-  return { scanned, scheduled: 0 }
+  return { scanned, scheduled }
 }

@@ -146,7 +146,7 @@ const base = read(SERVER)
 const mutantes = [
   ['sem reserva nenhuma', base.replace("  if (!io.reserve) return 'not_wired'\n", "  return 'not_wired'\n")],
   ['reserva numa chave que a rota não conhece', base.replace('billingReference: filmCompleteBillingReference(intent.userId, intent.generationId), cost: filmCompleteReserveCredits(intent)' /* KINEO-CREDITO-POR-SEGUNDO-2612 */, 'billingReference: `film-complete-${intent.id}`, cost: FILM_COMPLETE_RESERVE_CREDITS')],
-  ['falha sem devolver a reserva', base.replace('  if (!io.release) return\n', '  return\n')],
+  ['falha sem devolver a reserva', base.replace('  if (!io.release) return 0\n', '  return 0\n')],
   ['reserva sem gravar o motor', base.replace('dispatch_engine: FILM_COMPLETE_ENGINE, credits_reserved_at:', 'credits_reserved_at:')],
 ]
 let mortos = 0

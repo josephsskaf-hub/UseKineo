@@ -774,6 +774,34 @@ export async function acquireCinematicClaim(args: {
   return { kind: 'replay', claim: existing.claim, response: existing.claim.response }
 }
 
+// Compete for the same primary key as a late submission. A live worker, provider
+// response or any other terminal decision always wins over this timeout.
+export async function sealPaidPreflight(db: SupabaseClient, secret: string, userId: string, generationId: string, creditCost: number) {
+  if (!secret || !generationId.startsWith('filmcomplete-') || !validCinematicGenerationId(generationId)) return false
+  const now = new Date().toISOString()
+  const reason = 'paid_start_timeout'
+  const terminal = { status: 'released' as const, resolutionReason: reason, resolvedAt: now }
+  const closed = withSignature(secret, {
+    ...terminal, id: cinematicClaimId(userId, generationId), userId, generationId,
+    fingerprint: cinematicValueHash({ generationId, reason }), creditCost, quality: 'cinematic_ai', engine: 'seedance',
+    falRequestIds: [], falModels: [], authorizedCompletedUrls: [], response: null, responseHash: '',
+    resolutionReference: '', startedAt: now, completedAt: '',
+  })
+  const { error } = await db.from('events').insert({
+    id: closed.id, user_id: userId, name: CINEMATIC_CLAIM_EVENT, path: CINEMATIC_CLAIM_PATH,
+    session_id: generationId, metadata: metadataForClaim(closed),
+  })
+  if (!error) return true
+  if (error.code !== '23505') throw new Error('film_timeout_claim_unavailable')
+  const prior = await loadVerifiedCinematicClaim({ db, secret, userId, generationId })
+  if (!prior.ok || !prior.claim) throw new Error('film_timeout_claim_invalid')
+  const previous = prior.claim
+  if (previous.status === 'released') return previous.resolutionReason === reason
+  if (previous.status !== 'pending' || previous.resolutionReason !== 'paid_preflight_wait') return false
+  const next = withSignature(secret, { ...previous, ...terminal })
+  return (await updateClaim({ db, secret, previous, next })).ok
+}
+
 // Only before submission. A signed marker distinguishes a paused check from a live worker.
 export async function pausePaidPreflight(db: SupabaseClient, secret: string, previous: CinematicClaim) {
   if (previous.status !== 'pending' || previous.response || previous.falRequestIds.length) return false
