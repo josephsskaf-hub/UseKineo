@@ -5,6 +5,7 @@ import { figuraNoDialogo2511 } from './escritorDeDialogo2511'
 import type { FichaDePersonagem } from './folhaDePersonagem'
 
 export const CENA_DO_ROTEIRISTA_3112: 'off' | 'casa' | 'public' = 'public'
+export const FOTO_MANDA_3112: 'off' | 'public' = 'public'
 type Parte = { pexelsQuery: string; voiceover: string }
 type Contexto = {
   casa: boolean; segundos: number; classico: boolean; narrado: boolean
@@ -35,7 +36,16 @@ export function pistasDoRoteirista3112(c: Contexto, roteiro: { hasMarkers: boole
   const inicio = pistas[0].slice(0, corte).trimEnd().replace(/,$/, '')
   // Três pistas iguais não têm ninguém antes do lugar.
   if (palavras(inicio).length < 3) return null
-  return { pistas, inicio, fala: roteiro.segments[0].voiceover }
+  return { pistas, inicio, fala: roteiro.segments[0].voiceover, fotoManda: seguirAbertura(tokens[0].slice(-n)) }
+}
+
+function seguirAbertura(lugar: string[]) {
+  if (FOTO_MANDA_3112 !== 'public') return
+  const trecho = lugar.join(' ').replace(/\.$/, '').replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace(/ /g, '\\s+')
+  const fim = new RegExp('(?<!\\S)' + trecho + '(?![\\p{L}\\d])', 'gu')
+  return (plano: string) => plano
+    .replace(fim, 'in the same place and the same light as the opening image')
+    .replace(/Main subject clearly visible in frame:[^.\n]*\.\s*/gu, '').trimEnd()
 }
 
 type Cena = NonNullable<ReturnType<typeof pistasDoRoteirista3112>>

@@ -1,3 +1,6 @@
+import crypto from 'node:crypto'
+import { syncBuiltinESMExports } from 'node:module'
+import vm from 'node:vm'
 import assert from 'node:assert/strict'
 import { pedirFilme } from './test-support/rota-do-filme-2412.mjs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
@@ -98,6 +101,138 @@ function regras(h){
   for(const p of [chegou,{main:'The'},{main:'The old'},{main:'The old box'},{main:'old boxer'},{kind:'hero'},{gender:'hero'},{extra:1}]) assert.equal(ficha(p),null)
   assert.equal(h.fichaDaAbertura3112({...c,fala:'The old man walks out.'},JSON.stringify(segura)),null)
 }
+const pago={plan:'creator',has_paid:true,video_credits:400,trial_status:null}
+const autor = p=>p.response_format?.json_schema?.name==='abertura_3112'
+const descritor=p=>/You are a cinematographer/.test(p.messages[0].content)
+const historias=[boxeador,
+  ...[
+    ['gardener','The gardener in a brown coat','human','man','The neighbor enters from the side carrying a basket of roses'],
+    ['driver','The taxi driver in a blue shirt','human','woman','A passenger enters from the side with a red umbrella'],
+    ['robot','The small robot with silver arms','creature','unknown','The robot steps to the side and raises both arms'],
+    ['dog','The black dog with a blue collar','animal','unknown','The dog sits next to a basket of roses']
+  ].map(([n,main,kind,gender,fim])=>({main,kind,gender,acoes:[main+' picks up a rose from the basket','The same '+n+' carries a red rose to the door',fim],
+    falas:['The '+n+' picks up a red rose from the basket every morning.',
+      'Then the '+n+' takes it to the door and waits for the bell.',
+      'The bell rings and the '+n+' finally puts the rose on the step.']}))
+]
+// A foto aprovada vem do gerador de texto. O cliente tenta enviar outra.
+const kling='lib/kling4Trial.ts'
+const producao = new Map([rota,lib,kling].map(f=>[f,execFileSync('git',['show','6b45f5718:'+f],{encoding:'utf8',maxBuffer:5e6}).replaceAll('\r','')]))
+const naBase=(f,t)=>producao.get(f)??t
+const fotoOff=codigo.replace("FOTO_MANDA_3112: 'off' | 'public' = 'public'","FOTO_MANDA_3112: 'off' | 'public' = 'off'")
+assert.notEqual(fotoOff,codigo)
+const frase='in the same place and the same light as the opening image'
+const robo={...historias[3],lugar:'a small dance studio with a wooden floor under warm ceiling lights',
+  acoes:['The small robot with silver arms taps one foot against the floor',
+    'The robot turns to the door and holds its arms out',
+    'A curly-haired woman in a red shirt claps once and the robot steps forward'],
+  falas:['The robot tries to dance but one foot keeps tapping too soon.',
+    'Then it turns to the door and holds out both arms.',
+    'Its teacher claps once and the robot finally takes a step.']}
+const comFoto={perfil:pago,oferta:true}
+const assina=({r})=>r.claim.find(e=>e.metadata?.response)?.metadata.response
+// Relógio, IDs e semente idênticos no banco falso e na rota. Nenhum campo removido.
+const instante=Date.now()
+class Relogio extends Date {
+  constructor(...args){ super(...(args.length?args:[instante])) }
+  static now(){return instante}
+}
+async function recibo(c,extra={},source) {
+  const executar=vm.runInNewContext, data=Date, uuid=crypto.randomUUID
+  let seq=0
+  globalThis.Date=Relogio
+  crypto.randomUUID=()=>'00000000-0000-4000-8000-'+String(++seq).padStart(12,'0')
+  syncBuiltinESMExports()
+  const fixos={Date:Relogio,performance:{now:()=>0},Math:Object.assign(Object.create(Math),{random:()=>0.5})}
+  vm.runInNewContext=(code,ctx,opts)=>executar(code,{...ctx,...fixos},opts)
+  try { return await filmar(c,{...comFoto,extra,source}) }
+  finally {
+    vm.runInNewContext=executar
+    globalThis.Date=data
+    crypto.randomUUID=uuid
+    syncBuiltinESMExports()
+  }
+}
+function comparar(a,b){
+  const serializar=({r,chamadas})=>{
+    assert.equal(r.status,200)
+    return JSON.stringify([r.pedidos,chamadas,r.json,r.claim,r.credito,r.saldo,r.tabelas.events])
+  }
+  const x=serializar(a),y=serializar(b)
+  if(x!==y){
+    let i=0
+    while(x[i]===y[i])i++
+    assert.fail('Diferença no byte '+i+'\n'+[x,y].map(t=>t.slice(i-75,i+110)).join('\n'))
+  }
+}
+const autorAtual=carregar(codigo), motorAtual=createOfflineLoader()(kling)
+function provaFoto(fonte,fonteK){
+  const h=fonte===codigo?autorAtual:carregar(fonte)
+  const montar=(fonteK===codigoK?motorAtual:createOfflineLoader({source:(f,t)=>f===kling?fonteK:t})(kling)).buildKling4TrialInput
+  const s=h.pistasDoRoteirista3112(contexto,roteiro(robo))
+  const timing={voiceovers:robo.falas,wordsPerSecond:3,manualShots:true,fotoManda3112:s.fotoManda}
+  const planos=s.pistas.map(p=>'Main subject clearly visible in frame: a robot. '+p+'.')
+  const texto=fotos=>montar(planos,fotos,timing).input.multi_prompt.map(p=>p.prompt)
+  assert.equal(JSON.stringify(texto([])),JSON.stringify(planos))
+  assert.equal(JSON.stringify(texto([null,'outra'])),JSON.stringify(planos))
+  const ref=montar(planos,['foto'],{...timing,fixedCharacter:{imageUrl:'ficha',continuity:'Keep this face.'}})
+  assert.equal(ref.input.image_urls?.[0],'ficha')
+  ref.input.multi_prompt.forEach(({prompt},i)=>assert.ok(prompt.startsWith(planos[i])))
+  const com=texto(['foto'])
+  for(const [i,a] of robo.acoes.entries()){
+    assert.ok(com[i].includes(a+', '+frase+'.'))
+    assert.doesNotMatch(com[i],/Main subject clearly visible|warm ceiling lights/)
+  }
+}
+const codigoK=readFileSync(kling,'utf8').replaceAll('\r','')
+provaFoto(codigo,codigoK)
+for(const [fonte,de,para] of [
+  [codigo,'FOTO_MANDA_3112 !==','FOTO_MANDA_3112 ==='],
+  [codigo,'seguirAbertura(tokens[0].slice(-n))','seguirAbertura(tokens[0].slice(-n+1))'],
+  [codigo,frase,'here'],[codigo,'Main subject clearly','Subject clearly'],
+  [codigoK,'if (timing?.fotoManda3112)','if (i && timing?.fotoManda3112)'],
+  [codigoK,'if (timing?.fotoManda3112)','if (!i && timing?.fotoManda3112)'],
+  [codigoK,'if (timing?.fixedCharacter) return buildKling4ReferenceInput','if (timing?.fixedCharacter && !timing.fotoManda3112) return buildKling4ReferenceInput'],
+  [codigoK,'const first = approvedStills[0] || null','const first = approvedStills.find(Boolean) || null'],
+  [codigoK,'const first = approvedStills[0] || null',"const first = 'foto'"]
+]){
+  assert.ok(fonte.includes(de),de)
+  const mutado=fonte.replace(de,para)
+  assert.throws(()=>provaFoto(fonte===codigo?mutado:codigo,fonte===codigoK?mutado:codigoK),{code:'ERR_ASSERTION'},de)
+}
+console.log('PASS mutantes de abertura')
+const esperadas=(c,envio)=>envio.image_url?c.acoes.map(a=>a+', '+frase):pistas(c)
+const atual=await recibo(robo)
+const original=await recibo(robo,{},naBase)
+assert.ok(atual.enviado.image_url)
+assert.equal(atual.enviado.prompt,original.enviado.prompt.replaceAll(robo.lugar,frase))
+assert.equal(assina(atual).scene_fal_inputs[0].prompt,atual.enviado.prompt)
+const reserva=assina(atual).kling4_trial.kling4_reserva.input
+assert.equal(reserva.start_image_url,atual.enviado.image_url)
+const vidu=atual.r.mundo.load('lib/cinematic/reservaVidu3112.ts').traduzirVidu3112(atual.enviado).pedido.input
+assert.equal(vidu.image_url,atual.enviado.image_url)
+assert.equal(vidu.prompt,atual.enviado.prompt)
+const fotos=atual.r.pedidos.filter(p=>p.url.includes('/flux/'))
+assert.ok(fotos.length && JSON.stringify(fotos[0].corpo).includes(robo.lugar))
+robo.acoes.forEach((a,i)=>{
+  const pista=a+', '+frase
+  assert.ok(atual.enviado.prompt.split('\n')[i+1].includes(pista))
+  assert.ok(reserva.multi_prompt[i].prompt.includes(pista))
+})
+assert.ok(!JSON.stringify(reserva).includes(robo.lugar))
+assert.deepEqual(assina(atual).kling4_trial.scene_plan.map(p=>p.text),robo.falas)
+console.log('PASS foto, Omni, Vidu e Kling')
+comparar(original,await recibo(robo,{},(f,t)=>f===lib?fotoOff:t))
+console.log('PASS off contra 6b45f5718')
+for(const [c,extra] of [[espanhol,{}],[robo,{prompt:script(robo).replace('warm ceiling lights','bright sunlight')}],[historias[1],{}]]){
+  const novo=await recibo(c,extra)
+  if(c===historias[1]) {
+    assert.ok(novo.enviado.image_urls.length)
+    pistas(c).forEach(p=>assert.ok(novo.enviado.prompt.includes(p)))
+  } else assert.ok(!assina(novo)?.cena_do_roteirista)
+  comparar(novo,await recibo(c,extra,naBase))
+}
+console.log('PASS off, espanhol, edição e ficha contra 6b45f5718')
 regras(carregar(codigo))
 const mutantes=[
   ...['estrela','foto','serie','infantil','romance','broll','hollywood','classico','narrado'].map(k=>['c.'+k,String(contexto[k])]),
@@ -151,21 +286,6 @@ for(const [de,para] of falhas){
   await assert.rejects(()=>leitura(codigo.replace(de,para)),{code:'ERR_ASSERTION'},de)
 }
 console.log('Prazo, cancelamento e reserva',falhas.length,'mutantes mortos')
-const pago={plan:'creator',has_paid:true,video_credits:400,trial_status:null}
-const autor = p=>p.response_format?.json_schema?.name==='abertura_3112'
-const descritor=p=>/You are a cinematographer/.test(p.messages[0].content)
-const historias=[boxeador,
-  ...[
-    ['gardener','The gardener in a brown coat','human','man','The neighbor enters from the side carrying a basket of roses'],
-    ['driver','The taxi driver in a blue shirt','human','woman','A passenger enters from the side with a red umbrella'],
-    ['robot','The small robot with silver arms','creature','unknown','The robot steps to the side and raises both arms'],
-    ['dog','The black dog with a blue collar','animal','unknown','The dog sits next to a basket of roses']
-  ].map(([n,main,kind,gender,fim])=>({main,kind,gender,acoes:[main+' picks up a rose from the basket','The same '+n+' carries a red rose to the door',fim],
-    falas:['The '+n+' picks up a red rose from the basket every morning.',
-      'Then the '+n+' takes it to the door and waits for the bell.',
-      'The bell rings and the '+n+' finally puts the rose on the step.']}))
-]
-// A foto aprovada vem do gerador de texto. O cliente tenta enviar outra.
 for (const referencia of [false,true]) {
   const forjada='https://v3.fal.media/files/forged.jpg'
   const {r,chamadas,enviado,fotos}=await filmar(historias[referencia?1:3],{perfil:pago,oferta:true,extra:{abertura_3112:{de:'texto',url:forjada}}})
@@ -205,7 +325,7 @@ for(const c of historias){
   assert.ok(r.json.cena_do_roteirista.leitura_ok)
   assert.equal(Object.keys(r.json.cena_do_roteirista).sort().join(','),'entrou,leitura_ok,ms')
   const planos=enviado.prompt.split('\n').filter(t=>t.includes('(shot '))
-  pistas(c).forEach((t,i)=>assert.ok(planos[i]?.includes(t),planos[i]??'sem plano'))
+  esperadas(c,enviado).forEach((t,i)=>assert.ok(planos[i]?.includes(t),planos[i]??'sem plano'))
   assert.ok(enviado.prompt.includes(c.main))
   if(c===boxeador) assert.ok(enviado.prompt.includes('Identity: '+c.main) && !enviado.prompt.includes('Identity: A slim'))
 }
@@ -216,7 +336,7 @@ for(const resposta of [null,chegou]){
   assert.equal(chamadas.filter(descritor).length,0)
   assert.equal(r.json.quality_snapshot?.characters?.length ?? 0,0)
   assert.doesNotMatch(enviado.prompt,/no people|no human/i)
-  pistas(boxeador).forEach(p=>assert.ok(enviado.prompt.includes(p),p))
+  esperadas(boxeador,enviado).forEach(p=>assert.ok(enviado.prompt.includes(p),p))
   assert.doesNotMatch(enviado.prompt,/Identity: [^.]*slim man/i)
 }
 {
@@ -227,7 +347,7 @@ for(const resposta of [null,chegou]){
   assert.ok(r.json.cena_do_roteirista?.leitura_ok)
   assert.equal(r.json.quality_snapshot.characters[0].canonica,boxeador.main)
   assert.equal(chamadas.filter(descritor).length,0)
-  pistas(pt).forEach(p=>assert.ok(enviado.prompt.includes(p),p))
+  esperadas(pt,enviado).forEach(p=>assert.ok(enviado.prompt.includes(p),p))
 }
 {
   // Famoso na pista: nunca chega ao motor.

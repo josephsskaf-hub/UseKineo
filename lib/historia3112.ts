@@ -31,6 +31,7 @@ Filmable: one place, one or two objects, simple actions. Nothing that must be re
 Never name the meaning. Do not use: symbol, honor, legacy, memory, tradition, eternal, hope, reminder, history, past, silence, echo, forgotten, timeless, love. No question marks.
 place: the one place where all three shots happen, what stands behind the character there, and its light, 10 to 14 words. It never changes.
 s1, s2, s3: what the camera sees in each shot, 8 to 14 words each: who (same looks every time), doing what. Do not describe the place or the light again. Whoever arrives comes in from the side of the picture and looks different from the first one: say their hair or build and one piece of clothing in another colour.
+In s3, show who performs l3's final action and how.
 
 Examples of the level we want (never reuse their plots):
 IDEA: A woman sets two plates every night

@@ -9681,6 +9681,9 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
         })
       }
       if (typeof romanceAdulto !== 'undefined' && romanceAdulto.semCrianca) pronto.prompts = pronto.prompts.map((p) => parDeAdultos2812(p, romanceAdulto)) // ADULTOS-NA-CENA-2812 — a imagem de uma parte vai direto ao plano, sem passar pela cena: a mesma troca do par
+      if (typeof pistasAutor3112 !== 'undefined' && pistasAutor3112 && typeof cenaAutor3112 !== 'undefined' && cenaAutor3112?.fotoManda) {
+        pronto.timing = Object.assign({}, pronto.timing, { fotoManda3112: cenaAutor3112.fotoManda })
+      }
       return pronto
     } // KINEO-K4-PLANO-POR-SECAO-1111
     const kling4EnvioDoFilme = () => kling4PorSecao({ prompts: kling4Prompts, approvedStills: kling4ApprovedStills, timing: kling4Timing }) // KINEO-K4-PLANO-POR-SECAO-1111 — a MESMA entrada para o juiz do plano e o claim
