@@ -24,7 +24,9 @@ export function rememberFilmCheckout(url: URL) {
     disarm = undefined
   }
   const otherLink = (event: MouseEvent) => {
-    if ((event.target as Element | null)?.closest?.('a[href]')) cancel()
+    const link = (event.target as Element | null)?.closest?.('a[href]') as HTMLAnchorElement | null | undefined
+    // A second tap on the same payment button keeps the way back armed.
+    if (link && !(link.pathname === url.pathname && link.search.includes(id))) cancel()
   }
   const leave = () => {
     cancel()
