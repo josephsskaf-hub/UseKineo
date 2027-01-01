@@ -1,0 +1,265 @@
+import assert from 'node:assert/strict'
+import { pedirFilme } from './test-support/rota-do-filme-2412.mjs'
+import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
+import { readFileSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
+
+const rota = 'app/api/generate-video-cinematic/route.ts', lib = 'lib/cinematic/cenaDoRoteirista3112.ts'
+const lugar = 'a narrow flower shop with a bare brick wall behind the counter, under warm ceiling bulbs'
+const boxeador = {
+  main:'The old boxer, gray-haired and broad-shouldered in a green apron', kind:'human', gender:'man',
+  acoes:['The old boxer, gray-haired and broad-shouldered in a green apron, grips stems beside a bucket',
+    'The same old boxer ducks, fists raised, as the bell swings above him',
+    'A slim gray-haired man in a red coat enters from the side, offering his cheek to the boxer'],
+  falas:['The old boxer arranges every stem in his shop with both fists closed.',
+    'He ducks as the shop bell rings and raises his hands to his face.',
+    'His old rival steps in and offers his cheek for a soft tap.']
+}
+const pistas = c => c.acoes.map(t=>t+', '+(c.lugar??lugar))
+const script = c => pistas(c).map((t,i)=>['HOOK','MICRO REWARD 1','PAYOFF'][i]+': [Pexels: '+t+'] '+c.falas[i]).join('\n\n')
+const cliente = 'cliente@example.org'
+async function filmar(c, {resposta=c,extra={},source,email=cliente,perfil,oferta=false}={}) {
+  const chamadas=[], fotos=new Map()
+  const r=await pedirFilme({email,perfil,script:script(c),idea:'A '+c.main.split(',')[0].replace(/^The /,'')+' with a secret', segundosDaVoz:14,
+    corpo:{script_mode:'verbatim',voice_mode:'narrator',dialogue_or_ask:false,dialogue_idea:null,look:'photoreal',look_source:'create_film',...extra},source,
+    redeAntes:oferta ? async url=>{
+      if (!url.includes('/requests/') || url.includes('/status')) return null
+      if (!fotos.has(url)) fotos.set(url,'https://v3.fal.media/files/opening-'+(fotos.size+1)+'.jpg')
+      return Response.json({images:[{url:fotos.get(url),width:720,height:1280}]})
+    } : undefined,
+    iaAntes:(t,p)=>{
+      chamadas.push(p)
+      if(oferta && t.includes('fal.media/files/')) return JSON.stringify({verdict:'PASS',issues:[],reason:'clear',score:95})
+      if(p.response_format?.json_schema?.name==='abertura_3112'){
+        if (!resposta) throw Error('offline')
+        const {main,kind,gender}=resposta
+        return JSON.stringify({main,kind,gender})
+      }
+      if (/return its CAST/.test(t)) return '{"protagonist":null,"supporting":[],"places_and_orgs":[]}'
+      if (/props master of a short film/.test(t)) return '{"object":null}'
+      if (/continuity supervisor/.test(t)) return '{"scenes":[]}'
+      if (/You are the casting director/.test(t)) return '{"characters":[]}'
+    }})
+  const motor=r.pedidos.find(x=>/queue\.fal\.run\/google\/gemini/.test(x.url))
+  const enviado=typeof motor?.corpo==='string'?JSON.parse(motor.corpo):motor?.corpo
+  return {r,chamadas,enviado,fotos}
+}
+const codigo=readFileSync(lib,'utf8').replaceAll('\r','')
+const carregar = fonte => createOfflineLoader({source:(f,t)=>f===lib?fonte:t})(lib)
+const contexto={casa:false,segundos:15,classico:true,narrado:true,estrela:false,foto:false,serie:false,infantil:false,romance:false,broll:false,hollywood:false}
+const roteiro=c=>({hasMarkers:true,segments:pistas(c).map((pexelsQuery,i)=>({pexelsQuery,voiceover:c.falas[i]}))})
+const segura = {main:boxeador.main,kind:'human',gender:'man'}
+const chegou = {...segura,main:'A slim gray-haired man in a red coat'}
+const espanhol={...boxeador,acoes:['El jardinero está en el jardín y recoge las hojas del suelo','El mismo hombre está en el jardín y recoge las hojas del suelo','El vecino sale de su casa y le da un ramo de flores'],lugar:'en la tienda de las flores con las luces del techo'}
+function regras(h){
+  const ler=(c={},s=roteiro(boxeador),modo)=>h.pistasDoRoteirista3112({...contexto,...c},s,modo)
+  assert.ok(ler())
+  for(const k of ['estrela','foto','serie','infantil','romance','broll','hollywood']) assert.equal(ler({[k]:true}),null,k)
+  for(const c of [{classico:false},{narrado:false},{segundos:30}])assert.equal(ler(c),null)
+  assert.equal(ler({},undefined,'casa'),null)
+  assert.ok(ler({casa:true},undefined,'casa'))
+  assert.equal(ler({casa:true},undefined,'off'),null)
+  assert.equal(ler({},roteiro(espanhol)),null)
+  const s=roteiro(boxeador)
+  assert.equal(ler({},{...s,hasMarkers:false}),null)
+  assert.equal(ler({},{...s,segments:s.segments.slice(0,2)}),null)
+  assert.equal(ler({},{...s,segments:[...s.segments,s.segments[2]]}),null)
+  for (const i of [0,1,2]) {
+    const editada=roteiro(boxeador)
+    editada.segments[i].pexelsQuery+=' outside'
+    assert.equal(ler({},editada),null)
+  }
+  const limite=roteiro({...boxeador,lugar:'in the warm shop light'})
+  limite.segments[0].pexelsQuery='The same boxer grips a red rose in the warm shop light'
+  assert.equal(ler({},limite).pistas[0],'The boxer grips a red rose in the warm shop light')
+  limite.segments[0].pexelsQuery='The boxer grips a red rose in the warm shop light'
+  assert.equal(ler({},limite),null)
+  assert.equal(ler({},roteiro({...boxeador,lugar:'the warm shop light'})),null)
+  // Gente real, figura conhecida, pista comprida demais e três pistas iguais: caminho de sempre.
+  for(const [i,acao] of [[0,'Elon Musk, a tall man in a black jacket, grips stems beside a bucket'],[2,'Taylor Swift enters from the side in a red coat and offers a rose'],[1,'Mickey Mouse ducks with both fists raised as the bell swings above him']]){
+    const acoes=[...boxeador.acoes]; acoes[i]=acao
+    assert.equal(ler({},roteiro({...boxeador,acoes})),null,acao)
+  }
+  assert.equal(ler({},roteiro({...boxeador,acoes:boxeador.acoes.map(a=>a+' and '+'slowly '.repeat(20)+'again')})),null)
+  assert.equal(ler({},roteiro({...boxeador,acoes:Array(3).fill(boxeador.acoes[0])})),null)
+  // Narração em outra língua: a pista continua em inglês e a ficha vale.
+  const pt={...boxeador,falas:['O velho boxeador arruma cada flor da loja com os dois punhos fechados.',...boxeador.falas.slice(1)]}, emPt=ler({},roteiro(pt))
+  assert.equal(h.fichaDaAbertura3112(emPt,JSON.stringify(segura))?.nucleo,'boxer')
+  assert.equal(h.fichaDaAbertura3112(emPt,JSON.stringify({...segura,main:'The old'})),null)
+  assert.equal(h.fichaDaAbertura3112(emPt,JSON.stringify(chegou)),null)
+  const c=ler(), ficha=(p)=>h.fichaDaAbertura3112(c,JSON.stringify({...segura,...p}))
+  assert.equal(c.inicio,boxeador.acoes[0])
+  assert.equal(c.fala,boxeador.falas[0])
+  assert.equal(ficha({}).canonica,boxeador.main)
+  assert.equal(ficha({}).nucleo,'boxer')
+  assert.equal(ficha({}).protagonista,true)
+  assert.equal(ficha({}).origem,'autor')
+  assert.equal(ficha({main:boxeador.main.replace('green','white')}),null)
+  for(const p of [chegou,{main:'The'},{main:'The old'},{main:'The old box'},{main:'old boxer'},{kind:'hero'},{gender:'hero'},{extra:1}]) assert.equal(ficha(p),null)
+  assert.equal(h.fichaDaAbertura3112({...c,fala:'The old man walks out.'},JSON.stringify(segura)),null)
+}
+regras(carregar(codigo))
+const mutantes=[
+  ...['estrela','foto','serie','infantil','romance','broll','hollywood','classico','narrado'].map(k=>['c.'+k,String(contexto[k])]),
+  ['c.segundos !== 15','false'],["modo === 'off'","false"],['!c.casa','false'],['!roteiro.hasMarkers','false'],
+  ['segments.length !== 3','segments.length < 2'],['palavras(t).length < 12','palavras(t).length < 11'],
+  ['!ingles(t)','false'],['n < 5 || palavras(tokens[0].slice(-n).join(\' \')).length < 5','n < 4'],
+  ["'The ')","'The same ')"],['!c.inicio.startsWith(main)','false'],['!palavras(c.fala).includes(nucleo)','false'],['mesmaLingua && !palavras','!palavras'],['!mesmaLingua || palavras','palavras'],['Array.from(t).length > 260','false'],[" || figuraNoDialogo2511('', pistas.join('\\n'))",''],['palavras(inicio).length < 3','false'],
+  ['protagonista: true, origem','protagonista: false, origem'],["origem: 'autor'","origem: 'modelo'"],
+  ['!generos.includes(gender)','false'],['!Object.hasOwn(tipos, kind)','false']
+]
+for(const [de,para] of mutantes){
+  assert.ok(codigo.includes(de),de)
+  assert.throws(()=>regras(carregar(codigo.replace(de,para))),{code:'ERR_ASSERTION'},de)
+}
+console.log('Porta e ficha',mutantes.length,'mutantes mortos')
+async function leitura(fonte) {
+  let opcoes, pedido, tempo=0, prazo, resolver
+  const direto={chat:{completions:{create:(p,o)=>{
+    pedido=p; opcoes=o
+    return new Promise(ok=>{resolver=ok})
+  }}}}
+  const h=createOfflineLoader({source:(f,t)=>f===lib?fonte:t,
+    globals:{AbortController,Date:{now:()=>tempo},setTimeout:(_,ms)=>{prazo=ms;return 1},clearTimeout(){}},
+    mocks:{'../openaiDireto2512':{openaiDireto2512:()=>direto}}})(lib)
+  const c=h.pistasDoRoteirista3112(contexto,roteiro(boxeador))
+  const visitante={nome:'the slim man',nucleo:'man'}, antigo={nome:'the boxer',nucleo:'boxer'}
+  const fechar=h.iniciarAbertura3112(c)
+  assert.equal(prazo,3000)
+  assert.equal(opcoes.timeout,3000)
+  assert.equal(opcoes.maxRetries,0)
+  assert.equal(pedido.reasoning_effort,'none')
+  assert.equal(pedido.response_format.json_schema.strict,true)
+  assert.equal(opcoes.signal.aborted,false)
+  assert.deepEqual([...fechar([visitante,antigo]).elenco],[])
+  assert.equal(opcoes.signal.aborted,true)
+  resolver({choices:[]})
+  const tardia=h.iniciarAbertura3112(c)
+  tempo=3001
+  resolver({choices:[{finish_reason:'stop',message:{content:JSON.stringify(segura)}}]})
+  await new Promise(ok=>setImmediate(ok))
+  const semFicha=tardia([visitante])
+  assert.equal(semFicha.elenco.length,0)
+  assert.equal(semFicha.relato.leitura_ok,false)
+}
+await leitura(codigo)
+const falhas=[['timeout: 3000','timeout: 4000'],['maxRetries: 0','maxRetries: 1'],['strict: true','strict: false'],
+  ["reasoning_effort: 'none'","reasoning_effort: 'low'"],['Date.now() - inicio < 3000','true'],
+  ['    controle.abort()\n','\n'],['elenco: ficha ? [ficha] : []','elenco: [ficha ?? _elenco[0]]']]
+for(const [de,para] of falhas){
+  assert.ok(codigo.includes(de))
+  await assert.rejects(()=>leitura(codigo.replace(de,para)),{code:'ERR_ASSERTION'},de)
+}
+console.log('Prazo, cancelamento e reserva',falhas.length,'mutantes mortos')
+const pago={plan:'creator',has_paid:true,video_credits:400,trial_status:null}
+const autor = p=>p.response_format?.json_schema?.name==='abertura_3112'
+const descritor=p=>/You are a cinematographer/.test(p.messages[0].content)
+const historias=[boxeador,
+  ...[
+    ['gardener','The gardener in a brown coat','human','man','The neighbor enters from the side carrying a basket of roses'],
+    ['driver','The taxi driver in a blue shirt','human','woman','A passenger enters from the side with a red umbrella'],
+    ['robot','The small robot with silver arms','creature','unknown','The robot steps to the side and raises both arms'],
+    ['dog','The black dog with a blue collar','animal','unknown','The dog sits next to a basket of roses']
+  ].map(([n,main,kind,gender,fim])=>({main,kind,gender,acoes:[main+' picks up a rose from the basket','The same '+n+' carries a red rose to the door',fim],
+    falas:['The '+n+' picks up a red rose from the basket every morning.',
+      'Then the '+n+' takes it to the door and waits for the bell.',
+      'The bell rings and the '+n+' finally puts the rose on the step.']}))
+]
+// A foto aprovada vem do gerador de texto. O cliente tenta enviar outra.
+for (const referencia of [false,true]) {
+  const forjada='https://v3.fal.media/files/forged.jpg'
+  const {r,chamadas,enviado,fotos}=await filmar(historias[referencia?1:3],{perfil:pago,oferta:true,extra:{abertura_3112:{de:'texto',url:forjada}}})
+  assert.equal(r.status,200)
+  const assinado=r.claim.find(e=>e.metadata?.response)?.metadata.response
+  assert.ok(assinado?.cena_do_roteirista?.leitura_ok)
+  assert.equal(chamadas.filter(descritor).length,0)
+  const entrada=assinado.scene_fal_inputs[0]
+  if (referencia) {
+    assert.ok(enviado.image_urls?.length)
+    assert.deepEqual(entrada.image_urls,enviado.image_urls)
+    assert.equal(assinado.abertura_3112,undefined)
+  } else {
+    const fotoTexto=enviado.image_url
+    assert.ok(fotoTexto && [...fotos.values()].includes(fotoTexto),JSON.stringify(Object.keys(enviado)))
+    assert.equal(entrada.image_url,fotoTexto)
+    assert.equal(assinado.still_critic.cenas[0].url_final,fotoTexto)
+    assert.deepEqual(assinado.abertura_3112,{de:'texto',url:fotoTexto})
+  }
+  assert.ok(!JSON.stringify(r.json).includes('abertura_3112'))
+  console.log('PASS abertura_3112',referencia?'sem prova para referências':'assinada para abertura de texto')
+}
+for(const c of historias){
+  const {r,chamadas,enviado}=await filmar(c,{perfil:c===historias[1]?pago:undefined})
+  const ficha=r.json.quality_snapshot?.characters
+  console.log(c.main,r.status,r.json.cena_do_roteirista, ficha?.map(f=>f.canonica))
+  if(c===boxeador) console.log(JSON.stringify(enviado))
+  assert.equal(r.status,200)
+  assert.equal(chamadas.filter(autor).length,1)
+  const p=chamadas.find(autor)
+  assert.deepEqual(JSON.parse(p.messages[1].content),{shot:c.acoes[0],narration:c.falas[0]})
+  assert.ok(p.response_format.json_schema.strict && p.model==='gpt-6-luna' && p.reasoning_effort==='none')
+  assert.equal(chamadas.filter(descritor).length,0)
+  assert.equal(ficha.length,1)
+  assert.equal(ficha[0].canonica,c.main)
+  assert.ok(ficha[0].protagonista && ficha[0].origem==='autor')
+  assert.ok(r.json.cena_do_roteirista.leitura_ok)
+  assert.equal(Object.keys(r.json.cena_do_roteirista).sort().join(','),'entrou,leitura_ok,ms')
+  const planos=enviado.prompt.split('\n').filter(t=>t.includes('(shot '))
+  pistas(c).forEach((t,i)=>assert.ok(planos[i]?.includes(t),planos[i]??'sem plano'))
+  assert.ok(enviado.prompt.includes(c.main))
+  if(c===boxeador) assert.ok(enviado.prompt.includes('Identity: '+c.main) && !enviado.prompt.includes('Identity: A slim'))
+}
+for(const resposta of [null,chegou]){
+  const {r,chamadas,enviado}=await filmar(boxeador,{resposta})
+  assert.equal(r.status,200)
+  assert.equal(r.json.cena_do_roteirista.leitura_ok,false)
+  assert.equal(chamadas.filter(descritor).length,0)
+  assert.equal(r.json.quality_snapshot?.characters?.length ?? 0,0)
+  assert.doesNotMatch(enviado.prompt,/no people|no human/i)
+  pistas(boxeador).forEach(p=>assert.ok(enviado.prompt.includes(p),p))
+  assert.doesNotMatch(enviado.prompt,/Identity: [^.]*slim man/i)
+}
+{
+  // Narração em português, pistas em inglês: o formato real do roteirista fora do inglês.
+  const pt={...boxeador,falas:['O velho boxeador arruma cada flor da loja com os dois punhos fechados.','Ele se abaixa quando o sino toca e levanta as mãos até o rosto.','O velho rival entra, sorri e oferece o rosto para um toque leve.']}
+  const {r,chamadas,enviado}=await filmar(pt,{extra:{language:'pt'}})
+  assert.equal(r.status,200)
+  assert.ok(r.json.cena_do_roteirista?.leitura_ok)
+  assert.equal(r.json.quality_snapshot.characters[0].canonica,boxeador.main)
+  assert.equal(chamadas.filter(descritor).length,0)
+  pistas(pt).forEach(p=>assert.ok(enviado.prompt.includes(p),p))
+}
+{
+  // Famoso na pista: nunca chega ao motor.
+  const famoso={...boxeador,main:'Elon Musk, a tall man in a black jacket',acoes:['Elon Musk, a tall man in a black jacket, grips stems beside a bucket',...boxeador.acoes.slice(1)]}
+  const {r,chamadas,enviado}=await filmar(famoso)
+  assert.equal(r.json.cena_do_roteirista,undefined)
+  assert.equal(chamadas.filter(autor).length,0)
+  assert.doesNotMatch(JSON.stringify(enviado??''),/Musk/)
+}
+console.log('OK motor, ficha, reserva, outra língua, famoso')
+const casa=createOfflineLoader()('lib/internalAccounts.ts').INTERNAL_EXACT_EMAILS[0]
+const ensaio={email:casa,extra:{dry_run:true,como_cliente:true}}
+const dry=await filmar(boxeador,ensaio)
+assert.ok(dry.r.json.personagem && dry.r.json.cena_do_roteirista?.leitura_ok)
+for(const pista of pistas(boxeador)) assert.ok(JSON.stringify(dry.r.json).includes(pista))
+const editada={...boxeador,acoes:[...boxeador.acoes]}
+const editar=script(editada).replace('warm ceiling bulbs','cold ceiling lights')
+for(const [c,extra] of [[espanhol,{}],[editada,{prompt:editar}],[boxeador,{duration:30}],[boxeador,{voice_mode:'characters'}]]){
+  const {chamadas,r}=await filmar(c,{...ensaio,extra:{...ensaio.extra,...extra}})
+  assert.equal(chamadas.filter(autor).length,0)
+  assert.equal(r.json.cena_do_roteirista,undefined)
+  if (!extra.duration && !extra.voice_mode) assert.ok(chamadas.some(descritor))
+}
+const base=execFileSync('git',['show','273050859:'+rota],{encoding:'utf8',maxBuffer:5e6}).replaceAll('\r','')
+const off=codigo.replace("| 'public' = 'public'","| 'public' = 'off'")
+assert.notEqual(off,codigo)
+const antes=await filmar(boxeador,{source:(f,t)=>f===rota?base:t})
+const depois=await filmar(boxeador,{source:(f,t)=>f===lib?off:t})
+assert.equal(antes.r.status,200)
+assert.equal(depois.r.status,200)
+assert.ok(depois.chamadas.some(descritor) && !depois.chamadas.some(autor))
+assert.equal(JSON.stringify(depois.enviado),JSON.stringify(antes.enviado))
+assert.equal(JSON.stringify(depois.r.json.scene_prompts),JSON.stringify(antes.r.json.scene_prompts))
+console.log('PASS dry_run, exclusões e off contra 273050859')
+process.exit(0)
