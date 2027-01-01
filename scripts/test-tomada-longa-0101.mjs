@@ -5,6 +5,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { pedirFilme } from './test-support/rota-do-filme-2412.mjs'
+import { fichaNaCasa } from './test-support/filme-com-ficha-2712.mjs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 
 const lib = 'lib/cinematic/tomadaLonga0101.ts'
@@ -190,6 +191,11 @@ console.log('OK rota, crédito, reserva e montagem')
 const base='ac0bafd20e1481ac03b7c9fcad5b3ced626c0fb0'
 const velhos=new Map([rota,'lib/compose.ts','lib/vozDoFilmeLongo2612.ts','lib/cinematic/falaLonga30_2412.ts'].map(p=>[p,
   execFileSync('git',['show',base+':'+p],{encoding:'utf8',maxBuffer:8e6})]))
+// Na base, as leituras da casa ainda usavam os mesmos modelos do público.
+const politicaDaBase = source => (p,s) => {
+  const texto=fichaNaCasa(p,source?.(p,s)??s)
+  return p==='lib/leiturasDeJaneiro2612.ts' ? texto.replace(/^(  \w+: )'casa',/gm,"$1'off',") : texto
+}
 const instante=Date.now()
 class Relogio extends Date {constructor(...args){super(...(args.length?args:[instante]))}static now(){return instante}}
 async function recibo(email,extra,source){
@@ -204,7 +210,7 @@ async function recibo(email,extra,source){
     const titulos=['HOOK','MICRO REWARD 1','MICRO REWARD 2','ESCALATION','RHYTHM','PAYOFF']
     const antigo=plano.partes.flatMap(p=>p.acoes.map((acao,i)=>'[Pexels: '+acao+' '+p.lugar+'] '+p.falas[i]+' Just then.'))
       .map((p,i)=>titulos[i]+': '+p).join('\n\n')
-    const r=await filmar(extra,{source,email,script:antigo,idea:'A robot learns to dance',iaAntes:t=>{
+    const r=await filmar(extra,{source:politicaDaBase(source),email,script:antigo,idea:'A robot learns to dance',iaAntes:t=>{
       if (/return its CAST/.test(t)) return '{"protagonist":null,"supporting":[],"places_and_orgs":[]}'
       if (/props master of a short film/.test(t)) return '{"object":null}'
       if (/continuity supervisor/.test(t)) return '{"scenes":[]}'

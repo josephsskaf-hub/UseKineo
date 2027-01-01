@@ -48,7 +48,11 @@ async function folhas(source) {
       : /these 9 fields/.test(t) ? JSON.stringify({ scenes: FALAS.map((f, i) => ({ description: VISTAS[i], searchKeywords: ['fox', 'lake'], stockSearchQuery: 'fox lake', voiceover: f, caption: 'x', mood: 'tender', camera: 'medium shot', transition: 'cut', duration: 4 })) }) : null })
   return r.mundo.registro.filter((x) => x.tipo === 'rede' && x.metodo === 'POST').map((x) => { try { return (typeof x.corpo === 'string' ? JSON.parse(x.corpo) : x.corpo)?.prompt } catch { return null } }).filter((p) => typeof p === 'string' && p.startsWith('Character reference sheet'))
 }
-const defeitos = (ps) => [ps.some((p) => /nobody else: Nilo, exactly as the author wrote: "[^"]*pequeño zorro/u.test(p)) ? null : 'a descrição do zorro não chegou', ps.some((p) => /the moon itself is the whole body/.test(p)) ? null : 'a lua pode sair gente'].filter(Boolean)
+const defeitos = (ps) => {
+  const zorro = ps.filter(p => /nobody else: Nilo,/.test(p)), lua = ps.filter(p => /nobody else: the moon,/.test(p))
+  return [zorro.length && zorro.every(p => /nobody else: Nilo, exactly as the author wrote: "[^"]*pequeño zorro/u.test(p)) ? null : 'a descrição do zorro não chegou',
+    lua.length && lua.every(p => /the moon itself is the whole body/.test(p)) ? null : 'a lua pode sair gente'].filter(Boolean)
+}
 
 regras()
 const certas = await folhas()

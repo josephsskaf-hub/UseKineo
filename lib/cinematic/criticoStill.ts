@@ -125,6 +125,7 @@ export type EntradaCritico = {
   /** KINEO-FOTO-COM-FICHA-2612 — quem deveria estar na foto (quemNaFoto2612, figurasDaFoto2612.ts). Com ele o crítico observa também quando há folha: o pedido não diz quem se espera, pergunta quem aparece, e `ler` compara no
    *  código. Ausente = o pedido de sempre. Este módulo não importa nada: a pergunta e a leitura chegam prontas. */
   quem?: QuemNaFotoDoCritico2612 | null
+  base3112?: { pergunta: string; ler(url: string, raw: string): void }
   /** OLHO-QUE-ENXERGA-2712 — quem olha a foto no lugar do gpt-4o-mini (olhoDoConferente2712.ts), com a imagem de referência de quem está na cena. Ausente = o de sempre. */
   olho?: OlhoDoCritico2712 | null
   folhas?: ReadonlyArray<{ nome: string; url: string; descricao: string }>
@@ -364,7 +365,8 @@ const sistemaComQuem2612 = (q: QuemNaFotoDoCritico2612): string => STILL_CRITIC_
 /** O pedido observador: o que a cena deve mostrar + elenco + fala + época/origem declaradas. Uma imagem, detail 'low'. */
 export function montarPedidoObservado(e: EntradaCritico, url: string): { messages: MensagemDoCritico[]; imagens: number; caracteres: number } {
   const ctx = contextoDaEntrada2612(e)
-  const elenco = elencoNoPrompt(e.prompt), sistema = (e.quem ? sistemaComQuem2612(e.quem) : STILL_CRITIC_SISTEMA_OBSERVA) + (e.planoAberto0101 ? PLANO_ABERTO_0101 : '')
+  const elenco = elencoNoPrompt(e.prompt), original = (e.quem ? sistemaComQuem2612(e.quem) : STILL_CRITIC_SISTEMA_OBSERVA) + (e.planoAberto0101 ? PLANO_ABERTO_0101 : '')
+  const sistema = e.base3112 ? original.replace('"subject_kind_ok":', () => e.base3112!.pergunta + '"subject_kind_ok":') : original
   const texto = [
     `SHOT ${e.indice + 1}`,
     ...(e.quem ? [] : [`What the shot must show: ${limpa(e.mostra || e.prompt).slice(0, 420)}`, // KINEO-FOTO-COM-FICHA-2612 — com quem: nada do que se espera
@@ -461,7 +463,7 @@ export async function chamarCritico(
       method: 'POST',
       signal: ctrl.signal,
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
-      body: JSON.stringify(pedidoDaLeitura2612('critico', { model: STILL_CRITIC_MODELO, temperature: 0, max_tokens: (observa ? STILL_CRITIC_OBSERVA_MAX_TOKENS : 120) + (e.olhar ? 40 : 0) + (observa && e.quem ? 140 : 0), response_format: { type: 'json_object' }, messages }, opts.medir)), // KINEO-CRITICO-OBSERVA-0911 — a observação é mais longa que o veredito; era: max_tokens: 120
+      body: JSON.stringify(pedidoDaLeitura2612('critico', { model: STILL_CRITIC_MODELO, temperature: 0, max_tokens: (observa ? STILL_CRITIC_OBSERVA_MAX_TOKENS : 120) + (e.olhar ? 40 : 0) + (observa && e.quem ? 140 : 0) + (observa && e.base3112 && !e.quem ? 140 : 0), response_format: { type: 'json_object' }, messages }, opts.medir)), // KINEO-CRITICO-OBSERVA-0911 — a observação é mais longa que o veredito; era: max_tokens: 120
     })
     if (!res.ok) return { ...base, erro: `http_${res.status}`, ms: agora() - t0 }
     const data = (await res.json()) as { choices?: Array<{ message?: { content?: string } }>; usage?: { prompt_tokens?: number; completion_tokens?: number } }
@@ -469,6 +471,7 @@ export async function chamarCritico(
     const r = (observa ? lerObservacaoDoCritico(data.choices?.[0]?.message?.content ?? '', contextoDaEntrada2612(e)) : null) ?? lerRespostaDoCritico(data.choices?.[0]?.message?.content ?? '', Boolean(e.referencia)) // KINEO-CRITICO-OBSERVA-0911 — observação lida primeiro; resposta no formato antigo (verdict) cai na leitura de sempre // KINEO-META95-PERSONAGEM-2010 — "identity" só conta com a folha; era: lerRespostaDoCritico(conteúdo)
     if (r) Object.assign(r, aplicarPerguntas0311(r, data.choices?.[0]?.message?.content ?? '', contextoDaEntrada2612(e))) // KINEO-JUIZ-PERGUNTAS-0311 — "era"/"person"/"style" só contam quando o prompt da cena os pediu
     if (!r) return { ...base, erro: 'resposta_ilegivel', custoUsd, ms: agora() - t0 }
+    if (observa) e.base3112?.ler(url, data.choices?.[0]?.message?.content ?? '')
     const quem2612 = observa && e.quem ? e.quem.ler(data.choices?.[0]?.message?.content ?? '', contextoDaEntrada2612(e).estilo === 'desenho') : null // KINEO-FOTO-COM-FICHA-2612
     Object.assign(r, comQuem2612(r, quem2612))
     const olhar = e.olhar ? lerOlhar2612(data.choices?.[0]?.message?.content ?? '') : null // KINEO-FOTOS-QUE-COMBINAM-2612
