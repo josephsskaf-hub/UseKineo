@@ -18,6 +18,7 @@ import { looksLikeModelRefusal } from './modelRefusal'
 export const HISTORIA_3112: 'off' | 'internal' | 'public' = 'public'
 export const ESCRITOR_FIEL_0101: 'off' | 'internal' | 'public' = 'public'
 export const HISTORIA_LONGA_0101: 'off' | 'internal' | 'public' = 'internal'
+export const CHEGADA_VISIVEL_0101: 'off' | 'internal' | 'public' = 'internal'
 
 function escritorFiel0101(casa = false, modo: typeof ESCRITOR_FIEL_0101 = ESCRITOR_FIEL_0101) {
   return modo === 'public' || (modo === 'internal' && casa)
@@ -225,6 +226,7 @@ const inicioDoRelato = () => ({
 })
 type Relato = ReturnType<typeof inicioDoRelato> & {
   pose?: string
+  chegada?: true
   enredo?: boolean | null
   esforco?: 'low' | 'none'
   ms_escrita?: number
@@ -395,6 +397,16 @@ async function primeiraFiel(p: Pedido, corpo: Record<string, unknown>, resta: ()
   }
 }
 
+const regraChegada0101 = ' When the story ends at a spot the character reaches (a door, a den, a gate, a boat, the sea), that spot is in the picture from the very first shot: place says where it stands, a few steps ahead of the character at one side, and the character walks toward it.'
+
+function comChegada0101(texto: string, p: Pedido, modo: typeof CHEGADA_VISIVEL_0101 = CHEGADA_VISIVEL_0101) {
+  if (modo !== 'public' && !(modo === 'internal' && p.casa)) return texto
+  const ancora = p.longa ? 'Use one continuous setting.' : 'It never changes.'
+  const posicao = texto.indexOf(ancora)
+  if (posicao < 0 || posicao !== texto.lastIndexOf(ancora)) return texto
+  return texto.replace(ancora, ancora + regraChegada0101)
+}
+
 export async function escreverHistoria3112(p: Pedido, relato: Relato = inicioDoRelato()) {
   const inicio = Date.now(), resta = () => p.prazoMs - (Date.now() - inicio)
   const controle = new AbortController()
@@ -410,8 +422,9 @@ export async function escreverHistoria3112(p: Pedido, relato: Relato = inicioDoR
     const leitura = lerSinal(p, 'ideia', ideia, resta, controle.signal, relato)
     const fiel = escritorFiel0101(p.casa)
     const texto = p.emPe0101 ? sistema0101 : sistema
-    const pedido = p.longa ? sistemaFiel(narrativaLonga, true) + (p.emPe0101 ? '\n' + regraPose0101 : '')
+    const original = p.longa ? sistemaFiel(narrativaLonga, true) + (p.emPe0101 ? '\n' + regraPose0101 : '')
       : fiel ? sistemaFiel(texto) : texto
+    const pedido = comChegada0101(original, p)
     const base = p.emPe0101 ? schema0101 : schema
     const formato = fiel ? schemaFiel(base) : base
     const dados = p.longa ? dadosDaIdeia(ideia) : ideia.replace(/<\/?idea>/gi, ' ')
@@ -420,6 +433,7 @@ export async function escreverHistoria3112(p: Pedido, relato: Relato = inicioDoR
       const ms = resta()
       if (ms <= 0 || controle.signal.aborted) return fim('prazo')
       relato.tentativas++
+      if (pedido !== original) relato.chegada = true
       const corpo = {
         model: 'gpt-6-luna', reasoning_effort: 'none', max_completion_tokens: 900,
         response_format: { type: 'json_schema', json_schema: { name: 'historia_3112', strict: true, schema: formato } },

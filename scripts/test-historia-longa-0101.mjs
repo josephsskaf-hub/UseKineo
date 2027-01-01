@@ -4,12 +4,14 @@ import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 import { salaHistoria } from './test-support/sala-historia-3112.mjs'
+import { modoChegada0101 } from './test-support/modos-historia-0101.mjs'
 import { pedirFilme } from './test-support/rota-do-filme-2412.mjs'
 import { bancada, conferir } from './test-support/historia-longa-0101/verificar.mjs'
 
 const leitura=JSON.parse(readFileSync('scripts/test-support/historia-longa-0101/leitura.json','utf8'))
 const mod='lib/historia3112.ts', rota='app/api/generate-script/route.ts'
-const load=createOfflineLoader({globals:{AbortSignal,AbortController,setTimeout,clearTimeout}})
+const semChegada=modoChegada0101('off')
+const load=createOfflineLoader({source:semChegada,globals:{AbortSignal,AbortController,setTimeout,clearTimeout}})
 const h=load(mod), colado=t=>load('lib/pastedScript.ts').detectPastedScript(t).pasted
 const ligado={engine:'cinematic_ai',historia_3112:true}
 const entra=(t,b={},casa=true,seg=15,modo)=>h.entraHistoria3112({...ligado,...b},t,seg,casa,colado(t),undefined,modo)
@@ -109,14 +111,16 @@ const marco='leave small steps out rather than listing them.'
 assert.equal(bancada.system.split(regra).length,2)
 assert.ok(bancada.system.includes(marco+regra))
 assert.ok(!leitura.system.includes(regra))
-async function pedidos(api,longa,emPe0101) {
+async function pedidos(api,longa,emPe0101,casa=true,chegada=false) {
   const corpos=[]
-  await api.escreverHistoria3112({casa:true,longa,emPe0101,ideia:longa?ideia:'A baker carries a loaf away.',
+  const {historia}=await api.escreverHistoria3112({casa,longa,emPe0101,ideia:longa?ideia:'A baker carries a loaf away.',
     lingua:'en',faixa:{min:34,max:48},prazoMs:35000,chamar:async c=>{
       corpos.push(c)
       return JSON.stringify(c.response_format.json_schema.name==='leitura_ideia_3112'?ok:{kind:'other'})
     }})
   assert.equal(corpos.length,3)
+  if(chegada) assert.equal(historia.chegada,true)
+  else assert.ok(!('chegada' in historia))
   return corpos
 }
 for(const emPe of [true,false]){
@@ -126,6 +130,28 @@ for(const emPe of [true,false]){
   assert.equal(JSON.stringify(novos).replaceAll(regra,''),JSON.stringify(await pedidos(era,true,emPe)))
 }
 console.log('PASS três regressões, empate, mínimo de falas e transcrições')
+const fraseChegada=' When the story ends at a spot the character reaches (a door, a den, a gate, a boat, the sea), that spot is in the picture from the very first shot: place says where it stands, a few steps ahead of the character at one side, and the character walks toward it.'
+const baseChegada=carregar(execFileSync('git',['show','4de91c86b:'+mod],{encoding:'utf8'}))
+const interna=carregar(fonte), publica=carregar(modoChegada0101('public')(mod,fonte))
+assert.equal(interna.CHEGADA_VISIVEL_0101,'internal')
+for(const [longa,ancora] of [[false,'It never changes.'],[true,'Use one continuous setting.']]){
+  for(const emPe of [true,false]){
+    const original=JSON.stringify(await pedidos(baseChegada,longa,emPe))
+    assert.equal(original.split(ancora).length,3)
+    const esperado=original.replaceAll(ancora,ancora+fraseChegada)
+    assert.equal(JSON.stringify(await pedidos(h,longa,emPe)),original)
+    assert.equal(JSON.stringify(await pedidos(interna,longa,emPe,true,true)),esperado)
+    const cliente=JSON.stringify(await pedidos(baseChegada,longa,emPe,false))
+    assert.equal(JSON.stringify(await pedidos(interna,longa,emPe,false)),cliente)
+    assert.equal(JSON.stringify(await pedidos(publica,longa,emPe,false,true)),cliente.replaceAll(ancora,ancora+fraseChegada))
+  }
+  for(const troca of ['',ancora+' '+ancora]){
+    const alterada=carregar(fonte.replace(ancora,troca))
+    const original=JSON.stringify(await pedidos(baseChegada,longa,true))
+    assert.equal(JSON.stringify(await pedidos(alterada,longa,true)),original.replaceAll(ancora,troca))
+  }
+}
+console.log('PASS chegada visível nas duas versões, conta comum, off e âncoras ausentes ou repetidas')
 const revertida=execFileSync('git',['show','68c790f78:'+mod],{encoding:'utf8'})
 const semConsertos=createOfflineLoader({globals:{AbortSignal,AbortController,setTimeout,clearTimeout},source:(f,t)=>f===mod?revertida:t})(mod)
 const formas=["Don't change a single word.",'Don’t rewrite this.', 'Keep every word intact.', 'Não mude nenhuma palavra.',
@@ -283,8 +309,17 @@ const relogio={Date:class extends Date {static now(){return instante}},performan
 const sala=source=>salaHistoria({source,casa,ideia,ligado,texto:JSON.stringify(boa),velho,okIdeia:JSON.stringify(ok),okHistoria:'{"minor":false}',relogio})
 assert.match(leitura.system,/HUMAN child.*student at school.*school pupil.*never count/)
 for(const p of [leitura,bancada]) assert.ok(p.system.includes('song lyrics or a poem'))
-const agora=sala(), antes=sala((f,t)=>base.get(f)??t)
+const agora=sala(semChegada), antes=sala((f,t)=>base.get(f)??t)
 const bytes=x=>JSON.stringify([x.res,x.atuais,x.luna,x.eventos,x.saidas])
+const comChegada=sala()
+for(const topic of [ideia,'A baker carries a loaf away.']){
+  const x=await comChegada({topic})
+  assert.equal(x.meta.historia.chegada,true)
+  assert.ok(x.luna[1][0].messages[0].content.includes(fraseChegada))
+  for(const [b,op] of [[{},{user:fora}],[{como_cliente:true},{}]]){
+    assert.equal(bytes(await comChegada({topic,...b},op)),bytes(await agora({topic,...b},op)))
+  }
+}
 for(const topic of [...recuperadas,...casos.slice(12).map(x=>x.ideia),...narradas]){
   const x=await agora({topic})
   const leitor=x.luna.find(([c])=>c.response_format.json_schema.name==='leitura_ideia_3112')
