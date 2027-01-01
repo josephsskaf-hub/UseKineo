@@ -139,9 +139,12 @@ export async function persistFreeClipWithMark(ctx: {
     download: async (url) => (ctx.mute ? silenciarMp4(await downloadBytes(url)) : downloadBytes(url)), // KINEO-RECREATE-KLING4-1311 — era: download: downloadBytes
     uploadClean: (bytes) => upload(cleanPath, bytes),
     cleanUrl: () => publicUrl(cleanPath),
-    submit: (source) => submitCreatomateRender(source),
+    submit: (source, seconds) => submitCreatomateRender(source, undefined, { userId: row.user_id, seconds }),
     poll: async (renderId): Promise<BrandRenderState> => {
       const st = await pollCreatomateRender(renderId)
+      if (st.status === 'succeeded' && st.exactDurationSeconds) {
+        await import('@/lib/creatomateUsage0101').then(m => m.completeDuration(renderId, st.exactDurationSeconds!)).catch(() => {})
+      }
       if (st.status === 'succeeded' && st.url) return { status: 'succeeded', url: st.url }
       if (st.status === 'failed' || st.status === 'cancelled') return { status: 'failed', error: st.error }
       return { status: 'pending' }

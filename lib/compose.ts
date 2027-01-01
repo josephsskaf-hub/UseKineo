@@ -4449,7 +4449,10 @@ export function withSnapshotRequest(source: Record<string, unknown>): Record<str
   return { ...source, snapshot_time: snapshotTimeFor(source.duration) }
 }
 
-export async function submitCreatomateRender(source: Record<string, unknown>, webhook?: string): Promise<string> {
+export async function submitCreatomateRender(source: Record<string, unknown>, webhook?: string, owner?: { email?: string | null; userId?: string; seconds?: number | null }): Promise<string> {
+  if (owner && await import('@/lib/creatomateUsage0101').then(m => m.pauseTest(owner)).catch(() => false)) {
+    throw new CreatomateSubmitError('Internal test renders paused to protect capacity.', false, 429)
+  }
   const key = process.env.CREATOMATE_API_KEY
   if (!key) throw new Error('CREATOMATE_API_KEY is not configured.')
 
@@ -4539,6 +4542,7 @@ export async function submitCreatomateRender(source: Record<string, unknown>, we
   if (!obj || typeof obj.id !== 'string' || !obj.id) {
     throw new CreatomateSubmitError('Creatomate returned no render id.', true, res.status)
   }
+  await import('@/lib/creatomateUsage0101').then(m => m.acceptedRender(obj.id!, source, obj, owner?.seconds)).catch(() => console.warn('[creatomate] usage unavailable'))
   return obj.id
 }
 

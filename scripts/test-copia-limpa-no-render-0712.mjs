@@ -125,7 +125,8 @@ function bancoFalso({ profiles = {}, videos = [], falhar = [] } = {}) {
 }
 
 function montarServidor(srcPuro, srcServ, { banco, modo = null, waitUntil = true, statusDoLimpo = {}, pollLanca = false, eventoFalha = [] } = {}) {
-  const base = carregar(srcPuro, {})
+  // The original eager path remains the rollback contract.
+  const base = { ...carregar(srcPuro, {}), COPIA_LIMPA_NA_HORA_0101: 'off' }
   const puro = modo ? { ...base, COPIA_LIMPA_NO_RENDER_0712: modo } : base
   const cre = { submetidos: [], polls: 0 }
   let n = 0

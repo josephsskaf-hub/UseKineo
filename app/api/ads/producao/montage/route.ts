@@ -109,7 +109,7 @@ export async function POST(req: NextRequest) {
     } catch (e) {
       return producaoFail(e instanceof Error ? e.message : 'bad_montage', 400)
     }
-    const renderId = await submitCreatomateRender(source)
+    const renderId = await submitCreatomateRender(source, undefined, { userId: user.id })
     const seconds = Number(source.duration)
     await writeServerEvent({
       name: PRODUCAO_MONTAGE_EVENT,

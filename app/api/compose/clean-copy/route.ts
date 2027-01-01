@@ -10,7 +10,7 @@ import { accountSuspended, suspendedError } from '@/lib/safety/accountSuspension
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { writeServerEvent } from '@/lib/serverEvents'
-import { EVENTO_ENTREGUE_0712, URL_ASSINADA_SEGUNDOS_0712 } from '@/lib/copiaLimpa0712'
+import { COPIA_LIMPA_NA_HORA_0101, EVENTO_ENTREGUE_0712, URL_ASSINADA_SEGUNDOS_0712 } from '@/lib/copiaLimpa0712'
 import { ErroDeLeitura0712, adminCopiaLimpa0712, chaveValePara, entregarPorSessao0712, estadoDoFilme0712 } from '@/lib/copiaLimpa0712Server'
 
 export const dynamic = 'force-dynamic'
@@ -52,11 +52,13 @@ export async function POST(req: NextRequest) {
     if (r.resultado === 'desligada') return NextResponse.json({ error: 'off' }, { status: 404, headers: semCache })
     if (r.resultado === 'indisponivel') return NextResponse.json({ error: 'unavailable' }, { status: 404, headers: semCache })
     if (r.resultado === 'aguardando_pagamento') return NextResponse.json({ status: 'awaiting_payment', retry_after_ms: 3000 }, { status: 202, headers: semCache })
-    if (r.resultado !== 'pronta') return NextResponse.json({ status: 'pending', retry_after_ms: 5000 }, { status: 202, headers: semCache })
+    if (r.resultado !== 'pronta') return NextResponse.json({ status: 'pending', retry_after_ms: 5000,
+      ...(COPIA_LIMPA_NA_HORA_0101 === 'on' ? { on_demand: true } : {}) }, { status: 202, headers: semCache })
     await writeServerEvent({ name: EVENTO_ENTREGUE_0712, userId: user.id, sessionId: r.videoId, path: '/api/compose/clean-copy', metadata: { video_id: r.videoId, via: 'recibo' } })
     return NextResponse.json({ video_id: r.videoId, url: r.url, expira_em_s: URL_ASSINADA_SEGUNDOS_0712 }, { headers: semCache })
   } catch (e) {
     const motivo = e instanceof ErroDeLeitura0712 ? e.message : 'erro'
-    return NextResponse.json({ error: 'read_failed', reason: motivo }, { status: 503, headers: semCache })
+    return NextResponse.json({ error: 'read_failed', reason: motivo,
+      ...(COPIA_LIMPA_NA_HORA_0101 === 'on' ? { retry_after_ms: 3000 } : {}) }, { status: 503, headers: semCache })
   }
 }

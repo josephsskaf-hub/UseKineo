@@ -326,6 +326,9 @@ export async function POST(req: NextRequest) {
     console.log('[render] submitting — elements:', elements.length, 'dur:', finalDur, 'voiceover:', !!voiceoverUrl)
     console.log('[render] source JSON:', JSON.stringify(source).slice(0, 500))
 
+    if (await import('@/lib/creatomateUsage0101').then(m => m.pauseTest({ email: user.email })).catch(() => false)) {
+      return NextResponse.json({ error: 'Internal test renders paused to protect capacity.' }, { status: 429 })
+    }
     let creatomateRes: Response
     try {
       creatomateRes = await fetch('https://api.creatomate.com/v1/renders', {
@@ -359,6 +362,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Render service returned no job id.' }, { status: 502 })
     }
 
+    await import('@/lib/creatomateUsage0101').then(m => m.acceptedRender(renderId, source, first)).catch(() => console.warn('[render] usage unavailable'))
     // Deduct credits now that the render is queued — via the atomic
     // debit_video_credits RPC (ledger row keyed `legacy-<renderId>`) so the
     // charge is idempotent AND auto-refundable when the render later fails

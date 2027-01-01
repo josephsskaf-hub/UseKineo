@@ -112,6 +112,8 @@ async function creatomateRow(db: BurnDb, now: Date): Promise<SupplierBurnRow | n
 
   const remaining = Math.max(q.planCredits - q.estimatedCredits, 0)
   const projected = projectExhaustion(now, remaining, q.creditsPerDay)
+  const failures = await db.from('events').select('id', { count: 'exact', head: true })
+    .eq('name', 'copia_limpa_falha_0101').gte('created_at', new Date(now.getTime() - 86400000).toISOString())
 
   return {
     key: 'creatomate',
@@ -131,8 +133,10 @@ async function creatomateRow(db: BurnDb, now: Date): Promise<SupplierBurnRow | n
     // queima é 0, e Infinity < n é false — que é a resposta certa (sem queima,
     // não estoura). O piso de idade impede o falso positivo da virada de ciclo.
     willBlowBeforeCycleEnd: q.daysElapsed >= MIN_DAYS_FOR_PROJECTION && q.daysOfRunwayLeft < q.daysLeftInCycle,
-    basis: 'tabela `videos` × fórmula pública do fornecedor × overhead medido (1,115)',
-    note: 'O fornecedor não expõe saldo por API. Este é o medidor reconstruído — ver lib/creatomateQuota.ts.',
+    basis: 'Montagens aceitas × pixels × quadros por segundo × duração / 100 milhões',
+    note: (failures.count ? '⚠ Falhas de cópia limpa nas últimas 24 h: ' + failures.count + '. ' : '') +
+      (q.incomplete ? '⚠ Montagens ainda sem duração medida: ' + q.incomplete + '. ' : '') +
+      'Consumo reconstruído por envio aceito. O fornecedor não expõe saldo por API.',
   }
 }
 

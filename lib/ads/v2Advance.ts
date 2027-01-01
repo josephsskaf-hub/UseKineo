@@ -1403,7 +1403,7 @@ async function prepareAndSubmit(admin: SupabaseClient, order: AdsV2OrderRow, lea
   if (stamp.error || !stamp.data) return
   let renderId: string
   try {
-    renderId = await submitCreatomateRender(adsV2ScriptSafeFonts(source)) // KINEO-ADS-FONTE-LINK-2810
+    renderId = await submitCreatomateRender(adsV2ScriptSafeFonts(source), undefined, { userId: order.user_id }) // KINEO-ADS-FONTE-LINK-2810
   } catch (e) {
     if (e instanceof CreatomateSubmitError && e.ambiguous) {
       console.warn(`[ads-v2] Creatomate ambíguo order=${order.id} — sem reenvio; o prazo decide`)

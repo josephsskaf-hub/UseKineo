@@ -33,7 +33,7 @@ import { captionFontFor } from '@/lib/textLanguage' // KINEO-GANCHO-1Q-2026-10-0
 import { decidirLegenda, tirarLegendaEGancho } from '@/lib/semLegenda' // KINEO-SEM-LEGENDA-2026-10-06
 import { registrarVersaoDaCasa, registrarSemLegendaIgnorado } from '@/lib/semLegendaServer' // KINEO-SEM-LEGENDA-2026-10-06
 import { guardarFonteDoFilme } from '@/lib/freeRedo/fonteDoFilme' // KINEO-META95-REFAZER-1910 [TRAVA 8.2 — vai do fundador 19/10 "Vai pra meta do 95"] — o RenderScript assinado do filme clássico, para a refação grátis de uma cena
-import { pedirCopiaLimpaNoCompose } from '@/lib/copiaLimpa0712Server' // KINEO-COPIA-LIMPA-0712 — cópia limpa do filme grátis guardada no render, atrás da chave COPIA_LIMPA_NO_RENDER_0712 ('off' = nada roda)
+import { pedirCopiaLimpaNoCompose } from '@/lib/copiaLimpa0712Server' // KINEO-COPIA-LIMPA-0712 — fonte para a cópia limpa do filme grátis
 import {
   buildCreatomateSource,
   anexarTelaDoFim2812,
@@ -434,10 +434,10 @@ type SubmissionClaimResult =
 import { endereco3112 } from '@/lib/cinematic/aviso3112'
 function submitCreatomateOnce(
   source: Record<string, unknown>,
-  key?: string,
-  webhook?: string,
+  key: string | undefined,
+  { webhook, owner }: { webhook?: string; owner: { email?: string | null; userId: string } },
 ): Promise<string> {
-  if (!key) return submitCreatomateRender(source, webhook)
+  if (!key) return submitCreatomateRender(source, webhook, owner)
   const now = Date.now()
   for (const [cachedKey, entry] of composeSubmissionCache) {
     if (entry.expiresAt <= now) composeSubmissionCache.delete(cachedKey)
@@ -449,7 +449,7 @@ function submitCreatomateOnce(
     promise: Promise.resolve(''),
     expiresAt: now + 30_000,
   }
-  entry.promise = submitCreatomateRender(source, webhook).then(
+  entry.promise = submitCreatomateRender(source, webhook, owner).then(
     (renderId) => {
       entry.expiresAt = Date.now() + 5 * 60 * 1000
       return renderId
@@ -911,7 +911,10 @@ async function submitCompose(req: NextRequest, sendPreview?: import('@/lib/previ
     const semVoz0101 = calado0101?.narration === 'none'
     const semLegenda = decidirLegenda({ captions: calado0101 ? false : body.captions, interna: isInternalEmail(user.email), studioAds: isServiceFinish && body.narration_source === 'tts', pedidoAssinado: !!calado0101 }) // KINEO-SEM-LEGENDA-2026-10-06
     if (semLegenda.motivo === 'ignorado_cliente') { await registrarSemLegendaIgnorado({ userId: authenticatedUserId, generationId, quality }); delete body.captions } // KINEO-SEM-LEGENDA-2026-10-06
-    const avisoMontagem = () => cinematicBirthClaim ? endereco3112('creatomate', authenticatedUserId, generationId, emailDaConta) : undefined
+    const avisoMontagem = () => ({
+      webhook: cinematicBirthClaim ? endereco3112('creatomate', authenticatedUserId, generationId, emailDaConta) : undefined,
+      owner: { email: emailDaConta, userId: authenticatedUserId },
+    })
     // KINEO-FALA-PARA-CLIENTE-2611 [CEO 26/11] (4) o filme que vai sair FALADO (o claim pediu, o Gemini entregou sem queda, um clipe só) não gera nem guarda o TTS
     // da narração, que não toca: sem custo à toa e sem o 502 do upload. (1) O filme pedido falado que sai NARRADO lê a narração sem os rótulos "Nome:".
     // Sem a fala pedida no claim, nada muda (byte a byte).
@@ -4386,7 +4389,7 @@ async function submitCompose(req: NextRequest, sendPreview?: import('@/lib/previ
     // assim o medidor tem teto de 6s próprio, porque durante um incidente o
     // Supabase é lento e o instrumento não pode virar latência para o usuário.
     // Throttle de 15 min por lambda; um e-mail por patamar por ciclo.
-    await pedirCopiaLimpaNoCompose({ userId: authenticatedUserId, email: emailDaConta, renderMarcado: renderId, watermark: watermarkApplied, source }) // KINEO-COPIA-LIMPA-0712 — filme COM marca: o mesmo RenderScript sem a plaqueta vai ao Creatomate DEPOIS da resposta; chave 'off' = volta na hora, sem I/O
+    await pedirCopiaLimpaNoCompose({ userId: authenticatedUserId, email: emailDaConta, renderMarcado: renderId, watermark: watermarkApplied, source }) // KINEO-COPIA-LIMPA-0712 — preserva o RenderScript da montagem aceita
     await checkCreatomateQuota(composeAdmin)
 
     const preview = previewClip && (early || previewCheck) && !filmeFalado2612

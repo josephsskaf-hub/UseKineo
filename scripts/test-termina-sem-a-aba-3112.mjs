@@ -527,7 +527,10 @@ async function fio(modo,mutante,externa=false) {
 }
 const on=await fio('internal'), off=await fio('off')
 assert.equal(await off.aba('escondida'),204)
-assert.equal(off.events.length,1)
+assert.equal(off.events.length,2)
+assert.equal(off.events[0].name,off.load('@/lib/cinematic/claim').CINEMATIC_CLAIM_EVENT)
+assert.equal(off.events[1].name,'creatomate_accepted_0101')
+assert.equal(off.events[1].session_id,'render-autorizado')
 for (const [url] of on.posts.slice(0,4)) assert.ok(new URL(url).searchParams.has('fal_webhook'))
 assert.ok(JSON.parse(on.posts[4][1]).webhook_url)
 const orig=f=>execFileSync('git',['show','4e017cce7:'+f],{encoding:'utf8'})

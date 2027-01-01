@@ -14,6 +14,7 @@ import { writeServerEvent } from '@/lib/serverEvents'
 import {
   COPIA_LIMPA_NO_RENDER_0712,
   EVENTO_ENTREGUE_0712,
+  COPIA_LIMPA_NA_HORA_0101,
   URL_ASSINADA_SEGUNDOS_0712,
   caminhoPrivado0712,
   decidirPost0712,
@@ -24,6 +25,7 @@ import {
   chaveValePara,
   contaPagaPeloWebhook,
   existeNoBucket,
+  fonteReexportavel0712,
   guardarCopiaLimpa0712,
   registrarPedido0712,
   ultimoPedido0712,
@@ -60,7 +62,8 @@ export async function GET(req: NextRequest) {
     const vinculo = await vinculoDoFilme(admin, user.id, renderId)
     const caminho = vinculo ? caminhoPrivado0712(process.env.SUPABASE_SERVICE_ROLE_KEY, user.id, renderId) : null
     const existe = caminho ? await existeNoBucket(admin, caminho) : false
-    return NextResponse.json({ chave: modo, ativa: true, render_id: renderId, pedida: !!vinculo, existe, pago }, { headers: semCache })
+    const pedida = !!vinculo || (COPIA_LIMPA_NA_HORA_0101 === 'on' && !!await fonteReexportavel0712(admin, user.id, renderId))
+    return NextResponse.json({ chave: modo, ativa: true, render_id: renderId, pedida, existe, pago }, { headers: semCache })
   } catch {
     return leituraFalhou()
   }
@@ -78,17 +81,21 @@ export async function POST(req: NextRequest) {
   const admin = adminCopiaLimpa0712()
   if (!admin) return NextResponse.json({ erro: 'servidor' }, { status: 503, headers: semCache })
 
-  let vinculo: { renderLimpo: string } | null
+  let vinculo: boolean
   let pago: boolean
   try {
-    vinculo = await vinculoDoFilme(admin, user.id, renderId)
+    vinculo = !!await vinculoDoFilme(admin, user.id, renderId) ||
+      (COPIA_LIMPA_NA_HORA_0101 === 'on' && !!await fonteReexportavel0712(admin, user.id, renderId))
     pago = vinculo ? await contaPagaPeloWebhook(admin, user.id) : false
   } catch {
     return leituraFalhou()
   }
   let caminho: string | null = null
   if (vinculo && pago) {
-    const guarda = await guardarCopiaLimpa0712(admin, user.id, renderId, 20_000)
+    const guarda = COPIA_LIMPA_NA_HORA_0101 === 'on'
+      ? await (await import('@/lib/filaLimpa0101')).prepareCopy(admin, user.id, renderId).catch(() => null)
+      : await guardarCopiaLimpa0712(admin, user.id, renderId, 20_000)
+    if (!guarda) return leituraFalhou()
     if (guarda.status === 'guardada') caminho = guarda.caminho
   }
   const decisao = decidirPost0712({ ativa, vinculo: !!vinculo, pago, guardada: !!caminho })

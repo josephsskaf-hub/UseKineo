@@ -157,12 +157,12 @@ async function check(s){
   externalReturn.dispose()
   const recovering=boundary(s,first.props,{post:async(session,_holder,n)=>{
     assert.equal(session,sA)
-    return n===1?{status:503,body:{error:'offline'}}:{status:200,body:{video_id:a,url:urlFor(a)}}
+    return n===1?{status:503,body:{error:'offline',retry_after_ms:3000}}:{status:200,body:{video_id:a,url:urlFor(a)}}
   }})
   recovering.render()
-  assert.match(await recovering.settle(),/couldn’t retrieve the file/)
+  await recovering.settle()
   assert.equal(recovering.downloads.length,0)
-  recovering.click('Check again')
+  recovering.retryTimer()
   await recovering.settle()
   await expectedDownload(recovering,a)
   recovering.dispose()
@@ -174,9 +174,9 @@ async function check(s){
   await expectedDownload(tabB,b);assert.equal(tabA.downloads.length,0)
   release();await tabA.settle();await expectedDownload(tabA,a);tabA.dispose();tabB.dispose()
   const pending=boundary(s,first.props,{post:async(_session,_actor,n)=>n===1?{status:202,body:{status:'awaiting_payment',retry_after_ms:1000}}:
-    n===2?{status:202,body:{status:'pending',retry_after_ms:1000}}:{status:200,body:{video_id:a,url:urlFor(a)}}})
+    n===2?{status:202,body:{status:'pending',on_demand:true,retry_after_ms:1000}}:{status:200,body:{video_id:a,url:urlFor(a)}}})
   pending.render();assert.match(await pending.settle(),/Waiting for payment confirmation/,'Waiting for payment')
-  pending.retryTimer();assert.match(await pending.settle(),/clean copy is being prepared/,'Waiting for file')
+  pending.retryTimer();assert.match(await pending.settle(),/Preparing your film without the watermark, about a minute/,'Waiting for file')
   assert.equal(pending.downloads.length,0,'Pending is never treated as delivery')
   pending.retryTimer();await pending.settle();await expectedDownload(pending,a);pending.dispose()
   for(const [label,result] of [['Mismatched film',{status:200,body:{video_id:b,url:urlFor(b)}}],['Foreign file path',{status:200,body:{video_id:a,url:urlFor(a).replace(owner,other)}}],['Read failure',{status:503,body:{error:'read_failed'}}],['Not found',{status:404,body:{error:'unavailable'}}]]){
