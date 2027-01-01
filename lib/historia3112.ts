@@ -289,7 +289,7 @@ type Relato = ReturnType<typeof inicioDoRelato> & {
   enredo?: boolean | null
   esforco?: 'low' | 'none'
   ms_escrita?: number
-  vencedora?: 1 | 2 | null
+  vencedora?: number | null
 }
 
 function idioma(texto: string, lingua: NarrationLanguage) {
@@ -403,26 +403,28 @@ function ajustarTamanho({ palavras, letras }: Relato, { min, max }: Faixa) {
 const tetoDupla = (p: Pedido) => p.longa ? 16_000 : 13_000
 const fimDaLonga = (p: Pedido, inicio: number) => Math.min(inicio + p.prazoMs, (p.inicioDaRota ?? inicio) + tetoDupla(p))
 const reservaRapida = 4000
+// Quatro escritas baratas ao mesmo tempo: vence a primeira completa, sem espera a mais.
+const escritasVisuais0101 = 4
 
 async function duplaFiel(p: Pedido, corpo: Record<string, unknown>, ms: number, signal: AbortSignal, comCara: boolean, visualPronto?: (d: Dados) => boolean) {
   const fim = Date.now() + ms
   const pedido = { ...corpo, reasoning_effort: 'low', max_completion_tokens: 3000 }
-  const controles = { 1: new AbortController(), 2: new AbortController() }
-  return new Promise<{ raw: string | null; vencedora: 1 | 2 | null }>(resolve => {
-    let pendentes = 2
+  const quantas = visualPronto ? escritasVisuais0101 : 2
+  const controles = Array.from({ length: quantas }, () => new AbortController())
+  return new Promise<{ raw: string | null; vencedora: number | null }>(resolve => {
+    let pendentes = quantas
     let outra: string | null = null
-    const encerrar = (raw: string | null, vencedora: 1 | 2 | null) => {
+    const encerrar = (raw: string | null, vencedora: number | null) => {
       clearTimeout(timer)
       signal.removeEventListener('abort', parar)
-      if (vencedora !== 1) controles[1].abort()
-      if (vencedora !== 2) controles[2].abort()
+      controles.forEach((c, i) => { if (vencedora !== i + 1) c.abort() })
       resolve({ raw, vencedora })
     }
     const parar = () => encerrar(outra, null)
     const timer = setTimeout(parar, ms)
     signal.addEventListener('abort', parar, { once: true })
-    const tentar = async (numero: 1 | 2) => {
-      const sinal = controles[numero].signal
+    const tentar = async (numero: number) => {
+      const sinal = controles[numero - 1].signal
       let raw: string | null
       try { raw = await p.chamar(pedido, ms, sinal) } catch { raw = null }
       if (sinal.aborted) return
@@ -435,8 +437,7 @@ async function duplaFiel(p: Pedido, corpo: Record<string, unknown>, ms: number, 
       if (dados?.kind === 'other') outra ??= raw
       if (--pendentes === 0) parar()
     }
-    void tentar(1)
-    void tentar(2)
+    for (let numero = 1; numero <= quantas; numero++) void tentar(numero)
   })
 }
 
@@ -574,8 +575,9 @@ export async function escreverHistoria3112(p: Pedido, relato: Relato = inicioDoR
       const fala = [d.l1, d.l2, d.l3].map(t => t.trim()).join(' ')
       const n = narrationWordCount(fala, lingua)
       const lugar = semPonto(d.place)
-      return n >= faixa.min && n <= faixa.max && contarLetras3112(fala) <= tetoLetras &&
-        fatosPresentes0101(d.given!, [d.s1, d.s2, d.s3].map(t => semLugarRepetido0101(semPonto(t), lugar) + ', ' + lugar))
+      const cenas = [d.s1, d.s2, d.s3].map(t => semLugarRepetido0101(semPonto(t), lugar) + ', ' + lugar)
+      return cenas.every(t => Array.from(t).length <= 240 && !/[\r\n\[\]]/.test(t)) && n >= faixa.min && n <= faixa.max && contarLetras3112(fala) <= tetoLetras &&
+        fatosPresentes0101(d.given!, cenas)
     }
     const escrever = (i: number, ms: number, signal: AbortSignal) => {
       const { comCara, formato, mensagens } = plano
