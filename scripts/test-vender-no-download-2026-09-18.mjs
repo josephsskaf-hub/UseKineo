@@ -41,7 +41,30 @@ checa('mutante é pego (o guardião reprovaria)', roda(mut).decideCleanDownloadT
 console.log('3) montagem na tela')
 const gc = rd('app/(dashboard)/generate/GenerateClient.tsx')
 checa('importa a decisão pura', gc.includes("import { decideCleanDownloadTwin, cleanDownloadTwinLabel } from '@/lib/growth/cleanDownloadTwin'"))
-checa('a decisão lê o veredito do servidor, a prova de pagamento e os insumos', gc.includes('hasWatermark: currentResultHasWatermark,') && gc.includes('rebuildReady: Boolean(lastFastRenderRef.current),') && /decideCleanDownloadTwin\(\{[\s\S]{0,400}hasPaid,[\s\S]{0,200}unlocking: wmUnlocking,/.test(gc))
+checa('a decisão lê o veredito do servidor, a prova de pagamento e os insumos', gc.includes('hasWatermark: currentResultHasWatermark,') && gc.includes('rebuildReady: legacyCleanReady,') && /decideCleanDownloadTwin\(\{[\s\S]{0,400}hasPaid,[\s\S]{0,200}unlocking: wmUnlocking,/.test(gc))
+const offer = rd('components/growth/SameFilmDownloadOffer.tsx')
+function montaGemeo(src) {
+  const hook = offer.slice(offer.indexOf('function useCanOfferCleanCopy'), offer.indexOf('export function VerifiedCleanCopy'))
+  const gate = src.slice(src.indexOf('  const useLegacyCleanCopy ='), src.indexOf('  const showPostVideoExportChoice ='))
+  const start = src.indexOf('  const cleanDownloadTwin = decideCleanDownloadTwin(')
+  const twin = src.slice(start, src.indexOf('\n  })', start) + 5)
+  return roda(`export function visible(status, insumos, decideCleanDownloadTwin) {
+    const phase = 'done', finalVideoUrl = 'url', offerOwner = true, initialUserId = 'owner', publicVideoId = 'film'
+    const useUnifiedDeliveryOffer = false, currentResultHasWatermark = true, hasPaid = false, wmUnlocking = false
+    const lastFastRenderRef = { current: insumos }
+    function useCleanCopyAvailability() { return { status } }
+    ${hook}
+    ${gate}
+    ${twin}
+    return cleanDownloadTwin.visible
+  }`).visible
+}
+const visible = montaGemeo(gc)
+checa('cópia guardada ou remontável com insumos', ['stored', 'reexport'].every(status => visible(status, true, lib.decideCleanDownloadTwin)))
+checa('insumos locais não bastam quando o servidor recusa', !visible('unavailable', true, lib.decideCleanDownloadTwin))
+checa('continua exigindo insumos', !visible('stored', false, lib.decideCleanDownloadTwin))
+const soLocal = gc.replace('rebuildReady: legacyCleanReady,', 'rebuildReady: Boolean(lastFastRenderRef.current),')
+checa('mutante que ignora a indisponibilidade é pego', soLocal !== gc && montaGemeo(soLocal)('unavailable', true, lib.decideCleanDownloadTwin))
 checa('o gêmeo NÃO exclui o trial (a decisão não lê trialActive nem trialPostVideoPhase)', !/decideCleanDownloadTwin\(\{[\s\S]{0,400}trial(Active|PostVideoPhase)/.test(gc))
 checa('montado nos dois ramos irmãos', gc.split('{cleanDownloadTwinButton}').length === 2 && gc.includes('{pronto.gemeoLimpo && cleanDownloadTwinButton}'))
 const idxTwin1 = gc.indexOf('{cleanDownloadTwinButton}')

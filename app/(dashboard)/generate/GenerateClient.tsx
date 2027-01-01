@@ -6272,8 +6272,10 @@ export default function GenerateClient({
   })
   const useUnifiedDeliveryOffer = deliveryOfferSlot === 'full_version' || deliveryOfferSlot === 'next_film'
   const fullVersionOfferEligible = deliveryOfferSlot === 'legacy' ? legacyFullVersionOfferEligible : deliveryOfferSlot === 'full_version'
-  const legacyCleanReady = useCanOfferCleanCopy(offerOwner ? initialUserId : null,
-    phase === 'done' && finalVideoUrl && currentResultHasWatermark && !hasPaid && !wmUnlocking &&
+  const useLegacyCleanCopy = typeof useCanOfferCleanCopy !== 'undefined' ? useCanOfferCleanCopy : () => false
+  const legacyCleanReady = useLegacyCleanCopy(offerOwner && typeof initialUserId !== 'undefined' ? initialUserId : null,
+    phase === 'done' && finalVideoUrl && typeof currentResultHasWatermark !== 'undefined' && currentResultHasWatermark &&
+    !hasPaid && !wmUnlocking &&
     !useUnifiedDeliveryOffer && lastFastRenderRef.current ? publicVideoId : null)
   const showPostVideoExportChoice =
     legacyCleanReady && !useUnifiedDeliveryOffer && phase === 'done' && Boolean(finalVideoUrl) && currentResultHasWatermark &&
