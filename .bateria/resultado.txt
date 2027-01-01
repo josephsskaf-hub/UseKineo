@@ -1,0 +1,42 @@
+execucao 53124664924 · tipos success · montagem success
+
+## RESUMO
+total 186 · verdes 163 · novos 0 · vermelhos nos dois 23 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-quem-aparece-rota-2912.mjs
+test-support/tradutor-nao-quebra-3012.mjs
+test-n4c-superficie-do-objeto-0412.mjs
+test-estilo-filme-ui-2511.mjs
+test-bebe-que-fala-2010.mjs
+test-desenho-ficha-rota-0312.mjs
+test-visual-contract-2026-09-11.mjs
+test-narracao-41b-2912.mjs
+test-cartoon-semente-2811.mjs
+test-desenho-fala-publico-2412.mjs
+test-espera-curta-2912.mjs
+test-fala-que-cabe-2712.mjs
+test-formulario-antigo-fora-2912.mjs
+test-personagens-falam-tela-2511.mjs
+test-dupla-abre-3012.mjs
+test-reserva-com-imagem-2011.mjs
+test-motores-r2-r6-2026-09-09.mjs
+test-parada-volta-ao-editor-2812.mjs
+test-reserva-do-lugar-0412.mjs
+test-fala-limpa-2712.mjs
+test-filme15-fiel-2512.mjs
+test-olho-do-conferente-2712.mjs
+test-romance-adulto-1310.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+test-desenho-fala-publico-2412.mjs
+   FALHA E# a chave aberta com a folha fechada (o defeito que a CEO achou)
+
+## AUSENTES
+nenhum
