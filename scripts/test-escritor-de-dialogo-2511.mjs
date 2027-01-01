@@ -479,6 +479,16 @@ async function suite(change) {
       assert.equal(t.split(de).length, 2, 'trecho único da conversa')
       return t.replace(de, () => para)
     }, semEmPe)
+    // A proteção da criança na ideia longa e os fatos repetidos do pedido: três trechos, desfeitos antes dos recibos.
+    const semCrianca = [
+      ["        moderarEntrada: async (text, orcamentoMs, signal) => {\n          let aviso = false\n          const m = await moderateContent({ surface: 'script', stage: 'input', text, userId: user.id,\n            minorContext: true, omitEvidenceText: true, orcamentoMs, signal, onWarning: () => { aviso = true } })\n          return m.ok && !aviso && !signal.aborted\n        },\n", ''],
+      ["          if (menor) {\n            const { leitura_menor } = await lerMenor3112(openaiDireto2512, topicOriginal, text, signal, Math.min(4000, resta()))\n            if (leitura_menor !== 'ok') {\n              if (!longa) return 'menor'\n              return leitura_menor === 'romance' ? 'romance' : leitura_menor === 'sexual' ? 'moderacao' : 'leitura'\n            }\n          }\n",
+        "          if (menor && (await lerMenor3112(openaiDireto2512, topicOriginal, text, signal, Math.min(4000, resta()))).leitura_menor !== 'ok') return 'menor'\n"],
+      ['leuADescricaoEmVozAlta(text, topic, longa)', 'leuADescricaoEmVozAlta(text, topic)'],
+    ].reduce((t, [de, para]) => {
+      assert.equal(t.split(de).length, 2, 'trecho único da criança na ideia longa')
+      return t.replace(de, () => para)
+    }, semConversa)
     // Conferir cada alteração da história antes de reconstituir a rota anterior.
     // Ideia longa contada pelo mesmo escritor. Desfazer os cinco trechos antes dos recibos anteriores.
     const semLonga = [
@@ -491,7 +501,7 @@ async function suite(change) {
     ].reduce((t, [de, para]) => {
       assert.equal(t.split(de).length, 2, 'trecho único da ideia longa')
       return t.replace(de, () => para)
-    }, semConversa)
+    }, semCrianca)
     const baseHistoria = fonte('b71dc59af').split('\n'), comHistoria = semLonga.split('\n')
     const reciboHistoria = [[1,2,1,0],[21,1,19,1],[857,1,855,1],[862,1,860,1],[864,37,862,0],[908,1,869,1],[910,2,871,2],[1064,1,1025,1],[1113,1,1074,1],[1238,1,1199,1],[1278,1,1239,1],[1381,1,1342,1],[1421,1,1382,0],[1426,4,1386,0],[1470,3,1426,1]]
     const trechosHistoria = reciboHistoria.map(([i,n]) => comHistoria.slice(i-1,i-1+n))

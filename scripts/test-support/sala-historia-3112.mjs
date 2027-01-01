@@ -13,7 +13,7 @@ export function salaHistoria({ source, casa, ideia, ligado, texto, velho, okIdei
       a.luna.push([c,op])
       if (c.response_format.json_schema.name==='leitura_ideia_3112') return devolver(a.leituraIdeia ?? okIdeia)
       if (c.response_format.json_schema.name==='leitura_historia_3112') return devolver(a.leituraHistoria ?? okHistoria)
-      if (c.response_format.json_schema.name==='leitura_dano_0101') return devolver(a.dano)
+      if (c.response_format.json_schema.name==='leitura_dano_0101') return devolver(a.lerDano ? await a.lerDano(c,op) : a.dano)
       if (c.response_format.json_schema.name==='leitura_menor_3112') return a.lerMenor(op)
       return a.nova()
     }

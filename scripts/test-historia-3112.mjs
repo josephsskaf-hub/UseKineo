@@ -231,9 +231,13 @@ const disputaCurta = atual.slice(atual.indexOf('export async function disputar31
   .replace(janelaFiel,'').replace('resolve(null), limite','resolve(null), toleranciaMs')
   .replace(comVeto,semVeto)
   .replace("      if (recusa?.signal.aborted && relato.menor_ideia) return vetada(primeiro.completion)\n",'')
-  .replace(`    if (recusa?.signal.aborted && relato.menor_ideia) {
-      const reserva = await normal
-      if ('completion' in reserva) return vetada(reserva.completion)
+  .replace(`    if (recusa && relato.menor_ideia) {
+      const reserva = await esperarAtual(normal, fimDaLonga(pedido, inicio))
+      if (reserva && 'completion' in reserva && recusa.signal.aborted) return vetada(reserva.completion)
+      if (!reserva && !resultado.script) {
+        antigo.abort()
+        throw new PrazoDoEscritor2512('Script timeout')
+      }
     }
 `,'')
 assert.equal(disputaCurta,main.slice(main.indexOf('export async function disputar3112')))
