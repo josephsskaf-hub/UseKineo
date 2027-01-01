@@ -11,6 +11,7 @@ import { narracaoPronta2812 } from './narracaoPronta2812'
 import { mentionsMinor } from './safety/moderationPolicy'
 import { recusou3112, seguroComMenor } from './safety/resgate3112'
 import { chegadas0101, quemChega0101, type Chegada0101 } from './quemChega0101'
+import { semAparenciaPorIdade0101 } from './quemChegaLonga0101'
 import { figuraNoDialogo2511, travaDeUmPersonagem2412 } from './cinematic/escritorDeDialogo2511'
 import { idadeDeOutraEscrita2512 } from './cinematic/idadePresa2512'
 import { decideSexualContentRefusal } from './contentPolicy/sexualContent'
@@ -546,7 +547,7 @@ export async function escreverHistoria3112(p: Pedido, relato: Relato = inicioDoR
       const mensagens = [{ role: 'system', content: faixa.min < 40 ? pedido : pedido.replace(tamanhoCurto, tamanhoCheio) }, { role: 'user', content: 'LANGUAGE: ' + LANGUAGE_NAMES[lingua] + '\nIDEA: ' + (fiel ? '<idea>' + dados + '</idea>' : ideia) }]
       return { comCara, formato, mensagens }
     }
-    let plano = preparar(pedeAparencia0101(p) && (!p.longa || !menorNoTexto()))
+    let plano = preparar(pedeAparencia0101(p) && (!p.longa || !(menorNoTexto() || semAparenciaPorIdade0101(ideia))))
     const escrever = (i: number, ms: number, signal: AbortSignal) => {
       const { comCara, formato, mensagens } = plano
       relato.tentativas++

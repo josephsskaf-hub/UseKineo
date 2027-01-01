@@ -345,6 +345,7 @@ for (const n of [240,241]) {
 }
 console.log('PASS longa, voz, 240/241, exclusões e curta da casa byte a byte contra e45385c40')
 
+
 // Mesmos relógio, sementes e identificadores nas duas revisões. Compare os recibos inteiros.
 async function filme(r,email=casa,corpo={},source=fechada,prova=r.prova) {
   const executar = vm.runInNewContext, data = Date, uuid = crypto.randomUUID
