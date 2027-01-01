@@ -27,7 +27,7 @@ export function escreverVisual0101(min: number, max: number, estiloSeparado = fa
     'lettering: an array of strings. Include only numbers of one to four digits the idea explicitly asks to SHOW as visible digits in a scene, for example steam forming a glowing numeral. Copy the exact digits. Use [] for other, or if numbers only convey facts such as an age, date, quantity, shot number or duration. Never include words, names, brands or slogans. If the idea asks for words on screen, keep only an unreadable glow or blank sign in given and in that shot.',
     's1, s2, s3: English visual cues in the requested order. Fit as many actions as possible, retaining the ending. Start each shot with the visible subject. Repeat every supplied appearance in EVERY beat showing that character, with the same English words as in given. Keep all names, garments, colours, species, objects and numbers unchanged. Fill only missing details. Double-quote only the numbers in lettering, in given and in the shot where each should be seen. Never request readable words. No production labels, brackets or line breaks in shots.',
     'place: the exact setting and light, in English, at least five words. If unstated choose a specific location fitting this action. ' + (estiloSeparado ? 'Keep camera movement and light. Rendering technique, line style and overall palette are applied separately. Never put them in given, shots, place or narration.' : 'Keep visual style such as slow motion, handheld, golden hour or black and white in place or the action.') + ' Omit resolution, lens, aspect ratio and duration. Never repeat the place or its light inside a shot: a comma and place are added after every shot, and each shot plus place must fit 220 characters.',
-    'l1, l2, l3: one natural narrator in LANGUAGE, ' + Math.floor(de / 3) + ' to ' + Math.ceil(ate / 3) + ' short everyday words per line, ' + de + ' to ' + ate + ' words total, at most 215 characters together counting spaces. For minimal narration use exactly ' + min + ' words total. Complement the images with meaning without describing them. Never narrate clothing, hair, camera, lighting, effects or production notes. No character dialogue.',
+    'l1, l2, l3: one natural narrator in LANGUAGE, ' + Math.floor(de / 3) + ' to ' + Math.ceil(ate / 3) + ' short everyday words per line, ' + de + ' to ' + ate + ' words total, at most 200 characters together counting spaces. For minimal narration use exactly ' + de + ' words total. Complement the images with meaning without describing them. Never narrate clothing, hair, camera, lighting, effects or production notes. No character dialogue.',
   ].join('\n')
 }
 
@@ -41,8 +41,9 @@ export function semLugarRepetido0101(acao: string, lugar: string) {
 }
 
 // Artigo e preposição não são fatos. Nome, número, cor, objeto e plural são conferidos palavra por palavra.
-const vazias = new Set('a an the in on at of with and or to from by into onto for as its his her their him them it is are while then'.split(' '))
-const palavras = (s: string) => (s.normalize('NFC').toLowerCase().match(/[\p{L}\p{M}\p{N}]+/gu) ?? [])
+const vazias = new Set('a an the in on at of with and or to from by into onto for as its his her their him them it is are while then scene clip sequence'.split(' '))
+const plano = (s: string) => s.normalize('NFC').toLowerCase().replace(/hand-held/g, 'handheld')
+const palavras = (s: string) => (plano(s).match(/[\p{L}\p{M}\p{N}]+/gu) ?? [])
   .filter(w => !vazias.has(w) && !/^\p{L}$/u.test(w))
 
 // "Curls" e "curling" contam a mesma ação. "Glasses" nunca vale por "glass".
@@ -57,6 +58,30 @@ const mesma = (a: string, b: string) => a === b || semS(a).some(f => semIng(b).i
 const jeitoDeFilmar = /\b(?:hand-?held|locked|static|steady|fixed|tracking|overhead|aerial|drone|wide|close-?up)\b/i
 const termoDeCamera = new Set(['camera', 'view', 'shot', 'footage'])
 
+// Cada pedaço do fato fica junto na pista: em "orange scarf and blue gloves", a cor não troca de peça.
+// A ação que abre uma linha de um momento só ("pedals down an alley") pode ganhar o objeto no meio.
+function pedacos(fato: string, pular: (t: string) => boolean) {
+  const grupos: string[][] = [[]]
+  for (const t of plano(fato).match(/[\p{L}\p{M}\p{N}]+|[,;:.()]/gu) ?? []) {
+    if (/^[,;:.()]$/.test(t) || vazias.has(t) || /^\p{L}$/u.test(t)) grupos.push([])
+    else if (!pular(t)) grupos[grupos.length - 1].push(t)
+  }
+  return grupos.filter(g => g.length)
+}
+function junto(pedaco: string[], pista: string[]) {
+  return pista.some((palavra, i) => {
+    let fim = i
+    return mesma(pedaco[0], palavra) && pedaco.slice(1).every(t => {
+      const k = pista.findIndex((p, j) => j > fim && j <= fim + 2 && mesma(t, p))
+      if (k < 0) return false
+      fim = k
+      return true
+    })
+  })
+}
+// A linha só é de técnica quando diz que é: "paper cutout animation" sai, "paper cutout" na barraca fica.
+const dizTecnica = /\b(?:animation|animated|illustration|illustrated|style|render(?:ing)?|art|artwork|drawing|drawn|painting|look|palette|linework)\b/i
+
 // O prefixo indica em quais pistas o fato deve aparecer, inclusive nas reaparições.
 export function fatosPresentes0101(given: string, pistas: string[], estilo?: string) {
   const tecnica = estilo && new Set(palavras(estilo))
@@ -64,14 +89,17 @@ export function fatosPresentes0101(given: string, pistas: string[], estilo?: str
   return given.trim().split(/\r?\n/).every(linha => {
     const m = /^\s*([123](?:\s*,\s*[123])*)\s*:\s*(.+)$/.exec(linha)
     if (!m) return false
-    const termos = palavras(m[2]).filter(t => !(termoDeCamera.has(t) && jeitoDeFilmar.test(m[2])))
+    const partes = pedacos(m[2], t => termoDeCamera.has(t) && jeitoDeFilmar.test(m[2]))
+    const termos = partes.flat()
+    const acao = !m[1].includes(',') && !/^\s*(?:an?|the)\s/i.test(m[2])
     if (!termos.length) return false
     const escritos = m[2].match(/"[^"]+"/gu) ?? []
     // Só uma linha inteira de técnica. Cores ligadas a roupa ou objeto continuam obrigatórias.
-    if (tecnica && termos.length && !escritos.length && termos.every(t => tecnica.has(t))) return true
+    if (tecnica && !escritos.length && dizTecnica.test(m[2]) && termos.every(t => tecnica.has(t) || dizTecnica.test(t))) return true
     return m[1].split(',').every(i => {
       const n = Number(i) - 1
-      return termos.every(t => conjuntos[n]?.some(c => mesma(t, c))) && escritos.every(t => pistas[n].includes(t))
+      const pista = conjuntos[n]
+      return !!pista && partes.every((p, k) => k === 0 && acao ? p.every(t => pista.some(c => mesma(t, c))) : junto(p, pista)) && escritos.every(t => pistas[n].includes(t))
     })
   })
 }

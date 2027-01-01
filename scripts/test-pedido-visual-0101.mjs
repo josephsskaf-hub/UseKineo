@@ -282,10 +282,23 @@ console.log('PASS ficha da ideia sem artigo com o escritor antigo')
     ['red camera','red umbrella',false],
     ['two rings','one ring and two coins',false],
     ['red scarf','redder scarf',false],
+    ['an orange scarf and blue gloves','a blue scarf and orange gloves',false],
+    ['an orange scarf and blue gloves','blue gloves, an orange wool scarf',true],
+    ['a small red boat and a tall white tower','a small white boat and a tall red tower',false],
+    ['pedals down an empty alley','pedals a yellow bike down an empty alley',true],
+    ['stage fills with silver mist','silver mist fills the stage',true],
+    ['stage fills with silver mist','silver curtain and mist fill the stage',false],
+    ['hand-held, morning light','handheld in morning light',true],
     ['raises a violet flag','raising a violet flag',true],
     ['splashes through foam','splashing through foam',true],
     ['overhead view','seen from overhead',true],
   ]) assert.equal(fatosPresentes0101('1: '+fato,[cena,'','']),ok,fato)
+  const semRecorte=['a cook at the stall','a cook at the stall','a cook at the stall'], tecnica='other paper cutout'
+  assert.equal(fatosPresentes0101('1,2,3: paper cutout',semRecorte,tecnica),false)
+  assert.equal(fatosPresentes0101('1,2,3: paper cutout animation',semRecorte,tecnica),true)
+  assert.equal(fatosPresentes0101('1,2,3: paper cutout animation',semRecorte),false)
+  const trocadas=['a blue scarf and orange gloves','a blue scarf and orange gloves','a blue scarf and orange gloves']
+  for (const fato of ['1,2,3: orange scarf and blue gloves','1,2,3: orange scarf, blue gloves','2: an orange scarf']) assert.equal(fatosPresentes0101(fato,trocadas),false,fato)
   const lugar='tabletop at dawn, soft early light'
   assert.equal(semLugarRepetido0101('Tiny robot unfolds a paper ladder, clay animation, '+lugar,lugar),'Tiny robot unfolds a paper ladder, clay animation')
   assert.equal(semLugarRepetido0101('White horse gallops, red mane,','black sand beach'),'White horse gallops, red mane')

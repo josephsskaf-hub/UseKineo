@@ -86,7 +86,7 @@ export function iniciarEstilo0101(b: Pedido, dono: string, texto: string, casal 
     const assinatura = assinar(dono, previa ? origem : texto, leitura)
     return { estilo_0101, ...(assinatura && { prova_estilo_0101: { ...leitura, assinatura } }) }
   }
-  return { fechar, plano, terminou, palavras: () => leitura.style === 'none' ? '' : [leitura.style, detalhes0101(leitura)].join(' ') }
+  return { fechar, plano, terminou, palavras: () => clique || leitura.style === 'none' ? '' : [leitura.style, detalhes0101(leitura)].join(' ') }
 }
 
 // O escritor chamado pela rota do filme compartilha a leitura em andamento.
