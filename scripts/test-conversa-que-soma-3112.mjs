@@ -502,7 +502,7 @@ async function mutantes(){
   const casos=[
     ['if (!ativa(p,email)) return','if (false) return',tema,leitor,{}],
     ['afeto.test(s)','false',tema+' They cuddle.',leitor],
-    ['|| r.famous ||','|| false ||',tema,leitor.replace('"famous":false','"famous":true')],
+    ['if (r.famous ||','if (false ||',tema,leitor.replace('"famous":false','"famous":true')],
     ['|| r.romance ||','|| false ||',tema,leitor.replace('"romance":false','"romance":true')],
     ['if (!r.wants_two','if (false',tema,leitor.replace('"wants_two":true','"wants_two":false')],
     ["if (relato.falantes !== 1","if (false",tema,leitor,interno,2]
