@@ -5,9 +5,10 @@ import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
+import { modos0101, desligado0101, mainDesligada0101 } from './test-support/modos-historia-0101.mjs'
 
 const mod = 'lib/historia3112.ts', rota = 'app/api/generate-script/route.ts'
-const atual = readFileSync(mod, 'utf8').replaceAll('\r','')
+const atual = desligado0101(mod,readFileSync(mod, 'utf8').replaceAll('\r',''))
 const chave = /^(export const HISTORIA_3112: .* = )'(?:public|internal)'$/m
 assert.match(atual,chave)
 const comModo = modo => atual.replace(chave,"$1'"+modo+"'")
@@ -387,7 +388,7 @@ const antigoGit = execFileSync('git',['show','b71dc59af:'+rota],{encoding:'utf8'
 const casa = createOfflineLoader()('lib/internalAccounts.ts').INTERNAL_EXACT_EMAILS[0]
 const contaSol='11111111-1111-4111-8111-111111111111'
 const devolver = content => ({choices:[{finish_reason:'stop',message:{content}}]})
-function sala(modo,transform) {
+function sala(modo,transform=modos0101('off','internal','off')) {
   let a
   const cliente = {chat:{completions:{create:async (c,op)=>{
     if(c.model==='gpt-6-luna') {
@@ -412,8 +413,7 @@ function sala(modo,transform) {
   const q={maybeSingle:async()=>({data:{plan:a.pago?'creator':'free',has_paid:!!a.pago}}),then:ok=>ok({data:[],count:0})}
   for (const k of ['select','eq','neq','like','is','gte','order','limit']) q[k]=()=>q
   const load=createOfflineLoader({globals:{...globals,console:{log(){},warn(){},error:console.error}},evaluationTimeoutMs:60000,
-    source:(f,t)=>transform?.(f,t)??(f===rota && modo==='base'?antigoGit:f===mod?comModo(modo==='base'?'internal':modo)
-      .replace(/^(export const ESCRITOR_FIEL_0101: .* = )'internal'$/m,"$1'off'"):t),
+    source:(f,t)=>transform(f,f===rota && modo==='base'?antigoGit:f===mod?comModo(modo==='base'?'internal':modo):t),
     mocks:{
       'next/server':{NextResponse:{json:(body,i)=>({body,status:i?.status??200})}},
       '@/lib/supabase/server':{createClient:async()=>({auth:{getUser:async()=>({data:{user:a.user}})},from:()=>q})},
@@ -456,7 +456,7 @@ for(const id of ['u-guardiao',contaSol]){
 }
 const publico=sala('public'), fora={id:contaSol,email:'outside@example.org'}
 {
-  const fiel=sala('public',(f,t)=>f===mod?t:undefined)
+  const fiel=sala('public',modos0101('internal'))
   for (const b of [{},{sem_movimento_0101:true}]) {
     const given='A baker leaves bread by the door.'
     const x=await fiel(b,{nova:()=>devolver(JSON.stringify({...boa,given,...(!b.sem_movimento_0101 && {pose:'moving'})}))})
@@ -474,8 +474,8 @@ const publico=sala('public'), fora={id:contaSol,email:'outside@example.org'}
 {
   const arquivos=[rota,mod,'lib/cinematic/falaLongaGratis2212.ts']
   const original=new Map(arquivos.map(f=>[f,execFileSync('git',['show','d72322e2a:'+f],{encoding:'utf8',maxBuffer:5e6})]))
-  const antes=sala('public',f=>original.get(f))
-  const desligado=sala('public',(f,t)=>f==='lib/emPe0101.ts'?t.replace("= 'internal'","= 'off'"):undefined)
+  const antes=sala('public',(f,t)=>original.get(f)??t)
+  const desligado=sala('public',desligado0101)
   const comparar=async (fn,op)=>{
     const x=await fn({},op)
     assert.equal(x.meta.escritor,'historia_3112')
@@ -484,6 +484,10 @@ const publico=sala('public'), fora={id:contaSol,email:'outside@example.org'}
   }
   assert.equal(await comparar(desligado,{}),await comparar(antes,{}))
   assert.equal(await comparar(publico,{user:fora}),await comparar(antes,{user:fora}))
+  const referencia=sala('public',mainDesligada0101())
+  const clienteAntes=await comparar(referencia,{user:fora})
+  assert.equal(await comparar(desligado,{user:fora}),clienteAntes)
+  assert.equal(await comparar(sala('public',modos0101('internal')),{user:fora}),clienteAntes)
   const movendo=JSON.stringify({...boa,pose:'moving'})
   const x=await publico({},{nova:()=>devolver(movendo)})
   assert.equal(x.prova.pose_0101,'moving')
@@ -538,6 +542,50 @@ for (const b of [{series_parent:'abc'},{series_parent_video_id:'def'},{series_te
   assert.equal((await publico(b,{user:fora})).luna.length,0)
 }
 const tela=readFileSync('app/(dashboard)/generate/GenerateClient.tsx','utf8')
+{
+  const aberto=sala('public',modos0101('public'))
+  const trecho=tela.split(/\r?\n/).find(l=>l.includes('sem_movimento_0101: true'))
+  const enviar=Function('emPe0101','casa3112','kidsCartoonId','estrelaRef','avatarImageUrl','searchParams','filmeDeOrigemDoLink','return ({'+trecho+'})')
+  const link=dependencias('lib/proximoEpisodioLink.ts').filmeDeOrigemDoLink
+  const episodio=new URLSearchParams({continuation_source:'next_episode_button',series_parent:contaSol})
+  const emPe=modo=>createOfflineLoader({source:modos0101(modo)})('lib/emPe0101.ts').emPe0101
+  const mov=emPe('public')
+  const pedido=(extra={},fn=mov)=>enviar(fn,false,extra.kids,{current:extra.estrela},extra.avatar,extra.link,link)
+  assert.deepEqual(pedido(),{})
+  assert.deepEqual(pedido({link:new URLSearchParams({series_parent:contaSol})}),{})
+  const given='The baker leaves a loaf at the door every night.'
+  const nova=pose=>()=>devolver(JSON.stringify({...boa,given,...(pose && {pose:'moving'})}))
+  for (const [b,op] of [[{},{user:fora}],[{como_cliente:true},{}]]) {
+    const x=await aberto(b,{...op,nova:nova(true)})
+    assert.deepEqual(x.luna.map(([c])=>c.max_completion_tokens),[60,3000,3000,40])
+    const c=x.luna[1][0]
+    assert.match(c.messages[0].content,/36 to 42 words together/)
+    assert.match(c.messages[0].content,/When given has events/)
+    assert.match(c.messages[0].content,/on their feet and on the move/)
+    assert.ok(c.response_format.json_schema.schema.required.includes('pose'))
+    assert.equal(x.meta.historia.enredo,true)
+    assert.equal(x.prova.pose_0101,'moving')
+    assert.equal(x.res.body.minWords,34)
+    assert.ok(!JSON.stringify([x.res,x.eventos]).includes(given))
+  }
+  for (const extra of [{kids:'1'},{estrela:{}},{avatar:'foto'},{link:episodio}]) {
+    assert.deepEqual(pedido(extra),{sem_movimento_0101:true})
+    for(const modo of ['off','internal']) assert.deepEqual(pedido(extra,emPe(modo)),{})
+    const x=await aberto({...pedido(extra),topic:ideia},{user:fora,nova:nova(false)})
+    assert.ok(x.meta.historia.ok && !x.prova.pose_0101)
+    assert.ok(!x.luna[1][0].response_format.json_schema.schema.properties.pose)
+  }
+  for (const b of [{kids_cartoon:'a'},{kids_order:'a'},{estrela:{}},{characterId:'a'},{cartoon_pair_frame:'a'}]) {
+    const x=await aberto(b,{user:fora,nova:nova(false)})
+    assert.ok(!x.prova?.pose_0101 && x.luna.every(([c])=>!c.response_format.json_schema.schema.properties.pose))
+  }
+  for (const b of [{series_parent:'x'},{series_parent_video_id:'x'},{series_text_parent:'x'},
+    {topic:velho,script_mode:'verbatim'},{revisao_3012:'colado'},...[30,35,45,60,90].map(targetSeconds=>({targetSeconds}))]) {
+    const x=await aberto(b,{user:fora})
+    assert.ok(!x.prova?.pose_0101 && x.luna.every(([c])=>c.response_format.json_schema.name!=='historia_3112'),JSON.stringify(b))
+  }
+  console.log('PASS cliente público, curto, pose, editor, episódio, colado e durações')
+}
 const bloco=tela.slice(tela.indexOf('  function writerVoiceFields('),tela.indexOf('  const pollTimerRef =',tela.indexOf('  function writerVoiceFields(')))
 const campos=Function('voiceForFilm','voiceModeFields','episodeParentId','filmLook',ts.transpileModule(bloco,{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText+';return writerVoiceFields')
 for(const voz of ['characters','narrator']) {

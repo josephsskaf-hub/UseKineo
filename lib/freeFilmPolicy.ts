@@ -48,6 +48,14 @@ export const PAISES_FILME_GRATIS: readonly string[] = [
   'PR', // KINEO-PAISES-5-0411 — Porto Rico
 ]
 
+/**
+ * KINEO-PAISES-FECHO-0101 — fundador (01/01/2027): conta NOVA destes países não recebe mais o filme grátis.
+ * Eles continuam em PAISES_FILME_GRATIS: quem já tem conta mantém o conserto de cena, a cota da semana e as ofertas.
+ */
+export const SEM_FILME_PARA_CONTA_NOVA_0101: readonly string[] = ['AR', 'TR', 'MX', 'MY']
+/** Os países em que uma conta nova recebe o filme grátis. Use em toda promessa a visitante. */
+export const PAISES_FILME_GRATIS_CONTA_NOVA: readonly string[] = PAISES_FILME_GRATIS.filter((c) => !SEM_FILME_PARA_CONTA_NOVA_0101.includes(c))
+
 /** Status gravado em profiles.trial_status para quem ficou fora do filme grátis (texto livre, sem CHECK no banco). */
 export const REGION_PAID_ONLY_TRIAL_STATUS = 'region_paid_only'
 /** Evento de servidor da recusa (metadata: { country }). */
@@ -70,6 +78,18 @@ export function filmeGratisPermitido(country: string | null | undefined, policy:
   const c = normalizarPais(country)
   if (c === null) return true
   return PAISES_FILME_GRATIS.includes(c)
+}
+
+/** Uma conta criada AGORA neste país recebe o filme grátis? Só a concessão e as promessas a visitante usam esta. */
+export function filmeGratisParaContaNova(country: string | null | undefined, policy: FreeFilmPolicy = FREE_FILM_POLICY): boolean {
+  const c = normalizarPais(country)
+  return filmeGratisPermitido(country, policy) && (policy === 'todos' || c === null || !SEM_FILME_PARA_CONTA_NOVA_0101.includes(c))
+}
+
+/** País conhecido em que um visitante pode ler "o primeiro filme é grátis". */
+export function paisDeContaNovaConfirmado(country: string | null | undefined): string | null {
+  const c = paisDaListaConfirmado(country)
+  return c !== null && filmeGratisParaContaNova(c) ? c : null
 }
 
 /**
