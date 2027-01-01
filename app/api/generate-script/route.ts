@@ -879,7 +879,7 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
     const faixaHistoria = disputar && faixaHistoria3112(language, faixaK4Pago)
     const longa = disputar && Array.from(topicOriginal).length > 160
     const disputa = faixaHistoria ? await disputar3112({
-        ideia: longa ? topicOriginal : topic, longa, lingua: language, prazoMs: Math.min(restante(), OPENAI_SCRIPT_TIMEOUT_MS, 57_000 - (Date.now() - inicioDaRota)),
+        ideia: longa ? topicOriginal : topic, longa, inicioDaRota, lingua: language, prazoMs: Math.min(restante(), OPENAI_SCRIPT_TIMEOUT_MS, 57_000 - (Date.now() - inicioDaRota)),
         faixa: faixaHistoria,
         casa: casa2912,
         emPe0101: typeof emPe0101 === 'function' && emPe0101(casa2912) && !body.sem_movimento_0101 && !body.characterId && !body.estrela && !body.kids_cartoon && !body.kids_order && !body.cartoon_pair_frame,

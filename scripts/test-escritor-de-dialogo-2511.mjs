@@ -483,7 +483,7 @@ async function suite(change) {
       ["        // Uma adaptação pode conservar todas as frases. Assinar a pose sem autorizar cortes nelas.\n        const prova = provaDoRoteiro2212({ roteiro, pedido: pedidoAdaptado ?? topic, coladoInteiro, pedidoNosso }) ??\n          (pedidoAdaptado && pose0101 ? { sha256: impressaoDoRoteiro2212(roteiro), nossas: [] } : null)\n",
         "        const prova = provaDoRoteiro2212({ roteiro, pedido: topic, coladoInteiro, pedidoNosso })\n"],
       ["    const longa = disputar && Array.from(topicOriginal).length > 160\n", ''],
-      ["        ideia: longa ? topicOriginal : topic, longa, lingua: language,", "        ideia: topic, lingua: language,"],
+      ["        ideia: longa ? topicOriginal : topic, longa, inicioDaRota, lingua: language,", "        ideia: topic, lingua: language,"],
       ["      // Só a adaptação aprovada substitui o texto colado. A reserva conserva a decisão inicial.\n      if (longa) {\n        pedidoAdaptado = topicOriginal\n        colado.pasted = false\n      }\n", ''],
     ].reduce((t, [de, para]) => {
       assert.equal(t.split(de).length, 2, 'trecho único da ideia longa')

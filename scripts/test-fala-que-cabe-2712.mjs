@@ -185,10 +185,16 @@ const DOZE = [
 // o MP3 é mudo e tem a duração certa: só a compressão não roda
 const LEVE = (t) => { const x = lf(t).replace(/export async function gravarMp32212\(\{ amostras, taxa \}: Pcm2212\): Promise<Buffer> \{[\s\S]*?\n\}/, 'export async function gravarMp32212({ amostras, taxa }: Pcm2212): Promise<Buffer> { const q = Math.round(amostras.length / taxa / (1152 / 44100)), b = Buffer.alloc(q * 417); for (let i = 0; i < q; i++) b.set([0xff, 0xfb, 0x90, 0x00], i * 417); return b }'); assert.ok(x.includes('Buffer.alloc(q * 417)')); return x }
 let libGratis = null
+// O horário entra na assinatura do aviso. Compare a URL inteira no mesmo instante.
+const instanteAviso = Date.now()
 async function pede(c, { m, tabelas = {}, texto, jobId, perfil } = {}) {
   const inteiro = c.falas.join(' '), letraS = letraPara(inteiro, c.s), script = texto ?? roteiro(c.falas), idea = c.pedido ?? 'a small story about a place by the sea', gravadas = [], agora = new Date().toISOString(), J = (o) => new Response(JSON.stringify(o), { status: 200, headers: { 'content-type': 'application/json' } })
   const prova = c.dono === 'nosso' || c.dono === 'misto' ? (libGratis ??= carrega()(GRATIS)).provaDoRoteiro2212({ roteiro: script, pedido: idea, coladoInteiro: false, pedidoNosso: false }) : null, desligada = m?.[CHAVE] === DESLIGA[CHAVE], troca = muda(m)
-  const r = await pedirFilme({ email: 'a@example.org', script, idea, perfil, jobId, source: (rel, t) => { const x = troca(rel, t); return rel === 'lib/audioPcm2212.ts' ? LEVE(x) : x },
+  const r = await pedirFilme({ email: 'a@example.org', script, idea, perfil, jobId, source: (rel, t) => {
+      const x = troca(rel, t)
+      if (rel === 'lib/cinematic/aviso3112.ts') return x.replace('const t = String(Date.now())', 'const t = String(' + instanteAviso + ')')
+      return rel === 'lib/audioPcm2212.ts' ? LEVE(x) : x
+    },
     tabelas: { events: prova && !(desligada && prova.nossas) ? [{ id: 'p1', user_id: UID, name: 'script_proof_2212', created_at: agora, metadata: prova }] : [], ...(c.segundo ? { videos: [{ id: 'v1', user_id: UID, status: 'completed', created_at: agora, render_id: 'cinematic-antes' }], credit_debits: [{ render_id: 'cinematic-antes', user_id: UID, amount: 10, cost: 10, kind: 'video', created_at: agora, refunded_at: null }] } : {}), ...tabelas },
     corpo: { voice_mode: 'narrator', dialogue_or_ask: undefined, dialogue_idea: undefined, language: c.lingua, script_mode: c.dono === 'ia' ? 'ai' : 'verbatim' }, iaAntes: (t) => (/You shorten film narration/.test(t) ? c.modelo ?? '{"nada":1}' : /\\"descriptions\\"/.test(t) ? JSON.stringify({ descriptions: ['Wide shot. An old stone lighthouse stands dark above the harbor at dusk.', 'Medium shot. A small gray cat climbs the spiral stairs of the lighthouse.', 'Wide shot. The lamp of the lighthouse shines over thirty small ships at dawn.'] }) : /casting/i.test(t) && /characters/.test(t) ? JSON.stringify({ characters: [] }) : undefined),
     redeAntes: async (url, init) => { if (/fal\.run\/.*tts/i.test(url)) { gravadas.push(init.corpo.prompt); return J({ audio: { url: `https://fal.media/voz-${gravadas.length}.wav` } }) } const x = /voz-(\d+)\.wav/.exec(url); return x ? new Response(wavDaFala(gravadas[x[1] - 1], letraS), { status: 200 }) : null }, escuta: () => ({ text: gravadas.at(-1) ?? '', words: [], segments: [] }) })

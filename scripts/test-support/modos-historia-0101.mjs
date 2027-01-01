@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
 import { fonteGit } from './dupla-abre-3012.mjs'
 import { fichaNaCasa } from './filme-com-ficha-2712.mjs'
 
@@ -26,14 +25,6 @@ export function modos0101(escritor, movimento = escritor, som = escritor, fonte)
 }
 
 export const desligado0101 = modos0101('off')
-// A leitura de idade tem um texto só para todos os modos. Leve o texto de hoje às revisões anteriores antes de comparar.
-const menorAntes = 'minor: true when the text mentions a child, a teenager, a baby, a student at school or anyone under 18. A number that is not an age does not count.'
-export function idadeDeHoje(codigo, atual) {
-  const agora = atual.match(/^const regraMenor = '(.*)'$/m)?.[1]
-  assert.ok(agora, 'regra de idade')
-  assert.equal(codigo.split(menorAntes).length, 2, 'uma leitura de idade na revisão anterior')
-  return codigo.replace(menorAntes, () => agora)
-}
 // As revisões anteriores à ficha rápida não perguntavam quem aparece na foto-base.
 export const fichaHistorica0101 = fonte => (f,t) => {
   const codigo = fichaNaCasa(f,fonte?.(f,t) ?? t)
@@ -46,8 +37,5 @@ export const fichaHistorica0101 = fonte => (f,t) => {
 export function mainDesligada0101() {
   const base = fonteGit('83b2969d3')
   assert.ok(base)
-  const atual = readFileSync('lib/historia3112.ts', 'utf8').replaceAll('\r', '')
-  const fonte = (f,c) => f === 'lib/historia3112.ts' ? idadeDeHoje(base.fonte(f,c).replaceAll('\r', ''), atual) : base.fonte(f,c)
-  fonte.gitFiles = base.fonte.gitFiles
-  return modos0101('off','off','off',fonte)
+  return modos0101('off','off','off',base.fonte)
 }
