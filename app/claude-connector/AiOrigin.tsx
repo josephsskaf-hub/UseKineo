@@ -9,6 +9,7 @@ import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import { trackEvent } from '@/lib/analytics'
 import { CLAUDE_CONNECT_EVENTS, claudeConnectSource } from '@/lib/claudeConnect'
 import { vemDoChatgpt } from '@/lib/seo/paginasIaClaras2110'
+import { CHATGPT_PLUGIN_NAME, CHATGPT_SCRIPTS_LISTING_URL } from '@/lib/mcp/chatgptInstallGuide0612'
 import ClaudePromptLink from './ClaudePromptLink'
 
 function useVemDoChatgpt(): boolean {
@@ -27,9 +28,8 @@ export function TryItHeading({ h2Style, pStyle }: { h2Style: CSSProperties; pSty
       <>
         <h2 style={h2Style} data-try-it="chatgpt">Try it in ChatGPT</h2>
         <p style={pStyle}>
-          Each &ldquo;Try in ChatGPT&rdquo; opens a new ChatGPT chat with the request already typed in. ChatGPT uses Kineo only
-          if Kineo Studio is added and turned on in that chat (steps above, in the ChatGPT tab); every request ends by asking
-          ChatGPT to show you how to add it first if it is not.
+          Add <a className="kn-context-link" href={CHATGPT_SCRIPTS_LISTING_URL}>{CHATGPT_PLUGIN_NAME}</a> in ChatGPT.
+          Each “Try in ChatGPT” link opens a new conversation with the request filled in. Review it and press send.
         </p>
       </>
     )

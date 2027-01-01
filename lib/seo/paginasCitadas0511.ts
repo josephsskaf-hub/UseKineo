@@ -86,8 +86,10 @@ export function carimbaPaginasCitadas0511<T extends { url: string; lastModified?
       ? `${H3_TURBO_PAGE_UPDATED}T12:00:00.000Z`
       : PAGINAS_CITADAS_0511_LASTMOD
     const reviewed = CITACOES_ROTINA_PATHS.includes(path) ? `${CITACOES_ROTINA_DATE}T12:00:00.000Z` : lastModified
-    const carimbo = Math.max(Date.parse(lastModified), Date.parse(reviewed), buyerDate ? Date.parse(`${buyerDate}T12:00:00.000Z`) : 0, batchDate ? Date.parse(`${batchDate}T12:00:00.000Z`) : 0)
     const atual = entry.lastModified ? new Date(entry.lastModified).getTime() : 0
+    // A review day alone cannot advance an existing timestamp on that day to noon.
+    const buyerStamp = buyerDate && Date.parse(buyerDate) > atual ? Date.parse(`${buyerDate}T12:00:00.000Z`) : 0
+    const carimbo = Math.max(Date.parse(lastModified), Date.parse(reviewed), buyerStamp, batchDate ? Date.parse(`${batchDate}T12:00:00.000Z`) : 0)
     return atual >= carimbo ? entry : { ...entry, lastModified: new Date(carimbo).toISOString() }
   })
 }
