@@ -31,6 +31,7 @@ import { GENTE_ADULTA_2812, LOOK_3D_ADULTO_2812, TRES_D_ADULTO_2812, pede3dAdult
 export type StyleLook = 'photoreal' | 'animated3d' | 'anime' | 'illustration' | 'noir'
 
 export interface StyleAnchor {
+  doTexto0101?: boolean
   look: StyleLook
   /** Vai no FIM de cada prompt de cena. */
   suffix: string

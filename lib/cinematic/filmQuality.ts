@@ -46,7 +46,7 @@ export function travarEstiloDoFilme(prompt: string, style: StyleAnchor): string 
 
 // KINEO-QUALIDADE-TODOS-MOTORES-2910 — compact multi-shot adapters retain their existing provider character budget.
 export function travarEstiloCompactoDoFilme(prompt: string, style: StyleAnchor): string {
-  const medium = { photoreal: 'photoreal', animated3d: '3D animated', anime: 'anime', illustration: 'illustrated', noir: 'noir' }[style.look]
+  const medium = style.doTexto0101 ? style.lookPhrase : { photoreal: 'photoreal', animated3d: '3D animated', anime: 'anime', illustration: 'illustrated', noir: 'noir' }[style.look]
   if (prompt.startsWith(`Chosen ${medium} still:`)) return prompt
   if (/^Chosen still:/i.test(prompt)) return prompt.replace(/^Chosen still:/i, `Chosen ${medium} still:`)
   return prompt.startsWith(`Style: ${medium}. `) ? prompt : `Style: ${medium}. ${prompt}`
@@ -324,7 +324,8 @@ export function promptCurtoDoFilmeKling4(prompt: string, style: StyleAnchor, opc
   const nucleoMax2612 = gemini2612 ? NUCLEO_DO_GEMINI_2612 : 410
   const rotulo2612 = (texto: string, limite: number) => cortaEmFronteira(texto, gemini2612 ? ROTULO_DO_GEMINI_2612 : limite)
   const v6Ativo = orcamentoFichaObjetoV6Ligado(opcoes?.modoOrcamentoV6 ?? ORCAMENTO_FICHA_OBJETO_V6_1012, opcoes?.contaDaCasa === true)
-  const medium = { photoreal: 'Photoreal film', animated3d: '3D animated film', anime: 'Anime film', illustration: 'Illustrated film', noir: 'Black and white noir film' }[style.look]
+  const meio = { photoreal: 'Photoreal film', animated3d: '3D animated film', anime: 'Anime film', illustration: 'Illustrated film', noir: 'Black and white noir film' }[style.look]
+  const medium = !style.doTexto0101 ? meio : meio + '. ' + (style.look === 'illustration' ? style.lookPhrase : style.lookPhrase.split('; ').at(-1))
   const take = (s: string, limit: number) => Array.from(s).slice(0, limit).join('')
   // KINEO-K4-ACAO-INTEIRA-1111 — a cláusula do elenco termina em ", seen from behind or in profile, face not readable. " no filme sem rosto
   // (lib/cinematic/elencoEpoca.ts CLAUSULA_ELENCO). O regex parava antes: o resto ficava na AÇÃO, e o resgate de espaço abaixo tomava

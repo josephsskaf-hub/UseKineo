@@ -187,7 +187,7 @@ import { NEXT_EPISODE_GENERATE_EVENT } from '@/lib/proximoEpisodioLink'
 import { CHATGPT_QUICKSTART_VARIANT } from '@/lib/growth/chatgptQuickstart'
 import { duracaoDaUrlNaEntrada } from '@/lib/growth/entradaSeedance15'
 
-export default function StudioSimples({ entry, filmes, motor: motorDoLink, campanha, ideiaInicial = '', moldura, showFilmStyle = false, initialFilmLook, initialVoiceMode, publicLookEntry = false, proximoNaCaixa = false }:  { /** EPISODIO-NA-CAIXA-2612 — conta que chegou a Film sem ideia no endereço */ proximoNaCaixa?: boolean; entry?: FilmEntry; publicLookEntry?: boolean; filmes: ReadonlyArray<FilmeDaCaixa>; motor: string; campanha: string; ideiaInicial?: string; moldura?: (c: CaixaNaMoldura) => ReactNode; showFilmStyle?: boolean; initialFilmLook?: FilmLook; initialVoiceMode?: FilmVoiceMode }) {
+export default function StudioSimples({ estiloTexto0101 = false, entry, filmes, motor: motorDoLink, campanha, ideiaInicial = '', moldura, showFilmStyle = false, initialFilmLook, initialVoiceMode, publicLookEntry = false, proximoNaCaixa = false }:  { /** EPISODIO-NA-CAIXA-2612 — conta que chegou a Film sem ideia no endereço */ proximoNaCaixa?: boolean; entry?: FilmEntry; estiloTexto0101?: boolean; publicLookEntry?: boolean; filmes: ReadonlyArray<FilmeDaCaixa>; motor: string; campanha: string; ideiaInicial?: string; moldura?: (c: CaixaNaMoldura) => ReactNode; showFilmStyle?: boolean; initialFilmLook?: FilmLook; initialVoiceMode?: FilmVoiceMode }) {
   const router = useRouter()
   const regra = useRegraDaConta(), creditCostForDuration = useCustoDoFilme() // KINEO-CREDITO-POR-SEGUNDO-2612
   const registrar = useMrrStudioFunnel()
@@ -303,7 +303,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
     setStyleChoice(choice => ({
       initial: choice?.initial ?? look,
       chosen: next,
-      changed: choice?.changed === true || next !== (choice?.chosen ?? look),
+      changed: estiloTexto0101 || choice?.changed === true || next !== (choice?.chosen ?? look),
     }))
   }} />
   function selectVoice(next: FilmVoiceMode) {
@@ -1065,7 +1065,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
       void trackEvent(CARD_ENTRY_RESUME_CONFIRMED_EVENT, { engine: motor, duration: duracao, credits: saldoAgora,
         mode: 'cinematic_ai', quality: 'cinematic_ai', cost: preco, stage: 'studio_submit', version: SEM_INICIO_AUTOMATICO_VERSION })
     }
-    const destino = pedidoComOrigem(pedidoDoStudioSimples({ motor, texto: t, duracao, formato, lingua: linguaDoPedido, inglesEscolhido: linguaTocada.current, palavraPorPalavra, campanha, publicFilm: Boolean(entry) || publicLookEntry, hd1080: hd1080Ligado && !paths.length, ...(selectedLook ? { look: selectedLook } : {}), ...(filmVoiceEnabled() ? { voiceMode: effectiveVoice } : {}) }), origem)
+    const destino = pedidoComOrigem(pedidoDoStudioSimples({ motor, texto: t, duracao, formato, lingua: linguaDoPedido, inglesEscolhido: linguaTocada.current, palavraPorPalavra, campanha, publicFilm: Boolean(entry) || publicLookEntry, hd1080: hd1080Ligado && !paths.length, ...(selectedLook ? { look: selectedLook } : {}), ...(filmVoiceEnabled() ? { voiceMode: effectiveVoice } : {}) }), origem) + (estiloTexto0101 && styleChoice?.changed ? '&look_changed=1' : '')
     const referencia = actor && sendFilmRequest(actor, signupFilmDraft().draft, signupId ? destino + '&signup_review=1' : destino)
     if (!referencia) {
       enviado.current = { em: 0, texto: '' }

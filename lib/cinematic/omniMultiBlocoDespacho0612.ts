@@ -1,3 +1,4 @@
+import { estiloNosPlanos0101 } from './estiloNoTexto0101'
 import { comTextoDaCamera2612 } from './planoDoGemini2612' // KINEO-PLANO-DO-GEMINI-2612
 import type { ForaDoPlano2912 } from './quemNoPlanoCurto2912' // QUEM-NO-PLANO-CURTO-2912
 import { comHoraNosPlanos2712 } from '@/lib/cinematic/horaDoDia2712' // KINEO-HORA-DO-DIA-2712
@@ -379,6 +380,7 @@ export async function despacharOmniMultiBloco0612(args: {
   cenas: readonly CenaParaBlocoOmni0612[]
   narracaoCompleta: string
   estiloVisual?: string | null
+  fraseEstilo0101?: string
   referencias?: readonly ReferenciaOmni0612[]
   cartoon?: CartoonCast
   manualShots?: boolean
@@ -503,6 +505,7 @@ export async function despacharOmniMultiBloco0612(args: {
   const hd = args.hd1080 === true // KINEO-HD1080-2412
   const comBlocos2512 = (input: Record<string, unknown>): Record<string, unknown> => { // KINEO-BLOCOS-EM-TODA-CENA-2512
     const prompt = typeof input.prompt === 'string' ? comObjeto2512(blocosEmTodaCena2512(input.prompt, args.estiloVisual), args.objetoDaHistoria) : input.prompt // KINEO-OBJETO-DA-HISTORIA-2512 — a ficha do objeto entra depois do juiz, no pedido que vai de verdade
+    if (args.fraseEstilo0101 && typeof prompt === 'string') return { ...input, prompt: estiloNosPlanos0101(prompt, args.fraseEstilo0101) }
     return prompt === input.prompt ? input : { ...input, prompt }
   }
   const conferido2612 = <T,>(prompt: T, bloco: PlanoOmniMultiBloco0612['blocos'][number]): T => (typeof prompt === 'string' && args.conferirPlanos ? args.conferirPlanos(prompt, bloco.planosCurtos.map((p) => p.leitura2912 ?? null)) as T & string : prompt) // KINEO-FICHA-FIEL-2612 · QUEM-NO-PLANO-CURTO-2912
