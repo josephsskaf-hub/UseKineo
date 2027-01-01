@@ -26,6 +26,15 @@ export async function readEvent(db: PaymentDb, provider: string, key: string) {
   return data as { id: string; user_id: string | null; metadata: Record<string, unknown> } | null
 }
 
+// A confirmed grant may outlive its webhook process before success is written.
+export async function grantedPaypalSale(db: PaymentDb, paymentId: string) {
+  const success = await readEvent(db, 'paypal', 'success:' + paymentId)
+  if (success) return success
+  const grant = await readEvent(db, 'paypal', 'grant:' + paymentId)
+  if (!grant || grant.metadata.state !== 'granted' || !grant.metadata.sale) return null
+  return { ...grant, metadata: { ...grant.metadata.sale as Record<string, unknown>, payment_id: paymentId } }
+}
+
 export async function insertEvent(db: PaymentDb, provider: AlternativeProvider, key: string, name: string,
   userId: string | null, metadata: Record<string, unknown>) {
   const { error } = await db.from('events').insert({
@@ -86,8 +95,18 @@ export async function requirePaymentProfile(db: PaymentDb, userId: string) {
 }
 
 export async function updatePaymentProfile(db: PaymentDb, userId: string,
-  build: (profile: Record<string, any>) => Record<string, unknown>, extra: { stripe_subscription_id?: string | null } = {}) {
+  build: (profile: Record<string, any>) => Record<string, unknown>, extra: { stripe_subscription_id?: string | null } = {},
+  beforeWrite?: () => Promise<void>) {
   const profile = await requirePaymentProfile(db, userId)
+  const patch = build(profile)
+  if (beforeWrite) await beforeWrite()
+  return writePaymentProfile(db, userId, profile, () => patch, extra)
+}
+
+// Use the same profile for the calculation and the conditional write, even
+// when a refund needs asynchronous history reads between them.
+export async function writePaymentProfile(db: PaymentDb, userId: string, profile: Record<string, any>,
+  build: (profile: Record<string, any>) => Record<string, unknown>, extra: { stripe_subscription_id?: string | null } = {}) {
   // KINEO-CREDITO-POR-SEGUNDO-2612 - the snapshot is the lock: balance, link, plan and credit rule. Anything that changed in between makes the provider retry.
   const { data, error } = await sobreOLido(db.from('profiles').update(build(profile)).eq('id', userId), {
     ...extra, video_credits: profile.video_credits, paypal_subscription_id: profile.paypal_subscription_id, plan: profile.plan, is_pro: profile.is_pro, credit_rule: profile.credit_rule,
@@ -109,7 +128,7 @@ export async function grantAlternativePack(db: PaymentDb, userId: string, credit
 
 export async function fulfillAlternativePayment(args: {
   db: PaymentDb; provider: AlternativeProvider; eventId: string; paymentId: string; userId: string
-  nonPayment?: 'paypal_refund'; renewal?: boolean; metadata: Record<string, unknown>; grant: () => Promise<void>; recordOrder: () => Promise<void>
+  nonPayment?: 'paypal_refund'; renewal?: boolean; metadata: Record<string, unknown>; grant: (saveSnapshot?: () => Promise<void>) => Promise<void>; recordOrder: () => Promise<void>
 }) {
   const { db, provider, eventId, paymentId, userId } = args
   if (await paymentWasReversed(db, provider, paymentId)) return 'reversed'
@@ -128,6 +147,7 @@ export async function fulfillAlternativePayment(args: {
       .eq('id', journal.id).eq('metadata->>state', 'pending').select('id').maybeSingle()
     if (error) throw paymentError('grant_journal_unavailable', error)
     if (!acquired) throw paymentError('grant_concurrent_retry')
+    let recovery = {}
     try {
       // This read happens BEFORE grant, so even a transport failure here is
       // known to have made no entitlement change and is safe to retry.
@@ -135,7 +155,14 @@ export async function fulfillAlternativePayment(args: {
       try { reversed = await paymentWasReversed(db, provider, paymentId) }
       catch { throw new GrantNotAppliedError('pregrant_reversal_lookup_failed') }
       if (reversed) return 'reversed'
-      await args.grant()
+      if (provider === 'paypal' && args.metadata.snapshot) {
+        await args.grant(async () => {
+          recovery = { paypal_check: 'pending', sale: args.metadata }
+          const saved = await db.from('events').update({ metadata: { ...journal.metadata, ...recovery, state: 'applying' } })
+            .eq('id', journal.id).eq('metadata->>state', 'applying').select('id').maybeSingle()
+          if (saved.error || !saved.data) throw new GrantNotAppliedError('paypal_snapshot_unavailable')
+        })
+      } else await args.grant()
     } catch (error) {
       if (error instanceof GrantNotAppliedError) {
         const { data: released, error: releaseError } = await db.from('events')
@@ -149,11 +176,15 @@ export async function fulfillAlternativePayment(args: {
     // If this write fails AFTER the grant, retain applying and return 500:
     // reconciliation is required; silently granting again would double money.
     const { data: confirmed, error: confirmError } = await db.from('events')
-      .update({ metadata: { ...journal.metadata, state: 'granted' } })
+      .update({ metadata: { ...journal.metadata, ...recovery, state: 'granted' } })
       .eq('id', journal.id).eq('metadata->>state', 'applying').select('id').maybeSingle()
     if (confirmError || !confirmed) throw paymentError('grant_confirmation_unknown_reconciliation_required', confirmError)
   } else if (journal.metadata.state !== 'granted') {
     throw paymentError('grant_state_unknown')
+  }
+  if (provider === 'paypal' && args.metadata.snapshot && journal.metadata.sale) {
+    // A retry after the grant must retain the actual pre-write balances.
+    args.metadata = journal.metadata.sale as Record<string, unknown>
   }
   await args.recordOrder()
   if (args.nonPayment || args.renewal) {

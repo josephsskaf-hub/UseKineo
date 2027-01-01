@@ -46,6 +46,7 @@ interface AccountClientProps {
   isPro: boolean
   generationsUsed: number
   paypalSubscription?: boolean
+  stripeSubscription?: boolean
   hasStripeCustomer: boolean
   hasPaid: boolean
   createdAt: string | null
@@ -112,7 +113,7 @@ export default function AccountClient(props: AccountClientProps) {
   )
 }
 
-function AccountInner({ paypalSubscription, ownerId, email, isPro, hasPaid, hasStripeCustomer, createdAt, planTier, trialActive = false, trialEndsAt = null }: AccountClientProps) {
+function AccountInner({ paypalSubscription, stripeSubscription, ownerId, email, isPro, hasPaid, hasStripeCustomer, createdAt, planTier, trialActive = false, trialEndsAt = null }: AccountClientProps) {
   // [KINEO-TRIAL-SWAP-2026-08-07] — oferta do free tier via contexto (client).
   const OFFER = useFreeTierOffer()
   const router = useRouter()
@@ -148,7 +149,7 @@ function AccountInner({ paypalSubscription, ownerId, email, isPro, hasPaid, hasS
   const [portalError, setPortalError] = useState<string | null>(null)
   const [paypalCancel, setPayPalCancel] = useState<'idle' | 'busy' | 'error' | 'done'>('idle')
   async function cancelPayPal() {
-    if (!window.confirm('Cancel your PayPal subscription now? Your plan ends immediately and will not renew.')) return
+    if (!window.confirm('Cancel your PayPal subscription now? Your PayPal subscription will end immediately.')) return
     setPayPalCancel('busy')
     try {
       const result = await fetch('/api/paypal/cancel', { method: 'POST', headers: { 'X-Kineo-Action': 'cancel-paypal' } })
@@ -392,16 +393,17 @@ function AccountInner({ paypalSubscription, ownerId, email, isPro, hasPaid, hasS
               {ownerId && credits !== null && !creditsFailed && <QualityRefundNotice2712 ownerId={ownerId} balance />}
               {/* Plano de cortesia, sem cobrança: não há cartão, fatura nem assinatura para cancelar. */}
               {paypalCancel === 'done' && <p role="status">Your PayPal subscription was cancelled.</p>}
-              {paypalSubscription ? <div className="account-acoes">
+              {paypalSubscription && <div className="account-acoes">
                 <button type="button" className="account-link" data-testid="account-cancel-paypal" disabled={paypalCancel === 'busy' || paypalCancel === 'done'} onClick={cancelPayPal}>
-                  Cancel subscription
+                  Cancel PayPal subscription
                 </button>
                 {paypalCancel === 'error' && <p role="alert">We could not confirm cancellation. Check PayPal or contact support.</p>}
-              </div> : tier !== 'free' && !hasPaid && !hasStripeCustomer ? (
+              </div>}
+              {paypalSubscription && !stripeSubscription ? null : tier !== 'free' && !hasPaid && !hasStripeCustomer ? (
                 <div className="account-acoes">
                   <a href="/pricing#plans" className="account-botao" data-testid="account-courtesy-plans">{c('See monthly plans')}</a>
                 </div>
-              ) : tier !== 'free' ? (
+              ) : tier !== 'free' || stripeSubscription ? (
                 <div className="account-acoes">
                   {/* KINEO-TROCA-DE-PLANO-2026-09-09 — trocar de plano é no /pricing
                       (rota /api/stripe/change-plan), sem cancelar; o portal da
@@ -419,7 +421,7 @@ function AccountInner({ paypalSubscription, ownerId, email, isPro, hasPaid, hasS
                   {/* KINEO-SALVA-CANCELAMENTO-3110 — cancelar tem botão próprio, visível, que passa pela tela "Before
                       you go" (motivo + 1 oferta) e termina no portal da Stripe já na tela de cancelar. */}
                   <button type="button" onClick={() => setCancelSaveOpen(true)} className="account-link" data-testid="account-cancel-subscription">
-                    {c('Cancel subscription')}
+                    {c('Cancel subscription')}{paypalSubscription && ' (card)'}
                   </button>
                   {cancelSaveOpen && <CancelSaveFlow onClose={() => setCancelSaveOpen(false)} />}
                 </div>

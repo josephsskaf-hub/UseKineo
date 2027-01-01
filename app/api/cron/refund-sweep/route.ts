@@ -232,7 +232,13 @@ export async function GET(req: NextRequest) {
 
   try {
     const admin = guiasAdmin()
-    if (admin) await (await import('@/lib/payments/paypalConflict0101')).scanPairs(admin)
+    if (admin) {
+      const { scanPairs, retryCancellations } = await import('@/lib/payments/paypalConflict0101')
+      const { reconcilePaypalGrants } = await import('@/lib/payments/paypal')
+      for (const task of [retryCancellations, reconcilePaypalGrants, scanPairs]) {
+        try { await task(admin) } catch { errors.push('paypal_reconciliation_failed') }
+      }
+    }
   } catch {
     errors.push('paypal_pair_scan_failed')
   }

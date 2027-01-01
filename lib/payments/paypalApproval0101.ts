@@ -32,6 +32,7 @@ export async function approval(db: PaymentDb, user: string, order: Order,
     }
     const version = randomUUID()
     const recent = Number(old.started) > Date.now() - windowMs
+    if (!recent && old.creating === true) throw paymentError('paypal_checkout_in_progress')
     const resume = recent && old.creating === true
     if (resume && old.fingerprint !== fingerprint) throw paymentError('paypal_creation_unconfirmed')
     const claim = await db.from('events').update({ metadata: { ...old, version, busyUntil: Date.now() + 90000 } })
@@ -46,13 +47,13 @@ export async function approval(db: PaymentDb, user: string, order: Order,
     }
     let next = old
     try {
-      if (recent && typeof old.subscription === 'string') {
+      if (typeof old.subscription === 'string') {
         const path = '/v1/billing/subscriptions/' + encodeURIComponent(old.subscription)
         const sub = await paypalFetch(path)
         if (!sub || sub.id !== old.subscription || sub.custom_id !== old.customId || sub.plan_id !== old.planId)
           throw paymentError('paypal_approval_mismatch')
         if (sub.status === 'APPROVAL_PENDING') {
-          if (old.fingerprint === fingerprint) {
+          if (recent && old.fingerprint === fingerprint) {
             if (sub.plan_id !== order.planId) await checkPlan(String(sub.plan_id), order)
             return approvalLink(sub)
           }
@@ -72,6 +73,9 @@ export async function approval(db: PaymentDb, user: string, order: Order,
         throw paymentError('paypal_terms_mismatch')
       next = { started: next.started, fingerprint, subscription: sub.id, customId: order.customId, planId: order.planId }
       return approvalLink(sub)
+    } catch (error) {
+      if (next === old && old.subscription) throw paymentError('paypal_checkout_in_progress')
+      throw error
     } finally {
       await save(next, true)
     }

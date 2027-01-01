@@ -5,7 +5,7 @@ import {
 import {
   type PaymentDb, fulfillAlternativePayment, recordAlternativeOrder, requirePaymentProfile,
   paymentError, paymentWasReversed, reversePayment, updatePaymentProfile,
-  GrantNotAppliedError, insertEvent, readEvent,
+  GrantNotAppliedError, grantedPaypalSale, insertEvent, readEvent, paymentEventId,
 } from './alternative'
 
 const PROTECTED_EMAILS = new Set([
@@ -53,7 +53,7 @@ export async function fulfillPaypalCapture(db: PaymentDb, captureId: string, eve
 // next delivery already sees a terminal subscription. A normal cancellation
 // after a checked grant is handled by the subscription lifecycle instead.
 async function reconcileUnchecked(db: PaymentDb, paymentId: string, subId: string, eventId: string) {
-  const sale = await readEvent(db, 'paypal', 'success:' + paymentId)
+  const sale = await grantedPaypalSale(db, paymentId)
   if (!sale?.metadata.snapshot || sale.metadata.paypal_subscription_id !== subId ||
       await readEvent(db, 'paypal', 'checked:' + paymentId)) return
   const { reverseSale } = await import('./paypalSubscription0101')
@@ -61,9 +61,10 @@ async function reconcileUnchecked(db: PaymentDb, paymentId: string, subId: strin
   await insertEvent(db, 'paypal', 'cancel-grant:' + paymentId, 'paypal_activation_cancelled', sale.user_id,
     { payment_id: paymentId, refund_due: true })
   await revokePaypalSubscription(db, subId, eventId)
+  await closeGrant(db, paymentId)
 }
 
-export async function fulfillPaypalSale(db: PaymentDb, saleId: string, eventId: string) {
+export async function fulfillPaypalSale(db: PaymentDb, saleId: string, eventId: string, reconcileOnly = false) {
   if (!saleId) throw paymentError('paypal_sale_id_missing')
   const sale = await fetchPaypalResource(`/v1/payments/sale/${encodeURIComponent(saleId)}`)
   if (sale.id !== saleId) throw paymentError('paypal_sale_identity_mismatch')
@@ -104,6 +105,9 @@ export async function fulfillPaypalSale(db: PaymentDb, saleId: string, eventId: 
   const valorPagoUsdMinor = Math.round(Number(sale.amount?.total) * 100) // KINEO-STUDIO39-OMNI16-0812 — USD conferido acima; a cobrança do Studio de US$ 59 segue com 470
   const screen = String(sub.custom_id).endsWith('|0101')
   if (screen !== Boolean(mapped.screen)) throw paymentError('paypal_plan_source_mismatch')
+  // A failed cancellation stays a duplicate even if the winning subscription
+  // ends before the next sweep. Never grant a late sale for the losing ID.
+  if (screen && (await readEvent(db, 'paypal', 'conflict:' + subId))?.metadata.cancel_state) return 'duplicate'
   const profile = await requirePaymentProfile(db, userId)
   if (profile.paypal_subscription_id === subId) {
     const pair = await db.from('profiles').select('stripe_subscription_id').eq('id', userId).maybeSingle()
@@ -141,12 +145,13 @@ export async function fulfillPaypalSale(db: PaymentDb, saleId: string, eventId: 
         credits_granted: await paypalQuotaFor(db, userId, mapped.tier, valorPagoUsdMinor, regra),
       }),
       paypal_subscription_id: subId, paypal_sale_id: saleId, checkout_mode: 'subscription' },
-    grant: async () => {
+    grant: async (saveSnapshot) => {
+      if (reconcileOnly) throw new GrantNotAppliedError('paypal_missing_grant')
       // Cancellation may have arrived while resolving the profile/plan.
       try {
         if (await paymentWasReversed(db, 'paypal', `subscription:${subId}`)) throw paymentError('paypal_subscription_reversed')
       } catch { throw new GrantNotAppliedError('paypal_subscription_pregrant_check_failed') }
-      if (cycle) await activateSubscription(db, userId, mapped.tier, subId, valorPagoUsdMinor, regra, cycle.terms.credits, snapshot)
+      if (cycle) await activateSubscription(db, userId, mapped.tier, subId, valorPagoUsdMinor, regra, cycle.terms.credits, snapshot, saveSnapshot)
       else await activateSubscription(db, userId, mapped.tier, subId, valorPagoUsdMinor, regra)
     },
     recordOrder: () => recordAlternativeOrder(db, 'paypal_events', { id: paymentId, type: 'sub_sale' }),
@@ -161,8 +166,77 @@ export async function fulfillPaypalSale(db: PaymentDb, saleId: string, eventId: 
     }
     await insertEvent(db, 'paypal', 'checked:' + paymentId, 'paypal_grant_checked', userId, { payment_id: paymentId })
     await handler.afterSale(db, userId, paymentId, cycle)
+    await closeGrant(db, paymentId)
   }
   return outcome
+}
+
+async function closeGrant(db: PaymentDb, paymentId: string) {
+  const entry = await readEvent(db, 'paypal', 'grant:' + paymentId)
+  if (entry?.metadata.paypal_check !== 'pending') return
+  const result = await db.from('events').update({ metadata: { ...entry.metadata, paypal_check: 'closed' } })
+    .eq('id', entry.id).eq('metadata->>state', 'granted').eq('metadata->>paypal_check', 'pending')
+  if (result.error) throw paymentError('paypal_reconciliation_close_failed')
+}
+
+// Only reconcile an existing grant. Never invoke the credit writer from the sweep.
+// An interrupted applying claim requires evidence of the exact profile transition.
+export async function reconcilePaypalGrants(db: PaymentDb) {
+  const rows = await db.from('events').select('id,user_id,metadata').eq('name', 'alternative_payment_grant')
+    .eq('metadata->>paypal_check', 'pending').order('created_at').limit(100)
+  if (rows.error || !rows.data) throw paymentError('paypal_grant_scan_failed')
+  for (const row of rows.data) {
+    const m = row.metadata, sale = m.sale, snapshot = sale?.snapshot, id = m.payment_id
+    const owner = row.user_id, subId = sale?.paypal_subscription_id
+    try {
+      if (!owner || !subId || !sale.paypal_sale_id || id !== 'sale:' + sale.paypal_sale_id ||
+          row.id !== paymentEventId('paypal', 'grant:' + id) || !['applying', 'granted'].includes(m.state) ||
+          !Number.isSafeInteger(snapshot?.balance_before) || !Number.isSafeInteger(snapshot?.balance_after) ||
+          !Number.isFinite(Date.parse(snapshot?.granted_at))) throw paymentError('paypal_missing_snapshot')
+      if (Date.now() - Date.parse(snapshot.granted_at) < 5 * 60_000) continue
+      const terms = await readEvent(db, 'paypal', 'terms:' + subId)
+      const sub = await fetchPaypalResource('/v1/billing/subscriptions/' + encodeURIComponent(subId))
+      if (!terms || terms.user_id !== owner || terms.metadata.subscription !== subId ||
+          sub.id !== subId || sub.plan_id !== terms.metadata.planId || sub.custom_id !== terms.metadata.customId ||
+          readPaypalCustomId(sub.custom_id).userId !== owner ||
+          !['ACTIVE', 'SUSPENDED', 'CANCELLED', 'EXPIRED'].includes(sub.status)) throw paymentError('paypal_check_owner')
+      const remote = await fetchPaypalResource('/v1/payments/sale/' + encodeURIComponent(sale.paypal_sale_id))
+      if (remote.id !== sale.paypal_sale_id || remote.billing_agreement_id !== subId || remote.amount?.currency !== 'USD' ||
+          Number(remote.amount.total) !== sale.amount_total / 100 ||
+          !['completed', 'partially_refunded', 'refunded', 'reversed'].includes(remote.state)) throw paymentError('paypal_check_sale')
+      if (m.state === 'applying') {
+        const profile = await requirePaymentProfile(db, owner)
+        const linked = profile.paypal_subscription_id === subId && profile.is_pro && profile.plan === sale.tier
+        // A terminal webhook may already have cleared the verified link. An
+        // ended event is written only after finding that subscription on this account.
+        const ended = !profile.paypal_subscription_id && !profile.is_pro && profile.plan === 'free' &&
+          ['CANCELLED', 'EXPIRED'].includes(sub.status) &&
+          (await readEvent(db, 'paypal', 'ended:' + subId))?.user_id === owner
+        if ((!linked && !ended) ||
+            profile.video_credits !== snapshot.balance_after || (profile.credit_rule ?? 'filme') !== snapshot.balance_rule ||
+            (snapshot.linked_before === subId && snapshot.balance_before === snapshot.balance_after))
+          throw paymentError('paypal_check_ambiguous')
+        const confirmed = await db.from('events').update({ metadata: { ...m, state: 'granted' } })
+          .eq('id', row.id).eq('metadata->>state', 'applying').select('id').maybeSingle()
+        if (confirmed.error || !confirmed.data) continue
+      }
+      const ref = 'sweep:' + id
+      if (['refunded', 'reversed'].includes(remote.state) || await paymentWasReversed(db, 'paypal', id)) {
+        await (await import('./paypalSubscription0101')).reverseSale(db, id, ref)
+        await closeGrant(db, id)
+      } else if (sub.status !== 'ACTIVE' || await paymentWasReversed(db, 'paypal', 'subscription:' + subId)) {
+        await reconcileUnchecked(db, id, subId, ref)
+        await closeGrant(db, id)
+      } else {
+        // The granted journal suppresses a second credit and restores the original snapshot.
+        const outcome = await fulfillPaypalSale(db, sale.paypal_sale_id, ref, true)
+        if (outcome !== 'granted') throw paymentError('paypal_reconciliation_pending')
+      }
+    } catch {
+      await insertEvent(db, 'paypal', 'grant-review:' + row.id, 'paypal_grant_review', owner,
+        { grant_ref: row.id, reason: 'unconfirmed_grant' })
+    }
+  }
 }
 
 export async function revokePaypalSubscription(db: PaymentDb, subId: string, eventId: string) {

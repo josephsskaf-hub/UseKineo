@@ -70,13 +70,18 @@ export default async function AccountPage({ searchParams }: { searchParams?: { t
     } catch { /* best-effort — sem trial a tela e a de hoje */ }
   }
 
+  const billing = profile?.paypal_subscription_id
+    ? await (await import('@/lib/payments/paypalConflict0101')).accountBilling(user.id, profile.paypal_subscription_id, profile.stripe_customer_id)
+    : null
+
   return (
     <AccountClient
       ownerId={user.id}
       email={profile?.email ?? user.email ?? ''}
       isPro={profile?.is_pro ?? false}
       generationsUsed={videosCount ?? 0}
-      paypalSubscription={!!profile?.paypal_subscription_id}
+      paypalSubscription={billing?.paypal}
+      stripeSubscription={billing?.card}
       hasStripeCustomer={!!profile?.stripe_customer_id}
       hasPaid={profile?.has_paid === true}
       createdAt={profile?.created_at ?? null}

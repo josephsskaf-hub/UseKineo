@@ -92,7 +92,10 @@ export async function GET(req: NextRequest) {
     const response = NextResponse.redirect(approve)
     response.cookies.set('kineo_pp_0101', '1', { path: '/', secure: true, sameSite: 'lax', maxAge: 3600 })
     return response
-  } catch {
+  } catch (error) {
+    if (error && typeof error === 'object' && 'message' in error &&
+        ['paypal_checkout_in_progress', 'paypal_creation_unconfirmed'].includes(String(error.message)))
+      return redirectError('A PayPal payment is in progress. Check your account before paying again. You can also pay by card.')
     console.error('[paypal/checkout] failed')
     return redirectError('PayPal checkout failed. Please try card checkout or contact support.')
   }
