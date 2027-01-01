@@ -453,7 +453,7 @@ for(const id of ['u-guardiao',contaSol]){
 const publico=sala('public'), fora={id:contaSol,email:'outside@example.org'}
 {
   const arquivos=[rota,mod,'lib/cinematic/falaLongaGratis2212.ts']
-  const original=new Map(arquivos.map(f=>[f,execFileSync('git',['show','d660b6542:'+f],{encoding:'utf8',maxBuffer:5e6})]))
+  const original=new Map(arquivos.map(f=>[f,execFileSync('git',['show','d72322e2a:'+f],{encoding:'utf8',maxBuffer:5e6})]))
   const antes=sala('public',f=>original.get(f))
   const desligado=sala('public',(f,t)=>f==='lib/emPe0101.ts'?t.replace("= 'internal'","= 'off'"):undefined)
   const comparar=async (fn,op)=>{
@@ -495,7 +495,7 @@ const publico=sala('public'), fora={id:contaSol,email:'outside@example.org'}
     assert.ok(fonte.includes(de))
     await assert.rejects(validar(carregar(fonte.replace(de,para))),{code:'ERR_ASSERTION'})
   }
-  console.log('PASS EM PE escritor, prova, off e cliente contra d660b6542, 3 mutantes')
+  console.log('PASS EM PE escritor, prova, off e cliente contra d72322e2a, 3 mutantes')
 }
 for(const salvou of [true,false]){
   const respostas=[comMenor,salvou?texto:comMenor]
