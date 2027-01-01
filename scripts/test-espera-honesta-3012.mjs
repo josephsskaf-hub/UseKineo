@@ -19,7 +19,15 @@ const antiga = execFileSync('git', ['show', '2b2208f7e:' + GERADOR], {encoding:'
 const adiar = () => Promise.withResolvers()
 const ler = t => t.texto(t.acha((_, tipo) => tipo === 'main')[0])
 const trecho = t => t.texto(t.classe('fa-dele'))
-const fechar = async t => { t.fala(); await t.aba.desmontar() }
+const fechar = async t => {
+  // A análise da revisão usa setTimeout(0). Esvaziar essa fila antes de trocar o fetch da aba.
+  await new Promise(resolve=>setTimeout(resolve,0))
+  // Não deixar a confirmação pendente disparar outra tentativa na aba do próximo cenário.
+  t.encerrarAnalise?.()
+  await t.assenta()
+  t.fala()
+  await t.aba.desmontar()
+}
 
 function pedido(engine, duration, extra) {
   const a = abrir()
@@ -60,6 +68,7 @@ async function abrirFilme({conta='assinante', engine='seedance', direto=false, e
   const t = await montar(o.memoria,direto?o.link:o.path)
   globalThis.requestAnimationFrame = window.requestAnimationFrame
   return Object.assign(t, {
+    encerrarAnalise: () => analise.resolve([{error:'fim do cenário'},400]),
     confirmar: async () => {
       await t.ate(()=>t.botao(/create my film/i),'revisão')
       await t.clica(t.botao(/create my film/i))
@@ -197,7 +206,15 @@ async function matriz() {
           assert.deepEqual(window.primeiroMotor,[modo,troca===depois && engine==='hollywood'?'hollywood':'seedance',modo],caso)
           assert.deepEqual(t.de(ESCRITOR).map(p=>[p.engine,p.targetSeconds]),pula?[]:[[modo,duration]],caso)
           assert.equal(window.enviados.length,pula?0:1,caso)
-          assert.equal(t.de(ANALISE).length,pula?1:0,caso)
+          // A revisão atual antecipa uma análise do roteiro. A base esperava o clique.
+          const antecipada = troca===depois && !pula
+          if (antecipada) await new Promise(resolve=>setTimeout(resolve,0))
+          assert.equal(t.de(ANALISE).length,pula||antecipada?1:0,caso)
+          if (antecipada) {
+            assert.equal(t.de(ANALISE)[0].duration,duration,caso)
+            assert.ok(t.de(ANALISE)[0].prompt.includes('lighthouse keeper'),caso)
+            assert.equal(t.de(FILMES).length,0,caso)
+          }
           const fase = t.aba.log.events.find(([k])=>k==='analyze_idea_clicked')
           assert.equal(fase?.[1].mode,fast?'fast':'cinematic_ai',caso)
           const corpos = window.corpos('Café "azul"\n東京',duration)
@@ -213,7 +230,9 @@ async function matriz() {
       if (base) { linha.push(inicial.motor); continue }
       const final = await medir(depois)
       for (const [i,corpo] of inicial.bytes.entries()) {
-        const esperado = k1 && !fast ? corpo.replace('"engine":"fast"','"engine":"cinematic_ai"') : corpo
+        let esperado = k1 && !fast ? corpo.replace('"engine":"fast"','"engine":"cinematic_ai"') : corpo
+        // O episódio preserva a câmera do filme anterior no pedido principal e no envio.
+        if (entrada==='episodio' && i>=2) esperado=esperado.slice(0,-1)+',"sem_movimento_0101":true}'
         assert.deepEqual(Buffer.from(final.bytes[i]),Buffer.from(esperado),caso+' '+['zero','encurtar','principal','envio'][i])
       }
       linha.push(inicial.motor+' → '+final.motor)
