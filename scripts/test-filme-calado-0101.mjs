@@ -64,7 +64,19 @@ assert.equal(await lerFilmeCalado0101(pedidos[0][0],quebrado),null)
 await lerFilmeCalado0101('A blue kite',quebrado)
 assert.equal(tentativas,1)
 assert.equal(p.decidir0101({narration:'none'},15),null)
-for(const d of [30,45,60]) assert.equal(p.decidir0101(voz,d).motivo,'duracao')
+for(const d of [30,45,60]) for(const pedido of [voz,ambos]) {
+  // A duração segura o narrador e não mexe no que a pessoa não pediu.
+  assert.deepEqual(JSON.parse(JSON.stringify(p.decidir0101(pedido,d))),{narration:'keep',captions:pedido.captions,motivo:'duracao'})
+}
+{
+  const tela=readFileSync('components/FilmeCalado0101.tsx','utf8')
+  const avisos=[...tela.matchAll(/^  [a-z]{2}: \['[^\n]*?', '[^\n]*?', '([^\n]*?)', '/gm)].map(m=>m[1])
+  assert.equal(avisos.length,17)
+  for(const aviso of avisos) {
+    const resto=aviso.replace(/^[^.।۔]+[.।۔]\s*/u,'')
+    assert.ok(resto.length>8 && aviso.endsWith(resto) && resto!==aviso,aviso)
+  }
+}
 for(const motivo of ['desfeito','falha_leitura']) assert.equal(p.decidir0101(motivo,15).captions,'keep')
 for(const b of [{como_cliente:true},{voice_mode:'characters'},{own_voiceover:true},{kids_cartoon:true}])
   assert.equal(p.pedidoCalado0101(true,{engine:'seedance',filme_calado_0101:ambos,...b}),null)
@@ -423,7 +435,10 @@ console.log('OK 57 e seis palavras, sem cortes e sem TTS, com recusa só no narr
 const longo=await filme(casa,ambos,undefined,false,30,true)
 assert.equal(longo.marca.motivo,'duracao')
 assert.ok(semTexto(longo) && som(longo,4))
-console.log('OK 30 s, finalização pelo serviço e narração preservada')
+const longoComLegenda=await filme(casa,voz,undefined,false,30,true)
+assert.equal(longoComLegenda.marca.motivo,'duracao')
+assert.ok(!semTexto(longoComLegenda) && som(longoComLegenda,4))
+console.log('OK 30 s, finalização pelo serviço, narração e legenda preservadas')
 // A primeira montagem não encontra nem a trilha principal nem a reserva do acervo.
 function semMusica(f,s){
   if(f==='lib/musicScore.ts') return 'export async function selectMusicForScript(){return null}'

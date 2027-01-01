@@ -413,7 +413,7 @@ async function primeiraFiel(p: Pedido, corpo: Record<string, unknown>, resta: ()
   }
 }
 
-const regraChegada0101 = ' When the story ends at a spot the character reaches (a door, a den, a gate, a boat, the sea), that spot is in the picture from the very first shot: place says where it stands, a few steps ahead of the character at one side, and the character walks toward it.'
+const regraChegada0101 = ' When the story ends at a spot the character reaches (a door, a den, a gate, a boat, the sea), that spot is in the picture from the very first shot: place says where it stands, a few steps ahead of the character at one side, and the character walks toward it. But when discovering that spot is the surprise of the ending, place leaves it out and s3 says what brings it into view: a curtain opens, a corner is turned, the fog lifts.'
 
 function comChegada0101(texto: string, p: Pedido, modo: typeof CHEGADA_VISIVEL_0101 = CHEGADA_VISIVEL_0101) {
   if (modo !== 'public' && !(modo === 'internal' && p.casa)) return texto
