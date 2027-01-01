@@ -11646,7 +11646,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
       const cheio = gratis3012 ? await conferirGrupo(false) : null
       if (cheio) return await pararNoTeto('outros')
       kling4Trial = await orchestrateKling4Trial({
-        ...(gratis3012 ? { grupoExcedido: () => conferirGrupo(true) } : {}),
+        ...(typeof gratis3012 !== 'undefined' && gratis3012 ? { grupoExcedido: () => conferirGrupo(true) } : {}),
         reserve: () => porta0212 ? reservaDaPorta0212() /* KINEO-FILME-15S-SEM-H3-0212 — sem o razão do grátis */ : reserveKling4Trial(cinematicAdmin, { jobId: generationId, userId: user.id, country: paisDoRequest(req.headers), clipSeconds: kling4Timing.clipSeconds }), // KINEO-K4-TETO-FILME-LONGO-1711 — a reserva é o preço do clipe já medido (sem clipSeconds = 15 s = 2355, hoje)
         submit: async () => {
           await aplicarSujeitoNoKling4();

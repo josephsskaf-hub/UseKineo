@@ -54,3 +54,5 @@ export async function filmar(h, { corpo = {}, email = 'a@example.org', le = () =
   const [ev] = r.evento('cinematic_character_sheet'); return { r, pedidos, video, leituras, ev: ev ? puro(ev) : null, refs: (r.json?.quality_snapshot?.characterReferences ?? []).map((x) => [x.nome, /media\/(.+)\.png/.exec(x.url)?.[1]]), de: (n) => pedidos.filter((p) => p.nome.startsWith(n)).map((p) => p.nome) }
 }
 export const chave = (chaves) => (rel, t) => (rel === FIGURAS ? comChaves(t, chaves) : String(t).replace(/\r\n/g, '\n'))
+// Nos confrontos históricos, manter a mesma política de fotos nos dois lados.
+export const fichaNaCasa = chave({ retrato: 'casa', folha: 'casa', blocos: 'casa', curto: 'casa', cedo: 'casa', conferente: 'casa', texto: 'casa' })
