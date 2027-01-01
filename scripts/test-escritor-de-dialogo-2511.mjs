@@ -477,7 +477,19 @@ async function suite(change) {
       return t.replace(de, () => para)
     }, semEmPe)
     // Conferir cada alteração da história antes de reconstituir a rota anterior.
-    const baseHistoria = fonte('b71dc59af').split('\n'), comHistoria = semConversa.split('\n')
+    // Ideia longa contada pelo mesmo escritor. Desfazer os cinco trechos antes dos recibos anteriores.
+    const semLonga = [
+      ["    let pedidoAdaptado: string | undefined\n", ''],
+      ["        // Uma adaptação pode conservar todas as frases. Assinar a pose sem autorizar cortes nelas.\n        const prova = provaDoRoteiro2212({ roteiro, pedido: pedidoAdaptado ?? topic, coladoInteiro, pedidoNosso }) ??\n          (pedidoAdaptado && pose0101 ? { sha256: impressaoDoRoteiro2212(roteiro), nossas: [] } : null)\n",
+        "        const prova = provaDoRoteiro2212({ roteiro, pedido: topic, coladoInteiro, pedidoNosso })\n"],
+      ["    const longa = disputar && Array.from(topicOriginal).length > 160\n", ''],
+      ["        ideia: longa ? topicOriginal : topic, longa, lingua: language,", "        ideia: topic, lingua: language,"],
+      ["      // Só a adaptação aprovada substitui o texto colado. A reserva conserva a decisão inicial.\n      if (longa) {\n        pedidoAdaptado = topicOriginal\n        colado.pasted = false\n      }\n", ''],
+    ].reduce((t, [de, para]) => {
+      assert.equal(t.split(de).length, 2, 'trecho único da ideia longa')
+      return t.replace(de, () => para)
+    }, semConversa)
+    const baseHistoria = fonte('b71dc59af').split('\n'), comHistoria = semLonga.split('\n')
     const reciboHistoria = [[1,2,1,0],[21,1,19,1],[857,1,855,1],[862,1,860,1],[864,37,862,0],[908,1,869,1],[910,2,871,2],[1064,1,1025,1],[1113,1,1074,1],[1238,1,1199,1],[1278,1,1239,1],[1381,1,1342,1],[1421,1,1382,0],[1426,4,1386,0],[1470,3,1426,1]]
     const trechosHistoria = reciboHistoria.map(([i,n]) => comHistoria.slice(i-1,i-1+n))
     assert.equal(createHash('sha256').update(JSON.stringify(trechosHistoria)).digest('hex'), '3bdc666d96ccbb44bacf1e202487c42102801c7d2d4de700972faa2e14e8b9de')
@@ -491,7 +503,7 @@ async function suite(change) {
     const semLeituraMenor = leituraMenor.reduce((t, [de, para]) => {
       assert.equal(t.split(de).length, 2, 'trecho único da leitura de menor')
       return t.replace(de, para)
-    }, semConversa)
+    }, semLonga)
     // F41. Conferir os seis trechos de segurança e prazo antes de desfazer a obra.
     const baseF41 = fonte('8456884eb').split('\n'), linhasF41 = semLeituraMenor.split('\n')
     const reciboF41 = [[2,1,2,1],[927,5,927,0],[964,2,959,2],[967,2,962,2],[972,5,967,1],[979,2,970,2]]

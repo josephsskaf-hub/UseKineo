@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
-import { modos0101, desligado0101, mainDesligada0101 } from './test-support/modos-historia-0101.mjs'
+import { modos0101, desligado0101, mainDesligada0101, idadeDeHoje } from './test-support/modos-historia-0101.mjs'
 
 const mod = 'lib/historia3112.ts', rota = 'app/api/generate-script/route.ts'
 const atual = desligado0101(mod,readFileSync(mod, 'utf8').replaceAll('\r',''))
@@ -22,7 +22,7 @@ const globals = { AbortController, AbortSignal, setTimeout, clearTimeout }
 const dependencias = createOfflineLoader({globals})
 const mocks = Object.fromEntries([...fonte.matchAll(/from '(\.\/[^']+)'/g)].map(([,id])=>[id,dependencias('lib/'+id.slice(2))]))
 const carregar = (codigo = fonte, relogio = {}) => createOfflineLoader({ globals:{...globals,...relogio}, mocks, source: (f,t) => f === mod ? codigo : t })(mod)
-const main = execFileSync('git',['show','3ae6818dd:'+mod],{encoding:'utf8'}).replaceAll('\r','')
+const main = idadeDeHoje(execFileSync('git',['show','3ae6818dd:'+mod],{encoding:'utf8'}).replaceAll('\r',''), atual)
 const okIdeia = '{"kind":"story","minor":false}', okHistoria = '{"minor":false}'
 const modelo = (escrever,entrada=async()=>okIdeia,saida=async()=>okHistoria) => async (c,...args) => {
   const nome=c.response_format.json_schema.name
