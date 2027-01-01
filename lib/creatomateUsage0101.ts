@@ -11,9 +11,14 @@ function admin() {
 }
 
 export async function pauseTest(owner: { email?: string | null; userId?: string; verifiedHouse?: boolean }) {
-  if (!owner.verifiedHouse && !contaDaCasaExata(owner.email)) return false
+  if (!owner.verifiedHouse && owner.email && !contaDaCasaExata(owner.email)) return false
   const db = admin()
   if (!db) return false
+  if (!owner.verifiedHouse && !owner.email) {
+    if (!owner.userId) return false
+    const { data } = await db.from('profiles').select('email').eq('id', owner.userId).maybeSingle()
+    if (!contaDaCasaExata(data?.email)) return false
+  }
   const q = await readQuota(db)
   return !!q && q.percentUsed > 90
 }

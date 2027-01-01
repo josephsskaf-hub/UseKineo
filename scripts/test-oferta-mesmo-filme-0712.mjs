@@ -117,7 +117,7 @@ function rules(s){
 }
 
 const noOp=()=>{}
-async function mount(s,policy,answer,{code=200,variant='en',deadline=null,placement,fallback,library=false,reveal=false}={}){
+async function mount(s,policy,answer,{code=200,variant='en',deadline=null,placement,fallback,library=false,reveal=false,timeline}={}){
   let index=0,observer=null
   let now=0
   const refValue={},state=[],effects=[],calls=[],events=[],checkout=[]
@@ -136,6 +136,10 @@ async function mount(s,policy,answer,{code=200,variant='en',deadline=null,placem
     '@/lib/growth/telaPronta2212':fromProduct('lib/growth/telaPronta2212.ts'),'@/lib/growth/voltaEpisodio2212':{savePaidEpisode:()=>{}}}
   const globals={document:doc,performance:{now:()=>now},IntersectionObserver:class{constructor(cb){observer=cb}observe(){}disconnect(){}unobserve(){}},
     fetch:async(url,opts)=>{calls.push({url,opts});assert(opts.credentials==='same-origin'&&opts.cache==='no-store');return url.includes('/library/offer-currency')?{ok:true,json:async()=>({settlement_currency:'usd'})}:{ok:code===200,json:async()=>answer}}}
+  if(timeline) globals.window={
+    setTimeout(fn,ms){timeline.timers.set(ms,fn);return ms},
+    clearTimeout(id){timeline.timers.delete(id)},
+  }
   const {SameFilmDownloadOffer,VerifiedCleanCopy}=load(s[componentFile],componentFile,imports,globals)
   if(reveal){
     const page='app/(dashboard)/studio/film-ready/FilmReadyReveal.tsx'
@@ -162,6 +166,13 @@ async function mount(s,policy,answer,{code=200,variant='en',deadline=null,placem
     for(const effect of effects.splice(0)) effect()
     await new Promise(resolve=>setImmediate(resolve))
     assert.equal(calls[0].url,'/api/compose/clean-copy?video_id='+film)
+    if(timeline) timeline.refresh=async next=>{
+      answer=next
+      render()
+      for(const effect of effects.splice(0)) effect()
+      await new Promise(resolve=>setImmediate(resolve))
+      return render()
+    }
     return render()
   }
   const impression={current:null}
@@ -250,6 +261,46 @@ function renderCard(s,props,passLive=true) {
   return renderToStaticMarkup(React.createElement(cardComponent(s,passLive),props))
 }
 await exercise(files)
+// Real signed archive and GET, with the mirror still pending.
+{
+  let clock = Date.parse('2027-01-01T21:00:00Z')
+  const born = clock, render='30000000-0000-4000-8000-000000000003'
+  const events=[]
+  const db={from(table){
+    let rows=table==='videos'?[{id:film,user_id:actor,render_id:render}]:events
+    return {
+      select(){return this},order(){return this},
+      eq(k,v){rows=rows.filter(r=>r[k]===v);return this},
+      maybeSingle(){return {data:rows[0]}},limit(n){return {data:rows.slice(0,n)}},
+      insert(row){events.push({...row,created_at:new Date(born).toISOString()});return {}},
+    }
+  }}
+  const api=createOfflineLoader({
+    env:{SUPABASE_SERVICE_ROLE_KEY:'test',NEXT_PUBLIC_SUPABASE_URL:'https://db.invalid'},
+    globals:{Date:class extends Date{static now(){return clock}}},
+    mocks:{'@/lib/compose':{},'@/lib/posResposta':{depoisDaResposta:()=>true},
+      'next/server':{NextResponse:Response},'@supabase/supabase-js':{createClient:()=>db},
+      '@/lib/supabase/server':{createClient:()=>({auth:{getUser:async()=>({data:{user:{id:actor}}})}})}},
+  })
+  await api('lib/fonteLimpa0101.ts').archiveFilm(db,actor,render,{elements:[
+    {type:'video',source:'https://v.fal.media/shot.mp4'},{type:'text',track:9,text:'usekineo.com/free'},
+  ]})
+  assert.equal(events[0].metadata.pending,true)
+  const timeline={timers:new Map()}
+  for(const seconds of [40,1740,1800,1860]){
+    clock=born+seconds*1000
+    const response=await api('app/api/compose/clean-copy/route.ts').GET({nextUrl:new URL('https://local.invalid/?video_id='+film)})
+    const answer=await response.json(), eligible=seconds<1800
+    assert.equal(answer.status,eligible?'reexport':'unavailable')
+    assert.equal(answer.checkout_ready,eligible)
+    if(eligible) assert.equal(answer.recheck_ms,1800000-seconds*1000)
+    if(seconds===1800) timeline.timers.get(1760000)()
+    const html=seconds===40?await mount(files,rules(files),answer,{reveal:true,timeline}):await timeline.refresh(answer)
+    assert.equal(html.includes('data-same-film-offer'),eligible)
+    assert.match(html,/href="\/free.mp4">Download/)
+    if(!eligible) assert.doesNotMatch(html,/watermark|role="alert"|retry<|checkout\?/i)
+  }
+}
 for(const status of ['unavailable','stored','reexport']){
   const html=await mount(files,rules(files),{video_id:film,status,checkout_ready:status!=='unavailable'},{reveal:true})
   assert.match(html,/href="\/free.mp4">Download/)

@@ -309,13 +309,13 @@ async function verificar(fontes) {
   await tenta('G2 sem login = 401', async () => { const x = rotaTela({ logado: null }); return (await x.GET('video_id=' + VID_A)).status === 401 })
   await tenta('G3 ponto 1: vídeo de outra conta = unavailable com eco do vídeo', async () => { const x = rotaTela({ antes: [vA], videos: VIDEOS, guardados: [[DONO, REN_A]], logado: OUTRO }); const g = await x.GET('video_id=' + VID_A); const direto = await x.serv.resolverVideo0712(x.banco.admin, OUTRO, VID_A); const dono = await x.serv.resolverVideo0712(x.banco.admin, DONO, VID_A); return g.status === 200 && g.body.video_id === VID_A && g.body.status === 'unavailable' && g.body.checkout_ready === false && direto === null && dono?.renderId === REN_A })
   await tenta('G4 ponto 1: video_id resolve para o render do dono; guardada = stored', async () => { const x = rotaTela({ antes: [vA], videos: VIDEOS, guardados: [[DONO, REN_A]] }); const g = await x.GET('video_id=' + VID_A); return g.body.video_id === VID_A && g.body.status === 'stored' && g.body.checkout_ready === true })
-  await tenta('G5 montagem pendente não basta para vender', async () => { const x = rotaTela({ antes: [vB], videos: VIDEOS, statusDoLimpo: { [LIM_B]: 'rendering' } }); const g = await x.GET('video_id=' + VID_B); return g.body.status === 'unavailable' && g.body.checkout_ready === false })
+  await tenta('G5 chave off mantém a montagem viva', async () => { const x = rotaTela({ antes: [vB], videos: VIDEOS, statusDoLimpo: { [LIM_B]: 'rendering' } }); const g = await x.GET('video_id=' + VID_B); return g.body.status === 'stored' && g.body.checkout_ready === true })
   await tenta('G6 ponto 2: leitura que falha (vídeo, eventos, bucket) = 503, nunca unavailable', async () => {
     const a = await rotaTela({ videos: VIDEOS, falhar: ['videos'] }).GET('video_id=' + VID_A)
     const b = await rotaTela({ antes: [vA], videos: VIDEOS, falhar: ['events'] }).GET('video_id=' + VID_A)
     const c = await rotaTela({ antes: [vA], videos: VIDEOS, falhar: ['storage'] }).GET('video_id=' + VID_A)
     const d = await rotaTela({ antes: [vB], videos: VIDEOS, pollLanca: true }).GET('video_id=' + VID_B)
-    return d.body.checkout_ready === false && [a, b, c].every((x) => x.status === 503 && x.body.video_id && x.body.status === undefined)
+    return [a, b, c, d].every((x) => x.status === 503 && x.body.video_id && x.body.status === undefined)
   })
   await tenta('G6b ponto 2: cada leitura que falha LANÇA erro de leitura (vínculo, bucket, vídeo, perfil, recibo, pedido)', async () => {
     const x = rotaTela({ videos: VIDEOS, falhar: ['events', 'storage', 'videos', 'profiles'] })
@@ -430,7 +430,7 @@ const MUTANTES = [
   ['P1b resposta sem eco do vídeo', 'serv', 'const fechado: EstadoDoFilme0712 = { video_id: a.videoId,', "const fechado: EstadoDoFilme0712 = { video_id: '',", 'G3 ponto 1: vídeo de outra conta = unavailable com eco do vídeo'],
   ['P2a erro de leitura vira "não existe"', 'serv', "  if (error || !Array.isArray(data)) throw new ErroDeLeitura0712('vinculo')", '  if (error || !Array.isArray(data)) return null', 'G6b ponto 2: cada leitura que falha LANÇA erro de leitura (vínculo, bucket, vídeo, perfil, recibo, pedido)'],
   ['P2b reexport sem exigir mídia durável', 'serv', '    if (midias.length === 0 || !midias.every((u) => midiaDuravel0712(u, origens))) return null\n', '', 'G8 ponto 2: filme antigo com clipe na fal = unavailable (falha fechada)'],
-  ['P2c montagem a caminho já abre a venda', 'puro', 'f.vinculo && f.guardada', 'f.vinculo', 'G5 montagem pendente não basta para vender'],
+  ["P2c montagem viva ignorada", 'puro', "f.guardada || f.renderLimpo === 'vivo'", 'f.guardada', 'G5 chave off mantém a montagem viva'],
   ['P3 402 sem conferir que o pedido foi gravado', 'rota', "    if (!gravado) return NextResponse.json({ erro: 'pedido_nao_gravado' }, { status: 500, headers: semCache })\n", '', 'E9 ponto 3: pedido NÃO gravado = 500, nunca 402'],
   ['P4a volta destrava pelo último recibo, não pela sessão', 'serv', [["    .eq('metadata->>stripe_session_id', stripeSessionId)\n", ''], ['const r = lerRecibo0712(segredo(), userId, stripeSessionId, (row as { metadata?: unknown }).metadata)', 'const m = (row as { metadata?: { stripe_session_id?: string } }).metadata; const r = lerRecibo0712(segredo(), userId, m?.stripe_session_id ?? stripeSessionId, m)']], null, 'H3 ponto 4: DUAS ABAS, retorno INVERTIDO: cada sessão destrava só o filme do próprio recibo'],
   ['P4b webhook aceita par sem assinatura', 'puro', "  return conferirAssinatura0712(secret, ['checkout', userId, videoId, renderId], m.clean_copy_sig) ? { userId, videoId, renderId } : null", '  return { userId, videoId, renderId }', 'H2 ponto 4: webhook grava recibo só com o par assinado'],

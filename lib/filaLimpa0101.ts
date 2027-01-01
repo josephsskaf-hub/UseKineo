@@ -3,7 +3,7 @@ import { submitCreatomateRender } from '@/lib/compose'
 import { depoisDaResposta } from '@/lib/posResposta'
 import { writeServerEvent } from '@/lib/serverEvents'
 import { COPIA_LIMPA_NA_HORA_0101, COPIA_LIMPA_NO_RENDER_0712, EVENTO_RENDER_LIMPO_0712,
-  lerCheckout0712, idDaTrava0712, metadadosDoRenderLimpo, renderIdValido } from '@/lib/copiaLimpa0712'
+  EVENTO_RECIBO_0712, lerRecibo0712, lerCheckout0712, idDaTrava0712, metadadosDoRenderLimpo, renderIdValido } from '@/lib/copiaLimpa0712'
 import { fonteReexportavel0712, guardarCopiaLimpa0712, vinculoDoFilme, type GuardaDaCopia0712 } from '@/lib/copiaLimpa0712Server'
 import { reportCopy, retryArchives } from '@/lib/fonteLimpa0101'
 
@@ -14,7 +14,7 @@ const jobId = (user: string, film: string) => idDaTrava0712(secret(), user, 'cle
 const HOUR = 3600000
 type State = {
   phase: 'queued' | 'sending' | 'sent' | 'stored' | 'review' | 'waiting' | 'mail'
-  rev: number; attempts: number; at: number; render?: string
+  rev: number; attempts: number; at: number; render?: string; discarded?: string; uncertain?: number
   video?: string; safety?: boolean; delayed?: number; due?: number
 }
 type Result = GuardaDaCopia0712 | { status: 'atrasada' }
@@ -29,6 +29,17 @@ export async function hasJob(db: SupabaseClient, user: string, film: string) {
   return !!data
 }
 const pending = { status: 'pendente' } as const
+
+// waitUntil starts immediately. Only the grant transaction confirms fulfillment.
+export async function afterGrant(db: SupabaseClient, session: string, order: { userId: string; renderId: string; videoId: string }) {
+  for (const ms of [0, 1000, 3000, 6000]) {
+    if (ms) await new Promise(resolve => setTimeout(resolve, ms))
+    const { data } = await db.from('stripe_events').select('id').eq('id', 'checkout_fulfilled:' + session).maybeSingle()
+    if (!data) continue
+    await prepareCopy(db, order.userId, order.renderId, false, 44000, order.videoId)
+    return
+  }
+}
 
 // A safety copy remains private until an entitled owner asks for it.
 export async function prepareCopy(db: SupabaseClient, user: string, film: string, background = false, wait = 0, video?: string, safety = false): Promise<Result> {
@@ -50,7 +61,7 @@ async function advance(db: SupabaseClient, user: string, film: string, wait: num
   if (error || !data) return pending
   let state = data.metadata as State
   async function move(changes: Partial<State>) {
-    const metadata = { ...state, ...changes, rev: state.rev + 1, at: Date.now() }
+    const metadata = { ...state, at: Date.now(), ...changes, rev: state.rev + 1 }
     const saved = await row().update({ metadata }).eq('id', id).eq('name', JOB)
       .eq('metadata->>rev', String(state.rev)).select('id').maybeSingle()
     if (saved.error) throw Error('clean update')
@@ -62,21 +73,35 @@ async function advance(db: SupabaseClient, user: string, film: string, wait: num
     if (!await move({ safety: false, video: video ?? state.video, at: state.at })) return pending
   }
   const notReady = () => state.delayed && !state.safety ? { status: 'atrasada' } as const : pending
-  async function failed(reason: string, uncertain = false) {
+  async function failed(reason: string, keepRender = false) {
     const now = Date.now()
-    const exhausted = state.attempts >= 3 && !uncertain
-    const delayed = exhausted ? state.delayed || now : state.delayed
+    // A send or a poll already owns its attempt until it resolves.
+    const active = state.phase === 'sending' || state.phase === 'sent' || state.phase === 'review'
+    const attempts = active ? Math.max(1, state.attempts) : state.attempts + 1
+    const exhausted = attempts >= 3
+    const firstAlert = exhausted && !state.delayed
+    const delayed = exhausted ? state.delayed || now : undefined
     const due = delayed && now - delayed >= 24 * HOUR ? now + 24 * HOUR : now + HOUR
-    if (await move(uncertain ? { phase: 'sending' } : {
-      phase: exhausted ? 'waiting' : 'queued', delayed, due: exhausted ? due : undefined, render: undefined,
+    if (await move({
+      attempts, phase: exhausted ? 'waiting' : 'queued',
+      delayed, due: exhausted ? due : undefined, render: keepRender ? state.render : undefined,
+      discarded: keepRender ? state.discarded : state.render ?? state.discarded,
     })) {
       await reportCopy(db, user, film, reason).catch(() => {})
-      if (exhausted && delayed === now) {
+      if (firstAlert) {
         await import('@/lib/founderAlert').then(m => m.alertFounderOnce({
           kind: 'clean_copy_delayed', stripeSessionId: id!, path, subject: 'Kineo · Cópia limpa em espera',
           text: 'Conta ' + user + '\nFilme ' + (state.video || film) + '\nMontagem ' + film,
         })).catch(() => {})
       }
+    }
+    return notReady()
+  }
+  async function lostResponse() {
+    state.uncertain = (state.uncertain ?? 0) + 1
+    if (state.attempts >= 3) return failed('unconfirmed')
+    if (await move({ phase: 'review' })) {
+      await reportCopy(db, user, film, 'submit').catch(() => {})
     }
     return notReady()
   }
@@ -87,38 +112,42 @@ async function advance(db: SupabaseClient, user: string, film: string, wait: num
   }
   if (state.phase === 'review' || state.phase === 'sending') {
     if (Date.now() - state.at < 180000) return notReady()
-    const linked = await vinculoDoFilme(db, user, film)
-    if (linked && linked.renderLimpo !== state.render && state.phase === 'sending') {
-      if (!await move({ phase: 'sent', render: linked.renderLimpo })) return notReady()
+    const linked = await vinculoDoFilme(db, user, film).catch(() => undefined)
+    if (linked === undefined) return failed('lookup', true)
+    const render = linked?.renderLimpo ?? state.render
+    if (render && render !== state.discarded) {
+      if (!await move({ phase: 'sent', render })) return notReady()
     } else {
+      if (state.phase === 'sending') state.uncertain = (state.uncertain ?? Math.max(0, state.attempts - 1)) + 1
       if (state.attempts >= 3) return failed('unconfirmed')
       if (!await move({ phase: 'queued' })) return notReady()
     }
   }
   if (state.phase === 'queued') {
-    const old = await vinculoDoFilme(db, user, film)
-    if (old && !state.attempts) {
-      const saved = await guardarCopiaLimpa0712(db, user, film, wait)
-      if (saved.status !== 'falhou') {
-        await move({ phase: saved.status === 'guardada' ? 'stored' : 'sent', render: old.renderLimpo })
-        return saved
-      }
+    const old = state.render ? { renderLimpo: state.render } : await vinculoDoFilme(db, user, film).catch(() => undefined)
+    if (old === undefined) return failed('lookup')
+    if (old && old.renderLimpo !== state.discarded) {
+      if (!await move({ phase: 'sent', attempts: state.attempts + 1, render: old.renderLimpo, uncertain: 0 })) return notReady()
     }
-    if (!await move({ phase: 'sending', attempts: state.attempts + 1, render: old?.renderLimpo })) return notReady()
+  }
+  if (state.phase === 'queued') {
+    if ((state.uncertain ?? 0) >= 3) return failed('unconfirmed')
+    if (!await move({ phase: 'sending', attempts: state.attempts + 1, uncertain: state.uncertain ?? 0 })) return notReady()
     const source = await fonteReexportavel0712(db, user, film, true).catch(() => null)
     if (!source) return failed('source')
     let render: string
     try {
-      render = await submitCreatomateRender(source.source)
+      render = await submitCreatomateRender(source.source, undefined, { userId: user })
     } catch (e) {
       // Give the first submission time to surface before retrying.
-      return failed('submit', (e as { ambiguous?: boolean })?.ambiguous === true)
+      if (!(e as { ambiguous?: boolean })?.ambiguous) return failed('submit')
+      return lostResponse()
     }
     const metadata = metadadosDoRenderLimpo({ secret: secret(), userId: user, renderMarcado: film,
       renderLimpo: render, modo: COPIA_LIMPA_NO_RENDER_0712, removidos: source.removidos })
-    if (!metadata) return failed('render_id', true)
+    if (!metadata) return lostResponse()
     const linked = await writeServerEvent({ name: EVENTO_RENDER_LIMPO_0712, userId: user, sessionId: film, path, metadata }).catch(() => false)
-    if (!await move({ phase: 'sent', render })) return pending
+    if (!await move({ phase: 'sent', render, uncertain: 0 })) return pending
     if (!linked) await reportCopy(db, user, film, 'link')
   }
   const saved = await guardarCopiaLimpa0712(db, user, film, wait, state.render)
@@ -130,7 +159,8 @@ async function advance(db: SupabaseClient, user: string, film: string, wait: num
       }
     } else if (state.phase !== 'stored') await move({ phase: 'stored' })
   } else if (saved.status === 'falhou') return failed('render')
-  else if (Date.now() - state.at > 180000) return failed('storage')
+  else if (saved.retry || saved.status === 'sem_vinculo') return failed('storage', true)
+  else if (state.phase === 'sent') await move({ phase: 'sent', attempts: Math.max(1, state.attempts) })
   return saved.status === 'guardada' ? saved : notReady()
 }
 
@@ -152,7 +182,7 @@ async function drainJobs(db: SupabaseClient) {
   }))
 }
 
-type Settlement = { id: string; payment_status?: string; metadata?: unknown }
+type Settlement = { id: string; created?: number; payment_status?: string; metadata?: unknown }
 export async function reconcilePaid(db: SupabaseClient, sessions?: AsyncIterable<Settlement>) {
   if (!sessions && !process.env.STRIPE_SECRET_KEY) return
   const deadline = Date.now() + 20000
@@ -191,23 +221,34 @@ async function recover(db: SupabaseClient, sessions: AsyncIterable<Settlement> |
       }, { timeout: Math.max(1, deadline - Date.now()), maxNetworkRetries: 0 })
       for (const event of page.data) {
         if (Date.now() >= deadline) return
-        yield event.data.object as Settlement
+        yield { ...(event.data.object as Settlement), created: event.created }
       }
       if (!page.has_more || !page.data.length) return
       starting_after = page.data[page.data.length - 1].id
     }
   }
-  const { reciboDaSessao0712, registrarReciboPago0712 } = await import('@/lib/copiaLimpa0712Server')
+  const orders = new Map<string, Settlement>()
   for await (const s of sessions ?? payments()) {
     if (Date.now() >= deadline) return
-    const par = s.payment_status === 'paid' && lerCheckout0712(secret(), s.metadata)
-    if (!par) continue
-    try {
-      const { userId, renderId, videoId } = par
-      const receipt = await reciboDaSessao0712(db, userId, s.id)
+    if (s.payment_status === 'paid' && lerCheckout0712(secret(), s.metadata)) orders.set(s.id, s)
+  }
+  const sorted = [...orders.values()].sort((a,b) => (a.created ?? 0) - (b.created ?? 0))
+  const { registrarReciboPago0712 } = await import('@/lib/copiaLimpa0712Server')
+  for (let i = 0; i < sorted.length && Date.now() < deadline; i += 50) {
+    const batch = sorted.slice(i, i + 50)
+    const receipts = await db.from('events').select('user_id,metadata').eq('name', EVENTO_RECIBO_0712)
+      .in('metadata->>stripe_session_id', batch.map(s => s.id))
+    if (receipts.error) return
+    for (const s of batch) {
       if (Date.now() >= deadline) return
-      if (!receipt && !await registrarReciboPago0712(s)) throw Error('receipt')
-      if (Date.now() < deadline && COPIA_LIMPA_NA_HORA_0101 === 'on' && !await hasJob(db, userId, renderId)) await prepareCopy(db, userId, renderId, true, 0, videoId)
-    } catch { await reportCopy(db, par.userId, par.renderId, 'settlement') }
+      const { userId, renderId, videoId } = lerCheckout0712(secret(), s.metadata)!
+      try {
+        const receipt = receipts.data?.some(r => r.user_id === userId && lerRecibo0712(secret(), userId, s.id, r.metadata))
+        if (!receipt && !await registrarReciboPago0712(s, COPIA_LIMPA_NO_RENDER_0712, false)) throw Error('receipt')
+        if (Date.now() < deadline && COPIA_LIMPA_NA_HORA_0101 === 'on' && !await hasJob(db, userId, renderId)) {
+          await prepareCopy(db, userId, renderId, true, 0, videoId)
+        }
+      } catch { await reportCopy(db, userId, renderId, 'settlement') }
+    }
   }
 }

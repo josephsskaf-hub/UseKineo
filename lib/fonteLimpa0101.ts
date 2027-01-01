@@ -44,6 +44,14 @@ export async function reportCopy(db: SupabaseClient, user: string, render: strin
   await db.from('events').insert({ name: 'copia_limpa_falha_0101', user_id: user, session_id: render, path, metadata: { reason } })
 }
 
+async function missingBucket(error: { message?: string } | null) {
+  if (!/bucket.*(not found|does not exist|missing)/i.test(error?.message ?? '')) return
+  await import('@/lib/founderAlert').then(m => m.alertFounderOnce({
+    kind: 'clean_archive_missing', stripeSessionId: BUCKET, path,
+    subject: 'Kineo · Arquivo de mídia indisponível', text: 'Verificar o balde privado ' + BUCKET,
+  })).catch(() => {})
+}
+
 async function mirror(db: SupabaseClient, user: string, render: string, id: string, m: Archive) {
   const source = read(user, render, m)
   const urls = new Map<string,string>()
@@ -58,7 +66,10 @@ async function mirror(db: SupabaseClient, user: string, render: string, id: stri
       if (!res.ok || !res.body) throw Error('archive download')
       const contentType = res.headers.get('content-type') || 'application/octet-stream'
       const saved = await storage.upload(object, res.body, { contentType, upsert: false, duplex: 'half' })
-      if (saved.error && !/already exists|duplicate/i.test(saved.error.message)) throw Error('archive upload')
+      if (saved.error && !/already exists|duplicate/i.test(saved.error.message)) {
+        await missingBucket(saved.error)
+        throw Error('archive upload')
+      }
       urls.set(url, 'private:' + object)
     }
   }
@@ -103,13 +114,18 @@ export async function archiveFilm(db: SupabaseClient, user: string, render: stri
   }
 }
 
-async function original(db: SupabaseClient, user: string, render: string, live = false) {
-  const rows = await db.from('events').select('id,metadata').eq('user_id', user).eq('session_id', render).eq('name', EVENT).limit(2)
+async function original(db: SupabaseClient, user: string, render: string, live = false, timing?: { remaining?: number }) {
+  const rows = await db.from('events').select('id,metadata,created_at').eq('user_id', user).eq('session_id', render).eq('name', EVENT).limit(2)
   if (rows.error) throw Error('archive read')
   const row = rows.data?.find(x => x.metadata.approved) ?? rows.data?.[0]
   if (!row) return null
   const m = row.metadata as Archive
-  try { return read(user, render, m) }
+  try {
+    const source = read(user, render, m)
+    const remaining = Date.parse(row.created_at) + 1800000 - Date.now()
+    if (timing && (m.pending || m.fallback) && remaining > 0) timing.remaining = remaining
+    return source
+  }
   catch {
     if (!live && !m.fallback) await fallback(db, user, render, row.id, m)
     const script = m.original ?? m.script
@@ -124,15 +140,16 @@ export async function transferSource(db: SupabaseClient, owner: string, render: 
   await archiveFilm(db, to, gift, source, false, true)
 }
 
-export async function archivedSource(db: SupabaseClient, user: string, render: string, live = false) {
-  const source = await original(db, user, render, live)
+export async function archivedSource(db: SupabaseClient, user: string, render: string, live = false, timing?: { remaining?: number }) {
+  const source = await original(db, user, render, live, timing)
   if (!source) return null
   const urls = new Map<string,string>()
   for (const url of mediaUrlsOf(source)) {
-    if (durable(url) || (live && !url.startsWith('private:'))) continue
+    if (durable(url) || ((live || timing?.remaining) && temporary(url))) continue
     if (!url.startsWith('private:')) return null
-    const { data } = await db.storage.from(BUCKET).createSignedUrl(url.slice(8), 3600)
+    const { data, error } = await db.storage.from(BUCKET).createSignedUrl(url.slice(8), 3600)
     if (!data?.signedUrl) {
+      await missingBucket(error)
       const rows = await db.from('events').select('id,metadata').eq('user_id', user).eq('session_id', render).eq('name', EVENT).limit(2)
       const row = rows.data?.find(x => x.metadata.approved) ?? rows.data?.[0]
       const m = row?.metadata as Archive

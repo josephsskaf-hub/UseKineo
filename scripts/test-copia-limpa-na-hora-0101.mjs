@@ -15,17 +15,20 @@ const source = { width: 720, height: 1280, duration: 15, frame_rate: 24, element
   { type: 'text', track: 9, text: 'usekineo.com/free' }, { type: 'text', text: 'private caption' },
 ] }
 const now = Date.parse('2027-01-01T21:00Z')
-function fixture({ fail = '', off = false, onMeter = () => {}, stripe, timers = {} } = {}) {
+function fixture({ fail = '', off = false, onMeter = () => {}, stripe, timers = {}, poll, beforeWrite = () => {}, onBatch = () => {}, production = false } = {}) {
   let clock = now + 3600000, downloads = 0, queries = 0, n = 0
   const notifications = [], mail = []
   const events = [], files = new Set(), tasks = [], calls = [], alerts = []
-  const tables = { events, videos: [{ id: video, render_id: film, user_id: user, created_at:new Date(clock).toISOString() }], profiles: [{ id: user, plan: 'free' }] }
+  const tables = { events, stripe_events: [], videos: [{ id: video, render_id: film, user_id: user, created_at:new Date(clock).toISOString() }], profiles: [{ id: user, plan: 'free' }] }
   const db = {
     storage: {
       createBucket: async (name, opts) => { assert.notEqual(name, 'fontes-limpas'); assert.equal(opts.public, false); return {} },
       from: name => ({
         list: async (dir, o) => ({ data: files.has(name + '/' + dir + '/' + o.search) ? [{ name: o.search }] : [] }),
-        upload: async path => { files.add(name + '/' + path); return {} },
+        upload: async path => {
+          if (name === 'fontes-limpas' && fail === 'bucket') return {error:{message:'Bucket not found'}}
+          if (name === 'copias-limpas' && fail === 'slow' && n++ < 3) return {error:{message:'retry'}}
+          files.add(name + '/' + path); return {} },
         createSignedUrl: async path => ({ data: { signedUrl: 'https://private.invalid/' + name + '/' + path } }),
       }),
     },
@@ -46,11 +49,12 @@ function fixture({ fail = '', off = false, onMeter = () => {}, stripe, timers = 
         limit(n) { limit = n; return this }, range(i,j) { offset = i; limit = j-i+1; return this },
         eq(k,v) { filters.push(r => value(r,k) === v); return this },
         is(k,v) { filters.push(r => value(r,k) === String(v) || (v === null && value(r,k) === 'undefined')); return this },
-        in(k,vs) { filters.push(r => vs.includes(value(r,k))); return this },
+        in(k,vs) { if (k==='metadata->>stripe_session_id') onBatch(vs); filters.push(r => vs.includes(value(r,k))); return this },
         gte(k,v) { filters.push(r => r[k] >= v); return this }, lt(k,v) { filters.push(r => r[k] < v); return this },
         lte(k,v) { filters.push(r => value(r,k) <= v); return this },
         update(row) { changes = row; return this },
         async insert(row) {
+          beforeWrite(row.name)
           if (fail === 'queue' && row.name === 'copia_limpa_fila_0101' && n++ === 0) return { error: { code: 'busy' } }
           if (row.id && rows.some(r => r.id === row.id)) return { error: { code: '23505' } }
           rows.push({ created_at: new Date(clock).toISOString(), ...structuredClone(row) })
@@ -75,7 +79,8 @@ function fixture({ fail = '', off = false, onMeter = () => {}, stripe, timers = 
   }
   const load = createOfflineLoader({
     env: { STRIPE_SECRET_KEY: stripe ? 'offline' : '', NEXT_PUBLIC_SUPABASE_URL: 'https://db.invalid', SUPABASE_SERVICE_ROLE_KEY: 'test', RESEND_API_KEY: 'offline', CREATOMATE_API_KEY: 'offline' },
-    source: (file, s) => off && file === 'lib/copiaLimpa0712.ts' ? s.replace("'off' | 'on' = 'on'", "'off' | 'on' = 'off'") : s,
+    source: (file, s) => production && file==='lib/copiaLimpa0712Server.ts'
+      ? execFileSync('git',['show','origin/main:'+file],{encoding:'utf8'}) : off && file === 'lib/copiaLimpa0712.ts' ? s.replace("'off' | 'on' = 'on'", "'off' | 'on' = 'off'") : s,
     globals: { Date: class extends Date { static now() { return clock } constructor(...a) { super(...(a.length ? a : [clock])) } },
       setTimeout, clearTimeout, ...timers, AbortSignal: {timeout: ms => ({ms})}, fetch: async (url, opt) => {
       if (url.includes('fal.media')) { downloads++; if (fail === 'archive') throw Error('unavailable') }
@@ -85,7 +90,7 @@ function fixture({ fail = '', off = false, onMeter = () => {}, stripe, timers = 
     } },
     mocks: {
       '@/lib/stripe': {stripe},
-      '@/lib/founderAlert': { alertFounderOnce: async input => notifications.push(input) },
+      ...(fail === 'bucket' ? {'@/lib/supplier/notify':{notifyFounder:async subject=>{notifications.push(subject);return {delivered:true}}}} : {'@/lib/founderAlert': { alertFounderOnce: async input => notifications.push(input) }}),
       'next/server': { NextResponse: { json: Response.json, redirect: url => Response.redirect(url) } },
       '@/lib/supabase/server': { createClient: () => ({ auth: { getUser: async () => ({ data: { user: { id: user } } }) } }) },
       '@supabase/supabase-js': { createClient: () => db },
@@ -100,10 +105,11 @@ function fixture({ fail = '', off = false, onMeter = () => {}, stripe, timers = 
           calls.push(s)
           if (fail === 'three' && calls.length <= 4) throw Object.assign(Error(), { ambiguous: false })
           if (calls.length === 2 && fail === 'rejected') throw Object.assign(Error(), { ambiguous: false })
-          if (calls.length === 2 && fail === 'unknown') throw Object.assign(Error(), { ambiguous: true })
+          if (fail === 'lost' || (calls.length === 2 && fail === 'unknown')) throw Object.assign(Error(), { ambiguous: true })
           return film.slice(0,-1) + calls.length
         },
         async pollCreatomateRender(id) {
+          if (poll) return poll(id)
           return { status: fail === 'terminal' && id.endsWith('2') ? 'failed' : 'succeeded', url: 'https://cdn.invalid/file' }
         },
       },
@@ -117,9 +123,14 @@ function fixture({ fail = '', off = false, onMeter = () => {}, stripe, timers = 
     await server.pedirCopiaLimpaNoCompose({ userId: user, renderMarcado: film, watermark: true, source })
     await drain()
   }
-  const pay = (id = 'session') => server.registrarReciboPago0712({ id, metadata: {
+  const pay = async (id = 'session') => {
+    tables.stripe_events.push({id:'checkout_fulfilled:'+id})
+    const saved = await server.registrarReciboPago0712({ id, metadata: {
     supabase_user_id: user, ...pure.metadadosDoCheckout0712('test', user, video, film),
-  } })
+    } })
+    if (tasks.length) await tasks.shift()()
+    return saved
+  }
   const get = (id = 'session', who = user) => server.entregarPorSessao0712({ admin: db, userId: who, stripeSessionId: id })
   async function drain() { while (tasks.length) await tasks.shift()() }
   return { tables, tick: ms => { clock += ms }, downloads: () => downloads, queries: () => queries, notifications, mail, tasks, load, db, server, api, compose, pay, get, drain, events, files, calls, alerts, profile: tables.profiles[0] }
@@ -215,8 +226,11 @@ assert.equal(m.alerts.length, 3)
 assert.equal((await quota.readQuota(m.db, new Date('2027-01-10T00:00Z'))).estimatedCredits, 0)
 const reads = m.queries()
 assert.equal(await meter.pauseTest({ email: 'test-person@example.invalid' }), false)
-assert.equal(await meter.pauseTest({ userId: user }), false)
 assert.equal(m.queries(), reads)
+assert.equal(await meter.pauseTest({ userId: user }), false)
+assert.equal(m.queries(), reads + 1)
+m.profile.email = house
+assert.equal(await meter.pauseTest({ userId: user }), true)
 assert.equal(await meter.pauseTest({ email: house }), true)
 const code = readFileSync('lib/compose.ts','utf8')
 let sent = 0
@@ -231,6 +245,7 @@ const submit = createOfflineLoader({
   mocks: { '@/lib/creatomateUsage0101': meter },
 })('lib/compose.ts').submitCreatomateRender
 await assert.rejects(submit(source, undefined, { email: house }), /paused/)
+await assert.rejects(submit(source, undefined, { userId: user }), /paused/)
 assert.equal(sent, 0)
 assert.equal(await submit(source, undefined, { email: 'test-person@example.invalid' }), film)
 assert.equal(sent, 1)
@@ -250,8 +265,8 @@ for (const wait of [61000, 1800000]) {
   const t = fixture({ fail:'archive' })
   await t.compose()
   const offer = () => t.server.estadoDoFilme0712({ admin: t.db, userId:user, videoId:video })
-  assert.equal((await offer()).checkout_ready, false)
-  assert.equal((await t.server.vincularCheckout0712({ userId:user, videoId:video })).ok, false)
+  assert.equal((await offer()).checkout_ready, true)
+  assert.equal((await t.server.vincularCheckout0712({ userId:user, videoId:video })).ok, true)
   for (let n = 0; n < 5; n++) {
     t.tick(wait)
     await Promise.all([t.api.resumeCopies(t.db), t.api.resumeCopies(t.db)])
@@ -269,7 +284,11 @@ broken.events.find(r => r.name === 'copia_limpa_fonte_0101').metadata.signature 
 await broken.pay()
 await broken.drain()
 assert.equal((await broken.get()).resultado, 'pronta')
-for (const fail of ['receipt','queue']) {
+let baseline
+for (const fail of ['main','success','receipt','queue']) {
+  const writes=[]
+  let granted=false
+  const beforeWrite=name=>{ if(!granted) writes.push(name) }
   let reads = 0
   const stripe = {
     webhooks: { constructEvent: body => JSON.parse(body) },
@@ -281,8 +300,9 @@ for (const fail of ['receipt','queue']) {
       return {data:[event],has_more:false}
     } },
   }
-  const t = fixture({fail,stripe})
-  await t.compose()
+  const t = fixture({fail,stripe,production:fail==='main',beforeWrite})
+  if (fail !== 'main') await t.compose()
+  writes.length=0
   const session = {id:'session',mode:'subscription',payment_status:'paid',customer:'cus_1',subscription:'sub_1',
     currency:'usd',amount_total:900,amount_subtotal:900,metadata:{tier:'starter',supabase_user_id:user,
     ...t.load('lib/copiaLimpa0712.ts').metadadosDoCheckout0712('test',user,video,film)}}
@@ -290,7 +310,21 @@ for (const fail of ['receipt','queue']) {
   Object.assign(t.profile,{email:'buyer@example.invalid',has_paid:false,is_pro:false,credit_rule:null,video_credits:0,stripe_customer_id:'cus_1',stripe_subscription_id:null})
   t.tables.stripe_events=[]
   const db = banco(t.tables)
-  db.rpc = rpcDaRegra(()=>t.tables.profiles,()=>t.events,()=>t.tables.stripe_events)
+  const from=db.from
+  db.from=table=>{
+    const query=from(table)
+    for(const op of ['insert','update','delete','upsert']){
+      const fn=query[op]
+      if(fn) query[op]=(...args)=>{beforeWrite(table+'.'+op);return fn(...args)}
+    }
+    return query
+  }
+  const rpc=rpcDaRegra(()=>t.tables.profiles,()=>t.events,()=>t.tables.stripe_events)
+  db.rpc=(name,...args)=>{
+    if(name==='grant_purchase_2612') granted=true
+    else beforeWrite(name)
+    return rpc(name,...args)
+  }
   const load = createOfflineLoader({
     env:{NEXT_PUBLIC_SUPABASE_URL:'https://db.invalid',SUPABASE_SERVICE_ROLE_KEY:'test',STRIPE_WEBHOOK_SECRET:'offline'},
     globals:{setTimeout,clearTimeout,Response,console:{log(){},warn(){},error:console.error}},
@@ -303,9 +337,18 @@ for (const fail of ['receipt','queue']) {
   assert.equal(t.profile.has_paid,true)
   const credits = load('lib/checkoutPricing.ts').TIER_CREDITS.starter
   assert.equal(t.profile.video_credits,credits)
+  assert.equal(granted,true)
+  if (fail==='main'){
+    assert.ok(writes.includes('copia_limpa_0712_recibo'))
+    baseline=writes
+    continue
+  }
+  if (fail!=='receipt') assert.deepEqual(writes,baseline,'Same writes before grant as origin/main')
   const count = name => t.events.filter(r=>r.name===name).length
   assert.equal(count('copia_limpa_0712_recibo'),fail==='receipt'?0:1)
   assert.equal(count('copia_limpa_fila_0101'),0)
+  await t.drain().catch(() => { assert.equal(fail,'queue') })
+  assert.equal(count('copia_limpa_fila_0101'), fail==='success'?1:0)
   await Promise.all([t.api.resumeCopies(t.db),t.api.resumeCopies(t.db)])
   await t.drain()
   assert.equal(reads,1)
@@ -362,6 +405,102 @@ await missing.api.reconcilePaid(missing.db,paid('paid'))
 await missing.drain()
 assert.equal(missing.calls.length,2)
 assert.equal((await missing.get()).resultado,'pronta')
+const job = t => t.events.find(e=>e.name==='copia_limpa_fila_0101').metadata
+const resume = t => t.api.resumeCopies(t.db)
+const hour = 3600000
+const ready={status:'succeeded',url:'https://cdn.invalid/file'}
+let rendering=true
+const live=fixture({poll:()=>rendering?{status:'rendering'}:ready})
+await live.compose()
+await live.api.prepareCopy(live.db,user,film)
+live.tick(181000)
+await resume(live)
+live.tick(181000)
+await resume(live)
+assert.equal(live.calls.length,2)
+assert.equal(job(live).phase,'sent')
+assert.equal(job(live).attempts,1)
+rendering=false
+await resume(live)
+assert.equal(job(live).phase,'stored')
+assert.equal(live.calls.length,2)
+
+const slow=fixture({fail:'slow'})
+await slow.compose()
+await slow.api.prepareCopy(slow.db,user,film)
+for(let i=0;i<2;i++){slow.tick(181000);await resume(slow)}
+assert.equal(job(slow).phase,'waiting')
+assert.equal(job(slow).attempts,3)
+assert.equal(slow.notifications.length,1)
+slow.tick(hour)
+await resume(slow)
+assert.equal(slow.calls.length,2)
+assert.ok(slow.files.size>=2)
+
+const gone=fixture({poll:()=>{throw Object.assign(Error('missing'),{status:404})}})
+await gone.compose()
+gone.events.push(...old.events.filter(e=>e.metadata?.render_limpo))
+await gone.api.prepareCopy(gone.db,user,film)
+assert.equal(job(gone).attempts,1)
+assert.equal(gone.calls.length,1,'Inspect the old id before submitting')
+for(const attempts of [2,3]){await resume(gone);assert.equal(job(gone).attempts,attempts)}
+assert.equal(gone.notifications.length,1)
+assert.equal(job(gone).due-job(gone).at,hour)
+gone.tick(24*hour)
+await resume(gone)
+assert.equal(job(gone).due-job(gone).at,24*hour)
+assert.equal(gone.notifications.length,1)
+
+const lost=fixture({fail:'lost'})
+await lost.compose()
+await lost.api.prepareCopy(lost.db,user,film)
+for(const wait of [180000,180000,hour,24*hour]){lost.tick(wait);await resume(lost)}
+assert.equal(lost.calls.length,4,'One marked and at most three unconfirmed submissions')
+assert.equal(lost.notifications.length,1)
+
+const bucket=fixture({fail:'bucket'})
+await bucket.compose()
+for(let i=0;i<3;i++){bucket.tick(61000);await resume(bucket);await bucket.drain()}
+await new Promise(resolve=>setImmediate(resolve))
+assert.equal(bucket.notifications.length,1)
+assert.equal(bucket.calls.length,2)
+assert.equal(job(bucket).phase,'stored')
+
+const paused=fixture({fail:'archive'})
+await paused.compose()
+paused.tick(40000)
+await paused.pay()
+assert.equal(paused.calls[1].elements[0].source,source.elements[0].source)
+assert.equal((await paused.get()).resultado,'pronta')
+
+const pages=[],batches=[]
+const event=(id,created)=>({id:'evt_'+id,created,data:{object:{id,payment_status:'paid',metadata:{...signed,supabase_user_id:user}}}})
+const ordered=fixture({onBatch:ids=>batches.push([...ids]),stripe:{events:{list:async params=>{
+  pages.push(params.starting_after)
+  return params.starting_after?{data:[event('first',1)]}:{data:[event('last',3),event('middle',2)],has_more:true}
+}}}})
+await ordered.compose()
+await ordered.server.registrarReciboPago0712(event('middle',2).data.object,'public',false)
+await resume(ordered)
+assert.deepEqual(pages,[undefined,'evt_middle'])
+assert.deepEqual(batches,[['first','middle','last']])
+assert.deepEqual(ordered.events.filter(e=>e.name==='copia_limpa_0712_recibo').map(e=>e.metadata.stripe_session_id),['middle','first','last'])
+
+const work=[]
+const clip=createOfflineLoader({mocks:{
+  '@/lib/clips/freeClipWatermark':{parseBrandMarker:()=>true,cleanClipSourcePath:()=>'',brandFreeClip:d=>d.poll(film)},
+  '@/lib/compose':{pollCreatomateRender:async()=>({...ready,exactDurationSeconds:15})},
+  '@/lib/posResposta':{depoisDaResposta:(_,fn)=>{work.push(fn);return true}},
+  '@/lib/recreate/seuVideo':{},'@/lib/serverEvents':{},
+  '@/lib/creatomateUsage0101':{completeDuration:async (id,sec)=>work.push([id,sec])},
+}})('lib/clips/freeClipWatermarkServer.ts')
+assert.equal((await clip.persistFreeClipWithMark({row:{id:video,user_id:user}})).url,ready.url)
+await new Promise(resolve=>setImmediate(resolve))
+assert.equal(work.length,1)
+await work.shift()()
+assert.deepEqual(work,[[film,15]])
+console.log('OK · live id, storage retries, missing render, daily recovery, archive alert, pages and clip duration')
+
 const late = fixture({fail:'three'})
 late.profile.email='owner@example.invalid'
 await late.compose()
@@ -386,7 +525,8 @@ const download = await late.load('app/api/compose/copia-limpa/route.ts').GET({ne
 assert.match(download.headers.get('location'), /private.invalid\/copias-limpas\//)
 const started = fixture(), rollback = fixture({off:true})
 await started.compose()
-await started.pay()
+await started.api.prepareCopy(started.db,user,film,true,0,video)
+await started.server.registrarReciboPago0712({id:'session',metadata:{supabase_user_id:user,...started.load('lib/copiaLimpa0712.ts').metadadosDoCheckout0712('test',user,video,film)}})
 rollback.events.push(...structuredClone(started.events))
 await rollback.api.resumeCopies(rollback.db)
 assert.equal((await rollback.get()).resultado,'pronta')

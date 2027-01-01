@@ -14,10 +14,12 @@ type Status = SameFilmImpression['kind'] | 'loading' | 'unavailable'
 
 function useCleanCopyAvailability(actor?: string | null, film?: string | null): Status {
   const [reply, setReply] = useState<{ actor: string; film: string; status: Status } | null>(null)
+  const [revision, refresh] = useState(0)
   useEffect(() => {
     if (!actor || !film) { setReply(null); return }
     const setStatus = (status: Status) => setReply({ actor, film, status })
     const controller = new AbortController()
+    let recheck: number | undefined
     const timer = typeof window === 'undefined' ? null : window.setTimeout(() => {
       controller.abort()
       setStatus('unavailable')
@@ -29,11 +31,19 @@ function useCleanCopyAvailability(actor?: string | null, film?: string | null): 
         if (!response.ok) throw new Error('clean_copy_unconfirmed')
         const result = await response.json()
         if (result?.video_id !== film || !['stored', 'reexport', 'unavailable'].includes(result.status)) throw new Error('wrong_film_or_status')
-        if (!controller.signal.aborted) setStatus(result.checkout_ready === true ? result.status : 'unavailable')
+        if (controller.signal.aborted) return
+        if (result.checkout_ready && result.recheck_ms > 0 && typeof window !== 'undefined') {
+          recheck = window.setTimeout(() => { setReply(null); refresh(n => n + 1) }, result.recheck_ms)
+        }
+        setStatus(result.checkout_ready === true ? result.status : 'unavailable')
       }).catch(() => { if (!controller.signal.aborted) setStatus('unavailable') })
       .finally(() => { if (timer !== null) window.clearTimeout(timer) })
-    return () => { controller.abort(); if (timer !== null) window.clearTimeout(timer) }
-  }, [actor, film])
+    return () => {
+      controller.abort()
+      if (timer !== null) window.clearTimeout(timer)
+      if (recheck !== undefined) window.clearTimeout(recheck)
+    }
+  }, [actor, film, revision])
   return reply && reply.actor === actor && reply.film === film ? reply.status : 'loading'
 }
 
