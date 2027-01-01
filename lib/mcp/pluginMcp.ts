@@ -1,4 +1,5 @@
 import { SCRIPT_MAX_CHARS } from '@/lib/gptHandoff'
+import { filmInHand } from '@/lib/mcp/pluginLatest0101'
 import { filmCorrection, resolutionRequest, scriptExceedsShort, shortOption } from '@/lib/mcp/pluginShortOption'
 import { filmGrantCountry } from '@/lib/mcp/pluginCountry'
 import { confirmedSuspension } from '@/lib/safety/accountSuspension'
@@ -163,7 +164,7 @@ async function create(ctx: StudioCtx, args: Fields, paused: readonly string[], l
     if (resolution) return openEditor(args, 'resolution_unavailable', '1080p cannot be selected here. ')
   }
   if (!balance.canRender || balance.credits < credits) {
-    if (inPluginFilm()) return openEditor(args, 'no_balance', 'Nothing was charged. ', credits, balance.credits)
+    if (inPluginFilm()) return withFilm(ctx, openEditor(args, 'no_balance', 'Nothing was charged. ', credits, balance.credits))
     return insufficient({ credits_needed: credits, credits_available: balance.credits })
   }
   if (inPluginFilm() && input.engine === 'hollywood' && !balance.hollywoodAllowed) {
@@ -216,6 +217,18 @@ function editorLink(args: Fields) {
   return { url: editor.href, fits }
 }
 
+// The film already in hand comes before anything about credits.
+async function withFilm(ctx: StudioCtx, outcome: Outcome): Promise<Outcome> {
+  const film = inPluginFilm() ? await filmInHand(ctx.db, ctx.userId) : null
+  const data = outcome.result.structuredContent
+  if (!film || !object(data)) return outcome
+  const [first] = outcome.result.content as Array<{ text: string }>
+  const summary = first.text.slice(0, first.text.lastIndexOf(JSON.stringify(data))).trim()
+  const meta = object(outcome.result._meta) ? outcome.result._meta : undefined
+  return { ...outcome, ...answer({ ...data, latest_film: film.latest_film }, (film.summary + ' ' + summary).trim(), meta),
+    motivo: outcome.motivo ?? (typeof data.reason === 'string' ? data.reason : 'film_' + film.latest_film.status) }
+}
+
 function openEditor(args: Fields, reason: string, notice: string, needed?: unknown, available?: unknown): Outcome {
   const { url, fits } = editorLink(args)
   const low = ['no_balance', 'insufficient_credits', 'trial_credits_spent', 'trial_credits_stalled'].includes(reason) &&
@@ -250,7 +263,7 @@ async function runTool(ctx: StudioCtx, name: string, args: Fields, paused: reado
     const { credits, engines } = r.data
     const can_render_now = (!inPluginFilm() || canFilm(ctx.email, ctx.userId)) && r.data.can_render_now
     const id = createHash('sha256').update('kineo:chatgpt:' + ctx.userId).digest('hex')
-    return answer({ id, credits, can_render_now, engines }, `Available balance: ${credits} credits.`)
+    return withFilm(ctx, answer({ id, credits, can_render_now, engines }, `Available balance: ${credits} credits.`))
   }
   if (name === TOOL_LIST) {
     const n = args.limit === undefined ? 5 : args.limit
@@ -258,7 +271,7 @@ async function runTool(ctx: StudioCtx, name: string, args: Fields, paused: reado
     const r = await studioListVideos(ctx, n)
     if (!r.ok || !Array.isArray(r.data.videos)) return fail('The video library is unavailable.')
     const videos = r.data.videos.map(({ id, title, duration_seconds, status }) => ({ title, duration_seconds, status, library_url: pluginLibraryUrl(id) }))
-    return answer({ videos, count: videos.length })
+    return withFilm(ctx, answer({ videos, count: videos.length }))
   }
   if (name !== TOOL_STATUS || !own(args, ['job_id']) || typeof args.job_id !== 'string' || !/^[A-Za-z0-9_-]{8,100}$/.test(args.job_id)) return fail('A valid job_id is required.')
   const r = await studioVideoStatus(ctx, args.job_id)

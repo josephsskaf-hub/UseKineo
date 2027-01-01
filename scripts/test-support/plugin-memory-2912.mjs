@@ -36,7 +36,8 @@ export function pluginMemory() {
       if (update) found.forEach(r => Object.assign(r, structuredClone(update)))
       if (remove) found.forEach(r => rows.splice(rows.indexOf(r), 1))
       if (one && found.length > 1) return { data: null, error: { message: 'not unique' } }
-      const result = found.map(row => fields ? Object.fromEntries(fields.map(k => [k, read(row, k)])) : row)
+      // Like PostgREST: a JSON field comes back under its own key.
+      const result = found.map(row => fields ? Object.fromEntries(fields.map(k => [k.split('->>').pop(), read(row, k)])) : row)
       return { data: structuredClone(one ? result[0] ?? null : result), error: null }
     }
     return {
