@@ -324,7 +324,7 @@ function paypalLink(tier: string): string {
   // KINEO-CREDITO-POR-SEGUNDO-2612 — o link diz a conta de créditos que esta carta mostra: o caixa do PayPal não tem página de confirmação e pede essa prova.
   const conta = regraDeQuemChega(Date.now()) === 'segundo' ? '&cr=segundo' : ''
   return PAYPAL_TIERS.has(tier)
-    ? `https://www.usekineo.com/api/paypal/checkout?tier=${tier}${conta}`
+    ? `https://www.usekineo.com/api/paypal/checkout?tier=${tier}${conta}&from=card_recovery`
     : 'https://www.usekineo.com/pricing'
 }
 // ═══ KINEO-RECOVERY-NO-MINT-LINK-2026-08-11 — O LINK DE CHECKOUT FOI CORTADO ═══

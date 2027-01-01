@@ -142,6 +142,7 @@ function banco(tabelas, { falhas = 0, semColuna = false } = {}) {
     }
     const um = async () => { const r = roda(); return r.error ? r : { data: r.data[0] ?? null, error: null } }
     const q = { select: (c) => { if (!muda) cols = c; return q }, eq: (c, v) => (onde.push((x) => (x[c] ?? null) === v), q), is: (c, v) => (onde.push((x) => (x[c] ?? null) === v), q), in: (c, vs) => (onde.push((x) => vs.includes(x[c])), q),
+      not: (c, op, v) => { assert.equal(op, 'is'); assert.equal(v, null); onde.push(x => x[c] != null); return q },
       order: () => q, limit: () => q, range: () => q, update: (p) => { muda = p; return q }, insert: async (r) => { (tabelas[t] ??= []).push(r); escritas.push([t, r]); return { data: null, error: null } }, single: um, maybeSingle: um, then: (a, b) => Promise.resolve(roda()).then(a, b) }
     return q
   } }

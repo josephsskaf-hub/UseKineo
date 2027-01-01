@@ -1,5 +1,6 @@
 'use client'
 
+import { PayPalButton, PayPalNotice, usePayPalScreen } from '@/components/billing/PayPalButton0101'
 import { starterTerms } from '@/lib/billing/planTerms'
 import { useEffect, useId, useRef, useState } from 'react'
 import { useInterfaceLanguage } from '@/components/InterfaceLanguage'
@@ -60,6 +61,7 @@ export default function PortaDoFilme({ videoId, seconds, texto, quote, regra, af
   const reset = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const request = useRef<AbortController | null>(null)
   const heading = useId()
+  const paypal = usePayPalScreen()
 
   useEffect(() => {
     const returned = (event: PageTransitionEvent) => { if (event.persisted) stopCheckout() }
@@ -141,6 +143,7 @@ export default function PortaDoFilme({ videoId, seconds, texto, quote, regra, af
       <button type="button" ref={trigger} className="pf-open" aria-haspopup="dialog" data-cta-primario="" onClick={open}>
         {he ? `יצירת הסרט באורך ${length} שניות` : button}
       </button>
+      {paypal && <PayPalNotice door />}
       <dialog className="pf-door" ref={dialog} aria-labelledby={heading} onClose={closed} onCancel={stopCheckout}
         onClick={e => { if (e.target === e.currentTarget) close() }}>
         <div className="pf-inner">
@@ -166,7 +169,7 @@ export default function PortaDoFilme({ videoId, seconds, texto, quote, regra, af
           {texto.state === 'ready' && <ol className="pf-scenes">
             {lines.map((line, i) => <li key={i} data-photo={!!loaded[i]}>
               {loaded[i] && <img alt="" src={loaded[i]!} referrerPolicy="no-referrer" onError={() => pictures.onError(i)} />}
-              <div><small><bdi>0{i + 1}</bdi> {scenes[i]}</small><p dir="auto">{line}</p></div>
+              <div><small><bdi>0{i + 1}</bdi> {scenes[i]}</small><p dir="auto" title={line}>{line}</p></div>
             </li>)}
           </ol>}
 
@@ -188,6 +191,8 @@ export default function PortaDoFilme({ videoId, seconds, texto, quote, regra, af
               <button type="button" className="pf-pay" disabled={paying} aria-busy={paying} onClick={pay}>
                 {paying ? (he ? 'פתיחת התשלום…' : labels.pending) : `${t.pay} · ${today}`}
               </button>
+              {paypal && confirmed && quote.currency === 'usd' && <PayPalButton audience={paypal} tier="starter" billing="monthly"
+                rule={regra} first={price.first} full={price.monthly} video={videoId} disabled={paying} />}
               <a href={portaCheckoutHref(videoId, language, true)} onClick={stopCheckout}>{plan.compare}</a>
             </div>
           </footer>

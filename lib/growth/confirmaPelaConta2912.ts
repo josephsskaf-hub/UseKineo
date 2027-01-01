@@ -2,15 +2,12 @@ import { isAutopilotEntitlementReady, readCheckoutSuccessFlow } from './checkout
 import { isSelfServeEntitlementReady } from './checkoutSuccessEntitlement'
 import type { CheckoutReceipt } from './checkoutReceipt2912'
 
-/**
- * Dodo and PayPal never send a Stripe session, so there is no receipt to read:
- * the account itself confirms, as it did before the receipt. It carries no editor
- * or episode. A Stripe address without its number stays unconfirmed, on purpose.
- */
+/** PayPal must match a settled payment owned by the current account before showing its balance. */
 export function confirmaPelaConta(input: {
   q: URLSearchParams
   actor: string
   fetch: typeof fetch
+  onSwitch?: () => void
   onReceipt: (receipt: CheckoutReceipt) => void
 }): () => void {
   const semNumero = input.q.get('rail') === 'dodo' || input.q.get('via') === 'paypal' || input.q.get('provider') === 'paypal'
@@ -21,6 +18,15 @@ export function confirmaPelaConta(input: {
   const timers = [0, 2_000, 5_000, 10_000, 20_000, 30_000, 45_000].map(delay => setTimeout(async () => {
     if (done) return
     try {
+      if (['via', 'provider'].some(key => input.q.get(key) === 'paypal')) {
+        const ref = input.q.get('pp')
+        if (!ref) { done = true; input.onSwitch?.(); return }
+        const proof = await input.fetch('/api/paypal/receipt?ref=' + encodeURIComponent(ref),
+          { cache: 'no-store', credentials: 'same-origin', signal: AbortSignal.timeout(5_000) })
+        if (done) return
+        if (proof.status === 403) { done = true; input.onSwitch?.(); return }
+        if (!proof.ok || (await proof.json()).paid !== true) return
+      }
       const response = await input.fetch('/api/credits', { cache: 'no-store', credentials: 'same-origin', signal: AbortSignal.timeout(5_000) })
       if (!response.ok) return
       const data = await response.json() as { credits?: unknown; entitlementsResolved?: unknown; hasPaid?: unknown; plan?: unknown }

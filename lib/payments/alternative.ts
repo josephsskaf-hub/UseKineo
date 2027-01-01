@@ -19,14 +19,14 @@ export function paymentError(reason: string, error?: { code?: string } | null): 
   return new Error(`${reason}${error?.code ? ` (${error.code})` : ''}`)
 }
 
-async function readEvent(db: PaymentDb, provider: string, key: string) {
+export async function readEvent(db: PaymentDb, provider: string, key: string) {
   const { data, error } = await db.from('events').select('id,user_id,metadata')
     .eq('id', paymentEventId(provider, key)).maybeSingle()
   if (error) throw paymentError('event_lookup_failed', error)
   return data as { id: string; user_id: string | null; metadata: Record<string, unknown> } | null
 }
 
-async function insertEvent(db: PaymentDb, provider: AlternativeProvider, key: string, name: string,
+export async function insertEvent(db: PaymentDb, provider: AlternativeProvider, key: string, name: string,
   userId: string | null, metadata: Record<string, unknown>) {
   const { error } = await db.from('events').insert({
     id: paymentEventId(provider, key), name, user_id: userId,
@@ -86,11 +86,11 @@ export async function requirePaymentProfile(db: PaymentDb, userId: string) {
 }
 
 export async function updatePaymentProfile(db: PaymentDb, userId: string,
-  build: (profile: Record<string, any>) => Record<string, unknown>) {
+  build: (profile: Record<string, any>) => Record<string, unknown>, extra: { stripe_subscription_id?: string | null } = {}) {
   const profile = await requirePaymentProfile(db, userId)
   // KINEO-CREDITO-POR-SEGUNDO-2612 - the snapshot is the lock: balance, link, plan and credit rule. Anything that changed in between makes the provider retry.
   const { data, error } = await sobreOLido(db.from('profiles').update(build(profile)).eq('id', userId), {
-    video_credits: profile.video_credits, paypal_subscription_id: profile.paypal_subscription_id, plan: profile.plan, is_pro: profile.is_pro, credit_rule: profile.credit_rule,
+    ...extra, video_credits: profile.video_credits, paypal_subscription_id: profile.paypal_subscription_id, plan: profile.plan, is_pro: profile.is_pro, credit_rule: profile.credit_rule,
   }).select('id').maybeSingle()
   if (error) {
     // SQLSTATE class 22/23/42 is a rejected statement, not a transport timeout.
@@ -109,7 +109,7 @@ export async function grantAlternativePack(db: PaymentDb, userId: string, credit
 
 export async function fulfillAlternativePayment(args: {
   db: PaymentDb; provider: AlternativeProvider; eventId: string; paymentId: string; userId: string
-  metadata: Record<string, unknown>; grant: () => Promise<void>; recordOrder: () => Promise<void>
+  renewal?: boolean; metadata: Record<string, unknown>; grant: () => Promise<void>; recordOrder: () => Promise<void>
 }) {
   const { db, provider, eventId, paymentId, userId } = args
   if (await paymentWasReversed(db, provider, paymentId)) return 'reversed'
@@ -156,9 +156,15 @@ export async function fulfillAlternativePayment(args: {
     throw paymentError('grant_state_unknown')
   }
   await args.recordOrder()
-  await insertEvent(db, provider, `success:${paymentId}`, 'payment_success', userId, {
-    ...args.metadata, payment_id: paymentId, event_id: eventId,
-  })
+  if (args.renewal) {
+    await insertEvent(db, provider, `success:${paymentId}`, 'subscription_invoice_paid', userId, {
+      ...args.metadata, payment_id: paymentId, event_id: eventId,
+    })
+  } else {
+    await insertEvent(db, provider, `success:${paymentId}`, 'payment_success', userId, {
+      ...args.metadata, payment_id: paymentId, event_id: eventId,
+    })
+  }
   return 'granted'
 }
 

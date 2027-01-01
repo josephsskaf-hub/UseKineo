@@ -9,7 +9,10 @@
 .pf-card :is(h2,h3,p,ol) { margin:0; padding:0; }
 .pf-card ol { list-style:none; }
 .pf-return-title { margin:0 0 12px; font-size:23px; line-height:1.2; text-align:center; overflow-wrap:anywhere; }
-.pf-player { display:block; width:100%; height:clamp(180px,26svh,320px); object-fit:contain; background:#101416; border-radius:16px; }
+.pf-player { display:block; margin-inline:auto; width:min(100%,31.5svh,315px); aspect-ratio:9/16; object-fit:contain; background:#101416; border-radius:16px; }
+/* No celular, o filme, os três planos e o botão cabem na primeira tela. */
+@media (max-width:700px) { .pf-player { width:min(100%,24svh,315px); } }
+.pf-player[poster] { object-fit:cover; }
 .pf-compare { margin-top:20px; font:500 15px/1.4 Manrope,Arial,sans-serif; color:var(--text); }
 .pf-compare h2 { font-size:22px; letter-spacing:-.03em; margin:0 0 8px; }
 .pf-columns,.pf-compare p { color:var(--text2,var(--text)); font-size:13px; }
@@ -85,7 +88,8 @@ dialog.pf-door {
 .pf-details .pf-date { margin-top:-3px; font-size:14px; }
 .pf-capacity { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:3px 10px; margin:14px 0; padding:11px 14px; border-radius:12px; font-size:15px; background:#1b282d; color:#eff7f8; }
 .pf-capacity strong { color:var(--pf-light); font-variant-numeric:tabular-nums; }
-.pf-name h2,.pf-scenes p { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; }
+.pf-name h2 { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; }
+.pf-scenes p { overflow-wrap:anywhere; }
 .pf-actions { display:grid; justify-items:center; gap:6px; }
 .pf-actions a { color:var(--pf-soft); display:inline-flex; align-items:center; min-height:44px; font-size:15px; text-decoration:underline; text-underline-offset:4px; text-decoration-color:#839096; }
 @media (hover:hover) {
@@ -109,10 +113,9 @@ dialog.pf-door {
   .pf-done { font-size:14px; margin-bottom:3px; }
   .pf-door .pf-close { align-self:center; }
   .pf-scenes { gap:7px; }
-  .pf-scenes li { min-height:clamp(124px,20svh,186px); padding:10px; border-radius:12px; }
+  .pf-scenes li { min-height:clamp(130px,25svh,225px); padding:9px 7px; border-radius:12px; }
   .pf-scenes small { gap:5px; font-size:12px; margin:0; color:#fff; }
-  .pf-scenes li[data-photo=true] p { display:none; }
-  .pf-scenes p { font-size:14px; margin-top:5px; -webkit-line-clamp:4; }
+  .pf-scenes p { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; font-size:13px; line-height:1.28; margin-top:5px; }
   .pf-capacity { margin:12px 0; font-size:14px; }
   .pf-capacity strong { font-size:17px; }
   .pf-inner footer { padding-top:18px; font-size:15px; line-height:1.4; gap:16px; }
@@ -122,6 +125,9 @@ dialog.pf-door {
   .pf-details .pf-keep,.pf-details .pf-refund { font-size:14px; }
   .pf-actions { gap:0; max-width:none; }
   .pf-card .pf-pay { font-size:17px; padding:14px 12px; min-height:54px; }
+}
+@media (max-width:700px) and (min-height:800px) {
+  .pf-scenes p { -webkit-line-clamp:3; }
 }
 @media (max-width:700px) and (max-height:750px) {
   .pf-scenes li { min-height:96px; }

@@ -1,9 +1,4 @@
-// PAYPAL-2026-07-06 — GET redirect entry point, mirrors /api/stripe/checkout
-// UX (no fetch/gesture breakage: plain 302 to PayPal approval page).
-//   /api/paypal/checkout?pack=starter            → one-time $4.90 order
-//   /api/paypal/checkout?tier=basic&billing=...  → subscription (monthly|annual)
-// USD only — PayPal shows the buyer their own currency conversion.
-
+// Screen and recovery checkouts use monthly quotes.
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { FILM_PASS_LIVE } from '@/lib/offers/avulsoUnico3110' // KINEO-PRECO-MERCADO-0411
@@ -11,7 +6,6 @@ import {
   paypalAdminClient,
   paypalFetch,
   ensurePlan,
-  PAYPAL_PACK,
   paypalCustomId, // KINEO-CREDITO-POR-SEGUNDO-2612
 } from '@/lib/paypal'
 import { regraNoCaixaDaConta } from '@/lib/credits/regraDaConta2701' // KINEO-CREDITO-POR-SEGUNDO-2612
@@ -23,6 +17,8 @@ import {
 } from '@/lib/paypalCheckoutIntent'
 
 export const dynamic = 'force-dynamic'
+
+export const fetchCache = 'force-no-store'
 
 function appUrl() {
   return 'https://www.usekineo.com'
@@ -37,10 +33,16 @@ export async function GET(req: NextRequest) {
     return redirectError('PayPal is not configured yet. Please use card checkout.')
   }
 
+  const screen = req.nextUrl.searchParams.has('screen')
+  if ((req.headers?.get('next-router-prefetch') || /prefetch|prerender/i.test(req.headers?.get('sec-purpose') ?? req.headers?.get('purpose') ?? ''))) return new NextResponse(null, { status: 204 })
   const intent = resolvePaypalCheckoutIntent(req.nextUrl.searchParams)
   if (!intent) return redirectError('Invalid plan.')
   if (intent.kind === 'pack' && !FILM_PASS_LIVE) return NextResponse.redirect(`${appUrl()}/pricing?from=no_one_time`) // KINEO-PRECO-MERCADO-0411 — link velho cai nos planos, nunca numa cobrança
 
+  const legacy = !screen && req.nextUrl.searchParams.get('from') !== 'card_recovery'
+  if (!legacy && intent.kind === 'subscription' && intent.billing !== 'monthly') {
+    return NextResponse.redirect(appUrl() + '/pricing')
+  }
   const supabase = createClient()
   const { data: { user }, error: authError } = await supabase.auth.getUser()
   if (authError || !user) {
@@ -63,61 +65,64 @@ export async function GET(req: NextRequest) {
   if (!regraDoCredito || regraDoCredito === 'sem_ler') return redirectError(regraDoCredito ? CONTA_SEM_LEITURA : CREDITOS_DE_HOJE_PRIMEIRO)
 
   try {
-    // ── One-time Starter Pack ────────────────────────────────────────────────
-    if (intent.kind === 'pack') {
-      const order = await paypalFetch('/v2/checkout/orders', {
+    if (intent.kind === 'pack') return NextResponse.redirect(appUrl() + '/pricing')
+    const { tier, billing } = intent
+    const admin = paypalAdminClient()
+    const api = await import('@/lib/payments/paypalScreen0101')
+    const accountRef = paypalCustomId(user.id, regraDoCredito)
+    if (legacy) {
+      if (!await api.paypalAudience(req, admin, user)) return NextResponse.redirect(appUrl() + '/pricing')
+      const planId = await ensurePlan(admin, tier, billing)
+
+      const sub = await paypalFetch('/v1/billing/subscriptions', {
         method: 'POST',
         body: JSON.stringify({
-          intent: 'CAPTURE',
-          purchase_units: [
-            {
-              custom_id: user.id,
-              description: PAYPAL_PACK.name,
-              amount: { currency_code: 'USD', value: PAYPAL_PACK.usd },
-            },
-          ],
+          plan_id: planId,
+          custom_id: accountRef,
+          subscriber: user.email ? { email_address: user.email } : undefined,
           application_context: {
             brand_name: 'Kineo',
             shipping_preference: 'NO_SHIPPING',
-            user_action: 'PAY_NOW',
-            return_url: `${appUrl()}/api/paypal/return?flow=pack`,
+            user_action: 'SUBSCRIBE_NOW',
+            return_url: `${appUrl()}/api/paypal/return?flow=sub&tier=${tier}&billing=${billing}`,
             cancel_url: `${appUrl()}/checkout/cancelled`,
           },
         }),
       })
-      const links = (order?.links ?? []) as Array<{ rel: string; href: string }>
+      const links = (sub?.links ?? []) as Array<{ rel: string; href: string }>
       const approve = links.find((l) => l.rel === 'approve')?.href
-      if (!approve) throw new Error('no approve link on order')
+      if (!approve) throw new Error('no approve link on subscription')
       return NextResponse.redirect(approve)
     }
-
-    // ── Subscription ─────────────────────────────────────────────────────────
-    const { tier, billing } = intent
-
-    const admin = paypalAdminClient()
-    const planId = await ensurePlan(admin, tier, billing)
-
-    const sub = await paypalFetch('/v1/billing/subscriptions', {
-      method: 'POST',
-      body: JSON.stringify({
-        plan_id: planId,
-        custom_id: paypalCustomId(user.id, regraDoCredito), // KINEO-CREDITO-POR-SEGUNDO-2612 — a regra do crédito nasce quando o caixa abre e viaja na assinatura, como na Stripe
-        subscriber: user.email ? { email_address: user.email } : undefined,
-        application_context: {
-          brand_name: 'Kineo',
-          shipping_preference: 'NO_SHIPPING',
-          user_action: 'SUBSCRIBE_NOW',
-          return_url: `${appUrl()}/api/paypal/return?flow=sub&tier=${tier}&billing=${billing}`,
-          cancel_url: `${appUrl()}/checkout/cancelled`,
-        },
-      }),
-    })
-    const links = (sub?.links ?? []) as Array<{ rel: string; href: string }>
-    const approve = links.find((l) => l.rel === 'approve')?.href
-    if (!approve) throw new Error('no approve link on subscription')
-    return NextResponse.redirect(approve)
-  } catch (err) {
-    console.error('[paypal/checkout] failed:', err)
+    const terms = await api.screenTerms(req, admin, user, tier, billing, regraDoCredito)
+    if (!terms) return redirectError('We could not confirm this PayPal price. Review your plan or pay by card.')
+    const planId = await ensurePlan(admin, tier, billing, terms)
+    await api.checkPlan(planId, terms)
+    const customId = accountRef + '|0101'
+    const cancel = '/pricing?paypal=cancelled&billing=' + billing + (terms.film ? '&film_complete=' + terms.film.film_complete_id : '')
+    const { approval } = await import('@/lib/payments/paypalApproval0101')
+    const approve = await approval(admin, user.id, { ...terms, planId, customId }, idempotencyKey =>
+      paypalFetch('/v1/billing/subscriptions', {
+        method: 'POST', idempotencyKey,
+        body: JSON.stringify({
+          plan_id: planId, custom_id: customId,
+          subscriber: user.email ? { email_address: user.email } : undefined,
+          application_context: {
+            brand_name: 'Kineo', shipping_preference: 'NO_SHIPPING', user_action: 'SUBSCRIBE_NOW',
+            return_url: appUrl() + '/api/paypal/return?flow=sub&screen=0101',
+            cancel_url: appUrl() + cancel,
+          },
+        }),
+      }))
+    await api.paypalMetric(req, admin, 'paypal_checkout_started', terms)
+    const response = NextResponse.redirect(approve)
+    response.cookies.set('kineo_pp_0101', '1', { path: '/', secure: true, sameSite: 'lax', maxAge: 3600 })
+    return response
+  } catch (error) {
+    if (error && typeof error === 'object' && 'message' in error &&
+        ['paypal_checkout_in_progress', 'paypal_creation_unconfirmed'].includes(String(error.message)))
+      return redirectError('A PayPal payment is in progress. Check your account before paying again. You can also pay by card.')
+    console.error('[paypal/checkout] failed')
     return redirectError('PayPal checkout failed. Please try card checkout or contact support.')
   }
 }

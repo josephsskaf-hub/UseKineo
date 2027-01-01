@@ -27,7 +27,7 @@
 // GET /api/admin/payment-rails — admin only, mesmo guard das outras /admin.
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
-import { isAdminEmail } from '../_shared/db'
+import { isAdminEmail, serviceClient } from '../_shared/db'
 import {
   DODO_SKUS,
   METODO_LOCAL_POR_PAIS,
@@ -144,4 +144,22 @@ export async function GET() {
     },
     { headers: { 'Cache-Control': 'private, no-store, max-age=0' } },
   )
+}
+
+export async function POST(req: Request) {
+  const { data: { user } } = await createClient().auth.getUser()
+  if (!user || !isAdminEmail(user.email) || req.headers.get('origin') !== new URL(req.url).origin)
+    return NextResponse.json({ error: 'forbidden' }, { status: 403 })
+  const id = String((await req.formData()).get('review'))
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return NextResponse.json({ error: 'invalid' }, { status: 400 })
+  const db = serviceClient()
+  if (!db) return NextResponse.json({ error: 'unavailable' }, { status: 503 })
+  const { pending } = await import('@/lib/payments/paypalConflict0101')
+  const { data, error } = await pending(db).eq('id', id).maybeSingle()
+  if (error || !data) return NextResponse.json({ error: 'not pending' }, { status: 409 })
+  const saved = await db.from('events').update({ metadata: { ...data.metadata, state: 'resolved',
+    resolved_by: user.id, resolved_at: new Date().toISOString() } })
+    .eq('id', id).eq('name', 'paypal_review').eq('metadata->>state', 'pending').select('id').maybeSingle()
+  if (saved.error || !saved.data) return NextResponse.json({ error: 'not saved' }, { status: 409 })
+  return NextResponse.redirect(new URL('/admin/paying', req.url), 303)
 }

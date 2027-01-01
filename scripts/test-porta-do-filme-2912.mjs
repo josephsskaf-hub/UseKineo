@@ -116,6 +116,7 @@ const doorUI = ({lang='en', discounted=false, currency='usd', regra='filme', loa
       return { ready, confirmed, currency, region:'standard', percentOff:discounted||0, january:discounted===50, remaining:()=>discounted?60000:0 }
     }},
   }
+  mocks['@/components/billing/PayPalButton0101'] = ui('components/billing/PayPalButton0101.tsx', mocks)
   const PortaDoFilme = ui(src,mocks).default
   const real = ui('components/growth/ContinuacaoDoFilme.tsx', { './PortaDaConta2912': { usePortaDaConta: who => who === actor && enabled },
     './PortaDoFilme2912':{__esModule:true,default:PortaDoFilme} })
@@ -347,7 +348,8 @@ async function oneTap(source) {
   const dialog = {open:false,showModal(){this.open=true},focus(){},
     close(){this.open=false;t.um((_,type)=>type==='dialog','door').props.onClose()}}
   const t = abrir({comoNoNavegador:true,elemento:type=>type==='dialog'?dialog:{focus(){}},
-    fontes:{'components/growth/usePortaFotos2912.ts':'export const usePortaFotos = () => ({ card:{current:null}, markSeen(){}, photos:[], loaded:[], count:0 })',
+    fontes:{'components/billing/PayPalButton0101.tsx':'export const usePayPalScreen=()=>null, PayPalNotice=()=>null',
+      'components/growth/usePortaFotos2912.ts':'export const usePortaFotos = () => ({ card:{current:null}, markSeen(){}, photos:[], loaded:[], count:0 })',
       ...(source?{[src]:source}:{})}})
   const requests = [], listeners = {}
   Object.assign(window,{setTimeout:(...args)=>setTimeout(...args).unref(),clearTimeout,addEventListener:(name,fn)=>{listeners[name]=fn},

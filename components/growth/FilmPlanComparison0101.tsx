@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { PayPalButton, PayPalNotice, usePayPalScreen } from '@/components/billing/PayPalButton0101'
 import { trackEvent } from '@/lib/analytics'
 import { INDIVIDUAL_PLAN_NAMES, type CheckoutTier } from '@/lib/checkoutPricing'
 import { useRegraDaCompra } from '@/lib/credits/regraNaTela2701'
@@ -17,6 +18,7 @@ type Props = { actor: string; videoId: string; intentId: string; language: MenuL
 
 export default function FilmPlanComparison({ actor, videoId, intentId, language }: Props) {
   const quote = useSameFilmQuote(actor)
+  const paypal = usePayPalScreen()
   const regra = useRegraDaCompra()
   const [tier, select] = useState<CheckoutTier>('starter')
   const [partner, setPartner] = useState<boolean | null>(null)
@@ -50,10 +52,11 @@ export default function FilmPlanComparison({ actor, videoId, intentId, language 
     if (!currency || !quote.confirmed || (choice !== 'starter' && partner === null)) return null
     const value = precoDaVolta2512({ tier: choice, anual: false, region, moeda: currency,
       ofertas: { primeiroMes: discount, parceiro: !!partner, anual: null } })
-    return { today: portaMoney(currency, value.hoje), renewal: portaMoney(currency, value.depois ?? value.hoje) }
+    const full = value.depois ?? value.hoje
+    return { today: portaMoney(currency, value.hoje), renewal: portaMoney(currency, full), first: value.hoje, full }
   }
   const price = prices(tier)
-  const checkout = price && portaPlanCheckout(intentId, tier, 'monthly', language)
+  const checkout = portaPlanCheckout(intentId, tier, 'monthly', language)
   return <section className="pf-compare" data-kineo="film-plan-comparison">
     <h2>{t.compare}</h2>
     <div className="pf-columns"><span>{t.capacity}</span><span>{t.first}</span></div>
@@ -68,12 +71,15 @@ export default function FilmPlanComparison({ actor, videoId, intentId, language 
         </label>
       })}
     </div>
-    <p>{portaPlanNotice(language)}</p>
+    <p aria-live="polite">{portaPlanNotice(language, !!checkout)}</p>
+    {paypal && <PayPalNotice />}
     {checkout && price ? <>
       <a className="pf-continue" href={checkout} onClick={event => {
         if (discount && quote.remaining() <= 0) { event.preventDefault(); quote.retry(); return }
         void trackEvent('film15_door_pay_clicked', { ...detail, offer_tier: tier, first_month: price.today !== price.renewal })
       }}>{labels.ir.replace('{p}', INDIVIDUAL_PLAN_NAMES[tier])} · <bdi dir="ltr">{price.today}</bdi></a>
+      {paypal && currency === 'usd' && <PayPalButton audience={paypal} tier={tier} billing="monthly"
+        rule={regra} first={price.first} full={price.full} film={intentId} disabled={false} />}
       <p>{terms.then.replace('{price}', price.renewal)} · {terms.keep}</p>
     </> : <a className="pf-continue" href={portaPlansHref(intentId)}>{labels.todos}</a>}
   </section>

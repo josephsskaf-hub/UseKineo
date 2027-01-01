@@ -13,6 +13,11 @@ import { MONTHLY_FIRST_MONTH_3H_LIVE, monthlyFirstMonthDecision, monthlyFirstMon
 
 /** Read-only preview. Never provision a customer, attribute a referral or ensure a coupon here. */
 export async function checkoutPlanQuote(req: NextRequest, priorFailure: (id: string) => Promise<boolean>): Promise<string | undefined> {
+  const quote = await checkoutPlanAmounts(req, priorFailure)
+  return quote?.label
+}
+
+export async function checkoutPlanAmounts(req: NextRequest, priorFailure: (id: string) => Promise<boolean>, expectedOwner?: string) {
   try {
     const q = req.nextUrl.searchParams
     const tier = q.get('tier') ?? planoSemNome(q)
@@ -27,6 +32,7 @@ export async function checkoutPlanQuote(req: NextRequest, priorFailure: (id: str
     const db = createClient()
     const { data: { user }, error } = await db.auth.getUser()
     if (error && error.name !== 'AuthSessionMissingError') return
+    if (expectedOwner && user?.id !== expectedOwner) return
     let hasPaid: boolean | null = null
     let customer: string | null = null
     if (user) {
@@ -46,7 +52,7 @@ export async function checkoutPlanQuote(req: NextRequest, priorFailure: (id: str
       const annual = resolveAnnualOffer({ ...account, bfOpen: bf2026CheckoutEligible(account), bfEndsAtMs: Date.parse(BF2026_ENDS_AT) })
       const amount = annual ? ANNUAL_WELCOME_PRICES[tier].usd : annualEarlyOfferPriceMinor(getAnnualPrice(tier, currency, region), monthly)
       const total = planSettlementAmountMinor(tier, 'annual', settlement, amount, annual ? 'welcome' : 'regular')
-      return `${money(total)} today, then ${money(total)}/year.`
+      return { first: total, full: total, settlement, label: `${money(total)} today, then ${money(total)}/year.` }
     }
     const partner = tier !== 'starter' && await resolveAffiliateDisplayOffer(user?.id ?? null, req.cookies.get('sf_aff')?.value, req.cookies.get('sf_aff_click')?.value)
     const affiliateOfferWins = affiliateDiscountEligible({ tier, isAnnual, affiliatePresent: !!partner, discountApplied: false })
@@ -58,7 +64,8 @@ export async function checkoutPlanQuote(req: NextRequest, priorFailure: (id: str
       if (monthlyFirstMonthUsedBy(subs.data)) percent = 0
     }
     const full = planSettlementAmountMinor(tier, 'monthly', settlement, monthly)
-    return `${money(monthlyFirstMonthMinor(full, percent))} today, then ${money(full)}/month.`
+    const first = monthlyFirstMonthMinor(full, percent)
+    return { first, full, settlement, label: `${money(first)} today, then ${money(full)}/month.` }
   } catch {
     return undefined
   }
