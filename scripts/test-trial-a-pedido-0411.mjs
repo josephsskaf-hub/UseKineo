@@ -47,7 +47,7 @@ checa('D a carta "a um clique" não vai para o lado a pedido', lem.podeGerarPara
 
 // E. fiação
 const rt = lf(fs.readFileSync('lib/reverseTrial.ts', 'utf8'))
-const iPais = rt.indexOf('filmeGratisPermitido(args.country'), iLado = rt.indexOf('const ladoTeste = noTeste'), iGrant = rt.indexOf("trial_status: 'active',\n          trial_ends_at: endsAt")
+const iPais = rt.indexOf('filmeGratisParaContaNova(args.country'), iLado = rt.indexOf('const ladoTeste = noTeste'), iGrant = rt.indexOf("trial_status: 'active',\n          trial_ends_at: endsAt")
 checa('E o sorteio vem depois das portas e antes da concessão', iPais > 0 && iPais < iLado && iLado < iGrant)
 checa('E conta da casa fica de fora', rt.includes('testeAberto(Date.now()) && !isInternalEmail(args.email)'))
 checa('E a marca nunca sobrescreve trial já decidido', /update\(\{ trial_status: TRIAL_PEDIDO_STATUS, \.\.\.marcaDaRegra \}\)[\s\S]{0,80}\.is\('trial_status', null\)/.test(rt))

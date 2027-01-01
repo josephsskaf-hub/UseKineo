@@ -26,9 +26,9 @@ function render(load, [path, params]) {
 const load = offlineModules({ mocks, replacements })
 
 const html = Object.fromEntries(Object.entries(pages).map(([key, args]) => [key, render(load, args)]))
-const engine = load('lib/credits/engineCost.ts')
+const engine = load('lib/credits/vitrine2701.ts')
 const cost = seconds => engine.creditCostForDuration('cinematic_ai', true, seconds)
-const { TIER_CREDITS } = load('lib/checkoutPricing.ts')
+const { TIER_CREDITS } = engine
 for (const [key, value] of Object.entries(html)) {
   assert.equal(value.match(/<h1\b/g)?.length, 1, key)
   assert.doesNotMatch(value, /\[CONFIRMAR\]/)
@@ -61,7 +61,8 @@ for (const enabled of ['false', 'true']) {
   assert.equal(store.includes('A zero means'), data.some(row => row.adsPerMonth === 0))
   for (const row of data) assert.ok(store.includes('<td>'+row.adsPerMonth+'</td><td>'+row.perAd+'</td>'))
 }
-for (const [page, param, absent] of [['script',{slug:'story-videos'},'Use my script'], ['store',{segment:'restaurants'},'cost-heading'], ['cartoon',{niche:'horror'},'nc-budget']]) {
+assert.ok(render(load, [pages.script[0],{slug:'story-videos'}]).includes('>Use my script<'))
+for (const [page, param, absent] of [['script',{slug:'instagram-reels'},'Use my script'], ['store',{segment:'restaurants'},'cost-heading'], ['cartoon',{niche:'horror'},'nc-budget']]) {
   assert.ok(!render(load, [pages[page][0],param]).includes(absent))
 }
 const {acquisitionSource} = load('lib/acquisitionSource.ts')
@@ -79,12 +80,13 @@ async function mount(path, props, geo, blocked = false) {
   const states = [], effects = [], visits = [], events = []
   let cursor = 0, ready = false
   const hooks = {
+    createContext: React.createContext, useContext: context => context._currentValue,
     useState(initial) {
       const i = cursor++
       if (!(i in states)) states[i] = initial
       return [states[i], value => { states[i] = typeof value === 'function' ? value(states[i]) : value }]
     },
-    useRef: () => ({ current: null }),
+    useRef: value => ({ current: value }),
     useEffect: effect => { if (!ready) effects.push(effect) },
   }
   const storage = () => {
@@ -92,12 +94,12 @@ async function mount(path, props, geo, blocked = false) {
     return {getItem:k=>map.get(k) ?? null, setItem(k,v){ if (blocked) throw Error('storage unavailable'); map.set(k,v) }, removeItem:k=>map.delete(k)}
   }
   const modules = offlineModules({
-    replacements: {...replacements, [path]: source(path).replace("from 'react'", "from '@/test-hooks'")},
+    replacements: {...replacements, ...Object.fromEntries([path,'lib/create/useTextoPublico.ts','components/seo/ScriptEntry.tsx','lib/credits/regraNaTela2701.ts'].map(file => [file, source(file).replace("from 'react'", "from '@/test-hooks'")]))},
     mocks: { ...mocks, 'test-hooks.tsx':hooks, 'components/AccountActorContext.ts':{useAccountActor:()=>null},
       'lib/analytics.ts':{editorSignupAttribution:()=>new URLSearchParams('utm_source=chatgpt.com'),trackEvent:(name,data)=>events.push({name,data})} },
     globals: {
       AbortController, crypto, sessionStorage:storage(), localStorage:storage(),
-      window:{location:{ assign:url=>visits.push(new URL(url, 'https://example.invalid')) }},
+      setTimeout, clearTimeout, window:{addEventListener(){}, removeEventListener(){}, location:{ pathname:'/test', assign:url=>visits.push(new URL(url, 'https://example.invalid')) }},
       fetch: async url => { assert.equal(url,'/api/geo'); return {ok:!!geo, json:async()=>geo} },
     },
   })

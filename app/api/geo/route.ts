@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { resolveCheckoutCurrency, resolvePriceRegion } from '@/lib/checkoutPricing'
 import { dodoMode, localMethodFor } from '@/lib/dodo'
 import { resolveSettlementCurrency } from '@/lib/settlementCurrency'
-import { filmeGratisPermitido, paisDoRequest } from '@/lib/freeFilmPolicy'
+import { filmeGratisParaContaNova, paisDoRequest } from '@/lib/freeFilmPolicy'
 import { indiaOfferForDisplay, indiaOfferReady, indiaPriceEligibility, type IndiaOffer0912 } from '@/lib/indiaPrice0912' // KINEO-INDIA-B-0912
 import { createClient } from '@/lib/supabase/server' // KINEO-INDIA-B-0912
 
@@ -95,7 +95,7 @@ export async function GET(req: NextRequest) {
 
   return NextResponse.json(
     { country, currency, region, local_method, local_method_planned, rail_live: local_method !== null, settlement_currency: settlement.currency,
-      first_film_country_eligible: confirmedCountry === null ? null : filmeGratisPermitido(confirmedCountry), india_offer },
+      first_film_country_eligible: confirmedCountry === null ? null : filmeGratisParaContaNova(confirmedCountry), india_offer },
     { headers: { 'Cache-Control': 'private, no-store, max-age=0' } },
   )
 }

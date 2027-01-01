@@ -1,6 +1,7 @@
 'use client'
 
-import { comContaDoTexto, useTextoPublico } from '@/lib/create/useTextoPublico'
+import { SCRIPT_LABEL, ScriptToggle, useScriptEntry } from './ScriptEntry'
+import { comContaDoTexto, useCampoDaAba, useTextoPublico } from '@/lib/create/useTextoPublico'
 
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useEarlyIdea } from '@/lib/create/useEarlyIdea'
@@ -21,6 +22,10 @@ export default function FirstFilmIdea1012({ example, campaign, cartoon, reel }: 
   const [eligible, setEligible] = useState(false)
   const [error, setError] = useState('')
   const [idea, setIdea, edited, account] = useTextoPublico(reel ? '' : campaign, example)
+  const [mode, setMode] = useCampoDaAba(cartoon ? campaign + ':script' : '', false)
+  const exact = !!cartoon && mode
+  const script = useScriptEntry(idea, exact, campaign, setError,
+    cartoon ? text => { setIdea(text); setMode(true) } : undefined, eligible)
   const field = useRef<HTMLTextAreaElement>(null)
   useEarlyIdea(field, example, text => {
     if (actor === undefined || campoDaAba(actor, campaign, example) === undefined) setIdea(text)
@@ -37,6 +42,9 @@ export default function FirstFilmIdea1012({ example, campaign, cartoon, reel }: 
   const trial = actor === null && eligible
   function open(event: FormEvent<HTMLFormElement> | React.MouseEvent<HTMLButtonElement>) {
     event?.preventDefault()
+    if (exact) return script.open(event.currentTarget, account, true, () => {
+      void trackEvent('organic_cta_clicked', { source: campaign, placement: 'first_film_1012', destination: '/create/film' })
+    })
     if (!idea.trim()) { setError('Write a short idea first.'); return }
     comContaDoTexto(event?.currentTarget, account, idea, new URLSearchParams({ intent_campaign: campaign, duration: String(TRIAL_FREE_FILM_SECONDS), ...(cartoon ? { look: "animated3d" } : {}) }), confirmed => {
       try {
@@ -63,12 +71,18 @@ export default function FirstFilmIdea1012({ example, campaign, cartoon, reel }: 
     {error && <p role="alert">{error}</p>}
   </div>
   return <form action="/create/film" method="post" encType="multipart/form-data" data-first-film={campaign} onSubmit={open} style={{ maxWidth: 650, margin: '16px auto', textAlign: 'left' }}>
-    <label style={{ display: 'block', fontSize: 14, fontWeight: 700 }}>Your film idea
-      <textarea name="prompt" id={cartoon ? 'kids-cartoon-landing-idea' : undefined} required rows={3} value={idea} maxLength={analyzePromptMaxChars('ai')} onChange={e => { setIdea(e.currentTarget.value); setError('') }}
+    <label style={{ display: 'block', fontSize: 14, fontWeight: 700 }}>{exact ? SCRIPT_LABEL : 'Your film idea'}
+      <textarea name="prompt" id={cartoon ? 'kids-cartoon-landing-idea' : undefined} required rows={3} value={idea} maxLength={exact ? undefined : analyzePromptMaxChars('ai')} onChange={e => { setIdea(e.currentTarget.value); setError('') }}
         ref={field} data-early-idea="" data-idea-sample={!edited && idea === example ? '' : undefined}
         style={{ display: 'block', boxSizing: 'border-box', width: '100%', margin: '8px 0', borderRadius: 14, border: '1px solid currentColor', background: 'transparent', color: 'inherit', padding: '12px 14px', fontWeight: 400, fontSize: 16, fontFamily: 'inherit', lineHeight: 1.45, resize: 'vertical' }} />
     </label>
-    <button type="submit" style={{ width: '100%', borderRadius: 12, border: 0, background: '#0956e5', padding: '14px 18px', color: '#fff', font: 'inherit', fontWeight: 750, cursor: 'pointer' }}>{trial ? 'First film free' : 'Continue to Film'} →</button>
+    {script.options}
+    <button type="submit" disabled={script.blocked} style={{ opacity: script.blocked ? 0.6 : 1, width: '100%', borderRadius: 12, border: 0, background: '#0956e5', padding: '14px 18px', color: '#fff', font: 'inherit', fontWeight: 750, cursor: 'pointer' }}>{trial && !exact ? 'First film free' : 'Continue to Film'} →</button>
+    {cartoon && <div style={{ textAlign: 'center' }}><ScriptToggle active={exact} toggle={() => {
+      if (!exact && !edited) setIdea('')
+      setMode(!exact)
+      setError('')
+    }} /></div>}
     <p style={{ fontSize: 14, lineHeight: 1.5, margin: '10px 0' }}>
       {cartoon && 'Try the 3D style in Film. The full Cartoon editor uses paid credits. '}
       {trial ? <>Eligible new accounts get one watermarked film, no card needed.{' '}
