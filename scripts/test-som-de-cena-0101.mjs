@@ -83,7 +83,10 @@ async function montar({r,fontes}) {
   return {eventos:r.evento('som_de_cena_0101'),faixas:fontes[0].elements.filter(e=>e.type==='audio' && e.track===16)}
 }
 if(!process.argv.includes('--rapido')) {
-const atual=await filme()
+// A referência histórica envia 720p. Isole o som na comparação interna e mantenha as duas chaves ativas para o cliente.
+const semRascunho=(f,t)=>f==='lib/cinematic/rascunho0101.ts'?t.replace("RASCUNHO_0101: Modo = 'internal'","RASCUNHO_0101: Modo = 'off'"):t
+const atual=await filme({source:semRascunho})
+assert.equal(atual.omni.resolution,'720p')
 assert.ok(atual.omni)
 assert.match(atual.omni.prompt,/ONE single continuous shot/)
 assert.ok(atual.omni.prompt.includes(P.PEDIDO_SOM_0101))
@@ -97,7 +100,7 @@ console.log('OK nascimento, consulta, montagem e repetição')
 
 for(const email of [casa,cliente]) {
   const anterior=await filme({source:main,email})
-  const desligado=await filme({source:modo('off'),email})
+  const desligado=await filme({source:(f,t)=>modo('off')(f,email===casa?semRascunho(f,t):t),email})
   assert.equal(JSON.stringify(desligado.omni),JSON.stringify(anterior.omni),'off x main')
   const ativo=email===casa?atual:await filme({email,source:modo('internal')})
   const marca=ativo.assinado.kling4_trial

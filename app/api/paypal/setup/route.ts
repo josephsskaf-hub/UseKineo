@@ -37,6 +37,9 @@ const WEBHOOK_EVENTS = [
   'PAYMENT.SALE.REFUNDED',
   'PAYMENT.SALE.REVERSED',
   'PAYMENT.SALE.COMPLETED',
+  'BILLING.SUBSCRIPTION.PAYMENT.FAILED',
+  'CUSTOMER.DISPUTE.CREATED',
+  'CUSTOMER.DISPUTE.RESOLVED',
   'BILLING.SUBSCRIPTION.ACTIVATED',
   'BILLING.SUBSCRIPTION.CANCELLED',
   'BILLING.SUBSCRIPTION.SUSPENDED',
@@ -118,7 +121,7 @@ export async function GET(req: NextRequest) {
       ok: true,
       env: process.env.PAYPAL_ENV === 'sandbox' ? 'sandbox' : 'live',
       ...summary,
-      next: 'PayPal is live. Test: /api/paypal/checkout?pack=starter (logged in).',
+      next: 'Check monthly checkout from the pricing page.',
     })
   } catch (err) {
     console.error('[paypal/setup] failed:', err)

@@ -62,9 +62,15 @@ export async function prova(options = {}) {
 
   // 5. PayPal: o pacote e a assinatura, que voltam com dois endereços diferentes.
   for (const query of ['success=true&pack=starter&currency=usd&amount=900&via=paypal', 'provider=paypal&pending=1']) {
-    p = await abre(query, [paid])
+    for (const suffix of ['', '&pp=fake']) {
+      p = await abre(query + suffix, [paid])
+      await p.advance(50000)
+      eq(state(p), 'delayed', 'a paid account alone cannot confirm PayPal')
+      await p.stop()
+    }
+    p = await abre(query + '&pp=valid', [paid], { paypalReceipt: true })
     await p.advance(100)
-    eq(state(p), 'ready', 'both PayPal returns are confirmed by the account')
+    eq(state(p), 'ready', 'both PayPal returns need a receipt and a paid account')
     await p.stop()
   }
 

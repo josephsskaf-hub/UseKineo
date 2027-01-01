@@ -13,11 +13,11 @@
 import { createClient as createSupabaseAdmin } from '@supabase/supabase-js'
 import { renewalBalance } from './credits/renewalBalance' // KINEO-RENOVACAO-PRESERVA-CREDITO-COMPRADO-2026-09-25
 import { siteRenewalMark } from './credits/renewalBalance' // KINEO-COMPRA-APPLE-2312
-import { PAYPAL_TIER_USD, PAYPAL_PLAN_CREDITS, PAYPAL_PACK, paypalPlanConfigKey, paypalPlanRequestId, paypalPlanCreditsFor } from '@/lib/paypalCatalog'
+import { paypalScreenKey, PAYPAL_TIER_USD, PAYPAL_PLAN_CREDITS, PAYPAL_PACK, paypalPlanConfigKey, paypalPlanRequestId, paypalPlanCreditsFor } from '@/lib/paypalCatalog'
 
 import { grantAlternativePack, updatePaymentProfile, paymentError, GrantNotAppliedError } from './payments/alternative'
 import { porContaNaRegra, regraDaConta, regraGravada } from '@/lib/credits/regraDaConta2701' // KINEO-CREDITO-POR-SEGUNDO-2612
-import { cotaNaConta, lerRegraDoCredito, type RegraDoCredito } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-POR-SEGUNDO-2612
+import { cotaNaConta, creditosNaRegra, lerRegraDoCredito, type RegraDoCredito } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 
 export type PayPalTier = 'starter' | 'basic' | 'pro'
 export type PayPalBilling = 'monthly' | 'annual'
@@ -100,7 +100,7 @@ export async function paypalAccessToken(): Promise<string> {
     body: 'grant_type=client_credentials',
     cache: 'no-store',
   })
-  if (!res.ok) throw new Error(`paypal oauth ${res.status}: ${await res.text()}`)
+  if (!res.ok) throw paymentError('paypal_oauth_' + res.status)
   const data = await res.json()
   cachedToken = { token: data.access_token, exp: Date.now() + (data.expires_in ?? 3600) * 1000 }
   return cachedToken.token
@@ -119,19 +119,21 @@ export async function paypalFetch(path: string, init?: RequestInit & { idempoten
   let json: unknown = null
   try { json = text ? JSON.parse(text) : null } catch { /* non-JSON body */ }
   if (!res.ok) {
-    throw new Error(`paypal ${init?.method ?? 'GET'} ${path} → ${res.status}: ${text.slice(0, 500)}`)
+    throw paymentError('paypal_request_' + res.status)
   }
   return json as Record<string, unknown> | null
 }
 
 // ── Config store (paypal_config: key text pk, value text) ───────────────────
 export async function getPaypalConfig(admin: Admin, key: string): Promise<string | null> {
-  const { data } = await admin.from('paypal_config').select('value').eq('key', key).maybeSingle()
+  const { data, error } = await admin.from('paypal_config').select('value').eq('key', key).maybeSingle()
+  if (error) throw paymentError('paypal_config_unavailable')
   return (data?.value as string | undefined) ?? null
 }
 
 export async function setPaypalConfig(admin: Admin, key: string, value: string): Promise<void> {
-  await admin.from('paypal_config').upsert({ key, value })
+  const { error } = await admin.from('paypal_config').upsert({ key, value })
+  if (error) throw paymentError('paypal_config_write_failed')
 }
 
 // ── Products & Plans (auto-created, ids persisted) ──────────────────────────
@@ -151,47 +153,55 @@ async function ensureProduct(admin: Admin, tier: PayPalTier): Promise<string> {
       home_url: 'https://www.usekineo.com',
     }),
   })
-  const id = String(product?.id)
+  if (!product?.id) throw paymentError('paypal_product_missing')
+  const id = String(product.id)
   await setPaypalConfig(admin, cfgKey, id)
   return id
 }
 
-export async function ensurePlan(admin: Admin, tier: PayPalTier, billing: PayPalBilling): Promise<string> {
-  const cfgKey = paypalPlanConfigKey(tier, billing)
+export async function ensurePlan(admin: Admin, tier: PayPalTier, billing: PayPalBilling, screen?: { first: number; full: number; credits: number }): Promise<string> {
+  const intro = screen && screen.first < screen.full
+  const cfgKey = screen ? paypalScreenKey(tier, billing, screen.first, screen.credits) : paypalPlanConfigKey(tier, billing)
   const existing = await getPaypalConfig(admin, cfgKey)
   if (existing) return existing
   const productId = await ensureProduct(admin, tier)
   const price = billing === 'annual' ? PAYPAL_TIER_USD[tier].annual : PAYPAL_TIER_USD[tier].monthly
   const plan = await paypalFetch('/v1/billing/plans', {
     method: 'POST',
-    idempotencyKey: paypalPlanRequestId(tier, billing),
+    idempotencyKey: screen ? cfgKey : paypalPlanRequestId(tier, billing),
     body: JSON.stringify({
       product_id: productId,
       name: `${PAYPAL_TIER_USD[tier].name} (${billing === 'annual' ? 'Annual' : 'Monthly'})`,
       status: 'ACTIVE',
       billing_cycles: [
+        ...(intro ? [{
+          frequency: { interval_unit: 'MONTH', interval_count: 1 },
+          tenure_type: 'TRIAL', sequence: 1, total_cycles: 1,
+          pricing_scheme: { fixed_price: { value: (screen.first / 100).toFixed(2), currency_code: 'USD' } },
+        }] : []),
         {
           frequency: { interval_unit: billing === 'annual' ? 'YEAR' : 'MONTH', interval_count: 1 },
           tenure_type: 'REGULAR',
-          sequence: 1,
+          sequence: intro ? 2 : 1,
           total_cycles: 0, // infinite until cancelled
           pricing_scheme: { fixed_price: { value: price, currency_code: 'USD' } },
         },
       ],
       payment_preferences: {
-        auto_bill_outstanding: true,
+        auto_bill_outstanding: !screen,
         setup_fee_failure_action: 'CANCEL',
         payment_failure_threshold: 2,
       },
     }),
   })
-  const id = String(plan?.id)
+  if (!plan?.id) throw paymentError('paypal_plan_missing')
+  const id = String(plan.id)
   await setPaypalConfig(admin, cfgKey, id)
   return id
 }
 
 // Reverse lookup: PayPal plan id → { tier, billing } (used by the webhook).
-export async function tierFromPlanId(admin: Admin, planId: string): Promise<{ tier: PayPalTier; billing: PayPalBilling } | null> {
+export async function tierFromPlanId(admin: Admin, planId: string): Promise<{ tier: PayPalTier; billing: PayPalBilling; screen?: boolean; priceMinor?: number } | null> {
   const { data, error } = await admin.from('paypal_config').select('key,value').like('key', 'plan_%')
   if (error) throw paymentError('paypal_plan_lookup_failed', error)
   for (const row of data ?? []) {
@@ -199,7 +209,13 @@ export async function tierFromPlanId(admin: Admin, planId: string): Promise<{ ti
       // 'plan_<tier>_<billing>' (julho) ou 'plan_<tier>_<billing>_v2' — o sufixo
       // de versão é ignorado; só tier e billing importam para o grant.
       const [, tier, billing] = String(row.key).split('_')
-      return { tier: tier as PayPalTier, billing: billing as PayPalBilling }
+      if (!['starter', 'basic', 'pro'].includes(tier) || !['monthly', 'annual'].includes(billing)) return null
+      const screen = String(row.key).endsWith('_0101')
+      const price = String(row.key).match(/_usd(\d+)_c/)
+      const current = PAYPAL_TIER_USD[tier as PayPalTier][billing as PayPalBilling]
+      const historical = price && Number(price[1]) !== Math.round(Number(current) * 100)
+      return { tier: tier as PayPalTier, billing: billing as PayPalBilling,
+        ...(screen ? { screen: true } : {}), ...(historical ? { priceMinor: Number(price[1]) } : {}) }
     }
   }
   return null
@@ -256,21 +272,22 @@ function regraDaLinha(profile: Record<string, unknown>): RegraDoCredito {
   return regra
 }
 /** Os créditos que esta venda põe na conta. Só lê: se falhar, nada foi concedido e o aviso pode ser repetido. */
-export async function paypalQuotaFor(admin: Admin, userId: string, tier: PayPalTier, valorPagoUsdMinor?: number | null, regra: RegraDoCredito = 'filme'): Promise<number> {
+export async function paypalQuotaFor(admin: Admin, userId: string, tier: PayPalTier, valorPagoUsdMinor?: number | null, regra: RegraDoCredito = 'filme', sold?: number): Promise<number> {
   const conta = regra === 'segundo' ? regra : await regraDaConta(admin, userId)
   if (!conta) throw new GrantNotAppliedError('payment_profile_unavailable')
-  return cotaDoPaypal(tier, valorPagoUsdMinor, regra, conta)
+  return sold === undefined ? cotaDoPaypal(tier, valorPagoUsdMinor, regra, conta) : creditosNaRegra(sold, regra, conta)
 }
 
 // KINEO-CREDITO-POR-SEGUNDO-2612 — a conta passa para a regra da assinatura, com o saldo convertido, antes de o saldo ser lido. Repetir não converte de novo, e a cota sai na unidade
 // da MESMA linha que a gravação confere.
-export async function activateSubscription(admin: Admin, userId: string, tier: PayPalTier, subscriptionId: string, valorPagoUsdMinor?: number | null, regra: RegraDoCredito = 'filme'): Promise<void> {
+export async function activateSubscription(admin: Admin, userId: string, tier: PayPalTier, subscriptionId: string, valorPagoUsdMinor?: number | null, regra: RegraDoCredito = 'filme', sold?: number, paidUntil?: string): Promise<void> {
   await porContaNaRegra(admin, userId, regra, { source: 'paypal', reference: subscriptionId })
     .catch(() => { throw new GrantNotAppliedError('payment_profile_unavailable') })
   await updatePaymentProfile(admin, userId, (profile) => {
-    const credits = cotaDoPaypal(tier, valorPagoUsdMinor, regra, regraDaLinha(profile))
-    return {
-      is_pro: true, plan: tier, paypal_subscription_id: subscriptionId, has_paid: true,
+    if ((profile.paypal_subscription_id && profile.paypal_subscription_id !== subscriptionId) ||
+        (sold !== undefined && profile.is_pro && profile.paypal_subscription_id !== subscriptionId)) throw new GrantNotAppliedError('paypal_subscription_changed')
+    const activation = (credits: number) => ({
+      plan: tier, paypal_subscription_id: subscriptionId, has_paid: true,
       // Decide first charge versus renewal from the SAME snapshot guarded by
       // the UPDATE. Concurrent sales cannot both add an activation allowance.
       video_credits: profile.paypal_subscription_id === subscriptionId
@@ -278,8 +295,17 @@ export async function activateSubscription(admin: Admin, userId: string, tier: P
         : (profile.video_credits ?? 0) + credits,
       cinematic_tokens: tier === 'pro' ? 1 : 0,
       ...(profile.paypal_subscription_id === subscriptionId ? siteRenewalMark(credits) : {}),
+    })
+    // New plans carry the quota sold at checkout. Legacy plans use the price paid.
+    if (sold !== undefined) {
+      const grant = activation(creditosNaRegra(sold, regra, regraDaLinha(profile)))
+      return { is_pro: true, ...grant, plan_expires_at: paidUntil }
     }
-  })
+    const credits = cotaDoPaypal(tier, valorPagoUsdMinor, regra, regraDaLinha(profile))
+    return {
+      is_pro: true, ...activation(credits), ...(paidUntil ? { plan_expires_at: paidUntil } : {}),
+    }
+  }, sold === undefined ? {} : { stripe_subscription_id: null })
 }
 
 export async function renewSubscriptionCredits(admin: Admin, userId: string, tier: PayPalTier, valorPagoUsdMinor?: number | null, regra: RegraDoCredito = 'filme'): Promise<void> {

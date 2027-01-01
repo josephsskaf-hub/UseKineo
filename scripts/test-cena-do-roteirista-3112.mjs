@@ -288,7 +288,9 @@ console.log('PASS tomada',mutacoesTomada.length,'mutantes')
   // Mesmo som de cena nos dois lados da comparação da abertura interna.
   const antes=await gerar(fichaHistorica0101(modos0101('off','off','internal',naRevisao('4647776df'))))
   assert.match(antes.enviado.prompt,/SOUND: only the natural sounds/)
-  comparar(antes,await gerar(fichaHistorica0101(modos0101('off','off','internal'))))
+  // O rascunho é mais novo que as duas revisões: fica desligado deste lado.
+  const semRascunho=fonte=>(f,t)=>{const c=fonte?.(f,t)??t;return f==='lib/cinematic/rascunho0101.ts'?c.replace("Modo = 'internal'","Modo = 'off'"):c}
+  comparar(antes,await gerar(semRascunho(fichaHistorica0101(modos0101('off','off','internal')))))
   const anteriorCliente=await gerar(desligado0101,cliente)
   comparar(await gerar(mainDesligada0101(),cliente),anteriorCliente)
   comparar(await gerar(fichaHistorica0101(modos0101('off','off','off',naRevisao('d660b6542'))),cliente),
@@ -350,6 +352,11 @@ console.log('PASS tomada',mutacoesTomada.length,'mutantes')
   assert.doesNotMatch(foto(depois),/Medium shot|upper two-thirds|push-in/)
   assert.match(antes.enviado.prompt,/drifts slowly sideways/)
   assert.match(depois.enviado.prompt,/travels with the character/)
+  assert.ok(depois.enviado.prompt.includes(depois.r.mundo.load('lib/cinematic/pedidoSomDeCena0101.ts').PEDIDO_SOM_0101))
+  assert.equal(depois.enviado.resolution,'360p')
+  const salvo=depois.r.claim.find(e=>e.metadata?.response)?.metadata.response.scene_fal_inputs[0]
+  assert.equal(salvo.prompt,depois.enviado.prompt)
+  assert.equal(salvo.resolution,'720p')
   assert.doesNotMatch(depois.enviado.prompt,/drifts slowly|light visibly changes/)
   assert.match(JSON.stringify(depois.chamadas),/Size alone is never a defect/)
   const pergunta=depois.r.mundo.load('lib/cinematic/figurasDaFoto2612.ts').PERGUNTA_DA_FOTO_2612

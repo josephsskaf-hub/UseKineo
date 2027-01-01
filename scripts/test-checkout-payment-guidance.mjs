@@ -67,7 +67,7 @@ for (const [source, label] of [[pricing, 'pricing grid'], [generate, 'post-video
   check(source.includes("from '@/lib/growth/checkoutPaymentGuidance'"), `${label} imports one shared copy source`)
   check(source.includes('{CHECKOUT_PAYMENT_GUIDANCE_COMPACT}'), `${label} renders the guidance`)
 }
-check(pricing.includes('const PAYPAL_ENABLED = false'), 'failed PayPal rail remains hidden')
+check(pricing.includes('<PayPalButton audience={paypal}') && read('lib/payments/paypalScreen0101.ts').includes("PAYPAL_NA_TELA_0101: Mode = 'internal'"), 'public PayPal remains gated pending paid review')
 check(!pricing.includes('CHECKOUT_PAYMENT_GUIDANCE_COMPACT ='), 'pricing cannot fork payment copy')
 check(!generate.includes('CHECKOUT_PAYMENT_GUIDANCE_COMPACT ='), 'post-video cannot fork payment copy')
 
