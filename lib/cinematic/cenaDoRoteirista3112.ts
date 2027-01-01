@@ -145,7 +145,7 @@ function descricoesDoPapel0101(pistas: string[], nucleo: string) {
 
 // Compare a roupa de quem chega com a do protagonista, nunca duas roupas quaisquer do elenco.
 const cor0101 = 'red|blue|green|yellow|purple|violet|pink|orange|brown|black|white|gr[ae]y|golden|gold|silver|navy|teal|crimson|scarlet|maroon|burgundy|beige|tan|khaki|olive|cream|turquoise|indigo|magenta|lilac|coral|mustard|rust|charcoal'
-const roupaComCor0101 = new RegExp(String.raw`\b([\w-]+),? (?:in|with|wearing|wears|dressed in) (?:(?:an?|the same|the|her|his|their) )?((?:(?:light|dark|bright|pale|navy|sky|deep)[ -])?(?:${cor0101}) (?:restaurant |work |lab )?[\w-]+)\b`, 'g')
+const roupaComCor0101 = new RegExp(String.raw`\b([\w-]+),? (?:in|with|wearing|wears|dressed in) (?:(?:an?|the same|the|her|his|their) )?((?:(?:light|dark|bright|pale|navy|sky|deep)[ -])?(?:${cor0101}) (?:(?:restaurant|work|lab|denim|leather|wool|woolen|woollen|knitted|cotton|silk|linen|velvet|plaid|striped|hooded|rain|school|chef|delivery) )?[\w-]+)\b`, 'g')
 function uniformeDaAbertura0101(pistas: string[], nucleo: string, mesmoPapel: boolean) {
   const [abertura, ...resto] = pistas.map(p => {
     const acao = p.split(/Identity:|Story beat/)[0].toLowerCase().replace(/\s+/g, ' ')

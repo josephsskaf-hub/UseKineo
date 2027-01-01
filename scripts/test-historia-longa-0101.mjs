@@ -132,7 +132,7 @@ for(const emPe of [true,false]){
 }
 console.log('PASS três regressões, empate, mínimo de falas e transcrições')
 const fraseChegada=' When the story ends at a spot the character reaches (a door, a den, a gate, a boat, the sea), that spot is in the picture from the very first shot: place says where it stands, a few steps ahead of the character at one side, and the character walks toward it. But when discovering that spot is the surprise of the ending, place leaves it out and s3 says what brings it into view: a curtain opens, a corner is turned, the fog lifts.'
-const fraseLuz=' That light comes from the sky or from something fixed there, never from a thing a character carries, follows or finds.'
+const fraseLuz=' That light comes from the sky or from something fixed there, never from a thing a character carries, follows or finds. If the idea says that thing is the only light, the place is simply dark.'
 const baseChegada=carregar(execFileSync('git',['show','4de91c86b:'+mod],{encoding:'utf8'}))
 const interna=carregar(fonte), publica=carregar(modoChegada0101('public')(mod,fonte))
 assert.equal(interna.CHEGADA_VISIVEL_0101,'internal')
