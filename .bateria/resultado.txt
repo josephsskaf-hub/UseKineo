@@ -1,0 +1,52 @@
+execucao 53149021158 · tipos success · montagem success
+
+## RESUMO
+total 65 · verdes 57 · novos 1 · vermelhos nos dois 7 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-purchase-buttons-2912.mjs
+
+## NOS_DOIS
+test-credito-vitrine-2612.mjs
+test-kineo-partners-2026-10-03.mjs
+test-ads-amostra-data-2410.mjs
+test-parede-episodio-0712.mjs
+test-events-identity-stamp.mjs
+test-moderacao-2026-09-25.mjs
+test-site-novo-episodio-0712.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
+
+## test-purchase-buttons-2912.mjs
+  true !== false
+  
+      at TestContext.<anonymous> (file:///home/runner/work/UseKineo/UseKineo/scripts/test-purchase-buttons-2912.mjs:303:12)
+      at async Test.run (node:internal/test_runner/test:1439:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: true,
+    expected: false,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+[freeTierOffer] getFreeTierOffer() called in the browser — use useFreeTierOffer() instead
+[freeTierOffer] getFreeTierOffer() called in the browser — use useFreeTierOffer() instead
+[freeTierOffer] getFreeTierOffer() called in the browser — use useFreeTierOffer() instead
+[freeTierOffer] getFreeTierOffer() called in the browser — use useFreeTierOffer() instead
+[freeTierOffer] getFreeTierOffer() called in the browser — use useFreeTierOffer() instead
+[freeTierOffer] getFreeTierOffer() called in the browser — use useFreeTierOffer() instead
+[freeTierOffer] getFreeTierOffer() called in the browser — use useFreeTierOffer() instead
+[freeTierOffer] getFreeTierOffer() called in the browser — use useFreeTierOffer() instead
+[freeTierOffer] getFreeTierOffer() called in the browser — use useFreeTierOffer() instead
+[freeTierOffer] getFreeTierOffer() called in the browser — use useFreeTierOffer() instead
+[freeTierOffer] getFreeTierOffer() called in the browser — use useFreeTierOffer() instead
+[freeTierOffer] getFreeTierOffer() called in the browser — use useFreeTierOffer() instead
