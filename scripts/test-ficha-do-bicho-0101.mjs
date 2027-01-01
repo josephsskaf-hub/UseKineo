@@ -176,7 +176,8 @@ function relogio(x,{par=false}={}){
     (x.de('base').length>3 && cenas?flux+ler:0)
   return {folhas,leitura,lote,juiz,inicio,fim,mil:valorFotos3112(folhas+x.de('base').length,cenas)}
 }
-const main=versao('2c1378ec8')
+// A cena do roteirista já chega inteira dos dois lados: a comparação isola a ficha.
+const main=versao('b539f91b9f68f06fc26ffbb424b0995ba73bf7d4'.slice(0,9))
 const personagem=(main,faixa)=>({...cao,ator:{main,kind:'human',gender:'woman'},faixa,
   ideia:main+' looking for a rose',falas:cao.falas.map(t=>t.replace('The brown dog',main).replace('the dog','she').replace('The dog','She')),
   visuais:cao.visuais.map(t=>t.replace('The brown dog',main).replace('The same dog','The same woman').replace('The dog','The woman'))})
@@ -236,7 +237,7 @@ if(parte==='heranca'){
 }
 if(parte==='cliente'){
   for(const [h,op] of [[cao,real],[CURTA,real],[NADIA,{...real,corpo:{duration:30}}]]){
-    const x=await rodar(h,op),y=await rodar(h,{...op,source:base})
+    const x=await rodar(h,op),y=await rodar(h,{...op,source:main})
     console.log('OK cliente',igual(recibo(x),recibo(y)),'bytes')
   }
 }
