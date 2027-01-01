@@ -78,8 +78,8 @@ function provaMotor(fonte) {
     const hoje = antigo.umaTomada3112(texto, cena, 'guard', emPe)
     assert.notEqual(hoje, texto)
     assert.equal(h.umaTomada3112(texto, cena, 'guard', emPe), hoje)
-    assert.equal(h.umaTomada3112(texto, cena, 'guard', emPe, false), hoje)
-    const novo = h.umaTomada3112(texto, cena, 'guard', emPe, true)
+    assert.equal(h.umaTomada3112(texto, cena, 'guard', emPe, undefined, false), hoje)
+    const novo = h.umaTomada3112(texto, cena, 'guard', emPe, undefined, true)
     assert.doesNotMatch(novo, /\.\.(?:\s|$)/)
     if (ref) assert.ok(!novo.includes('Identity: '), 'a ficha do primeiro não volta na cena de quem chega')
     assert.match(novo, /walk in from the edge of the frame, with the hair, build and clothes written for them/)
@@ -90,14 +90,14 @@ function provaMotor(fonte) {
     assert.match(novo, /White-haired owner in a green coat rolls the train/)
     // Ficha no fim da linha sai; reticências ficam.
     const seco = [cabeca(ref), planos[0], planos[1].replace('follows the train.', 'waits... then follows the train.').replace(/ Story beat.*$/, ''), planos[2].replace(/ Story beat.*$/, '')].join('\n')
-    const limpo = h.umaTomada3112(seco, cena, 'guard', emPe, true)
+    const limpo = h.umaTomada3112(seco, cena, 'guard', emPe, undefined, true)
     if (ref) assert.ok(!limpo.includes('Identity: '), 'a ficha no fim da linha também sai')
     assert.ok(limpo.includes('waits... then'))
-    // Perto do limite vale a frase curta, e o filme segue em uma tomada.
-    const medida = antigo.umaTomada3112(texto, cena, 'guard', emPe).length
-    const justo = [cabeca(ref).slice(0, Math.max(0, cabeca(ref).length - (texto.length - medida) + 12)), ...planos].join('\n')
-    const curto = h.umaTomada3112(justo, cena, 'guard', emPe, true)
+    // O texto maior não desfaz a tomada única.
+    let motivo
+    const curto = h.umaTomada3112([cabeca(ref).slice(0, 190), ...planos].join('\n'), cena, 'guard', emPe, m => { motivo = m }, true)
     assert.match(curto, /ONE single continuous shot/)
+    assert.equal(motivo, 'uma')
   }
 }
 provaMotor(fontes.get(tomada))
@@ -110,15 +110,14 @@ const mutar = async (nome, fonte, de, para, prova) => {
   assert.equal(vivo, false, 'sobreviveu: ' + nome)
 }
 const H = fontes.get(historia), M = fontes.get(tomada)
-await mutar('escritor sempre', H, '= !!p.emPe0101 && quemChega0101(p.casa)', '= !!p.emPe0101', provaEscritor)
-await mutar('sem exclusão', H, '= !!p.emPe0101 && quemChega0101(p.casa)', '= quemChega0101(p.casa)', provaEscritor)
-await mutar('escritor nunca', H, '= !!p.emPe0101 && quemChega0101(p.casa)', '= false', provaEscritor)
+await mutar('escritor sempre', H, '!!p.emPe0101 && quemChega0101(p.casa)', '!!p.emPe0101', provaEscritor)
+await mutar('sem exclusão', H, '!!p.emPe0101 && quemChega0101(p.casa)', 'quemChega0101(p.casa)', provaEscritor)
+await mutar('escritor nunca', H, '!!p.emPe0101 && quemChega0101(p.casa)', 'false', provaEscritor)
 await mutar('sem repetir', H, 'Repeat exactly those words every time the same one is seen', 'Vary the words', provaEscritor)
 await mutar('ponto dobrado', M, 'if (quemChega) acao = acao.replace', 'if (false) acao = acao.replace', provaMotor)
 await mutar('reticências', M, '(?<!\\.)', '', provaMotor)
 await mutar('fim da linha', M, 'if (ref && quemChega) acao', 'if (false) acao', provaMotor)
-await mutar('sem volta curta', M, "comAparencia : chegada('')", 'comAparencia : comAparencia', provaMotor)
-await mutar('motor sempre', M, 'const comAparencia = quemChega ?', 'const comAparencia = true ?', provaMotor)
+await mutar('motor sempre', M, 'const aparencia = quemChega ?', 'const aparencia = true ?', provaMotor)
 await mutar('herda a referência', M, "' and never those of ' + referencia", "''", provaMotor)
 await mutar('etiqueta solta', M, "'the first reference image'", "'<IMAGE_REF_0>'", provaMotor)
-console.log('PASS QUEM-CHEGA-0101 · chave, escritor curto e cheio, motor com e sem referência, 11 mutantes')
+console.log('PASS QUEM-CHEGA-0101 · chave, escritor curto e cheio, motor com e sem referência, 10 mutantes')

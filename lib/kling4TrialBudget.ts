@@ -124,12 +124,15 @@ export function seloDoFilmeGratis2511(marker: unknown, atual: Record<string, unk
     // desfazer o acerto nem descontar o perdedor por mera tentativa de cancelar.
     const motor = m.motor_2912 as { conta?: boolean; teto?: number; kling?: string; reenvio?: string }
     const fechado = atual.settled_milliusd
-    const valor = fechado === 1229 || fechado === 2355 || fechado === 3584 ? fechado : null
+    const rascunho = (motor as { rascunho_0101?: { fim?: number } }).rascunho_0101
+    const valor = fechado === 1229 || fechado === 2355 || fechado === 3584 || (rascunho && fechado === 1040) ? fechado : null
     const reservado = atual.race_reserved || motor.kling ? 3584 : 2355
     const teto = (valor ?? (motor.conta ? reservado : motor.teto ?? reservado)) / 1000
     Object.assign(base, { cost_usd: teto, teto_reservado_usd: teto,
       cost_basis: valor && valor !== 3584 ? 'settled' : 'reserved_upper_bound',
       seconds: 15, omni_tentativas: motor.reenvio ? 2 : 1 })
+    if (rascunho && !motor.reenvio && !motor.kling && m.motor_do_clipe === 'gemini_omni_flash' && !m.gemini_queda)
+      Object.assign(base, { cost_usd: m.gemini_est_usd, cost_basis: 'estimated_draft_upscale' })
   }
   const f = m?.fala_2511 as { modo?: unknown; motivo?: unknown } | undefined
   if (!base || !f || typeof f !== 'object') return base

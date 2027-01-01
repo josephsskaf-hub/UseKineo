@@ -1,8 +1,3 @@
-// KINEO-MCP-STUDIO-2010 — a seção "Kineo Studio" da página /claude-connector: o conector que faz o filme de verdade
-// dentro da conta da pessoa, adicionado por URL (Customize → Connectors → Add custom connector). Vive num arquivo
-// próprio para a página do diretório (page.tsx) ganhar só duas linhas marcadas; o resto do que já existia fica igual.
-// Em inglês e em português, lado a lado. KINEO-MCP-STUDIO-AJUSTE-2010: + os passos do ChatGPT (Developer mode). A URL vem da fonte única lib/claudeConnect.ts (nada digitado aqui).
-// O chip de disponibilidade lê MCP_STUDIO_LIVE no build (a página é estática): a Vercel refaz o build ao trocar a env.
 import type { CSSProperties } from 'react'
 import Link from 'next/link'
 import { CLAUDE_ADD_CONNECTOR_URL, CLAUDE_STUDIO_CONNECT_ANCHOR, CLAUDE_STUDIO_MCP_SERVER_URL } from '@/lib/claudeConnect'
@@ -12,7 +7,7 @@ import { GENERATE_IN_CLAUDE_PATH } from '@/lib/generateInClaude' // KINEO-NO-CLA
 import { STANDARD_FILM_NAME } from '@/lib/seo/citacoesRotina1711' // KINEO-MOTORES-LIMPOS-0212
 import { standardFilm15PricingSentence0212 } from '@/lib/seo/standardFilmFaq0212'
 import { MCP_PALETTE as C } from './palette'
-import { CHATGPT_CUSTOM_MCP_HELP_URL, CHATGPT_INSTALL_GUIDE_ENABLED, CHATGPT_SCRIPTS_LISTING_URL, CHATGPT_STUDIO_ACCESS_EN, CHATGPT_STUDIO_ACCESS_PT, CHATGPT_STUDIO_STEPS_EN, CHATGPT_STUDIO_STEPS_PT } from '@/lib/mcp/chatgptInstallGuide0612'
+import { CHATGPT_CUSTOM_MCP_HELP_URL, CHATGPT_PLUGIN_NAME, CHATGPT_SCRIPTS_LISTING_URL, CHATGPT_STUDIO_ACCESS_EN, CHATGPT_STUDIO_ACCESS_PT, CHATGPT_STUDIO_STEPS_EN, CHATGPT_STUDIO_STEPS_PT } from '@/lib/mcp/chatgptInstallGuide0612'
 
 const CARD: CSSProperties = { background: C.card, border: `1px solid ${C.line}`, borderRadius: 16, padding: '18px 20px' }
 
@@ -34,21 +29,6 @@ const STEPS_PT = [
   ['Cole a URL do Kineo Studio', 'Dê o nome “Kineo Studio”, cole a URL abaixo e continue. O Claude detecta o login sozinho.'],
   ['Entre na sua conta Kineo', 'O Claude abre o login da Kineo que você já usa. Autorize a conexão e volte ao Claude.'],
   ['Peça um filme', 'Diga o que quer, escolha o motor e a duração. O Claude faz o pedido, a sua conta paga os créditos e o Claude te entrega o link quando ficar pronto.'],
-] as const
-
-// KINEO-MCP-STUDIO-AJUSTE-2010 — os passos do ChatGPT, conferidos pelo fundador em 20/10 (job 6ce0763f). Exige plano pago do ChatGPT.
-const STEPS_CHATGPT_EN = [
-  ['Turn on Developer mode', 'In ChatGPT: Settings → Apps & Connectors (called Plugins in some versions) → Advanced settings → turn on Developer mode. Needs a paid ChatGPT plan (Plus or higher).'],
-  ['Add a custom MCP server', 'Click Create (or “Add custom MCP server”). Name it “Kineo Studio”, paste the URL below, choose Authentication: OAuth and tick “I trust this application”.'],
-  ['Sign in and allow', 'ChatGPT opens the Kineo login you already use. Click Allow on the Kineo screen and you are back in ChatGPT.'],
-  ['Turn it on in a chat', 'In a new chat, enable Kineo Studio from the “+” / Developer mode menu, then ask for a film the same way.'],
-] as const
-
-const STEPS_CHATGPT_PT = [
-  ['Ligue o modo desenvolvedor', 'No ChatGPT: Configurações → Apps e Conectores (em algumas versões, Plugins) → Configurações avançadas → ligue o Modo desenvolvedor. Precisa de plano pago do ChatGPT (Plus ou superior).'],
-  ['Adicione um servidor MCP personalizado', 'Clique em Criar (ou “Adicionar servidor MCP personalizado”). Nome: “Kineo Studio”, cole a URL abaixo, escolha Autenticação: OAuth e marque “Confio neste aplicativo”.'],
-  ['Entre e autorize', 'O ChatGPT abre o login da Kineo que você já usa. Clique em Permitir (Allow) na tela da Kineo e volte ao ChatGPT.'],
-  ['Ligue numa conversa', 'Numa conversa nova, ative o Kineo Studio no menu “+” / Modo desenvolvedor e peça o filme do mesmo jeito.'],
 ] as const
 
 // O site é vendido fora do Brasil: a parte em português fica guardada e não vai para a página.
@@ -90,23 +70,23 @@ export default function StudioSection() {
   return (
     <section id={CLAUDE_STUDIO_CONNECT_ANCHOR} style={{ scrollMarginTop: 24 }}>
       <h2 style={h2}>
-        Kineo Studio: your Kineo account inside Claude and ChatGPT
+        Make films with Kineo Studio in Claude
         <span style={chip}>{status.en}</span>
       </h2>
       <p style={{ ...p, maxWidth: 820 }}>
         Kineo MCP (the server above) writes scripts and hands them to Studio — it never renders or charges. <strong>Kineo Studio</strong> is
         the second, separate connector for people who already have a Kineo account: you add it by URL, sign in once, and from then on
-        Claude or ChatGPT places the order and Kineo makes the film in your account, spending your account&apos;s credits — the same
+        Claude places the order and Kineo makes the film in your account, spending your account&apos;s credits — the same
         engines, prices and rules as pressing Generate in Studio. Credits are spent only when a render actually starts; with no plan or
         balance, the assistant gets a link to the plans instead.
       </p>
       {urlBox('Kineo Studio connector URL')}
       <p style={sub}>In Claude {mode === 'all' && <span style={live}>Live</span>}</p>
       {steps(STEPS_EN)}
-      <p style={sub}>In ChatGPT {mode === 'all' && <span style={live}>Live</span>}</p>
-      {CHATGPT_INSTALL_GUIDE_ENABLED && <p style={small}>{CHATGPT_STUDIO_ACCESS_EN} <a href={CHATGPT_CUSTOM_MCP_HELP_URL}>OpenAI setup guide</a>.</p>}
-      {steps(CHATGPT_INSTALL_GUIDE_ENABLED ? CHATGPT_STUDIO_STEPS_EN : STEPS_CHATGPT_EN)}
-      {CHATGPT_INSTALL_GUIDE_ENABLED && <p style={small}>For narration scripts, <a href={CHATGPT_SCRIPTS_LISTING_URL}>install Kineo AI</a>. You can prepare and save scripts without connecting a Kineo account.</p>}
+      <p style={sub}>In ChatGPT <a href={CHATGPT_SCRIPTS_LISTING_URL} style={{ color: C.accent }}>{CHATGPT_PLUGIN_NAME} ↗</a></p>
+      {steps(CHATGPT_STUDIO_STEPS_EN)}
+      <p style={small}>{CHATGPT_STUDIO_ACCESS_EN}</p>
+      <p style={small}>Prefer a custom connector? Use the Kineo Studio URL above with OAuth. <a href={CHATGPT_CUSTOM_MCP_HELP_URL}>Setup guide</a>.</p>
       <p style={{ ...small, margin: '0 0 8px', maxWidth: 820 }}>{/* KINEO-NO-CLAUDE-0911 — a página do Kineo Studio no molde Higgsfield */}
         <Link href={GENERATE_IN_CLAUDE_PATH} style={{ color: C.accent, textDecoration: 'none', fontWeight: 700 }}>What you can ask Kineo Studio for, step by step →</Link>
       </p>
@@ -131,10 +111,9 @@ export default function StudioSection() {
       {urlBox('URL do conector Kineo Studio')}
       <p style={sub}>No Claude {mode === 'all' && <span style={live}>No ar</span>}</p>
       {steps(STEPS_PT)}
-      <p style={sub}>No ChatGPT {mode === 'all' && <span style={live}>No ar</span>}</p>
-      {CHATGPT_INSTALL_GUIDE_ENABLED && <p style={small}>{CHATGPT_STUDIO_ACCESS_PT} <a href={CHATGPT_CUSTOM_MCP_HELP_URL}>Guia de instalação da OpenAI</a>.</p>}
-      {steps(CHATGPT_INSTALL_GUIDE_ENABLED ? CHATGPT_STUDIO_STEPS_PT : STEPS_CHATGPT_PT)}
-      {CHATGPT_INSTALL_GUIDE_ENABLED && <p style={small}>Para roteiros narrados, <a href={CHATGPT_SCRIPTS_LISTING_URL}>instale o Kineo AI</a>. Você pode preparar e salvar roteiros sem conectar uma conta Kineo.</p>}
+      <p style={sub}>No ChatGPT <a href={CHATGPT_SCRIPTS_LISTING_URL}>{CHATGPT_PLUGIN_NAME} ↗</a></p>
+      {steps(CHATGPT_STUDIO_STEPS_PT)}
+      <p style={small}>{CHATGPT_STUDIO_ACCESS_PT}</p>
       {standard15Pt && <p style={{ ...small, maxWidth: 820 }}>{standard15Pt}</p>}
       <p style={{ ...small, margin: '4px 0 0' }}>
         Para revogar o acesso, remova o conector no app em que você conectou (Claude ou ChatGPT). Dúvidas: <a href="mailto:support@usekineo.com" style={{ color: C.accent, textDecoration: 'none' }}>support@usekineo.com</a>.

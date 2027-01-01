@@ -27,7 +27,13 @@ async function filmar(c, {resposta=c,extra={},source,email=cliente,perfil,oferta
   const chamadas=[], fotos=new Map()
   const r=await pedirFilme({email,perfil,tabelas,script:script(c),idea:'A '+c.main.split(',')[0].replace(/^The /,'')+' with a secret', segundosDaVoz:14,
     corpo:{script_mode:'verbatim',voice_mode:'narrator',dialogue_or_ask:false,dialogue_idea:null,look:'photoreal',look_source:'create_film',...extra},
-    source:abertura ? source : modos0101('off','off','off',source),
+    source:(f,t)=>{
+      const texto=(abertura ? source : modos0101('off','off','off',source))?.(f,t) ?? t
+      // Complete só o registro histórico antes da assinatura. Compare inclusive o hash.
+      if(f!==rota || texto.includes('tomada_0101')) return texto
+      return texto.replace('response = { ...response, cena_do_roteirista: relatoRoteirista3112 }',
+        "response = { ...response, cena_do_roteirista: { ...relatoRoteirista3112, tomada_0101: response.scene_fal_inputs?.[0]?.prompt?.includes('ONE single continuous shot') ? 'uma' : 'desligada' } }")
+    },
     redeAntes:oferta ? async url=>{
       if (!url.includes('/requests/') || url.includes('/status')) return null
       if (!fotos.has(url)) fotos.set(url,'https://v3.fal.media/files/opening-'+(fotos.size+1)+'.jpg')
@@ -288,7 +294,9 @@ console.log('PASS tomada',mutacoesTomada.length,'mutantes')
   // Mesmo som de cena nos dois lados da comparação da abertura interna.
   const antes=await gerar(fichaHistorica0101(modos0101('off','off','internal',naRevisao('4647776df'))))
   assert.match(antes.enviado.prompt,/SOUND: only the natural sounds/)
-  comparar(antes,await gerar(fichaHistorica0101(modos0101('off','off','internal'))))
+  // O rascunho é mais novo que as duas revisões: fica desligado deste lado.
+  const semRascunho=fonte=>(f,t)=>{const c=fonte?.(f,t)??t;return f==='lib/cinematic/rascunho0101.ts'?c.replace("Modo = 'internal'","Modo = 'off'"):c}
+  comparar(antes,await gerar(semRascunho(fichaHistorica0101(modos0101('off','off','internal')))))
   const anteriorCliente=await gerar(desligado0101,cliente)
   comparar(await gerar(mainDesligada0101(),cliente),anteriorCliente)
   comparar(await gerar(fichaHistorica0101(modos0101('off','off','off',naRevisao('d660b6542'))),cliente),
@@ -305,6 +313,29 @@ console.log('PASS tomada',mutacoesTomada.length,'mutantes')
   assert.match(aberto.enviado.prompt,/SOUND: only the natural sounds/)
   assert.ok(assina(aberto).kling4_trial.som_de_cena_0101)
   assert.match(JSON.stringify(aberto.chamadas),/Size alone is never a defect/)
+  const relojoaria={main:'The watchmaker in a green apron',kind:'human',gender:'man',
+    lugar:'in the little clock shop beside walnut shelves, where morning light falls across a long wooden counter',
+    acoes:['The watchmaker in a green apron lifts a silver pendulum with both hands above a small wooden stool',
+      'The same watchmaker leans closer and spots a tiny sparrow swinging beneath the silver pendulum',
+      'The smiling watchmaker gently hangs a second swing from the beam for the other waiting bird'],
+    falas:['The watchmaker hears a chirp each time the pendulum swings.',
+      'He bends down and finds a sparrow riding on it.',
+      'He makes another swing so its mate can ride along.']}
+  for(const resposta of [relojoaria,null]){
+    const x=await recibo(relojoaria,{},publico,{abertura:true,email:cliente,tabelas:prova('moving',relojoaria),resposta})
+    const reciboAssinado=assina(x)
+    assert.equal(reciboAssinado.cena_do_roteirista.leitura_ok,!!resposta)
+    assert.equal(reciboAssinado.cena_do_roteirista.tomada_0101,'uma')
+    const p=x.enviado.prompt
+    assert.match(p,/ONE single continuous shot/)
+    assert.doesNotMatch(p,/This shot shows only|any writing on it|hard cut/)
+    const planos=reciboAssinado.kling4_trial.kling4_reserva.input.multi_prompt
+    relojoaria.acoes.forEach((a,i)=>{
+      assert.ok(p.split('\n')[i+1].includes(a),p)
+      assert.ok(planos[i].prompt.includes(a) && Array.from(planos[i].prompt).length<=512,planos[i].prompt)
+    })
+  }
+  console.log('PASS relojoaria no envio e na reserva com e sem ficha')
   // A ficha aceita e as fotos de cena têm endereços distintos, do pedido ao recibo.
   const solo={...historias[1],acoes:['The gardener in a brown coat walks past the basket carrying a red rose',
     'The same gardener crosses the shop to the door','The gardener puts the rose on the step'],
@@ -350,6 +381,11 @@ console.log('PASS tomada',mutacoesTomada.length,'mutantes')
   assert.doesNotMatch(foto(depois),/Medium shot|upper two-thirds|push-in/)
   assert.match(antes.enviado.prompt,/drifts slowly sideways/)
   assert.match(depois.enviado.prompt,/travels with the character/)
+  assert.ok(depois.enviado.prompt.includes(depois.r.mundo.load('lib/cinematic/pedidoSomDeCena0101.ts').PEDIDO_SOM_0101))
+  assert.equal(depois.enviado.resolution,'360p')
+  const salvo=depois.r.claim.find(e=>e.metadata?.response)?.metadata.response.scene_fal_inputs[0]
+  assert.equal(salvo.prompt,depois.enviado.prompt)
+  assert.equal(salvo.resolution,'720p')
   assert.doesNotMatch(depois.enviado.prompt,/drifts slowly|light visibly changes/)
   assert.match(JSON.stringify(depois.chamadas),/Size alone is never a defect/)
   const pergunta=depois.r.mundo.load('lib/cinematic/figurasDaFoto2612.ts').PERGUNTA_DA_FOTO_2612
@@ -452,6 +488,7 @@ for (const [film,c] of [[atual,robo],[jardineiro,historias[1]]]) {
 }
 console.log('PASS leitores dos três intervalos')
 const semTomada=await recibo(robo,{},(f,t)=>f===lib?desligada:t)
+assert.equal(assina(semTomada).cena_do_roteirista.tomada_0101,'desligada')
 comparar(semTomada,await recibo(robo,{},(f,t)=>parte1.get(f)??t))
 const anterior=semTomada.enviado.prompt
 assert.ok(atual.enviado.prompt.length<anterior.length)
@@ -557,7 +594,8 @@ for(const c of historias){
   assert.equal(ficha[0].canonica,c.main)
   assert.ok(ficha[0].protagonista && ficha[0].origem==='autor')
   assert.ok(r.json.cena_do_roteirista.leitura_ok)
-  assert.equal(Object.keys(r.json.cena_do_roteirista).sort().join(','),'entrou,leitura_ok,ms')
+  assert.equal(Object.keys(r.json.cena_do_roteirista).sort().join(','),'entrou,leitura_ok,ms,tomada_0101')
+  assert.equal(r.json.cena_do_roteirista.tomada_0101,'uma')
   const planos=enviado.prompt.split('\n').slice(1)
   c.acoes.forEach((t,i)=>assert.ok(planos[i]?.includes(t),planos[i]??'sem plano'))
   assert.ok(enviado.prompt.includes(c.main))

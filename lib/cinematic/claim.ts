@@ -1070,7 +1070,10 @@ type QuedaDoGemini2511 = { estado: 'iniciada' | 'feita' | 'sem_kling4' | 'fala_p
 function geminiDoClaim2511(current: CinematicClaim, geminiRequestId: string): Record<string, unknown> | null {
   const response = current.response
   const marker = response?.kling4_trial as Record<string, unknown> | undefined
-  if ((current.status !== 'done' && current.status !== 'settled') || current.quality !== 'cinematic_ai' || response?.duration !== 15 || response.aspect !== '9:16' ||
+  const horizontal0101 = response?.aspect === '16:9' && !!marker?.tentativa_0101 &&
+    !!(marker.motor_2912 as { rascunho_0101?: unknown } | undefined)?.rascunho_0101
+  if ((current.status !== 'done' && current.status !== 'settled') || current.quality !== 'cinematic_ai' || response?.duration !== 15 ||
+      (response.aspect !== '9:16' && !horizontal0101) ||
       !marker || marker.prazo_final_3112 || marker.version !== 'kling4_trial_2810' || marker.engine_used !== 'kling4' || marker.motor_do_clipe !== 'gemini_omni_flash' ||
       current.falRequestIds.length !== 1 || current.falRequestIds[0] !== geminiRequestId || marker.original_request_id !== geminiRequestId ||
       !MODELOS_GEMINI_DO_GRATIS.includes(current.falModels[0]) /* KINEO-TRIAL-OMNI-0212: era só GEMINI_OMNI_REF_MODEL */ || current.authorizedCompletedUrls.some(Boolean)) return null
@@ -1080,7 +1083,7 @@ function geminiDoClaim2511(current: CinematicClaim, geminiRequestId: string): Re
 // resultado de uma consulta atrasada pode reabrir a disputa ou mudar o vencedor.
 export async function transicaoMotor2912(args: {
   db: SupabaseClient; secret: string; userId: string; generationId: string; claim: CinematicClaim
-}, motor: import('./motorCaiu2912').Motor2912, mudanca: { omni?: string; url?: string; reserva?: string } = {}): Promise<CinematicClaimMutation> {
+}, motor: import('./motorCaiu2912').Motor2912, mudanca: { omni?: string; url?: string; reserva?: string; custoRascunho?: number } = {}): Promise<CinematicClaimMutation> {
   const c = args.claim, gid = c.falRequestIds[0]
   const m = gid && geminiDoClaim2511(c, gid)
   const erro = { ok: false as const, error: 'invalid motor transition', conflict: true }
@@ -1099,6 +1102,7 @@ export async function transicaoMotor2912(args: {
     ...(Array.isArray(c.response?.fal_models) ? { fal_models: [model] } : {}),
     ...(kling ? { scene_fal_inputs: [vidu ? wire.input : motor.entradaKling ?? wire.input] } : {}),
     kling4_trial: { ...marker, original_request_id: id, motor_2912: motor,
+      ...(mudanca.custoRascunho && { gemini_est_usd: mudanca.custoRascunho }),
       ...(motor.vidu && { vidu_3112: motor.vidu }),
       ...(kling ? { motor_do_clipe: vidu ? 'vidu_q4' : 'kling4', reserva_de: 'gemini_omni_flash', gemini_request_id: gid,
         submitted_at: new Date(motor.inicioKling!).toISOString(),

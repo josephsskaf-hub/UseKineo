@@ -103,6 +103,7 @@ export default function PlanoEmCartas(props: PlanValueCardProps & { /** O tamanh
     </div>
     {formulario && <form id={formulario} hidden method="post" action={props.envioNativo} />}
     <button type={formulario ? "submit" : "button"} form={formulario} name="checkout_confirm" value="1" className="pc-botao" disabled={props.ctaDisabled || props.atual} aria-busy={props.ocupado || undefined} onClick={comprar}>{props.ctaLabel}</button>
+    {props.paypal}
     {props.save ? <p key={props.amount + (props.was ?? '')} className="pc-economia">{props.save}</p> : null}
     {props.note ? <div className="pc-nota">{props.note}</div> : null}
     {props.extra ? <div className="pc-extra">{props.extra}</div> : null}
