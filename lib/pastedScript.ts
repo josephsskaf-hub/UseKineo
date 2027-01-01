@@ -30,6 +30,8 @@ const SINAL_CAMERA_0512_RE = /\b(?:single\s+continuous\s+shot|one[- ]take|contin
 const SINAL_ESTILO_0512_RE = /\b(?:q[- ]?version|3d\s+animat(?:ed|ion)|pixar[- ]style|anime\s+style|cinematic\s+style)\b|Q版|3D动画|动画风格/iu
 const SINAL_AUDIO_RUBRICA_0512_RE = /\b(?:no\s+(?:dialogue|speech|voiceover|narration|text|subtitles?|captions?)|without\s+(?:dialogue|speech|voiceover|narration|text)|silent\s+(?:film|video|short)|speaks?\s+(?:(?:loudly|softly|warmly|directly|fluently|naturally)\s+){0,2}in\s+(?:(?:authentic|natural|fluent|conversational|pakistani|indian|native|local)\s+){0,2}(?:urdu|hindi|arabic|spanish|portuguese|french|german|italian|russian|chinese|mandarin|japanese|korean|turkish|english|punjabi|bengali|persian|farsi)(?:\s+(?:language|dialect|accent))?)\b|无对白|无字幕|无旁白|无文字|不要文字/iu
 
+export const rotuloDeProducao0512 = (linha: string) => ROTULO_DE_PRODUCAO_0512_RE.test(linha)
+
 export function ehBriefDeDirecao0512(text: string): boolean {
   if (!RUBRICA_NAO_E_ROTEIRO_0512) return false
   const t = semMolduraDoCondensar(semPreambuloDeChat(String(text ?? ''))).trim()

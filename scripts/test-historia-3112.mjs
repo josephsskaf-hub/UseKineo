@@ -1,3 +1,4 @@
+import { salaHistoria } from './test-support/sala-historia-3112.mjs'
 // node scripts/test-historia-3112.mjs — rede e armazenamento proibidos pelo carregador.
 import { createHash } from 'node:crypto'
 import ts from 'typescript'
@@ -212,7 +213,7 @@ async function primeira(h,min) {
 }
 for(const min of [34,40]) assert.deepEqual(await primeira(H,min),await primeira(daMain,min))
 const janelaFiel = `      // A reserva pode chegar antes da dupla. A janela conta desde a largada e nunca renova o prazo do pedido.
-      const janela = escritorFiel0101(pedido.casa) ? Math.max(0, tetoDupla - (Date.now() - inicio)) : 0
+      const janela = escritorFiel0101(pedido.casa) ? Math.max(0, tetoDupla(pedido) - (Date.now() - inicio)) : 0
 `
 assert.equal(atual.slice(atual.indexOf('export async function disputar3112')).replace(janelaFiel,'').replace('toleranciaMs + janela','toleranciaMs'),main.slice(main.indexOf('export async function disputar3112')))
 console.log('OK pedidos iniciais e roteiro byte a byte, disputa fora da janela fiel igual a 3ae6818dd')
@@ -389,55 +390,8 @@ const casa = createOfflineLoader()('lib/internalAccounts.ts').INTERNAL_EXACT_EMA
 const contaSol='11111111-1111-4111-8111-111111111111'
 const devolver = content => ({choices:[{finish_reason:'stop',message:{content}}]})
 function sala(modo,transform=modos0101('off','internal','off')) {
-  let a
-  const cliente = {chat:{completions:{create:async (c,op)=>{
-    if(c.model==='gpt-6-luna') {
-      assert.ok(a.moderou)
-      a.luna.push([c,op])
-      if (c.response_format.json_schema.name==='leitura_ideia_3112') return devolver(a.leituraIdeia ?? okIdeia)
-      if (c.response_format.json_schema.name==='leitura_historia_3112') return devolver(a.leituraHistoria ?? okHistoria)
-      if (c.response_format.json_schema.name==='leitura_menor_3112') return a.lerMenor(op)
-      return a.nova()
-    }
-    if(!c.messages.some(m=>m.content.includes('Write a viral YouTube Short'))) return devolver('{"hook_promises_answer":false,"ends_with_concrete_answer":true}')
-    a.atuais.push([c,op])
-    if (a.esperar) await pausa()
-    if (op.signal?.aborted) throw Error('abort')
-    return devolver(a.antiga)
-  }}}}
-  cliente.moderations={create:async (corpo,op)=>{
-    a.saidas.push({text:corpo.input[0].text,op})
-    if(a.pararModeracao) return a.pararModeracao(op)
-    return {results:[{flagged:!!a.aviso,category_scores:{sexual:a.barra?1:0,'sexual/minors':0}}]}
-  }}
-  const q={maybeSingle:async()=>({data:{plan:a.pago?'creator':'free',has_paid:!!a.pago}}),then:ok=>ok({data:[],count:0})}
-  for (const k of ['select','eq','neq','like','is','gte','order','limit']) q[k]=()=>q
-  const load=createOfflineLoader({globals:{...globals,console:{log(){},warn(){},error:console.error}},evaluationTimeoutMs:60000,
-    source:(f,t)=>transform(f,f===rota && modo==='base'?antigoGit:f===mod?comModo(modo==='base'?'internal':modo):t),
-    mocks:{
-      'next/server':{NextResponse:{json:(body,i)=>({body,status:i?.status??200})}},
-      '@/lib/supabase/server':{createClient:async()=>({auth:{getUser:async()=>({data:{user:a.user}})},from:()=>q})},
-      '@/app/api/admin/_shared/mrr':{isPayingPlan:()=>false},
-      '@/lib/serverEvents':{writeServerEvent:async e=>{a.eventos.push(e);return true}},
-      '@/lib/openai':{openai:cliente,OPENAI_SCRIPT_TIMEOUT_MS:35000},'@/lib/openaiDireto2512':{openaiDireto2512:()=>cliente},
-      '@/lib/openaiAlert':{looksOpenAiQuotaDead:()=>false,looksOpenAiHanging:()=>false},
-      '@/lib/safety/topicModeration':{moderateTopic:async()=>{a.moderou=true;return a.tema??{ok:true,mode:'enforce',wouldBlock:[]}}},
-      '@/lib/reverseTrial':{getEffectiveEntitlement:()=>({maxDurationSeconds:null}),isTrialActive:()=>false,TRIAL_ENTITLEMENT_COLUMNS:'plan'}
-    }})
-  const post=load(rota).POST
-  return async (b={},op={})=>{
-    a={user:{id:'u-guardiao',email:casa},eventos:[],atuais:[],luna:[],saidas:[],nova:()=>devolver(texto),esperar:true,antiga:velho,...op}
-    const res=await post({json:async()=>({topic:ideia,language:'en',language_chosen:true,engine:'cinematic_ai',targetSeconds:15,align_short_plan:true,...ligado,...b}),headers:new Headers()})
-    const meta=a.eventos.find(x=>x.name==='script_written')?.metadata
-    const prova=a.eventos.find(x=>x.name==='script_proof_2212')?.metadata
-    if (meta?.historia) {
-      assert.equal(res.status,200)
-      assert.ok(res.body.script)
-      for (const nome of ['script_written','script_proof_2212']) assert.equal(a.eventos.filter(e=>e.name===nome).length,1,nome)
-    }
-    if(prova) assert.equal(prova.sha256,load('lib/cinematic/falaLongaGratis2212.ts').impressaoDoRoteiro2212(res.body.script))
-    return {...a,res,meta,prova}
-  }
+  return salaHistoria({casa,ideia,ligado,texto,velho,okIdeia,okHistoria,
+    source:(f,t)=>transform(f,f===rota && modo==='base'?antigoGit:f===mod?comModo(modo==='base'?'internal':modo):t)})
 }
 const post=sala('internal')
 for(const id of ['u-guardiao',contaSol]){
