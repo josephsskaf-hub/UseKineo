@@ -11384,7 +11384,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
         if (umaSo0101 && typeof disputa2912 !== 'undefined' && disputa2912 && entrada.duration === 15 && entrada.resolution === '720p' &&
             typeof hd1080_2412 !== 'undefined' && !hd1080_2412 && !faladoPedido2511 && !estrelaAtiva &&
             !filmCompleteId && !seriesParentVideoId0612 && !kidsPedidoAdmitido) {
-          tentativa0101 = (await import('@/lib/cinematic/rascunho0101')).preparar0101(user.email)
+          tentativa0101 = (await import('@/lib/cinematic/rascunho0101')).preparar0101(user.email, undefined, typeof cenaAutor3112 !== 'undefined' && typeof body !== 'undefined' && !body.como_cliente ? cenaAutor3112 : null)
         }
         return typeof tentativa0101 !== 'undefined' && tentativa0101 ? tentativa0101.entrada(entrada) : entrada
       }
