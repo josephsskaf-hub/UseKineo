@@ -51,6 +51,12 @@ function useScriptAccount(active: boolean, cost: number, country?: boolean) {
   return active && account?.actor === actor ? account : undefined
 }
 
+export function filmEntrySettings(campaign: string): Record<string, string> {
+  if (campaign === 'intent_widescreen-videos') return { aspect: '16:9' }
+  if (campaign === 'intent_urdu') return { language: 'ur' }
+  return {}
+}
+
 export function useScriptEntry(text: string, active: boolean, campaign: string, setError: (message: string) => void,
   resume?: (text: string) => void, country?: boolean) {
   const actor = useAccountActor()
@@ -134,11 +140,12 @@ export function useScriptEntry(text: string, active: boolean, campaign: string, 
       }
       const duration = verbatim && measured ? measured.seconds : short
       const look = cartoon ? 'animated3d' : 'photoreal'
-      const settings = new URLSearchParams({ intent_campaign: campaign, duration: String(duration), script_mode: verbatim ? 'verbatim' : 'ai', look })
+      const entry = filmEntrySettings(campaign)
+      const settings = new URLSearchParams({ intent_campaign: campaign, duration: String(duration), script_mode: verbatim ? 'verbatim' : 'ai', look, ...entry })
       comContaDoTexto(target, owner, text, settings, actor => {
         try {
           const draft = saveGuestFilmDraft({
-            text, duration, look, aspect: '9:16', language: 'auto', engine: 'seedance', dialogue: null, verbatim,
+            text, duration, look, aspect: '9:16', language: 'auto', ...entry, engine: 'seedance', dialogue: null, verbatim,
           }, sessionStorage, false, actor)
           if (measured) choose(mode)
           if (actor === null) guardarCampoDaAba(null, key + ':return', draft.get('draft'))

@@ -3,6 +3,7 @@ import { creditosDesde, creditCostForDuration, getFreeTierOffer, trialFilmsForEn
 import ArrivalFold from '@/components/seo/ArrivalFold'
 import ArrivalIdeaForm from '@/components/seo/ArrivalIdeaForm'
 import { AberturaDoFilme } from '@/components/seo/AberturasDeBusca'
+import { CENAS_ZERO } from '@/lib/home/homeZeroCenas'
 import CitationToolPage, { citationToolMetadata } from '@/components/seo/CitationToolPage2411'
 import { getCitationTool } from '@/lib/seo/citationTools2411'
 import CitationFormatHero from '@/components/seo/CitationFormatHero'
@@ -53,6 +54,15 @@ const ENGINE_NAME: Record<IntentEngine, string> = { fast: 'Kineo 1', cinematic_a
 const OFFER_ENGINE_NAME: Record<IntentEngine, string> = { fast: 'Kineo 1', cinematic_ai: STANDARD_FILM_NAME }
 // Only the three unpublished d09 formats adopt the current standard-film label. Historical examples stay intact.
 const DRAWING_INTENTS_2311 = new Set(['cartoon-videos', 'animated-story-videos', 'animal-story-videos'])
+const openingScenes: Record<string, string | undefined> = {
+  'instagram-reels': 'carro',
+  'youtube-shorts': 'capitao',
+  urdu: 'rancho',
+  'faceless-videos': 'cao',
+  'documentary-shorts': 'rancho',
+  'widescreen-videos': 'capitao',
+  'tiktok-videos': 'cao',
+}
 
 // Published routes are enumerated at build time. Private previews are rewritten to a separate server route.
 export const dynamic = 'force-static'
@@ -126,6 +136,7 @@ function IntentPageContent({ params }: { params: { slug: string } }) {
   const url = `${BASE}${intentPagePath(p.slug)}`
   const engineCost = creditsPerReferenceVideo(p.engine)
   const story = p.slug === 'story-videos'
+  const opening = openingScenes[p.slug]
   const batchPage = buyerBatch2ForIntent(params.slug)
   const textVideo = p.slug === 'text-to-video'
   const pageHeading = story ? 'AI story video generator' : textVideo ? 'AI text-to-video generator' : p.h1
@@ -310,19 +321,22 @@ function IntentPageContent({ params }: { params: { slug: string } }) {
       {jsonLd}
       <PaginaClaraTopo />
       {/* On mobile the floating generic link would cover the in-page editor button. */}
-      {example && <style>{'.kpc .kpc-caixa{display:none}'}</style>}
+      {(example || opening) && <style>{'.kpc .kpc-caixa{display:none}'}</style>}
       {formatTheme && <style data-citation-format-theme="2411" dangerouslySetInnerHTML={{ __html: CITATION_FORMAT_CSS }} />}{/* KINEO-PAGINAS-IA-CLARAS-2110 */}
 
-      {story && <div data-kineo="arrival-fold" data-story-opening="">
+      {(story || opening) && <div data-kineo="arrival-fold" data-story-opening="">
         <style dangerouslySetInnerHTML={{ __html: `
           @media (max-width: 860px) {
             body:has(.kineo-consent) [data-story-opening] .klp.edition-home .hz .hz-abre { padding-top: 292px }
           }
         ` }} />
         <AberturaDoFilme campaign={campaign} signupHref={cta} example={example} scriptExample={scriptExample} scriptShortcut regionalOffer tela={{
-          tituloId: 'story-video-title', abre: 'carro',
+          tituloId: story ? 'story-video-title' : p.slug + '-title', abre: opening ?? 'carro',
+          lista: p.slug === 'documentary-shorts'
+            ? CENAS_ZERO.map(scene => scene.nome === opening ? { ...scene, frase: p.examplePrompt } : scene)
+            : undefined,
           topo: <>
-            <h1 id="story-video-title">{pageHeading}</h1>
+            <h1 id={story ? 'story-video-title' : p.slug + '-title'}>{pageHeading}</h1>
             <p className="cena-lead">Start with an idea or paste your script.</p>
           </>,
         }} />
@@ -364,8 +378,8 @@ function IntentPageContent({ params }: { params: { slug: string } }) {
             </section>
           ) : formatHero ? <>{heading}<CitationFormatHero slug={p.slug as CitationFormatSlug} examplePrompt={p.examplePrompt} /></> : (
             <ArrivalFold
-              heading={heading}
-              form={<ArrivalIdeaForm signupHref={cta} campaign={campaign} example={example} scriptExample={scriptExample} />}
+              heading={opening ? null : heading}
+              form={<ArrivalIdeaForm secondary={!!opening} signupHref={cta} campaign={campaign} example={example} scriptExample={scriptExample} />}
               plans={<Link href="/pricing">See plans &amp; credits</Link>}
             />
           )}
