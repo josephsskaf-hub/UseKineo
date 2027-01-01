@@ -15,7 +15,7 @@ const stubs = {
 const render = (load, file, props = {}) => renderToStaticMarkup(React.createElement(load(file).default, props))
 const load = loader(stubs)
 const prior = loader(stubs, Object.fromEntries([page, 'components/Footer.tsx', 'components/Lote1Landing.tsx', 'lib/seo/paginasLote1.ts'].map(f =>
-  [f, execFileSync('git', ['--no-lazy-fetch', 'show', '59ed40aaa:' + f], { encoding: 'utf8' })])))
+  [f, execFileSync('git', ['show', '59ed40aaa5c2fb49f4e824167d47544f20573dc8:' + f], { encoding: 'utf8' })])))
 const visible = html => parse(html.replace(/<(script|style)\b[^>]*>[^]*?<\/\1>/g, ''))
 const original = visible(render(prior, page))
 const textNodes = el => el.nodeType === 3 ? [el.text.trim()] : el.childNodes.flatMap(textNodes)
