@@ -1,0 +1,238 @@
+execucao 53116766877 · tipos failure · montagem failure
+
+## RESUMO
+total 352 · verdes 244 · novos 3 · vermelhos nos dois 105 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-paypal-idempotencia.mjs
+test-paypal-na-tela-0101.mjs
+test-pagamentos-alternativos-2026-10.mjs
+
+## NOS_DOIS
+test-entradas-tela-nova-1011.mjs
+test-kit-bf-contract-2810.mjs
+test-login-modal-1410.mjs
+test-mrr-1-3-2026-09-16.mjs
+test-precos-cartao-valor-2026-10-09.mjs
+test-reserva-com-imagem-2011.mjs
+test-voz-conferida-2212.mts
+test-atores-ia-1310.mjs
+test-ads-modo-simples-2026-09-29.mjs
+test-afiliado-destino-1610.mjs
+test-events-identity-stamp.mjs
+test-kineo1-fora-vitrine-2026-09-29.mjs
+test-llm-fallback-2026-09-28.mjs
+test-motores-saem-0511.mjs
+test-pais-sem-gratis-1310.mjs
+test-saida-regiao-2026-10-07.mjs
+test-afiliados-40-2026-10-06.mjs
+test-clipes-tres-2026-10-06.mjs
+test-black-friday-2026.mts
+test-compra-sem-login-2026-10-06.mjs
+test-ads-amostra-data-2410.mjs
+test-copy-filme-gratis-15s-2026-09-29.mjs
+test-library-aba-b-0612.mjs
+test-next-shorts-placement-2026-09-01.mjs
+test-regiao-filme-199-1011.mjs
+test-selo-omni-pausado-2026-09-30.mjs
+test-ads-amostra-2026-10-09.mjs
+test-ads-v2-servidor-2026-09-28.mjs
+test-ataque-checkout-3011.mts
+test-compra-avulsa-ui-2410.mjs
+test-precos-limpeza-1510.mjs
+test-resume-1dolar-fiel-2026-09-09.mjs
+test-video-ready-cron-ads-2026-09-27.mjs
+test-works-with-claude-2026-09-30.mjs
+test-clipes-2026-09-29.mjs
+test-ads-lote-1310.mjs
+test-affiliate-payment-chain.mjs
+test-app-blue-layout.mjs
+test-avatar-fora-2026-09-28.mjs
+test-business-84-2026-10-09.mjs
+test-emails-regiao-1310.mjs
+test-guardiao-2026-08-28.mjs
+test-kids-venda-2010.mjs
+test-motores-pausados-2026-09-15.mjs
+test-pais-na-visita-0312.mjs
+test-pricing-confianca-3011.mts
+test-sem-porteiro-2026-09-02.mjs
+test-versao-60s-1310.mjs
+test-imagem-para-video-2026-09-25.mjs
+test-equipe-business-2026-10-10.mjs
+test-ads-fiel-1510.mjs
+test-anual-recarga-mensal-2026-09-24.mjs
+test-autopilot-lite-2026-09-16.mjs
+test-brasil-volta-2026-10-03.mjs
+test-compra-sem-seedance-1111.mjs
+test-credit-minutes-ui.mjs
+test-motores-d1-2026-09-01.mjs
+test-oferta-3h-0411.mjs
+test-planos-botao-no-topo-0712.mjs
+test-remix-paginas-3110.mjs
+test-rodape-planos-2812.mjs
+test-e4-saida-b-cota-seedance-2026-09-29.mjs
+test-data-cache-no-store.mjs
+test-ads-escolha-publico-2410.mjs
+test-filme-gratis-por-pais-2026-09-29.mjs
+test-pacote2-precos-2026-10-05.mjs
+test-pricing-monthly-campaign.mjs
+test-regiao-paga-1011.mjs
+test-veo-card-honesto-2026-09-29.mjs
+test-vitrine-paginas-1011.mjs
+test-h3-turbo-abre-0511.mjs
+test-avulso-unico-3110.mjs
+test-ads-3-variacoes-2026-09-30.mjs
+test-ads-servidor-2026-09-25.mjs
+test-funil-volta-1-dolar-2026-09-08.mjs
+test-parede-v1-2026-09-23.mjs
+test-restauracao-2026-09-09.mjs
+test-welcome20-onde-anuncia.mjs
+test-checkout-clareza-1610.mjs
+test-decisoes-preco-3110.mjs
+test-consentimento-1610.mjs
+test-abandono-rapido-1610.mjs
+test-afiliados-atribuicao-2026-10-03.mjs
+test-caminho-da-compra-0312.mjs
+test-close-real-1910.mjs
+test-dominios-descartaveis-2026-09-27.mjs
+test-parede-mensal-1111.mjs
+test-precos-dois-produtos-2026-10-05.mjs
+test-site-novo-episodio-0712.mjs
+test-tela-nova-1011.mjs
+test-estrela-do-filme-2026-09-29.mjs
+test-ads-parede-2026-10-06.mjs
+test-afiliado-por-post-1610.mjs
+test-bf-so-starter-2311.mjs
+test-conta-trancada-2212.mjs
+test-formulario-antigo-fora-2912.mjs
+test-home-clips-first-2026-10-05.mjs
+test-kit-bf-venda-2010.mjs
+test-omni-fora-da-oferta-1210.mjs
+test-parede-episodio-0712.mjs
+test-pricing-enxuta-1711.cjs
+test-sistema-de-compra-2026-09-08.mjs
+test-watch-precos-1311.mjs
+test-h3max-motor-2026-10-13.mjs
+test-em-alta-2610.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+test-regiao-paga-1011.mjs
+   Error: VARREDURA-# sem alvo único: import TwoProductsPricing from '@/components/pricing/TwoProductsPricing' // KINEO-PRECOS-D
+
+## AUSENTES
+nenhum
+
+## test-paypal-idempotencia.mjs
+OK — safe-retry
+OK — unknown-outcome
+OK — confirmation
+OK — order-retry
+OK — concurrency
+
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: activation alone is acknowledged
+
+500 !== 200
+
+    at eq (file:///home/runner/work/UseKineo/UseKineo/scripts/test-paypal-idempotencia.mjs:19:49)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-paypal-idempotencia.mjs:317:3 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 500,
+  expected: 200,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-paypal-na-tela-0101.mjs
+price OK
+closed OK
+audience OK
+paid OK
+login OK
+money OK
+order OK
+badReturn OK
+concurrent OK
+invalid OK
+cancel OK
+dispute OK
+before OK
+partial OK
+
+file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:45
+    if ((!fs.existsSync(filename) && !fromBase(filename)) || !/\.tsx?$/.test(filename)) throw new Error(`Unexpected import: ${specifier}`)
+                                                                                              ^
+
+Error: Unexpected import: lib/payments/paypalConflict0101.ts
+    at Object.load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:45:95)
+    at bloqueio1 (file:///home/runner/work/UseKineo/UseKineo/scripts/test-paypal-na-tela-0101.mjs:332:18)
+    at async file:///home/runner/work/UseKineo/UseKineo/scripts/test-paypal-na-tela-0101.mjs:568:48
+
+Node.js v24.24.0
+
+## test-pagamentos-alternativos-2026-10.mjs
+PASS paypal: novo, reenvio, falha no grant, reembolso antes do pagamento, origem invalida
+PASS mercadopago: novo, reenvio, falha no grant, reembolso antes do pagamento, origem invalida
+PASS hotmart: novo, reenvio, falha no grant, reembolso antes do pagamento, origem invalida
+
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: PayPal: activation event accepted
+
+500 !== 200
+
+    at eq (file:///home/runner/work/UseKineo/UseKineo/scripts/test-pagamentos-alternativos-2026-10.mjs:22:52)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-pagamentos-alternativos-2026-10.mjs:340:3 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 500,
+  expected: 200,
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## TIPOS
+app/api/cron/refund-sweep/route.ts(235,36): error TS2307: Cannot find module '@/lib/payments/paypalConflict0101' or its corresponding type declarations.
+app/api/paypal/webhook/route.ts(73,31): error TS2307: Cannot find module '../../../../lib/payments/paypalConflict0101' or its corresponding type declarations.
+lib/payments/paypal.ts(112,27): error TS2307: Cannot find module './paypalConflict0101' or its corresponding type declarations.
+lib/payments/paypal.ts(125,39): error TS2307: Cannot find module './paypalConflict0101' or its corresponding type declarations.
+
+## MONTAGEM
+> usekineo@0.1.0 build
+> next build && node scripts/set-prerendered-html-language.mjs
+⚠ No build cache found. Please configure build caching for faster rebuilds. Read more: https://nextjs.org/docs/messages/no-cache
+  ▲ Next.js 14.2.5
+  - Experiments (use with caution):
+    · instrumentationHook
+   Creating an optimized production build ...
+Browserslist: browsers data (caniuse-lite) is 8 months old. Please run:
+  npx update-browserslist-db@latest
+  Why you should do it regularly: https://github.com/browserslist/update-db#readme
+<w> [webpack.cache.PackFileCacheStrategy] Serializing big strings (101kiB) impacts deserialization performance (consider using Buffer instead and decode when needed)
+<w> [webpack.cache.PackFileCacheStrategy] Serializing big strings (231kiB) impacts deserialization performance (consider using Buffer instead and decode when needed)
+Failed to compile.
+./app/api/cron/refund-sweep/route.ts
+Module not found: Can't resolve '@/lib/payments/paypalConflict0101'
+https://nextjs.org/docs/messages/module-not-found
+./app/api/paypal/webhook/route.ts
+Module not found: Can't resolve '../../../../lib/payments/paypalConflict0101'
+https://nextjs.org/docs/messages/module-not-found
+./lib/payments/paypal.ts
+Module not found: Can't resolve './paypalConflict0101'
+https://nextjs.org/docs/messages/module-not-found
+Import trace for requested module:
+./app/api/paypal/cancel/route.ts
+> Build failed because of webpack errors
