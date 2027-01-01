@@ -10,10 +10,12 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 import { pedirFilme, mundoDaRota } from './test-support/rota-do-filme-2412.mjs'
-const lote=process.argv[2]
-const grupos=['contraprovas','longos','tecnicas','planos','juncao','protecao',...Array.from({length:8},(_,i)=>'casal-'+i)]
-if(!grupos.includes(lote)){
-  for(const grupo of grupos)execFileSync(process.execPath,[process.argv[1],grupo,...process.argv.slice(2)],{stdio:'inherit'})
+// Cada processo reaproveita só o código transpilado. Cada pedido carrega seus próprios módulos.
+const lotes=[['longos','tecnicas','planos'],['juncao','protecao','contraprovas'],
+  ['casal-0','casal-1','casal-2','casal-3'],['casal-4','casal-5','casal-6','casal-7']]
+const partes=process.argv[2]?.split(',')
+if(!partes?.every(p=>lotes.flat().includes(p))){
+  for(const lote of lotes)execFileSync(process.execPath,[process.argv[1],lote.join(','),...process.argv.slice(2)],{stdio:'inherit'})
   process.exit(0)
 }
 const load=createOfflineLoader(), casa=load('lib/internalAccounts.ts').INTERNAL_EXACT_EMAILS[0]
@@ -96,7 +98,7 @@ function tela(marca,aberta=false){
   }
   return renderToStaticMarkup(tree)
 }
-if(lote==='planos'){
+if(partes.includes('planos')){
 const caixa=caminho('components/studio/StudioSimples.tsx')
 const escolha=caixa.match(/setStyleChoice\(choice => \(\{([\s\S]*?)\}\)\)/)[1]
 const selecionar=Function('estiloTexto0101','choice','look','next','return ({'+escolha+'})')
@@ -149,10 +151,10 @@ const casosCasal=[
   ['real','real','live action','photoreal'],
   ['nada','none','','photoreal']
 ]
-if(lote.startsWith('casal-')||lote==='protecao'){
+if(partes.some(p=>p.startsWith('casal-')||p==='protecao')){
   const sha='21136f09d77e73bb4fc608304f2245cf4eecab53'
   const main=new Map([...arqs,'lib/cinematic/romanceGuard.ts','lib/cinematic/pessoaDoPedido.ts','lib/cinematic/falaLongaGratis2212.ts','lib/historia3112.ts','lib/meta95/ideiaNoEscritor.ts','lib/cinematic/filmLook2511.ts','lib/cinematic/filmeCalado0101.ts','lib/cinematic/lerFilmeCalado0101.ts'].map(f=>[f,execFileSync('git',['show',sha+':'+f],{encoding:'utf8',maxBuffer:5e6}).replaceAll('\r','')]))
-  if(lote==='protecao'){
+  if(partes.includes('protecao')){
     const pedido='On a romantic date at a pottery class, two adults help their child carry a bowl. 3D animation.'
     const roteiro=script.replace('The old boxer picks up a red rose from the basket every morning.', 'Two adults on a romantic date stop to help their child carry a bowl.')
     const comoMain=(f,t)=>main.get(f)??t
@@ -172,8 +174,17 @@ if(lote.startsWith('casal-')||lote==='protecao'){
       assert.equal(retorno,original)
     }
     console.log('OK proteção, recusa sem cobrança ou envio igual à main')
-    process.exit(0)
   }
+  const pares=partes.filter(p=>p.startsWith('casal-'))
+  if(pares.length)fixarRelogio()
+  for(const lote of pares)await casal(lote,main)
+}
+function fixarRelogio(){
+  const Agora=Date, instante=Agora.now(), executar=vm.runInNewContext
+  globalThis.Date=class extends Agora{constructor(...a){super(...(a.length?a:[instante]))}static now(){return instante}}
+  vm.runInNewContext=(code,ctx,opts)=>executar(code,{...ctx,Date,performance:{now:()=>0},Math:Object.assign(Object.create(Math),{random:()=>0.5})},opts)
+}
+async function casal(lote,main){
   const [nome,style,words,look,clique]=casosCasal[Number(lote.slice(6))]
   const roteiro=[
     ['Two men on a romantic date unload a canoe','On their first romantic date the two men took a canoe out at dawn.'],
@@ -187,9 +198,6 @@ if(lote.startsWith('casal-')||lote==='protecao'){
     assert.ok(motor.includes(frase),motor.slice(0,480))
     assert.doesNotMatch(motor,/soft rounded shapes|cute|kawaii|\bchibi\b(?!, no oversized eyes)/i)
   }
-  const Agora=Date, instante=Agora.now(), executar=vm.runInNewContext
-  globalThis.Date=class extends Agora{constructor(...a){super(...(a.length?a:[instante]))}static now(){return instante}}
-  vm.runInNewContext=(code,ctx,opts)=>executar(code,{...ctx,Date,performance:{now:()=>0},Math:Object.assign(Object.create(Math),{random:()=>0.5})},opts)
 
   const linhas=[]
   for(const estado of ['main','off','internal']){
@@ -235,7 +243,7 @@ if(lote.startsWith('casal-')||lote==='protecao'){
   console.log('OK casal',nome,'off = main | internal',look)
   if(process.env.TABELA_CASAL_0101==='1')writeFileSync('scratchpad/'+lote+'.json',JSON.stringify(linhas))
 }
-if(lote==='juncao'){
+if(partes.includes('juncao')){
   const par='Two women on a romantic date at the observatory'
   const roteiro=[
     ['Two women on a romantic date gaze at the moon','Two women on a romantic date are looking for a star without a name.'],
@@ -369,7 +377,7 @@ if(lote==='juncao'){
     assert.ok(!fatosPresentes0101(visual.given,pistas.map(p=>p.replace(termo,'')),words))
   console.log('OK leitura compartilhada com o escritor, fatos, voz, fotos e tomada única')
 }
-if(lote==='contraprovas'){
+if(partes.includes('contraprovas')){
   const {permitido0101,lerEstilo0101}=createOfflineLoader({mocks:{'../openaiDireto2512':{}}})('lib/cinematic/estiloNoTextoServer0101.ts')
   for(const k of ['kids_cartoon','cartoon_pair_frame','estrela','characterId','avatar','photo','series_text_parent','series_parent_video_id','film_complete_id'])
     assert.equal(permitido0101({[k]:true},15,true),false,k)
@@ -399,9 +407,7 @@ if(lote==='contraprovas'){
     assert.equal(x.motor,clicado.motor)
   }
   console.log('OK clique, pane, atraso, exclusões')
-  const Agora=Date, instante=Agora.now(), executar=vm.runInNewContext
-  globalThis.Date=class extends Agora{constructor(...a){super(...(a.length?a:[instante]))}static now(){return instante}}
-  vm.runInNewContext=(code,ctx,opts)=>executar(code,{...ctx,Date,performance:{now:()=>0},Math:Object.assign(Object.create(Math),{random:()=>0.5})},opts)
+  fixarRelogio()
   async function bytes(email,source){
     let n=0
     crypto.randomUUID=()=>'00000000-0000-4000-8000-'+String(++n).padStart(12,'0')
@@ -418,7 +424,7 @@ if(lote==='contraprovas'){
     console.log('OK base',Buffer.byteLength(a))
   }
 }
-if(lote==='longos'){
+if(partes.includes('longos')){
   for(const duration of [30,45,60]){
   const n=Math.round(duration/4.5)
   const roteiro=Array.from({length:n},(_,i)=>i===0?'HOOK':i===n-1?'PAYOFF':'MICRO REWARD '+i).map((p,i)=>{
@@ -439,7 +445,7 @@ if(lote==='longos'){
   }
 }
 
-if(lote==='tecnicas'){
+if(partes.includes('tecnicas')){
   for(const style of ['real','anime','other']){
     const extra=style==='real'?{look:'animated3d'}:{look:undefined,look_source:undefined,voice_mode:undefined}
     const x=await filme(style,{extra})
@@ -462,6 +468,7 @@ if(lote==='tecnicas'){
   assert.equal(tela(s.json.estilo_0101),'')
   console.log('OK real, anime, aquarela, crítico, prévia e assinatura')
 }
+console.log('OK lote',partes.join(','),Math.ceil(process.uptime())+'s',Math.ceil(process.resourceUsage().maxRSS/1024)+' MiB')
 function preview(telas){
   return '<!doctype html><html lang="pt"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Plano · estilo do texto</title><style>body{background:#0e0e11;color:#eee;font:16px system-ui;max-width:1050px;margin:auto;padding:3vw}section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(310px,100%),1fr));gap:16px}article{background:#18181c;border:1px solid #33333c;border-radius:16px;padding:20px}h1{font-size:24px}h2{font-size:15px;color:#d6aa73}button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-decoration:underline}p,small{color:#b0afbb;font-size:14px;line-height:1.6}small{display:block;margin-top:16px}</style><h1>Plano do filme · recorte da revisão</h1>'+telas.map(([fechada,aberta])=>'<section>'+['Antes','Depois','Ao abrir Change'].map((t,i)=>'<div><h2>'+t+'</h2><article><b>🎬 Your film plan</b>' + (i===0?'':i===1?fechada:aberta)+'<small>1 · '+historia[0][1]+'</small></article></div>').join('')+'</section>').join('')+'</html>'
 }

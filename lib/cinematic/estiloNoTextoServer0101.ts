@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from 'node:async_hooks'
 import { createHmac } from 'node:crypto'
 import { desenhoFamoso2412 } from './bichoFala2412'
 import { openaiDireto2512 } from '../openaiDireto2512'
@@ -82,4 +83,4 @@ export function iniciarEstilo0101(b: Pedido, dono: string, texto: string, casal 
 }
 
 // O escritor chamado pela rota do filme compartilha a leitura em andamento.
-export const leiturasInternas0101 = new WeakMap<Request, ReturnType<typeof iniciarEstilo0101> | null>()
+export const leiturasInternas0101 = new AsyncLocalStorage<ReturnType<typeof iniciarEstilo0101> | null>()

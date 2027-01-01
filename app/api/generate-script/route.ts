@@ -441,8 +441,9 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
     const casa2912 = body.como_cliente !== true && contaDaCasaExata0212(user.email)
     const casal0101 = typeof decidirRomanceAdulto === 'function' && decidirRomanceAdulto(topicOriginal).ativo
     const fechado0101 = casal0101 && !casalLigado0101(casa2912)
+    const interna0101 = typeof leiturasInternas0101 !== 'undefined' ? leiturasInternas0101.getStore() : undefined
     const leituraEstilo0101 = !fechado0101 && typeof permitido0101 === 'function' && permitido0101(body, Number(body.targetSeconds), casa2912) && topicOriginal && topicOriginal.length <= 24000
-      ? leiturasInternas0101.has(req) ? leiturasInternas0101.get(req) : iniciarEstilo0101(body, user.id, topicOriginal, casal0101)
+      ? interna0101 !== undefined ? interna0101 : iniciarEstilo0101(body, user.id, topicOriginal, casal0101)
       : null
     const planoEstilo0101 = () => leituraEstilo0101?.plano() ?? {}
     const marcaEstilo0101 = () => leituraEstilo0101 ? { estilo_0101: leituraEstilo0101.fechar().estilo_0101 } : {}
