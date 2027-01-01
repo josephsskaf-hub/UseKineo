@@ -1,6 +1,6 @@
 // OFICINA-OMNI-0101 — rascunho, ampliação, conserto e continuação de um vídeo, medidos com material nosso ANTES de ir ao ar.
 // Só administrador; mídia só do nosso storage ou da fal. Não toca em crédito de ninguém e não é chamada por nenhuma tela.
-//   POST { acao, prompt?, image_url?, end_image_url?, image_urls?, video_url?, duration?, resolution } → { acao, request_id, est_usd, gasto_24h_usd }
+//   POST { acao, prompt?, image_url?, end_image_url?, image_urls?, video_url?, duration?, end_time?, resolution } → { acao, request_id, est_usd, gasto_24h_usd }
 //   GET  ?acao=…&request_id=…  → { status, video_url, motor_s } | { status: 'failed', error }
 // Campos e preços lidos em 01/01/2027 na ficha pública de cada função do modelo.
 import { NextResponse } from 'next/server'
@@ -18,7 +18,10 @@ const MOTOR = 'google/gemini-omni-flash/v1.2/'
 const SEGUNDO_USD = { '360p': 0.0273, '720p': 0.0819 }
 // A ampliação custa pelo salto. Sem saber o tamanho de entrada, vale o salto mais caro até 1080p.
 const AMPLIAR_USD = { '720p': 0.041, '1080p': 0.0819 }
-const MODELOS: Record<string, string> = { foto: 'image-to-video', referencia: 'reference-to-video', ampliar: 'upscale', editar: 'edit', continuar: 'extend' }
+// O motor devolve 15,04 s e as outras funções só aceitam até 15,0: o corte é no servidor, cobrado por segundo de máquina.
+const MODELOS: Record<string, string> = { foto: MOTOR + 'image-to-video', referencia: MOTOR + 'reference-to-video', ampliar: MOTOR + 'upscale', editar: MOTOR + 'edit', continuar: MOTOR + 'extend',
+  cortar: 'fal-ai/workflow-utilities/trim-video' }
+const CORTE_USD = 0.01
 const tem = (o: object, k: unknown): k is string => typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k)
 
 const headers = { 'Cache-Control': 'private, no-store' }
@@ -40,6 +43,11 @@ type Pedido = { modelo: string; input: Record<string, unknown>; usd: number }
 /** Monta a entrada exata da função pedida. Campo que não é dela é recusado, para nada ir diferente do que se leu. */
 function montar(b: Record<string, unknown>): Pedido | string {
   if (!tem(MODELOS, b.acao)) return 'acao'
+  if (b.acao === 'cortar') {
+    if (Object.keys(b).some((k) => !['acao', 'video_url', 'end_time'].includes(k))) return 'campo_a_mais'
+    if (typeof b.end_time !== 'number' || !(b.end_time >= 1 && b.end_time <= 60)) return 'end_time'
+    return daCasa(b.video_url) ? { modelo: MODELOS.cortar, input: { video_url: b.video_url, start_time: 0, end_time: b.end_time }, usd: CORTE_USD } : 'midia'
+  }
   const grava = b.acao === 'foto' || b.acao === 'referencia', amplia = b.acao === 'ampliar'
   const campos = ['acao', 'resolution', ...(amplia ? [] : ['prompt']), ...(grava || b.acao === 'continuar' ? ['duration'] : []),
     ...(b.acao === 'foto' ? ['image_url', 'end_image_url'] : b.acao === 'referencia' ? ['image_urls'] : ['video_url'])]
@@ -56,7 +64,7 @@ function montar(b: Record<string, unknown>): Pedido | string {
   const midias = b.acao === 'referencia' ? b.image_urls : [b.acao === 'foto' ? b.image_url : b.video_url, ...(b.end_image_url === undefined ? [] : [b.end_image_url])]
   if (!Array.isArray(midias) || !midias.length || midias.length > 3 || !midias.every(daCasa)) return 'midia'
   const { acao: _acao, ...resto } = b
-  return { modelo: MOTOR + MODELOS[b.acao], input: { ...resto, ...(grava ? { aspect_ratio: '9:16' } : {}) }, usd: Math.round(segundos * precos[b.resolution] * 1e4) / 1e4 }
+  return { modelo: MODELOS[b.acao], input: { ...resto, ...(grava ? { aspect_ratio: '9:16' } : {}) }, usd: Math.round(segundos * precos[b.resolution] * 1e4) / 1e4 }
 }
 
 async function admin(): Promise<{ id: string } | Response> {
@@ -117,7 +125,7 @@ export async function GET(req: Request) {
   const q = new URL(req.url).searchParams, acao = q.get('acao'), requestId = q.get('request_id') ?? ''
   if (!tem(MODELOS, acao) || !/^[0-9a-f-]{20,64}$/i.test(requestId)) return nao('pedido', 400)
   if (!falPronta()) return nao('indisponivel', 503)
-  const modelo = MOTOR + MODELOS[acao]
+  const modelo = MODELOS[acao]
   try {
     const st = (await fal.queue.status(modelo, { requestId })) as { status?: string; metrics?: { inference_time?: number } }
     if (st.status !== 'COMPLETED') return NextResponse.json({ status: st.status ?? 'UNKNOWN', video_url: null }, { headers })

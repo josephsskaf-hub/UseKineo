@@ -32,6 +32,7 @@ async function provar(troca) {
     [foto, 'image-to-video', { prompt: 'A robot walks.', image_url: CASA, duration: 15, resolution: '360p', aspect_ratio: '9:16' }, 0.4095],
     [{ ...foto, end_image_url: FAL, duration: 10 }, 'image-to-video', { prompt: 'A robot walks.', image_url: CASA, end_image_url: FAL, duration: 10, resolution: '360p', aspect_ratio: '9:16' }, 0.273],
     [{ acao: 'referencia', prompt: 'x', image_urls: [CASA, FAL], duration: 15, resolution: '720p' }, 'reference-to-video', { prompt: 'x', image_urls: [CASA, FAL], duration: 15, resolution: '720p', aspect_ratio: '9:16' }, 1.2285],
+    [{ acao: 'cortar', video_url: FAL, end_time: 14.95 }, 'fal-ai/workflow-utilities/trim-video', { video_url: FAL, start_time: 0, end_time: 14.95 }, 0.01],
     [{ acao: 'ampliar', video_url: FAL, resolution: '720p' }, 'upscale', { video_url: FAL, resolution: '720p' }, 0.615],
     [{ acao: 'ampliar', video_url: FAL, resolution: '1080p' }, 'upscale', { video_url: FAL, resolution: '1080p' }, 1.2285],
     [{ acao: 'editar', prompt: 'Remove the second bag.', video_url: CASA, resolution: '720p' }, 'edit', { prompt: 'Remove the second bag.', video_url: CASA, resolution: '720p' }, 1.2285],
@@ -39,7 +40,7 @@ async function provar(troca) {
   ]) {
     const { w, post } = mundo(troca), r = await post(corpo)
     assert.equal(r.status, 200, JSON.stringify(r.body))
-    assert.deepEqual(w.envios, [[M + modelo, input]])
+    assert.deepEqual(w.envios, [[modelo.includes('/') ? modelo : M + modelo, input]])
     assert.deepEqual([r.body.request_id, r.body.est_usd, r.body.gasto_24h_usd], [ID, usd, usd])
     assert.deepEqual(JSON.parse(JSON.stringify(w.gravadas[0].metadata)), { acao: corpo.acao, custo_usd: usd, request_id: ID })
     assert.ok(w.filtros.some(([k, v]) => k === 'user_id' && v === 'u1'), 'a soma só conta o que o administrador anotou')
@@ -51,6 +52,7 @@ async function provar(troca) {
   }
   assert.equal((await post({ acao: 'continuar', prompt: 'x', video_url: CASA, duration: 11, resolution: '360p' })).status, 400)
   assert.equal((await post({ acao: 'referencia', prompt: 'x', image_urls: [CASA, CASA, CASA, CASA], duration: 5, resolution: '360p' })).status, 400)
+  for (const ruim of [{ end_time: 0 }, { end_time: 61 }, { end_time: '9' }, { end_time: NaN }, { video_url: 'https://evil.example/v.mp4' }, { resolution: '720p' }]) assert.equal((await post({ acao: 'cortar', video_url: FAL, end_time: 14.95, ...ruim })).status, 400, JSON.stringify(ruim))
   assert.equal((await post(null)).status, 400)
   assert.deepEqual([w.envios.length, w.gravadas.length], [0, 0])
   // Quem não é da casa não gasta, não grava e não lê.
@@ -100,6 +102,8 @@ const mutantes = [
   ["b.acao === 'continuar' || b.end_image_url !== undefined ? 10 : 15", '15'],
   ["'360p': 0.0273", "'360p': 0.0173"],
   ["'720p': 0.041", "'720p': 0.0273"],
+  ["!(b.end_time >= 1 && b.end_time <= 60)", 'false'],
+  ["return daCasa(b.video_url) ? {", 'return true ? {'],
   ["=== 'number') await fechar(0)", "=== 'number') await 0"],
   ["if (typeof (e as { status?: unknown } | null)?.status === 'number')", 'if (true)'],
   ["(origin && origin !== new URL(req.url).origin)", 'false'],
