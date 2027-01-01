@@ -387,7 +387,7 @@ export function previaResumeStudioHref(r: PreviaResume): string {
   })
   if (/^[a-z]{2}$/.test(r.language) && r.language !== 'en') q.set('language', r.language)
   if (r.look === 'photoreal' || r.look === 'animated3d' || r.look === 'anime') q.set('look', r.look)
-  if (q.has('look') && r.look_changed !== false) q.set('look_changed', '1')
+  if (q.has('look') && r.look_changed === true) q.set('look_changed', '1')
   if (q.has('look') && r.look_source === 'create_film') q.set('look_source', 'create_film')
   if (preview_style) q.set('preview_style', preview_style)
   if (voice_mode) q.set('voice_mode', voice_mode)

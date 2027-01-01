@@ -85,7 +85,7 @@ export default function PreviewPricingStrip({ surface = 'pricing' }: { surface?:
         // for this exact preview and owner, never one from another visit to the pricing page.
         const linked = surface === 'pricing' && plans.getAll('preview').length === 1 && plans.get('preview') === id &&
           purchasedEditorHref(plans, saved.ownerId) === editorDraftPath('film', id)
-        const settings = { engine: PREVIA_ENGINE_STUDIO_KEY, duration: PREVIA_TARGET_SECONDS, aspect: '9:16', language: saved.language, look: saved.look, look_changed: saved.look_changed }
+        const settings = { engine: PREVIA_ENGINE_STUDIO_KEY, duration: PREVIA_TARGET_SECONDS, aspect: '9:16', language: saved.language, look: saved.look, ...(saved.look_changed === true && { look_changed: true }) }
         if (linked || leaveFilmForLibrary(saved.ownerId, {
           ...settings, text: previaResumeScript(saved), verbatim: true,
           dialogue: previaVoiceFields(saved).voice_mode === 'characters' ? settings : null,

@@ -545,7 +545,7 @@ export default function StudioSimples({ estiloTexto0101: estiloDisponivel0101 = 
       touched.current = true
       setEscolhido(segunda.engine === 'hollywood' ? 'hollywood' : 'seedance')
       setTexto(segunda.text); setFormato(segunda.aspect); setDuracao(segunda.duration); setLingua(segunda.language); setPalavraPorPalavra(true)
-      if (showFilmStyle && segunda.look) setStyleChoice({ initial: segunda.look, chosen: segunda.look, changed: segunda.look_changed !== false })
+      if (showFilmStyle && segunda.look) setStyleChoice({ initial: segunda.look, chosen: segunda.look, changed: segunda.look_changed === true })
       setDica(roteiroCopy(parte2 ? 'pronta' : 'inteiro'))
       return
     }
@@ -609,13 +609,13 @@ export default function StudioSimples({ estiloTexto0101: estiloDisponivel0101 = 
       const longo = medirRoteiro({ texto: saved.text, motor: allowedEngine(saved.engine), duracao: saved.duration, lingua: saved.language, opcoes: duracoesDoMotor(allowedEngine(saved.engine)) })
       if (longo || (allowedEngine(saved.engine) === 'seedance' && saved.duration === 15 && falaLongaDoGratis(saved.text, linguaDaFala(saved.text, saved.language)))) setDica('medir')
     }
-    if (showFilmStyle && ['photoreal', 'animated3d', 'anime'].includes(saved.look ?? '') && saved.look) setStyleChoice({ initial: saved.look, chosen: saved.look, changed: saved.look_changed !== false })
+    if (showFilmStyle && ['photoreal', 'animated3d', 'anime'].includes(saved.look ?? '') && saved.look) setStyleChoice({ initial: saved.look, chosen: saved.look, changed: saved.look_changed === true })
     if (voiceTap.current === 'narrator') return
     if (saved.dialogue && filmVoiceEnabled()) {
       setVoiceMode('characters')
       const previous = saved.dialogue.look
       const style = showFilmStyle && previous && ['photoreal','animated3d','anime'].includes(previous)
-        ? { initial: previous, chosen: previous, changed: saved.dialogue.look_changed !== false } : null
+        ? { initial: previous, chosen: previous, changed: saved.dialogue.look_changed === true } : null
       setBeforeDialogue({ ...saved.dialogue, duration: Math.min(saved.dialogue.duration, MAX_NEW_FILM_SECONDS), style, engine: allowedEngine(saved.dialogue.engine), voice: 'narrator' })
     } else {
       setVoiceMode('narrator')
@@ -724,7 +724,7 @@ export default function StudioSimples({ estiloTexto0101: estiloDisponivel0101 = 
       const checkoutId = crypto.randomUUID()
       const saved = leaveFilmForLibrary(actor, {
         ...(ativo && origem?.episodioDe && texto !== (proximo?.texto ?? originalDoLink) ? { episodioEditado: true as const } : {}),
-        ...(origem ? { origem } : {}), text: texto, camera, look: selectedLook, look_changed: styleChoice?.changed === true, engine: motor, duration: duracao, aspect: formato, ...(hdNoRascunho ? { hd1080: true as const } : {}),
+        ...(origem ? { origem } : {}), text: texto, camera, look: selectedLook, ...(styleChoice?.changed && { look_changed: true }), engine: motor, duration: duracao, aspect: formato, ...(hdNoRascunho ? { hd1080: true as const } : {}),
         language: lingua, ...(linguaTocada.current ? { linguaEscolhida: true as const } : {}), verbatim: palavraPorPalavra,
         dialogue: dialogueDraft(),
       }, checkoutId)
@@ -770,16 +770,16 @@ export default function StudioSimples({ estiloTexto0101: estiloDisponivel0101 = 
   function dialogueDraft(): GuestFilmDraft['dialogue'] {
     if (voiceMode !== 'characters') return null
     // Um link, uma edição ou um pedido retomado pode não ter histórico de Undo.
-    if (!beforeDialogue) return { engine: motor, duration: duracao, aspect: formato, language: lingua, look: selectedLook, look_changed: styleChoice?.changed === true }
+    if (!beforeDialogue) return { engine: motor, duration: duracao, aspect: formato, language: lingua, look: selectedLook, ...(styleChoice?.changed && { look_changed: true }) }
     return { engine: beforeDialogue.engine, duration: beforeDialogue.duration, aspect: beforeDialogue.aspect,
-      language: beforeDialogue.language, look: beforeDialogue.style?.chosen ?? entry?.look, look_changed: beforeDialogue.style?.changed === true }
+      language: beforeDialogue.language, look: beforeDialogue.style?.chosen ?? entry?.look, ...(beforeDialogue.style?.changed && { look_changed: true }) }
   }
   function signupFilmDraft(): { draft: GuestFilmDraft; fromHome: boolean } {
     // O visitante pode entrar numa conta da casa. Uma edição anterior ao login também é dele.
     const guardarEdicao = ativo || (entry?.visitor && EPISODIO_PRONTO_2912 === 'casa')
     const draft: GuestFilmDraft = {
       ...(guardarEdicao && origem?.episodioDe && texto !== (proximo?.texto ?? originalDoLink) ? { episodioEditado: true as const } : {}),
-      text: texto, ...(camera ? { camera } : {}), look: styleChoice?.chosen ?? entry?.look, look_changed: styleChoice?.changed === true, engine: motor,
+      text: texto, ...(camera ? { camera } : {}), look: styleChoice?.chosen ?? entry?.look, ...(styleChoice?.changed && { look_changed: true }), engine: motor,
       duration: duracao, aspect: formato, language: lingua, ...(linguaTocada.current ? { linguaEscolhida: true as const } : {}), verbatim: palavraPorPalavra,
       ...(origem ? { origem } : {}), ...(sugerida !== null && !touched.current ? { sugerida } : {}), ...(hdNoRascunho ? { hd1080: true as const } : {}),
       dialogue: dialogueDraft(),
@@ -840,7 +840,7 @@ export default function StudioSimples({ estiloTexto0101: estiloDisponivel0101 = 
     const { limite, paths, atual } = longo
     const proximo = limite.tipo === 'divide' ? limite.parte1 : texto
     if (limite.tipo === 'divide' && !guardarParte2(actor, limite.parte1, {
-      text: limite.parte2, look: selectedLook, look_changed: styleChoice?.changed === true, engine: motor, duration: limite.segundosDaParte2, aspect: formato, language: lingua, verbatim: true, dialogue: null })) {
+      text: limite.parte2, look: selectedLook, ...(styleChoice?.changed && { look_changed: true }), engine: motor, duration: limite.segundosDaParte2, aspect: formato, language: lingua, verbatim: true, dialogue: null })) {
       setLongo(null); setAviso(roteiroCopy(motivoSemParte2(actor)))
       return
     }

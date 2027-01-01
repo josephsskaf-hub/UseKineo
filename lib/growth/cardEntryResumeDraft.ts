@@ -102,7 +102,7 @@ export function serializeCardEntryDraft(input: {
     ...((CHECKOUT_EDITOR_RETURN_1112 || voice.voice_mode) && input.scriptMode ? { script_mode: input.scriptMode } : {}),
     ...(CHECKOUT_EDITOR_RETURN_1112 ? {
       look: input.look, look_source: input.look && input.publicLookEntry ? 'create_film' : undefined,
-      ...(input.look && { look_changed: input.look_changed === true }),
+      ...(input.look && input.look_changed === true && { look_changed: true }),
       aspect: input.aspect, language: input.language,
       ...(input.ownerId && input.hd1080 === true ? { hd1080: true } : {}),
     } : {}),
@@ -155,7 +155,7 @@ export function readCardEntryDraft(raw: string | null, now: number, ownerId?: st
   return { prompt, quality, duration, mode, engine, fresh, ...voice,
     ...(style ? { preview_style: style } : {}),
     ...((CHECKOUT_EDITOR_RETURN_1112 || voice.voice_mode) && scriptMode ? { script_mode: scriptMode } : {}),
-    ...(CHECKOUT_EDITOR_RETURN_1112 && look ? { look, look_changed: draft.look_changed !== false } : {}),
+    ...(CHECKOUT_EDITOR_RETURN_1112 && look ? { look, ...(draft.look_changed === true && { look_changed: true }) } : {}),
     ...(CHECKOUT_EDITOR_RETURN_1112 && lookSource ? { look_source: lookSource } : {}),
     ...(CHECKOUT_EDITOR_RETURN_1112 && aspect ? { aspect } : {}),
     ...(CHECKOUT_EDITOR_RETURN_1112 && language ? { language } : {}),

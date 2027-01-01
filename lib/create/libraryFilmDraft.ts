@@ -47,7 +47,11 @@ export function updateCheckoutVoice(owner: string, id: string, dialogue: GuestFi
     const receipt = JSON.parse(storage.getItem(name) ?? 'null')
     if (receipt?.owner !== owner || !receipt.draft) return
     receipt.draft.dialogue = dialogue
-    if (style?.look) Object.assign(receipt.draft, { look: style.look, look_changed: style.look_changed !== false })
+    if (style?.look) {
+      receipt.draft.look = style.look
+      if (style.look_changed === true) receipt.draft.look_changed = true
+      else delete receipt.draft.look_changed
+    }
     storage.setItem(name, JSON.stringify(receipt))
   } catch { /* Não prolonga o prazo nem cria um recibo novo. */ }
 }
