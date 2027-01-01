@@ -428,6 +428,7 @@ const publico=sala('public'), fora={id:contaSol,email:'outside@example.org'}
 {
   const arquivos=[rota,mod,'lib/cinematic/falaLongaGratis2212.ts']
   const original=new Map(arquivos.map(f=>[f,execFileSync('git',['show','d72322e2a:'+f],{encoding:'utf8',maxBuffer:5e6})]))
+  original.set(mod,idadeDeHoje(original.get(mod).replaceAll('\r',''),atual))
   const antes=sala('public',(f,t)=>original.get(f)??t)
   const desligado=sala('public',desligado0101)
   const comparar=async (fn,op)=>{
