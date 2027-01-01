@@ -1,0 +1,46 @@
+execucao 53065548624 · tipos success · montagem success
+
+## RESUMO
+total 9 · verdes 7 · novos 1 · vermelhos nos dois 1 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-conversa-que-soma-3112.mjs
+
+## NOS_DOIS
+test-dupla-abre-3012.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
+
+## test-conversa-que-soma-3112.mjs
+filme false 0 200 null [ 'Milo', 'Luna' ]
+filme true 1 200 null [ 'Baker', 'Fox' ]
+filme false 1 200 null [ 'Milo', 'Luna' ]
+
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: || r.famous ||
+    at diferente (file:///home/runner/work/UseKineo/UseKineo/scripts/test-conversa-que-soma-3112.mjs:46:38)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-conversa-que-soma-3112.mjs:49:109
+    at source (file:///home/runner/work/UseKineo/UseKineo/scripts/test-conversa-que-soma-3112.mjs:17:97)
+    at load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:50:38)
+    at troca (file:///home/runner/work/UseKineo/UseKineo/scripts/test-conversa-que-soma-3112.mjs:49:132)
+    at mutantes (file:///home/runner/work/UseKineo/UseKineo/scripts/test-conversa-que-soma-3112.mjs:518:30)
+    at async file:///home/runner/work/UseKineo/UseKineo/scripts/test-conversa-que-soma-3112.mjs:522:1 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
