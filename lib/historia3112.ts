@@ -19,6 +19,7 @@ import { looksLikeModelRefusal } from './modelRefusal'
 export const HISTORIA_3112: 'off' | 'internal' | 'public' = 'public'
 export const ESCRITOR_FIEL_0101: 'off' | 'internal' | 'public' = 'public'
 export const HISTORIA_LONGA_0101: 'off' | 'internal' | 'public' = 'internal'
+export const CHEGADA_VISIVEL_0101: 'off' | 'internal' | 'public' = 'internal'
 
 function escritorFiel0101(casa = false, modo: typeof ESCRITOR_FIEL_0101 = ESCRITOR_FIEL_0101) {
   return modo === 'public' || (modo === 'internal' && casa)
@@ -131,11 +132,15 @@ const noticia = /\b(?:news|headlines?|breaking news|current events|not[ií]cias?
 const cabecalhoCena = /^(?:scene|cena|escena|szene|scène|scena|сцена|shot|plano|action|a[çc][ãa]o|acci[oó]n|handlung)(?:\s*#?\d+)?\s*(?:[:：.)–—-]|$)\s*/iu
 const cabecalhoTecnico = /^(?:title|t[ií]tulo|titel|titre|stil|figur(?:en)?|charaktere?|ort|schauplatz|kamera|musik|lugar|local|ubicaci[oó]n|personajes?|personnages?|lieu|di[áa]logo)$/iu
 const falaComNome = /^\p{L}[\p{L}\p{M}'’ .-]{0,39}[:：]\s*\S/u
+const horarioInicial = /^(?:\[|\()?(?:\d{1,2}:)?\d{1,2}:[0-5]\d(?:[.,]\d+)?(?:\]|\)|(?=\s|$))(?!\s*[-–—]\s*\d)\s*/u
+const falanteNumerado = /^(speaker|host|guest|interviewer|interviewee|person|voice|voz|sprecherin|sprecher|falante|pessoa|locutora?)\s*#?\d+\s*(?=[:：])/iu
 
 // Uma cena com texto conta como conteúdo. As instruções técnicas ficam fora da proporção.
 function conteudoLongo(linha: string) {
-  const t = linha.trim().replace(/^(?:#{1,6}|[-*•]|\d{1,3}[.)])\s+/, '')
+  const t = linha.trim().replace(/^(?:#{1,6}|[-*•]|\d{1,3}[.)])\s+/, '').replace(horarioInicial, '')
   if (cabecalhoCena.test(t)) return t.replace(cabecalhoCena, '')
+  // Só o número do falante sai da contagem. Intervalos de cena como 0-5s: são ação.
+  if (falanteNumerado.test(t)) return t.replace(falanteNumerado, '$1')
   const nome = t.split(/[:：]/u, 1)[0].trim().replace(/\s+#?\d+$/, '')
   if (cabecalhoTecnico.test(nome) || rotuloDeProducao0512(nome + ': …')) return ''
   return t
@@ -232,6 +237,7 @@ const inicioDoRelato = () => ({
 type Relato = ReturnType<typeof inicioDoRelato> & {
   pose?: string
   chegada?: Chegada0101
+  chegada_visivel?: true
   enredo?: boolean | null
   esforco?: 'low' | 'none'
   ms_escrita?: number
@@ -406,6 +412,16 @@ async function primeiraFiel(p: Pedido, corpo: Record<string, unknown>, resta: ()
   }
 }
 
+const regraChegada0101 = ' When the story ends at a spot the character reaches (a door, a den, a gate, a boat, the sea), that spot is in the picture from the very first shot: place says where it stands, a few steps ahead of the character at one side, and the character walks toward it.'
+
+function comChegada0101(texto: string, p: Pedido, modo: typeof CHEGADA_VISIVEL_0101 = CHEGADA_VISIVEL_0101) {
+  if (modo !== 'public' && !(modo === 'internal' && p.casa)) return texto
+  const ancora = p.longa ? 'Use one continuous setting.' : 'It never changes.'
+  const posicao = texto.indexOf(ancora)
+  if (posicao < 0 || posicao !== texto.lastIndexOf(ancora)) return texto
+  return texto.replace(ancora, ancora + regraChegada0101)
+}
+
 export async function escreverHistoria3112(p: Pedido, relato: Relato = inicioDoRelato()) {
   const inicio = Date.now(), resta = () => p.prazoMs - (Date.now() - inicio)
   const controle = new AbortController()
@@ -425,7 +441,8 @@ export async function escreverHistoria3112(p: Pedido, relato: Relato = inicioDoR
       : fiel ? sistemaFiel(texto) : texto
     // As mesmas exclusões da abertura em movimento: quem trouxe rosto ou ficha não ganha outra aparência. A ideia longa guarda as regras dela.
     const comCara = pedeAparencia0101(p)
-    const pedido = comCara ? comAparencia0101(escrito) : escrito
+    const original = comCara ? comAparencia0101(escrito) : escrito
+    const pedido = comChegada0101(original, p)
     const tetoDaPista = comCara ? 240 : 200 // o filme lê até 260
     const base = p.emPe0101 ? schema0101 : schema
     const campos = fiel ? schemaFiel(base) : base
@@ -437,6 +454,7 @@ export async function escreverHistoria3112(p: Pedido, relato: Relato = inicioDoR
       const ms = resta()
       if (ms <= 0 || controle.signal.aborted) return fim('prazo')
       relato.tentativas++
+      if (pedido !== original) relato.chegada_visivel = true
       const corpo = {
         model: 'gpt-6-luna', reasoning_effort: 'none', max_completion_tokens: 900,
         response_format: { type: 'json_schema', json_schema: { name: 'historia_3112', strict: true, schema: formato } },

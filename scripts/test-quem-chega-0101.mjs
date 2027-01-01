@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 import { salaHistoria } from './test-support/sala-historia-3112.mjs'
 import { pedirFilme } from './test-support/rota-do-filme-2412.mjs'
+import { modoChegada0101 } from './test-support/modos-historia-0101.mjs'
 import crypto from 'node:crypto'
 import vm from 'node:vm'
 import { syncBuiltinESMExports } from 'node:module'
@@ -13,7 +14,8 @@ const BASE = '83b2969d3'
 const ler = f => readFileSync(f, 'utf8').replaceAll('\r', '')
 const base = f => execFileSync('git', ['show', BASE + ':' + f], { encoding: 'utf8', maxBuffer: 8e6 }).replaceAll('\r', '')
 const [chave, historia, tomada] = ['lib/quemChega0101.ts', 'lib/historia3112.ts', 'lib/cinematic/cenaDoRoteirista3112.ts']
-const fontes = new Map([chave, historia, tomada].map(f => [f, ler(f)]))
+// O lugar de chegada tem guardião próprio.
+const fontes = new Map([chave, historia, tomada].map(f => [f, modoChegada0101('off')(f, ler(f))]))
 const carregar = (trocas = {}) => createOfflineLoader({ globals: { AbortController, AbortSignal, setTimeout, clearTimeout }, source: (f, t) => trocas[f] ?? fontes.get(f) ?? t })
 const comModo = modo => fontes.get(chave).replace(/= '(?:internal|public)'$/m, `= '${modo}'`)
 

@@ -4,15 +4,15 @@ import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 import { salaHistoria } from './test-support/sala-historia-3112.mjs'
-import { modos0101 } from './test-support/modos-historia-0101.mjs'
+import { modoChegada0101, modos0101 } from './test-support/modos-historia-0101.mjs'
 import { pedirFilme } from './test-support/rota-do-filme-2412.mjs'
 import { bancada, conferir } from './test-support/historia-longa-0101/verificar.mjs'
 
 const leitura=JSON.parse(readFileSync('scripts/test-support/historia-longa-0101/leitura.json','utf8'))
 const mod='lib/historia3112.ts', rota='app/api/generate-script/route.ts'
 // Isole a história longa também na comparação direta do pedido curto.
-const semAparencia=modos0101('public')
-const load=createOfflineLoader({globals:{AbortSignal,AbortController,setTimeout,clearTimeout},source:semAparencia})
+const semChegada=modos0101('public')
+const load=createOfflineLoader({source:semChegada,globals:{AbortSignal,AbortController,setTimeout,clearTimeout}})
 const h=load(mod), colado=t=>load('lib/pastedScript.ts').detectPastedScript(t).pasted
 const ligado={engine:'cinematic_ai',historia_3112:true}
 const entra=(t,b={},casa=true,seg=15,modo)=>h.entraHistoria3112({...ligado,...b},t,seg,casa,colado(t),undefined,modo)
@@ -46,7 +46,7 @@ const boa={kind:'story',given:'Ivo in a blue coat on a pier carries a crate. He 
   s3:'The crate tips open and wooden ducks float out across the water'}
 const ok={kind:'story',minor:false}
 const anterior=execFileSync('git',['show','2b5ebe318:'+mod],{encoding:'utf8'})
-const carregar=fonte=>createOfflineLoader({globals:{AbortSignal,AbortController,setTimeout,clearTimeout},source:(f,t)=>f===mod?fonte:t})(mod)
+const carregar=fonte=>createOfflineLoader({globals:{AbortSignal,AbortController,setTimeout,clearTimeout},source:(f,t)=>f===mod?fonte:semChegada(f,t)})(mod)
 const era=carregar(anterior)
 const cena='**Title: One last turn**\n**Scene 1:** Mira races through the workshop and slams her fist on the wooden bench.\n**Scene 2:** The last gear turns and a cloud of dust bursts out of the old wooden clock.'
 const trechos=['Mira stops by the gate to see who left a bell beside the gray stones.',
@@ -74,6 +74,34 @@ const transcricao=['**Title:** Two on the pier','Style: ink','Character: Ivo','L
 assert.equal(entra(transcricao),false)
 assert.equal(entra('Ivo: '+boa.l1+' Nora: '+boa.l2+' Ivo: '+boa.l3),false)
 const fonte=readFileSync(mod,'utf8')
+const conversa=(a,b)=>[
+  a+': I found a bent key at the bottom of the old well when I went there this morning.',
+  b+': Do you remember the wooden door in the garden that has been locked for years?',
+].join('\n')
+const numeradas=['Speaker','Voz','Sprecher','Person','Host','Guest','Interviewer','Voice'].map(nome=>conversa(nome+' 1',nome+' 2'))
+const comHora=[conversa('[00:00] Ana','[00:12] Ben'),conversa('00:12 Ana','00:17 Ben'),
+  conversa('(0:05) Speaker 2','(0:10) Speaker 1'),conversa('[00:00] Ana','00:12 Guest')]
+const entrevistas=[...numeradas,...comHora,conversa('Host','Guest'),conversa('Interviewer','Person A')]
+for(const t of entrevistas){
+  assert.ok([...t].length>160)
+  assert.equal(entra(t),false,t)
+}
+const semNumeros=carregar(fonte.replace("if (falanteNumerado.test(t))","if (false)"))
+const semHora=carregar(fonte.replace(".replace(horarioInicial, '')",""))
+for(const [api,exemplos] of [[semNumeros,numeradas],[semHora,comHora]]){
+  for(const t of exemplos) assert.equal(api.entraHistoria3112(ligado,t,15,true,colado(t)),true,t)
+}
+const acoes=['A potter lifts the cup out of the kiln and sees a tiny crack near the handle.',
+  'She fills the crack with a line of gold and sets the cup in the window.',
+  'A visitor walks past the other cups and buys the one with the golden seam.']
+const sequencia=marcas=>acoes.map((a,i)=>marcas[i]+a).join('\n')
+const narradas=[sequencia(['0-5s: ','5-10s: ','10-15s: ']),sequencia(['Scene 1: ','Scene 2: ','Scene 3: ']),
+  sequencia(['[00:00] ','00:05 ','(0:10) ']),sequencia(['[00:00] Scene 1: ','00:05 Scene 2: ','(0:10) Scene 3: ']),
+  ...['Speaker 1','[00:00] Ana','00:12 Ana','(0:05) Speaker 2'].map(nome=>[acoes[0],nome+': How beautiful!',acoes[2]].join('\n')),
+  [acoes[0],'Speaker 1: A crack?','[00:12] Ana: A seam.',acoes[2]].join('\n')]
+for(const t of narradas) assert.ok(entra(t),t)
+assert.equal(entra([acoes[0],'Speaker 1: A crack?','[00:12] Ana: A seam.'].join('\n')+' The visitor looks closely at the line and decides to buy the cup.'),false)
+console.log('PASS falantes, horários, maioria, ações cronometradas e duas contraprovas')
 const semMaioria=carregar(fonte.replace('falas * 2 > total','falas * 2 >= total'))
 assert.equal(semMaioria.entraHistoria3112(ligado,empate,15,true,colado(empate)),false)
 const semMinimo=carregar(fonte.replace('falas + turnosExtras >= 2','falas + turnosExtras >= 1'))
@@ -84,14 +112,16 @@ const marco='leave small steps out rather than listing them.'
 assert.equal(bancada.system.split(regra).length,2)
 assert.ok(bancada.system.includes(marco+regra))
 assert.ok(!leitura.system.includes(regra))
-async function pedidos(api,longa,emPe0101) {
+async function pedidos(api,longa,emPe0101,casa=true,chegada=false) {
   const corpos=[]
-  await api.escreverHistoria3112({casa:true,longa,emPe0101,ideia:longa?ideia:'A baker carries a loaf away.',
+  const {historia}=await api.escreverHistoria3112({casa,longa,emPe0101,ideia:longa?ideia:'A baker carries a loaf away.',
     lingua:'en',faixa:{min:34,max:48},prazoMs:35000,chamar:async c=>{
       corpos.push(c)
       return JSON.stringify(c.response_format.json_schema.name==='leitura_ideia_3112'?ok:{kind:'other'})
     }})
   assert.equal(corpos.length,3)
+  if(chegada) assert.equal(historia.chegada_visivel,true)
+  else assert.ok(!('chegada_visivel' in historia))
   return corpos
 }
 for(const emPe of [true,false]){
@@ -101,6 +131,28 @@ for(const emPe of [true,false]){
   assert.equal(JSON.stringify(novos).replaceAll(regra,''),JSON.stringify(await pedidos(era,true,emPe)))
 }
 console.log('PASS três regressões, empate, mínimo de falas e transcrições')
+const fraseChegada=' When the story ends at a spot the character reaches (a door, a den, a gate, a boat, the sea), that spot is in the picture from the very first shot: place says where it stands, a few steps ahead of the character at one side, and the character walks toward it.'
+const baseChegada=carregar(execFileSync('git',['show','4de91c86b:'+mod],{encoding:'utf8'}))
+const interna=carregar(fonte), publica=carregar(modoChegada0101('public')(mod,fonte))
+assert.equal(interna.CHEGADA_VISIVEL_0101,'internal')
+for(const [longa,ancora] of [[false,'It never changes.'],[true,'Use one continuous setting.']]){
+  for(const emPe of [true,false]){
+    const original=JSON.stringify(await pedidos(baseChegada,longa,emPe))
+    assert.equal(original.split(ancora).length,3)
+    const esperado=original.replaceAll(ancora,ancora+fraseChegada)
+    assert.equal(JSON.stringify(await pedidos(h,longa,emPe)),original)
+    assert.equal(JSON.stringify(await pedidos(interna,longa,emPe,true,true)),esperado)
+    const cliente=JSON.stringify(await pedidos(baseChegada,longa,emPe,false))
+    assert.equal(JSON.stringify(await pedidos(interna,longa,emPe,false)),cliente)
+    assert.equal(JSON.stringify(await pedidos(publica,longa,emPe,false,true)),cliente.replaceAll(ancora,ancora+fraseChegada))
+  }
+  for(const troca of ['',ancora+' '+ancora]){
+    const alterada=carregar(fonte.replace(ancora,troca))
+    const original=JSON.stringify(await pedidos(baseChegada,longa,true))
+    assert.equal(JSON.stringify(await pedidos(alterada,longa,true)),original.replaceAll(ancora,troca))
+  }
+}
+console.log('PASS chegada visível nas duas versões, conta comum, off e âncoras ausentes ou repetidas')
 const revertida=execFileSync('git',['show','68c790f78:'+mod],{encoding:'utf8'})
 const semConsertos=createOfflineLoader({globals:{AbortSignal,AbortController,setTimeout,clearTimeout},source:(f,t)=>f===mod?revertida:t})(mod)
 const formas=["Don't change a single word.",'Don’t rewrite this.', 'Keep every word intact.', 'Não mude nenhuma palavra.',
@@ -258,15 +310,24 @@ const relogio={Date:class extends Date {static now(){return instante}},performan
 const sala=source=>salaHistoria({source,casa,ideia,ligado,texto:JSON.stringify(boa),velho,okIdeia:JSON.stringify(ok),okHistoria:'{"minor":false}',relogio})
 assert.match(leitura.system,/HUMAN child.*student at school.*school pupil.*never count/)
 for(const p of [leitura,bancada]) assert.ok(p.system.includes('song lyrics or a poem'))
-const agora=sala(semAparencia), antes=sala((f,t)=>base.get(f)??t)
+const agora=sala(semChegada), antes=sala((f,t)=>base.get(f)??t)
 const bytes=x=>JSON.stringify([x.res,x.atuais,x.luna,x.eventos,x.saidas])
-for(const topic of [...recuperadas,...casos.slice(12).map(x=>x.ideia)]){
+const comChegada=sala()
+for(const topic of [ideia,'A baker carries a loaf away.']){
+  const x=await comChegada({topic})
+  assert.equal(x.meta.historia.chegada_visivel,true)
+  assert.ok(x.luna[1][0].messages[0].content.includes(fraseChegada))
+  for(const [b,op] of [[{},{user:fora}],[{como_cliente:true},{}]]){
+    assert.equal(bytes(await comChegada({topic,...b},op)),bytes(await agora({topic,...b},op)))
+  }
+}
+for(const topic of [...recuperadas,...casos.slice(12).map(x=>x.ideia),...narradas]){
   const x=await agora({topic})
   const leitor=x.luna.find(([c])=>c.response_format.json_schema.name==='leitura_ideia_3112')
   assert.equal(leitor?.[0].messages[1].content,'<idea>'+topic+'</idea>')
 }
-console.log('PASS POST entrega os 15 textos inteiros ao leitor')
-for(const topic of [...formas,bancada.itens[22].ideia,bancada.itens[23].ideia]){
+console.log('PASS POST entrega as três regressões, as doze histórias e as narrações inteiras ao leitor')
+for(const topic of [...formas,...entrevistas,bancada.itens[22].ideia,bancada.itens[23].ideia]){
   const x=await agora({topic})
   assert.equal(x.luna.filter(([c])=>c.response_format.json_schema.name==='leitura_ideia_3112').length,0,topic)
 }
