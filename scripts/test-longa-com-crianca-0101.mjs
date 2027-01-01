@@ -118,9 +118,10 @@ console.log('PASS curtas, cliente, como_cliente e longa sem menor byte a byte')
 
 // Compare também os pedidos na configuração desta revisão, sem sobrescrever as chaves.
 // A base ainda não pedia aparência para a longa adulta da casa.
-const post=sala(), postSemAparencia=sala(modoQuemChega0101('off')), postBase=sala(antesDaEspera)
+// Com a aparência própria aberta a todos, a igualdade se mede com ela fechada.
+const post=sala(), postFechado=sala(modoQuemChega0101('internal')), postSemAparencia=sala(modoQuemChega0101('off')), postBase=sala(modoQuemChega0101('internal',antesDaEspera))
 for(const [b,extra] of [[curta,curtaCasa],[curta,{user:fora}],[adulto,semMenor],[adulto,{...semMenor,user:fora}],[{...adulto,como_cliente:true},semMenor]]){
-  const x=await (extra===semMenor && b===adulto ? postSemAparencia : post)(b,{...op,...extra}), y=await postBase(b,{...op,...extra})
+  const x=await (extra===semMenor && b===adulto ? postSemAparencia : postFechado)(b,{...op,...extra}), y=await postBase(b,{...op,...extra})
   assert.equal(x.meta?.historia?.ok,true,JSON.stringify(x.meta?.historia))
   assert.equal(bytes(x),bytes(y))
 }
@@ -271,6 +272,7 @@ assert.equal(ganhou.valor.historia.aparencia_desfeita,undefined)
 assert.deepEqual(ganhou.escritas.map(c=>[c.cara,c.t]),[[false,0],[false,0]])
 const {semAparenciaPorIdade0101}=load('lib/quemChegaLonga0101.ts')
 for(const frase of [
+  'Leo is turning nine today','At the age of nine Leo','At age 9 he','Con nueve años Leo','A los nueve años encontró','Mit neun Jahren fand er','À neuf ans, il trouve',
   'his ninth birthday','his 9th birthday','seventeenth birthday','turned nine','turns nine','nine years old','aged nine',
   'aniversário de nove anos','fez nove anos','décimo sétimo aniversário','9.º aniversário',
   'noveno cumpleaños','cumplió nueve','decimoséptimo cumpleaños','9º cumpleaños',
@@ -278,6 +280,7 @@ for(const frase of [
   'am neunten Geburtstag','17. Geburtstag','siebzehnter Geburtstag','wird neun',
   'nono compleanno','9° compleanno','diciassettesimo compleanno','ha compiuto nove anni',
 ]) assert.ok(semAparenciaPorIdade0101(frase),frase)
+for(const frase of ['At the age of ninety she dances','At the age of 29 he left','an age of iron','the stage of seven lights','hace nueve años que no vuelve','vor neun Jahren verschwand er','il y a neuf ans, il partit']) assert.equal(semAparenciaPorIdade0101(frase),false,frase)
 // A pista não transforma a leitura negativa em veto ou moderação adicional.
 const soPista=await corridaAparencia(hoje,false,{topic:leo.topic})
 assert.equal(soPista.escritas[0].cara,false)
