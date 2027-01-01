@@ -54,7 +54,7 @@ export const FALTA_FILME_ANTIGO: readonly string[] = [
   'a lista de clipes do Kineo 1 (só o navegador tinha)',
 ]
 
-export type MotivoLegenda = 'nao_pedido' | 'interna' | 'studio_ads' | 'ignorado_cliente'
+export type MotivoLegenda = 'nao_pedido' | 'interna' | 'studio_ads' | 'ignorado_cliente' | 'pedido_filme'
 
 export interface DecisaoLegenda {
   /** Tirar a legenda (trilhas 5/7). */
@@ -70,7 +70,8 @@ export interface DecisaoLegenda {
  * O que fazer com `captions` do pedido. `captions` vem cru do corpo: só o booleano `false` pede "sem legenda" — string
  * "false", 0, null e ausente são o filme de sempre.
  */
-export function decidirLegenda(input: { captions: unknown; interna: boolean; studioAds: boolean }): DecisaoLegenda {
+export function decidirLegenda(input: { captions: unknown; interna: boolean; studioAds: boolean; pedidoAssinado?: boolean }): DecisaoLegenda {
+  if (input?.pedidoAssinado && !input.interna) return { tirarLegenda: true, tirarGancho: true, motivo: 'pedido_filme', versao: null }
   const pediu = input?.captions === false
   const casa = input?.interna === true
   if (pediu && casa) return { tirarLegenda: true, tirarGancho: true, motivo: 'interna', versao: 'B' }

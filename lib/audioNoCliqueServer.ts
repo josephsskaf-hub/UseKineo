@@ -23,6 +23,7 @@ import {
 import { ttsModelForTier } from '@/lib/narration/elevenlabs'
 import { stripScriptMarkers, salvageScriptNarration } from '@/lib/scriptParser'
 import { narrationLanguage, resolveNarrationLanguage, type NarrationLanguage } from '@/lib/textLanguage' // KINEO-VOZ-NATIVA-HOLLYWOOD-0211b — resolveNarrationLanguage: a MESMA resolução do compose
+import { doClaim0101 } from '@/lib/cinematic/filmeCalado0101'
 import { vozAssinadaDoClaim } from '@/lib/vozDoFilmeCurto'
 import { generoDoNarradorNoClaim, type GeneroDoNarrador } from '@/lib/narration/generoDoNarrador0112' // KINEO-FILTROS-2-3-0112 (c)
 import { resolveMusicDirection } from '@/lib/musicDirection'
@@ -152,7 +153,7 @@ export async function agendarAudioNoClique(a: {
     if (voiceoverScript && !a.somenteCatalogo && !hollywood) {
       // ≡ compose: o texto só é falado como está com speed explícito ou roteiro verbatim no claim; fora disso o compose
       // reescreve o texto antes do TTS e a chave não é derivável daqui.
-      if ((explicitSpeed != null || r.verbatim === true) && !falaEnviada2611) { // KINEO-FALA-PARA-CLIENTE-2611 (4)
+      if ((explicitSpeed != null || r.verbatim === true) && !falaEnviada2611 && doClaim0101(r)?.narration !== 'none') { // KINEO-FALA-PARA-CLIENTE-2611 (4)
         voz = vozClassicaAquecivel({ script: voiceoverScript, speed: explicitSpeed ?? 1.0, vertical, language, quality: a.quality, log: `gen=${a.generationId.slice(0, 8)}`, genero: generoDoNarradorNoClaim(r) /* KINEO-FILTROS-2-3-0112 (c) */, ...(tempoDaVozJusta2712(r) ? { caberEm: tempoDaVozJusta2712(r) as number } : {}) /* FALA-QUE-CABE-2712 */ })
       }
     } else if (voiceoverScript && !a.somenteCatalogo) {

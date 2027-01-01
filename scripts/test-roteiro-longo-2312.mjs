@@ -128,7 +128,9 @@ checa('B a rota usa a frase nova e só sugere duração que cabe', rota.includes
 // D
 const G = ler('app/(dashboard)/generate/GenerateClient.tsx'), S = ler('app/(dashboard)/studio/StudioClient.tsx'), F = ler('components/studio/StudioSimples.tsx')
 const antes = (src, inicio, a, b) => { const i = src.indexOf(inicio), x = src.indexOf(a, i), y = src.indexOf(b, i); return i > 0 && x > i && y > x }
-checa('D /studio/create para antes de qualquer chamada', antes(G, '  async function handleAnalyze(', "abrirRoteiroLongo(limite, texto, 'studio_create', pronta ? aprovada.roteiro : undefined); return", 'await '))
+// Só a revisão da voz pode preceder a medida do roteiro literal.
+const semRevisao = G.replace('await calado0101.revisar(ideia, alvoAnalise, atual, tentativa0101)', 'null')
+checa('D /studio/create para antes das demais chamadas', antes(semRevisao, '  async function handleAnalyze(', "abrirRoteiroLongo(limite, texto, 'studio_create', pronta ? aprovada.roteiro : undefined); return", 'await '))
 checa('D /studio para antes de navegar', antes(S, '  const generate = () => {', 'setRoteiroLongo(limiteDoTexto); return', 'router.push(`/studio/create?'))
 checa('D Film para antes de navegar', antes(F, '  async function gerarComReferencias(', 'setLongo({ limite: limiteDoTexto', 'const destino = pedidoComOrigem(pedidoDoStudioSimples('))
 checa('D a recusa do servidor abre o mesmo aviso antes da falha', antes(G, "data?.reason === 'script_too_long_for_duration'", "'server_refusal'); return", "'cinematic_dispatch_not_ok'"))

@@ -34,6 +34,7 @@ import { accountSuspended, suspendedError } from '@/lib/safety/accountSuspension
 // A salt VOICEOVER_ENGINE_VERSION vem de lib/compose (fonte única com o
 // compose) — ver o comentário na exportação.
 
+import { doClaim0101 } from '@/lib/cinematic/filmeCalado0101'
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import {
@@ -103,6 +104,7 @@ export async function POST(req: NextRequest) {
       if (!/^[A-Za-z0-9_-]{8,100}$/.test(genId) || !svcUrl || !svcKey) return NextResponse.json({ warmed: false, reason: 'claim_unread' })
       const carga = await loadVerifiedCinematicClaim({ db: createAdminClient(svcUrl, svcKey, { auth: { persistSession: false, autoRefreshToken: false } }), secret: svcKey, userId: user.id, generationId: genId }).catch(() => null)
       if (!carga || !carga.ok) return NextResponse.json({ warmed: false, reason: 'claim_unread' })
+      if (doClaim0101(carga.claim?.response)?.narration === 'none') return NextResponse.json({ warmed: false, reason: 'no_narration' })
       genero = generoDoNarradorNoClaim(carga.claim?.response)
     }
     // Sem speed explícito o compose reescala o texto via GPT antes do hash —

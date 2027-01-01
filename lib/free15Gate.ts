@@ -15,6 +15,7 @@ export type GateState = {
   version: typeof FREE15_GATE_VERSION
   status: 'ready' | 'checking' | 'scene_submitting' | 'still' | 'scene' | 'render_submitting' | 'render' | 'passed' | 'failed' // KINEO-ELENCO-TRAVA-0311 — 'still': o still da cena refeito com a folha do personagem
   source: Record<string, unknown>
+  noCaptions?: boolean
   captionElements: unknown[]
   captionTiming?: 'approximate'
   captionEvidence: CaptionEvidenceAssessment | null
@@ -92,14 +93,17 @@ export function decideFree15Gate(state: GateState, media: GateMedia, pixel: Pixe
   if (media.durationSeconds < minimumSeconds || (imagem !== undefined && imagem < minimumSeconds)) return { kind: 'fail', reason: `duration_below_${minimumSeconds}` }
   // Replacing visual text does not create new evidence of the unchanged audio.
   // Preserve the disagreement without asserting whether TTS or ASR was wrong.
+  if (state.noCaptions && state.captionEvidence) state = { ...state, captionEvidence: null }
   if (state.captionEvidence?.status === 'mismatch' && state.captionsRepaired) return { kind: 'fail', reason: 'caption_evidence_unresolved_after_repair' }
   if (!pixel || pixel.evidence_status !== 'complete' || pixel.score === null) {
     // A known caption mismatch still gets its one local repair when vision is
     // unavailable. Missing pixel evidence can never certify the repaired film.
-    if (state.captionEvidence?.status === 'mismatch' && !state.captionsRepaired) return { kind: 'caption', reason: 'caption_evidence_mismatch' }
+    if (!state.noCaptions && state.captionEvidence?.status === 'mismatch' && !state.captionsRepaired) return { kind: 'caption', reason: 'caption_evidence_mismatch' }
     return { kind: 'fail', reason: 'pixel_evidence_unverified' }
   }
-  const capped = pixel.cap_limit < 100 && pixel.caps.length > 0
+  // Os tetos de legenda do pixelScore são independentes dos defeitos da cena.
+  const capped = pixel.cap_limit < 100 && pixel.caps.some(cap =>
+    !state.noCaptions || !/^legenda\s/iu.test(cap))
   const frames = pixel.defect_frames ?? pixel.frames
   const identityBad = pixel.gate_evidence?.identity_changed ?? pixel.identity_consistent === false
   const caption = state.captionEvidence?.status === 'mismatch' && !state.captionsRepaired || capped &&
@@ -115,7 +119,7 @@ export function decideFree15Gate(state: GateState, media: GateMedia, pixel: Pixe
     const sceneIndex = semReferencia ?? located.find(i => i > 0) ?? located[0]
     return sceneIndex === undefined ? { kind: 'fail', reason: 'scene_defect_not_located', ...(identity ? { identity } : {}) } : { kind: 'scene', reason: 'pixel_scene_cap', sceneIndex, ...(identity ? { identity } : {}) }
   }
-  if (caption) return { kind: 'caption', reason: state.captionEvidence?.status === 'mismatch' ? 'caption_evidence_mismatch' : 'pixel_caption_cap' }
+  if (caption && !state.noCaptions) return { kind: 'caption', reason: state.captionEvidence?.status === 'mismatch' ? 'caption_evidence_mismatch' : 'pixel_caption_cap' }
   // Other pixel ceilings (black frame, anatomy etc.) must not be labelled perfect either.
   if (capped) return { kind: 'fail', reason: 'other_pixel_cap' }
   return { kind: 'pass', reason: 'gate_passed' }
