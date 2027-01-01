@@ -8,7 +8,7 @@
 import { cancelarReservaUmaVez3112, encerrarNoPrazo3112, prazoVidu3112 } from './prazoVidu3112'
 import { consultarOmniVidu3112, enviarVidu3112, consultarReserva3112, medirVidu3112 } from './envioVidu3112'
 import { falhaCorridaVidu3112, complementoVidu3112, fecharVidu3112, ultimoKling3112 } from './acompanharVidu3112'
-import { RESERVA_VIDU_3112, cabeEnvio3112, custoVidu3112, type MarcaVidu } from './reservaVidu3112'
+import { entradaVidu0101, RESERVA_VIDU_3112, cabeEnvio3112, custoVidu3112, type MarcaVidu } from './reservaVidu3112'
 import { loadVerifiedCinematicClaim, transicaoMotor2912, vincularVidu3112 } from './claim'
 import { comMotivoDaRecusa2812, recusaDeConteudo, textoRecusado3112 } from './recusaDoMotor2812'
 import type { Kling4TrialAdvance } from '@/lib/kling4TrialAsyncStatus'
@@ -31,7 +31,8 @@ import { ehModeloGeminiDoGratis } from '@/lib/cinematic/trialOmni0212' // KINEO-
 import { gravarSeloDoFilmeGratis2511 } from '@/lib/kling4TrialBudget' // [revisora 25/11, conserto 1]
 import { writeServerEvent } from '@/lib/serverEvents'
 import { reservarKling4DaPorta0212 } from '@/lib/cinematic/filme15sSemH30212Server' // KINEO-FILME-15S-SEM-H3-0212
-import { fazFotosNaQueda2712, lerReservaGuardada2712, reservaComFotos2712, type FotosNaQuedaNoEvento2712 } from '@/lib/cinematic/soAFotoQueVai2712' // SO-A-FOTO-QUE-VAI-2712
+import { prazoFotos3112, fazFotosNaQueda2712, lerReservaGuardada2712, reservaComFotos2712, type FotosNaQuedaNoEvento2712 } from '@/lib/cinematic/soAFotoQueVai2712' // SO-A-FOTO-QUE-VAI-2712
+import { registrarFotos3112 } from './custoFotos3112'
 
 const ESPERAS_FALA_MS = [0, 10_000, 20_000, 40_000] as const
 const TETO_FALA_MS = 360_000
@@ -51,7 +52,7 @@ export type DepsDoGemini = {
   fallback?: typeof ensureKling4TrialFallback
   evento?: (metadata: Record<string, unknown>) => void
   kling4DaPorta?: (generationId: string) => Promise<boolean> // KINEO-FILME-15S-SEM-H3-0212 — só para o guardião
-  fotosNaQueda?: Parameters<typeof fazFotosNaQueda2712>[1] & { atrasadas?: string[] } // SO-A-FOTO-QUE-VAI-2712 — só para o guardião
+  fotosNaQueda?: Parameters<typeof fazFotosNaQueda2712>[1] & { atrasadas?: string[]; conta?: { nano: number } } // SO-A-FOTO-QUE-VAI-2712 — só para o guardião
 }
 
 /** O claim é de um filme que está no Gemini agora (o marcador e o modelo assinados dizem). */
@@ -470,7 +471,7 @@ export async function avancarGemini2511(args: Identity, deps: DepsDoGemini = {})
       if (corrida) return semCorrida('teto', ini.claim)
       return semKling4('teto')
     }
-    const envio = await enviarVidu3112(args, original, caminho, omni)
+    const envio = await enviarVidu3112(args, entradaVidu0101(original, marker), caminho, omni)
     vidu = envio.marca
     if (limiteMilliusd !== undefined) vidu.limiteMilliusd = limiteMilliusd
     if (vidu.kling && !cabeEnvio3112(vidu, 'kling'))
@@ -506,21 +507,25 @@ export async function avancarGemini2511(args: Identity, deps: DepsDoGemini = {})
     }
   }
   // SO-A-FOTO-QUE-VAI-2712 — as fotos que só a reserva usa são feitas agora, por quem ganhou a vez, e com o Kling 4 já liberado. Falhou, ou não há o que fazer: o pedido guardado, igual
-  let entrada = guardada.input, fotosNaQueda: FotosNaQuedaNoEvento2712 | null = null
-  const comFotos = lerReservaGuardada2712(marker.reserva_com_fotos_2712)
-  if (comFotos) {
-    const t0 = Date.now()
-    try {
-      const quem = deps.fotosNaQueda ?? (await import('@/lib/cinematic/soAFotoQueVaiServer2712')).fotosNaQuedaDeVerdade2712({ userId: args.userId, casa: comFotos.casa }), feitas = await fazFotosNaQueda2712(comFotos.fotos, quem)
-      entrada = reservaComFotos2712(guardada.input, comFotos.com, feitas); fotosNaQueda = { pedidas: comFotos.fotos.length, feitas: feitas.size, ms: Date.now() - t0, ...(quem.atrasadas?.length ? { atrasadas: [...quem.atrasadas] } : {}) }
-    } catch { entrada = guardada.input; fotosNaQueda = { pedidas: comFotos.fotos.length, feitas: 0, ms: Date.now() - t0 } }
-  }
-  // A trava do envio já tem um único dono. Só a corrida compra dois clipes.
   if (!vidu && corrida && motor && usaTeto2912(marker) && !await acertarTeto2912(args, 'reserve_race')) {
     // Sem espaço, manter o Omni e a queda normal para o Kling se ele falhar.
     const r = await transicaoMotor2912({ ...args, claim: ini.claim }, { ...motor, semCorrida: true }).catch(() => null)
     return r?.ok ? { kind: 'pending', claim: r.claim } : pendente
   }
+  let entrada = guardada.input, fotosNaQueda: FotosNaQuedaNoEvento2712 | null = null
+  const comFotos = lerReservaGuardada2712(marker.reserva_com_fotos_2712)
+  const prazoFotos = comFotos && prazoFotos3112(prazoVidu3112(ini.claim.response) - agora(), comFotos.fotos.length,
+    vidu?.limiteMilliusd === undefined ? Infinity : vidu.limiteMilliusd - vidu.cost_usd * 1000)
+  if (comFotos && prazoFotos) {
+    const t0 = Date.now()
+    try {
+      const quem = deps.fotosNaQueda ?? (await import('@/lib/cinematic/soAFotoQueVaiServer2712')).fotosNaQuedaDeVerdade2712({ userId: args.userId, casa: comFotos.casa }), feitas = await fazFotosNaQueda2712(comFotos.fotos, quem, prazoFotos)
+      if (usaTeto2912(marker) && quem.conta) await registrarFotos3112(args, 'queda', 0, quem.conta.nano)
+      entrada = reservaComFotos2712(guardada.input, comFotos.com, feitas); fotosNaQueda = { pedidas: comFotos.fotos.length, feitas: feitas.size, ms: Date.now() - t0, ...(quem.atrasadas?.length ? { atrasadas: [...quem.atrasadas] } : {}) }
+    } catch { entrada = guardada.input; fotosNaQueda = { pedidas: comFotos.fotos.length, feitas: 0, ms: Date.now() - t0 } }
+  }
+  // A trava do envio já tem um único dono. Só a corrida compra dois clipes.
+
   if (vidu && agora() >= prazoVidu3112(ini.claim.response)) return encerrarNoPrazo3112({ ...args, claim: ini.claim })
   let kid: string
   try { kid = await (deps.submitKling ?? ((m: string, i: Record<string, unknown>) => submitKling4DaQueda(m, i, { apiKey: process.env.FAL_KEY ?? '' })))(guardada.model, entrada) }

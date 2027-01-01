@@ -360,6 +360,7 @@ export interface ComposeInputs {
   seedanceShortFilm?: boolean
   /** KINEO-OMNI-MULTIBLOCO-FIM-SEM-RECICLAR-0612 — claim assinado do despacho Gemini Omni em blocos: termina no fim da filmagem útil ou da voz, sem TIKTOK-61 nem reciclagem do bloco 1. */
   omniMultiBloco?: boolean
+  corte0101?: number
   /** KINEO-FIM-CASA-2612 — o filme é da conta da casa: valem as peças do fim que ainda estão em 'casa'. Só o servidor diz. */
   fimDaCasa2612?: boolean
   narracaoPronta2912?: boolean
@@ -1199,44 +1200,106 @@ export async function transcribeClipWithTimestampsAndDuration(clipUrl: string): 
 }
 
 export async function transcribeClipWithTimestamps(clipUrl: string, onBytes?: (ab: ArrayBuffer) => void): Promise<WhisperWord[]> {
+  return (await lerClipeWhisper(clipUrl, onBytes))?.words ?? []
+}
+
+export type MedidasWhisper0101 = { no_speech: number | null; logprob: number | null; compressao: number | null }
+type TrechoWhisper0101 = MedidasWhisper0101 & { de: number; ate: number; texto: string }
+const numeroWhisper = (valor: unknown) => typeof valor === 'number' && Number.isFinite(valor) ? valor : null
+
+function trechosWhisper0101(segments: unknown): TrechoWhisper0101[] {
+  if (!Array.isArray(segments)) return []
+  const trechos: TrechoWhisper0101[] = []
+  for (const s of segments) {
+    const de = numeroWhisper(s?.start), ate = numeroWhisper(s?.end)
+    if (de === null || ate === null || de < 0 || ate < de) continue
+    const prob = numeroWhisper(s.no_speech_prob)
+    trechos.push({
+      de, ate, texto: typeof s.text === 'string' ? s.text : '',
+      no_speech: prob !== null && prob >= 0 && prob <= 1 ? prob : null,
+      logprob: numeroWhisper(s.avg_logprob), compressao: numeroWhisper(s.compression_ratio),
+    })
+  }
+  return trechos
+}
+
+export async function contarPalavrasDoClipe0101(clipUrl: string, signal: AbortSignal, medir?: (m: MedidasWhisper0101 & { trechos: TrechoWhisper0101[]; falas: { palavra: string; de: number; ate: number }[] }) => void): Promise<number | null> {
+  const leitura = await lerClipeWhisper(clipUrl, undefined, signal)
+  if (medir && leitura) {
+    let menor: TrechoWhisper0101 | undefined
+    for (const t of leitura.trechos) {
+      if (t.no_speech !== null && t.no_speech < (menor?.no_speech ?? Infinity)) menor = t
+    }
+    medir({ no_speech: menor?.no_speech ?? null, logprob: menor?.logprob ?? null, compressao: menor?.compressao ?? null,
+      trechos: leitura.trechos, falas: leitura.words.map(w => ({ palavra: w.word, de: w.start, ate: w.end })) })
+  }
+  if (!leitura || !leitura.inteira) return null
+  return Math.max(leitura.palavrasNoTexto, leitura.words.reduce((n, w) => n + w.word.trim().split(/\s+/u).length, 0))
+}
+
+/** A bancada confere a duração do próprio MP4 antes do envio, sem outro download. */
+export async function ouvirClipe0101(url: string, sinal: AbortSignal, autorizar?: (segundos: number | null) => boolean) {
+  let duracao: number | null = null
+  const leitura = await lerClipeWhisper(url, undefined, sinal, ab => {
+    duracao = probeMp4DurationSeconds(ab)
+    return autorizar?.(duracao) ?? true
+  })
+  if (!leitura) return null
+  return {
+    texto: leitura.texto,
+    palavras: leitura.words.map(w => ({ palavra: w.word, de: w.start, ate: w.end })),
+    trechos: leitura.trechos, duracao: leitura.duracao ?? duracao, inteira: leitura.inteira,
+  }
+}
+
+async function lerClipeWhisper(clipUrl: string, onBytes?: (ab: ArrayBuffer) => void, signal?: AbortSignal, bancada?: (ab: ArrayBuffer) => boolean) {
   try {
     if (!/^https:\/\//.test(clipUrl)) {
       console.warn('[compose] clip whisper: URL nao-https, pulando')
-      return []
+      return null
     }
-    const res = await fetch(clipUrl)
+    const res = await fetch(clipUrl, bancada ? { signal, cache: 'no-store', redirect: 'error' } : signal ? { signal } : undefined)
+    if (bancada && (res.status !== 200 || Number(res.headers.get('content-length')) > 24 * 1024 * 1024)) return null
     if (!res.ok) {
       console.warn(`[compose] clip whisper: download falhou HTTP ${res.status}`)
-      return []
+      return null
     }
     const ab = await res.arrayBuffer()
     try { onBytes?.(ab) } catch { /* a sonda de duração nunca derruba a transcrição */ }
     const mb = (ab.byteLength / 1024 / 1024).toFixed(1)
     if (ab.byteLength < 10_000) {
       console.warn(`[compose] clip whisper: clipe pequeno demais (${ab.byteLength}B) — provavelmente erro no download`)
-      return []
+      return null
     }
     if (ab.byteLength > 24 * 1024 * 1024) {
       // ESTE é o degrau que eu suspeito ser o culpado do Kling 3. Se aparecer
       // nos logs, a solução definitiva é mandar só o ÁUDIO ao Whisper em vez
       // do vídeo — o teto de 25 MB é da OpenAI e não sobe.
       console.warn(`[compose] clip whisper: clipe ACIMA do teto do Whisper (${mb}MB > 24MB) — fala nao verificada`)
-      return []
+      return null
     }
     const { openai } = await import('@/lib/openai')
     const file = await toFile(new Blob([ab], { type: 'video/mp4' }), 'clip.mp4', { type: 'video/mp4' })
+    if (bancada && (signal?.aborted || !bancada(ab))) return null
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const transcription: any = await openai.audio.transcriptions.create({
       model: 'whisper-1',
       file: file as unknown as Parameters<typeof openai.audio.transcriptions.create>[0]['file'],
       response_format: 'verbose_json',
       timestamp_granularities: ['word', 'segment'],
-    } as Parameters<typeof openai.audio.transcriptions.create>[0], { timeout: OPENAI_WHISPER_TIMEOUT_MS, maxRetries: 0 })
+    } as Parameters<typeof openai.audio.transcriptions.create>[0], { timeout: OPENAI_WHISPER_TIMEOUT_MS, maxRetries: 0, ...(signal ? { signal } : {}) })
     const words: WhisperWord[] = Array.isArray(transcription?.words) ? transcription.words : []
-    return words.filter((w) => typeof w?.word === 'string' && Number.isFinite(w?.start) && Number.isFinite(w?.end))
+    const validas = words.filter((w) => typeof w?.word === 'string' && Number.isFinite(w?.start) && Number.isFinite(w?.end))
+    // A legenda aceita uma leitura parcial. Para liberar som, silêncio precisa de resposta válida e completa.
+    const texto = typeof transcription?.text === 'string' ? transcription.text.trim() : null
+    const inteira = Array.isArray(transcription?.words) && validas.length === words.length &&
+      validas.every(w => w.word.trim() && w.start >= 0 && w.end >= w.start) &&
+      texto !== null && (words.length > 0 || !texto)
+    return { words: validas, inteira, palavrasNoTexto: texto ? texto.split(/\s+/u).length : 0,
+      texto, trechos: trechosWhisper0101(transcription?.segments), duracao: numeroWhisper(transcription?.duration) }
   } catch (e) {
     console.warn('[compose] clip whisper failed (speech unverified)')
-    return []
+    return null
   }
 }
 
@@ -2604,6 +2667,7 @@ export function buildCreatomateSource({
   aspect,
   clipSeconds = null, // KINEO-KLING25-PLANOS-5S-2026-09-28
   clipSpeech = null, // KINEO-KLING25-PLANOS-5S-2026-09-28 (revisão adversarial)
+  corte0101,
 }: ComposeInputs): Record<string, unknown> {
   // KINEO-MULTIFORMATO-2026-09-02 — primeira linha do builder, antes de
   // qualquer elemento ser montado. Sem `aspect` no input isto resolve para
@@ -2715,6 +2779,12 @@ export function buildCreatomateSource({
   if (!hasAvatar && !fimOmniMultiBloco0612.bloqueiaTikTok61 && typeof duration === 'number' && duration >= 60 && totalDuration < 61.5) {
     console.log(`[compose] TIKTOK-61: total ${totalDuration}s abaixo do piso com pedido de ${duration}s — esticado para 61.5s`)
     totalDuration = 61.5
+  }
+  const duas0101 = typeof corte0101 === 'number' && corte0101 > 0 && cleanClips.length === 2 && arquivos2612?.length === 2 && arquivos2612.every(s => s === 15)
+  if (duas0101 && typeof corte0101 === 'number') {
+    totalDuration = 30
+    whisperWords = whisperWords?.map(w => w.start < corte0101 ? w :
+      { ...w, start: 15 + (w.start - corte0101), end: 15 + (w.end - corte0101) })
   }
   // Avatar mode can render with ZERO stock clips (talking head carries the
   // whole video); every other mode still requires clips.
@@ -3048,6 +3118,9 @@ export function buildCreatomateSource({
       }) // KINEO-K4-FIM-SEM-VOLTA-0111
       t = round3(t + len) // KINEO-K4-FIM-SEM-VOLTA-0111
     } // KINEO-K4-FIM-SEM-VOLTA-0111
+  } else if (typeof duas0101 !== 'undefined' && duas0101) {
+    cleanClips.forEach((source, i) => elements.push({ type: 'video', track: 2, time: i * 15,
+      duration: 15, source, fit: 'cover', volume: '0%', loop: false }))
   } else if (signedClipSeconds) {
     // ═══ KINEO-KLING25-PLANOS-5S-2026-09-28 — clipes com comprimento assinado (Kling 2.5: 5 s; 10 s acima do teto) ═══
     // planCappedClipTimeline garante trim_start + duração ≤ segundos do clipe em todo trecho; por isso loop:false — o
@@ -3428,14 +3501,19 @@ export function buildCreatomateSource({
   const audioDuration = round3(
     masterDuration && masterDuration > minPlausibleAudio ? masterDuration : totalDuration
   )
-  if (!falaDoMotorAtiva) elements.push({ // KINEO-FALA-DOS-PERSONAGENS-2511 — o filme falado não leva a narração por cima da fala do motor
-    type: 'audio',
-    track: 4,
-    time: 0,
-    duration: audioDuration,
-    source: voiceoverUrl,
-    volume: '100%',
-  })
+  if (typeof duas0101 !== 'undefined' && duas0101 && typeof corte0101 === 'number') {
+    elements.push({ type: 'audio', track: 4, time: 0, duration: Math.min(15, corte0101), source: voiceoverUrl, volume: '100%' },
+      { type: 'audio', track: 4, time: 15, trim_start: corte0101, duration: Math.min(15, audioDuration - corte0101), source: voiceoverUrl, volume: '100%' })
+  } else {
+    if (!falaDoMotorAtiva) elements.push({ // KINEO-FALA-DOS-PERSONAGENS-2511 — o filme falado não leva a narração por cima da fala do motor
+      type: 'audio',
+      track: 4,
+      time: 0,
+      duration: audioDuration,
+      source: voiceoverUrl,
+      volume: '100%',
+    })
+  }
 
   // Track 5 (+ Track 7 for keyword pops) — captions.
   //
@@ -3473,7 +3551,11 @@ export function buildCreatomateSource({
     // O agrupador exclui start >= fim. Admitir só o carimbo de duração
     // zero exatamente no corte para repartir a última palavra na tela.
     const ultima3112 = whisperWords[whisperWords.length - 1]
-    const directCaps = buildCaptionsFromWhisperWords(
+    const directCaps = typeof duas0101 !== 'undefined' && duas0101 ? [
+      ...buildCaptionsFromWhisperWords(whisperWords.filter(w => w.start < 15), 15, 0, CAPTION_WORDS_PER_CHUNK)
+        .map(c => ({ ...c, duration: Math.min(c.duration, 15 - c.time) })),
+      ...buildCaptionsFromWhisperWords(whisperWords.filter(w => w.start >= 15), 30, 0, CAPTION_WORDS_PER_CHUNK),
+    ] : buildCaptionsFromWhisperWords(
       ajustarFim3112 && ultima3112.start === totalDuration && ultima3112.end === totalDuration
         ? [...whisperWords.slice(0, -1), { ...ultima3112, start: totalDuration - 0.001 }] : whisperWords,
       janelaDaLegenda2611,

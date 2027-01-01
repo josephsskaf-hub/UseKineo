@@ -19,7 +19,8 @@ assert.equal(sha(atual.match(/^const schema = (.*)$/m)[1]),shaSchema)
 const globals = { AbortController, AbortSignal, setTimeout, clearTimeout }
 const dependencias = createOfflineLoader({globals})
 const mocks = Object.fromEntries([...fonte.matchAll(/from '(\.\/[^']+)'/g)].map(([,id])=>[id,dependencias('lib/'+id.slice(2))]))
-const carregar = (codigo = fonte) => createOfflineLoader({ globals, mocks, source: (f,t) => f === mod ? codigo : t })(mod)
+const carregar = (codigo = fonte, relogio = {}) => createOfflineLoader({ globals:{...globals,...relogio}, mocks, source: (f,t) => f === mod ? codigo : t })(mod)
+const main = execFileSync('git',['show','3ae6818dd:'+mod],{encoding:'utf8'}).replaceAll('\r','')
 const okIdeia = '{"kind":"story","minor":false}', okHistoria = '{"minor":false}'
 const modelo = (escrever,entrada=async()=>okIdeia,saida=async()=>okHistoria) => async (c,...args) => {
   const nome=c.response_format.json_schema.name
@@ -43,6 +44,8 @@ const pistas = [
   'An old man hooks the bag with a cane, on a narrow street lit by one Blue Moon lamp',
 ]
 const texto = JSON.stringify(boa)
+const mais = JSON.stringify({...boa,l1:'The baker always leaves a loaf by the door each night and walks away.'})
+const comMenor = JSON.stringify({...boa,s2:'A teenage girl walks by.'})
 const velho = 'HOOK: [Pexels: baker at night] A quiet baker leaves one warm loaf outside every night.\nMICRO REWARD 1: [Pexels: empty basket] One morning the basket holds only an old iron key.\nPAYOFF: [Pexels: shop door] The key opens the empty shop next door, and it is hers.'
 const base = { ideia, lingua:'en', faixa:{min:30,max:45}, prazoMs:5000, chamar:modelo(async()=>texto) }
 const ligado = { historia_3112:true,engine:'cinematic_ai' }
@@ -123,6 +126,10 @@ async function regras(h) {
   assert.equal(comprido.historia.motivo,'ok')
   assert.equal(comprido.script.split(', a small bakery, under one warm lamp]').length,4)
   assert.ok(!comprido.script.includes(meio))
+  // Beijo só fica quando a ideia já é de romance.
+  const beijo={l3:'His wife walks in quietly, kisses his cheek and eats the whole loaf.'}
+  assert.equal((await tentar(beijo)).historia.motivo,'romance')
+  assert.equal((await tentar(beijo,{ideia:'A baker and his wife kiss every night'})).historia.motivo,'ok')
   const curtinho=await tentar({place:'A small bakery, brick wall behind him, under one warm lamp'})
   assert.equal(curtinho.script.split(', a small bakery, brick wall behind him, under one warm lamp]').length,4)
   const ja = await tentar({l1:'パン屋は毎晩パンを置く。',l2:'彼は袋をドアに結びつける。',l3:'隣の老人が杖で袋を取る。'},{lingua:'ja',faixa:{min:1,max:56}})
@@ -138,7 +145,7 @@ async function regras(h) {
   const vezes=[]
   const ajustada = await tentar({}, {chamar:async c=>{vezes.push(c);return vezes.length===1?JSON.stringify({...boa,...longa}):texto}})
   assert.equal(ajustada.historia.ok,true)
-  assert.match(vezes[1].messages.at(-1).content,/wrote \d+ words.*30 to 45 words/)
+  assert.match(vezes[1].messages.at(-1).content,/wrote \d+ words.*Shorten.*36 to 42 words.*250 characters including spaces\.$/)
   assert.equal((await tentar(longa,{prazoMs:1000})).historia.tentativas,1)
   for (const titulo of ['HOOK','MICRO REWARD 1','MICRO REWARD 2','ESCALATION','PAYOFF','RHYTHM','HOOK (0-3s)']) {
     const t = titulo+': [empty train station at night] A night [aside] is here.'
@@ -174,7 +181,9 @@ async function leituras(h){
     assert.equal((await caso(valor,okHistoria)).historia.motivo,'leitura_erro')
   }
   for(const valor of ['{}','{"minor":true}','{"minor":1}','{"minor":false,"minor":false}','{"minor":false,"x":1}']){
-    assert.equal((await caso(okIdeia,valor)).historia.motivo,'menor')
+    const x=await caso(okIdeia,valor)
+    assert.equal(x.historia.motivo,'menor')
+    assert.equal(x.historia.tentativas,valor==='{"minor":true}'?2:1)
   }
   const sim='{"minor":true}'
   for(const ideia of ['A kind baker opens a door','He lights 2 lanterns','A man wakes at 6 every day','A woman aged 27']){
@@ -187,8 +196,98 @@ async function leituras(h){
   let menor
   const x=await caso('{"kind":"story","minor":true}',sim,{conferir:async(s,r,m)=>{menor=m;return null}})
   assert.ok(x.script && menor && x.historia.menor_ideia && x.historia.menor_saida)
+  assert.equal(x.historia.tentativas,1)
 }
 const H=carregar()
+const daMain=carregar(main)
+async function primeira(h,min) {
+  const corpos=[]
+  const r=await h.escreverHistoria3112({...base,faixa:{min,max:48},chamar:async c=>{
+    corpos.push(JSON.stringify(c))
+    return c.max_completion_tokens===900 ? mais : base.chamar(c)
+  }})
+  assert.ok(r.script && r.historia.tentativas===1 && corpos.length===3)
+  return Buffer.from(JSON.stringify([corpos,r.script]))
+}
+for(const min of [34,40]) assert.deepEqual(await primeira(H,min),await primeira(daMain,min))
+const janelaFiel = `      // A reserva pode chegar antes da dupla. A janela conta desde a largada e nunca renova o prazo do pedido.
+      const janela = escritorFiel0101(pedido.casa) ? Math.max(0, tetoDupla - (Date.now() - inicio)) : 0
+`
+assert.equal(atual.slice(atual.indexOf('export async function disputar3112')).replace(janelaFiel,'').replace('toleranciaMs + janela','toleranciaMs'),main.slice(main.indexOf('export async function disputar3112')))
+console.log('OK pedidos iniciais e roteiro byte a byte, disputa fora da janela fiel igual a 3ae6818dd')
+
+async function segundaVolta(h) {
+  const tentar=async (primeira,segunda=texto,extra={},sinais=[okHistoria])=>{
+    const pedidos=[],leituras=[],revisoes=[]
+    const r=await h.disputar3112({...base,...extra,
+      chamar:modelo(async c=>{pedidos.push(c);return pedidos.length===1?primeira:segunda},undefined,async c=>{
+        leituras.push(c.messages[1].content)
+        return sinais[leituras.length-1]
+      }),
+      conferir:async (s,resta,menor,signal)=>{
+        revisoes.push({s,signal})
+        return extra.conferir?.(s,resta,menor,signal) ?? null
+      }},async()=>velho)
+    assert.equal(pedidos.length,r.historia.tentativas)
+    assert.ok(pedidos.length<=2)
+    if(pedidos.length===1) assert.equal(r.historia.segunda,null)
+    else {
+      assert.equal(pedidos[1].messages[2].content,primeira)
+      assert.equal(r.historia.segunda.salvou,!!r.script)
+    }
+    return {...r,pedidos,leituras,revisoes,frase:pedidos[1]?.messages[3].content}
+  }
+  const limpa=await tentar(comMenor)
+  assert.ok(limpa.script && limpa.completion===null && !limpa.historia.menor_saida)
+  assert.match(limpa.frase,/under 18.*same story.*adults only.*same secret.*animals only if already in the idea/i)
+  assert.equal(limpa.historia.segunda.motivo,'menor')
+  assert.deepEqual([limpa.leituras.length,limpa.revisoes.length],[1,1])
+  const duas=await tentar(comMenor,comMenor)
+  assert.deepEqual([duas.completion,duas.historia.motivo,duas.pedidos.length],[velho,'menor',2])
+  const sim='{"minor":true}'
+  let anterior
+  const final=await tentar(texto,mais,{conferir:async(s,r,m,signal)=>{
+    if(!anterior){anterior=signal;return nunca()}
+    return anterior.aborted && !signal.aborted ? null : 'erro'
+  }},[sim,okHistoria])
+  assert.ok(final.script.includes('always leaves') && !final.historia.menor_saida)
+  assert.equal(final.frase,limpa.frase)
+  assert.deepEqual([final.leituras.length,final.revisoes.length],[2,2])
+  assert.ok(final.leituras[1].includes('always leaves') && final.revisoes[1].s===final.script)
+  assert.equal((await tentar(texto,mais,{},[sim,sim])).historia.motivo,'menor')
+  assert.equal((await tentar(comMenor,texto,{},[sim])).historia.motivo,'menor')
+  assert.equal((await tentar(comMenor,texto,{conferir:async()=>'moderacao'})).historia.motivo,'moderacao')
+  const pago={faixa:{min:40,max:48}}
+  const curta=await tentar(comMenor,texto,pago)
+  assert.deepEqual([curta.historia.motivo,curta.historia.segunda.motivo,curta.completion],['tamanho','menor',velho])
+  const longa=JSON.stringify({...boa,l1:boa.l1+' He walks all the way back to the shop alone.'})
+  for(const [raw,op,acao,alvo] of [[texto,pago,'Lengthen','41 to 44'],[longa,{faixa:{min:34,max:48}},'Shorten','36 to 42']]){
+    const {l1,l2,l3}=JSON.parse(raw), fala=[l1,l2,l3].join(' ')
+    const x=await tentar(raw,mais,op)
+    assert.ok(x.script && x.historia.segunda.motivo==='tamanho')
+    assert.equal(x.frase,`You wrote ${fala.split(' ').length} words (${fala.length} characters). ${acao} the narration using short words. Aim for ${alvo} words total, at most 250 characters including spaces.`)
+  }
+  for(const [motivo,raw] of [['json','{'],['formato',JSON.stringify({...boa,s2:'[bad]'})],['linha',JSON.stringify({...boa,l1:'The man sets the bag down here.'})]]){
+    const x=await tentar(raw)
+    assert.ok(x.script && x.historia.segunda.motivo===motivo)
+  }
+  for(const patch of [{kind:'other'},{s1:'A naked woman standing outside.'},{s1:'A man in a Mickey Mouse shirt.'},
+    {l3:'His wife walks in quietly, kisses his cheek and eats the whole loaf.'},
+    {l2:"I'm sorry, but I can't assist with that request."},{l3:'Ele pega o saco com a mão e o leva para casa.'}]){
+    const raw=JSON.stringify({...boa,...patch})
+    const x=await tentar(raw)
+    assert.ok(x.completion===velho && x.pedidos.length===1)
+    assert.equal((await tentar(comMenor,raw)).historia.motivo,x.historia.motivo)
+  }
+  for(const raw of [null,"I'm sorry, I can't assist with that request."]) assert.equal((await tentar(raw)).pedidos.length,1)
+  const falta=await tentar(comMenor,texto,{prazoMs:2000})
+  assert.ok(falta.historia.motivo==='menor' && falta.pedidos.length===1)
+  const infantil=await tentar(comMenor,texto,{ideia:'The child sees a gate'},[sim])
+  assert.ok(infantil.script && infantil.historia.menor_ideia && infantil.pedidos.length===1)
+  const insegura=await tentar(comMenor,texto,{ideia:'The child sees a couple kiss'})
+  assert.deepEqual([insegura.historia.motivo,insegura.pedidos.length],['menor',1])
+}
+await segundaVolta(H)
 await leituras(H)
 for(const primeiro of [true,false]) for(const prazo of [true,false]){
   let sinal
@@ -233,11 +332,62 @@ async function corrida() {
 await corrida()
 console.log('OK corrida e cancelamento')
 
+// O relógio só anda depois que todas as promessas do instante atual se resolveram.
+async function simular(codigo, antigoMs, segundaMs=2500, falha='menor') {
+  let agora=0, resultado, escritas=0, sinal, antigo
+  const fila=new Map()
+  const relogio={
+    Date:{now:()=>agora},
+    setTimeout(fn,ms){const id={};fila.set(id,{fn,quando:agora+ms});return id},
+    clearTimeout(id){fila.delete(id)}
+  }
+  const depois=(ms,valor)=>new Promise(resolve=>relogio.setTimeout(()=>resolve(valor),ms))
+  const h=carregar(codigo,relogio)
+  const chamar=modelo((c,ms,s)=>{
+    sinal=s
+    assert.equal(ms,5000-agora)
+    return ++escritas===1 ? depois(2200,falha==='menor'?comMenor:texto) : depois(segundaMs,mais)
+  })
+  const disputa=h.disputar3112({...base,chamar,faixa:{min:40,max:48}},s=>{
+    antigo=s
+    return antigoMs===null?nunca():depois(antigoMs,velho)
+  })
+  disputa.then(x=>{resultado=x})
+  await pausa()
+  while(!resultado && fila.size) {
+    const [id,{fn,quando}]=[...fila].sort((a,b)=>a[1].quando-b[1].quando)[0]
+    fila.delete(id)
+    agora=quando
+    fn()
+    await pausa()
+  }
+  if(!resultado) return null
+  assert.equal(antigo.aborted,antigoMs===null || antigoMs>agora)
+  assert.ok(sinal.aborted)
+  if(codigo===atual){
+    assert.equal(escritas,2)
+    assert.equal(resultado.historia.segunda.motivo,falha)
+    assert.equal(resultado.historia.segunda.salvou,!!resultado.script)
+    assert.equal(resultado.historia.motivo,resultado.script?'ok':agora===5000?'prazo':'atual_primeiro')
+  }
+  return [resultado.script?'nova':resultado.completion===velho?'atual':'erro',agora]
+}
+for(const [antigo,ganha,ms] of [[500,'atual',4500],[1000,'nova',4700],[3000,'nova',4700],[5200,'nova',4700],[null,'nova',4700]]){
+  const antes=await simular(main,antigo), depois=await simular(atual,antigo)
+  assert.deepEqual(antes,antigo===null?null:['atual',Math.max(2200,antigo)])
+  assert.deepEqual(depois,[ganha,ms])
+  const tamanho=await simular(main,antigo,2500,'tamanho')
+  assert.deepEqual(tamanho,[ganha,ms])
+  assert.deepEqual(await simular(atual,antigo,2500,'tamanho'),tamanho)
+  console.log('Relógio (ms)',antigo??'nunca','main',antes??'pendente','agora',depois)
+}
+assert.deepEqual(await simular(atual,3000,3500),['atual',5000])
+
 const antigoGit = execFileSync('git',['show','b71dc59af:'+rota],{encoding:'utf8'}).replaceAll('\r','')
 const casa = createOfflineLoader()('lib/internalAccounts.ts').INTERNAL_EXACT_EMAILS[0]
 const contaSol='11111111-1111-4111-8111-111111111111'
 const devolver = content => ({choices:[{finish_reason:'stop',message:{content}}]})
-function sala(modo) {
+function sala(modo,transform) {
   let a
   const cliente = {chat:{completions:{create:async (c,op)=>{
     if(c.model==='gpt-6-luna') {
@@ -262,7 +412,8 @@ function sala(modo) {
   const q={maybeSingle:async()=>({data:{plan:a.pago?'creator':'free',has_paid:!!a.pago}}),then:ok=>ok({data:[],count:0})}
   for (const k of ['select','eq','neq','like','is','gte','order','limit']) q[k]=()=>q
   const load=createOfflineLoader({globals:{...globals,console:{log(){},warn(){},error:console.error}},evaluationTimeoutMs:60000,
-    source:(f,t)=>f===rota && modo==='base'?antigoGit:f===mod?comModo(modo==='base'?'internal':modo):t,
+    source:(f,t)=>transform?.(f,t)??(f===rota && modo==='base'?antigoGit:f===mod?comModo(modo==='base'?'internal':modo)
+      .replace(/^(export const ESCRITOR_FIEL_0101: .* = )'internal'$/m,"$1'off'"):t),
     mocks:{
       'next/server':{NextResponse:{json:(body,i)=>({body,status:i?.status??200})}},
       '@/lib/supabase/server':{createClient:async()=>({auth:{getUser:async()=>({data:{user:a.user}})},from:()=>q})},
@@ -304,7 +455,76 @@ for(const id of ['u-guardiao',contaSol]){
   assert.ok(x.res.body.fits && x.res.body.short_film_in_band && x.meta.fits && x.meta.short_film_in_band)
 }
 const publico=sala('public'), fora={id:contaSol,email:'outside@example.org'}
-const mais = JSON.stringify({...boa,l1:'The baker always leaves a loaf by the door each night and walks away.'})
+{
+  const fiel=sala('public',(f,t)=>f===mod?t:undefined)
+  for (const b of [{},{sem_movimento_0101:true}]) {
+    const given='A baker leaves bread by the door.'
+    const x=await fiel(b,{nova:()=>devolver(JSON.stringify({...boa,given,...(!b.sem_movimento_0101 && {pose:'moving'})}))})
+    assert.deepEqual(x.luna.map(([p])=>p.max_completion_tokens),[60,3000,3000,40])
+    assert.equal(x.meta.historia.enredo,true)
+    assert.equal(x.prova.pose_0101,b.sem_movimento_0101?undefined:'moving')
+    assert.ok(!JSON.stringify([x.eventos,x.res]).includes(given))
+  }
+  for (const [b,op] of [[{como_cliente:true},{}],[{casa:true,escritor_fiel_0101:true},{user:fora}]]) {
+    const x=await fiel(b,op)
+    assert.deepEqual(x.luna.map(([p])=>p.max_completion_tokens),[60,900,40])
+    assert.ok(x.meta.historia.ok && !('enredo' in x.meta.historia))
+  }
+}
+{
+  const arquivos=[rota,mod,'lib/cinematic/falaLongaGratis2212.ts']
+  const original=new Map(arquivos.map(f=>[f,execFileSync('git',['show','d72322e2a:'+f],{encoding:'utf8',maxBuffer:5e6})]))
+  const antes=sala('public',f=>original.get(f))
+  const desligado=sala('public',(f,t)=>f==='lib/emPe0101.ts'?t.replace("= 'internal'","= 'off'"):undefined)
+  const comparar=async (fn,op)=>{
+    const x=await fn({},op)
+    assert.equal(x.meta.escritor,'historia_3112')
+    return JSON.stringify([x.res,x.atuais.map(([c])=>c),x.luna.map(([c])=>c),x.eventos,x.saidas.map(s=>s.text)],
+      (k,v)=>['ms','ms_historia','ms_ideia','escritor_ms'].includes(k)?0:v)
+  }
+  assert.equal(await comparar(desligado,{}),await comparar(antes,{}))
+  assert.equal(await comparar(publico,{user:fora}),await comparar(antes,{user:fora}))
+  const movendo=JSON.stringify({...boa,pose:'moving'})
+  const x=await publico({},{nova:()=>devolver(movendo)})
+  assert.equal(x.prova.pose_0101,'moving')
+  assert.equal(x.luna.length,3)
+  const pedido=x.luna[1][0], sistema=pedido.messages[0].content
+  assert.ok(sistema.includes('Nobody only waits, stares, listens or thinks. When the film opens the character is already on their feet and on the move, busy with the thing the story turns on, and l1 says so. Nobody sits unless the story turns on that.'))
+  assert.ok(sistema.includes('doing what. s1 is that first move.'))
+  assert.ok(sistema.includes('stand before moving your seat, open only what is closed.'))
+  assert.match(sistema,/pose: "moving" only if s1 shows a person, animal or robot/)
+  const {strict,schema}=pedido.response_format.json_schema
+  assert.ok(strict && schema.additionalProperties===false)
+  assert.deepEqual([...schema.required],[...Object.keys(boa),'pose'])
+  assert.deepEqual([...schema.properties.pose.enum],['moving','seated','lying','vehicle','water','close','other'])
+  for(const b of [{estrela:{}},{characterId:'x'},{kids_order:'x'},{sem_movimento_0101:true},{como_cliente:true}]){
+    const z=await publico(b)
+    assert.ok(!z.luna[1][0].response_format.json_schema.schema.properties.pose)
+  }
+  const validar=async lib=>{
+    const escrever=pose=>lib.escreverHistoria3112({...base,emPe0101:true,chamar:modelo(async()=>JSON.stringify({...boa,...pose}))})
+    for(const pose of [...schema.properties.pose.enum,undefined]){
+      const z=await escrever({pose})
+      assert.ok(z.script)
+      assert.equal(z.historia.pose,pose)
+    }
+    for(const extra of [{pose:'unknown'},{pose:'moving',extra:true},{pose:null}])assert.equal((await escrever(extra)).script,null)
+  }
+  await validar(carregar())
+  for(const [de,para] of [['!poses0101.includes(dados.pose!)','false'],['if (d.pose) relato.pose = d.pose',''],['campos.length + Number(temPose)','campos.length']]){
+    assert.ok(fonte.includes(de))
+    await assert.rejects(validar(carregar(fonte.replace(de,para))),{code:'ERR_ASSERTION'})
+  }
+  console.log('PASS EM PE escritor, prova, off e cliente contra d72322e2a, 3 mutantes')
+}
+for(const salvou of [true,false]){
+  const respostas=[comMenor,salvou?texto:comMenor]
+  const x=await publico({},{user:fora,nova:()=>devolver(respostas.shift())})
+  assert.equal(x.meta.historia.ok,salvou)
+  assert.deepEqual(JSON.parse(JSON.stringify(x.meta.historia.segunda)),{motivo:'menor',salvou})
+  assert.ok(x.prova && x.res.body.script.includes(salvou?boa.l3:'quiet baker'))
+  assert.ok(!JSON.stringify(x.meta.historia).includes(ideia))
+}
 for (const pago of [true,false]) {
   const longa = await publico({historia_3112:false},{user:fora,pago,nova:()=>devolver(JSON.stringify({...boa,place:'x'.repeat(190)}))})
   assert.equal(longa.meta.historia.motivo,'formato')
@@ -344,7 +564,7 @@ for(const op of [{leituraIdeia:'{"kind":"ready","minor":false}'},{leituraHistori
   assert.ok(x.res.body.script.includes('quiet baker') && x.prova)
   assert.equal(x.meta.escritor_grupo,'atual')
   assert.equal(x.meta.historia.ok,false)
-  assert.equal(Object.keys(x.meta.historia).sort().join(','),'letras,menor_ideia,menor_saida,motivo,ms,ms_historia,ms_ideia,ok,palavras,proibidas,tentativas')
+  assert.equal(Object.keys(x.meta.historia).sort().join(','),'letras,menor_ideia,menor_saida,motivo,ms,ms_historia,ms_ideia,ok,palavras,proibidas,segunda,tentativas')
   assert.ok(!JSON.stringify(x.meta.historia).includes(ideia))
   assert.ok(x.atuais.every(([,o])=>!o.signal.aborted))
 }
@@ -384,7 +604,7 @@ const mutantes=[
   ['l && l !== lingua','false'],['decideSexualContentRefusal(script).refuse','false'],
   ["'[Pexels: ' + cena.trim()","'[' + cena.trim()"],
   ["body.engine !== 'cinematic_ai' && body.engine !== 'seedance'","false"],
-  ["body.series_parent_video_id || ",""],["body.series_parent ||",""],['Math.max(34','Math.max(32'],['Math.min(48','Math.min(44'],['faixa.min < 40','faixa.min < 34'],['partes.length > 2 && acoes.some','false && acoes.some'],['partes.length > 2 && acoes.some(acao => Array.from(acao + \', \' + lugar).length > 200)','partes.length > 2'],['Math.min(48, maxWordsForShortFilm(15, lingua))','48'],
+  ["body.series_parent_video_id || ",""],["body.series_parent ||",""],['Math.max(34','Math.max(32'],['Math.min(48','Math.min(44'],['faixa.min < 40','faixa.min < 34'],['decidirRomanceAdulto(script).ativo','false'],[' && !decidirRomanceAdulto(ideia).ativo',''],['partes.length > 2 && acoes.some','false && acoes.some'],['partes.length > 2 && acoes.some(acao => Array.from(acao + \', \' + lugar).length > 200)','partes.length > 2'],['Math.min(48, maxWordsForShortFilm(15, lingua))','48'],
   ["'ja', 'zh', 'yue', 'th'","'ja', 'zh', 'th'"],['!comando.test(cena.trim())','true'],
   ['ideia ? 60 : 40','ideia ? 60 : 60'],['relato.letras > tetoLetras','relato.letras >= tetoLetras'],
   ["menorCerto(fala, lingua)","false"],["(?![^\\r\\n]*\\[[ \\t]*Pexels\\b)",""],

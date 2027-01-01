@@ -51,6 +51,38 @@ const off = createOfflineLoader({ source: (f, s) => f === policy ? change(s, '30
 let offReads = 0
 assert.equal(await off.grupoCheio({ from() { offReads++ } }, 'BR'), false)
 assert.equal(offReads, 0)
+async function paginas({cabemPerdas3112}) {
+  const dia='2027-01-01'
+  for (const falha of ['', 'excesso', 'erro', 'incompleta', 'mudou']) {
+    const paginas=[]
+    const db={from(t) {
+      const eventos=t==='events', ordem=[]
+      return {
+        select(_,op){assert.equal(op.count,'exact');return this},
+        in(){return this}, eq(){return this}, gte(){return this}, gt(){return this},
+        order(k){ordem.push(k);return this},
+        range(de,ate){
+          assert.deepEqual(ordem,eventos?['id']:['job_id','user_id'])
+          assert.equal(ate,de+999)
+          paginas.push([t,de])
+          const linha=eventos?{session_id:'alvo',metadata:{etapa:'inicio',fotos_milliusd:60}}
+            :{job_id:'alvo',...row('US',59940+Number(falha==='excesso'))}
+          const vazia=eventos?{session_id:'avulsa',metadata:{fotos_milliusd:150}}:row('US',1,null,'liberada')
+          return {data:de===0?Array(1000).fill(vazia):falha==='incompleta'?[]:[linha],
+            count:de && falha==='mudou'?1002:1001,error:de && falha==='erro'?Error():null}
+        },
+        then(ok){ok(this.range(0,999))}
+      }
+    }}
+    assert.equal(await cabemPerdas3112(db,'US',dia),falha==='',falha)
+    if(!falha) assert.deepEqual(paginas,[['events',0],['events',1000],['kling4_trial_films',0],['kling4_trial_films',1000]])
+  }
+}
+await paginas(logic)
+for(const [de,para] of [['linhas.length < total','false'],['error || !data','!data'],['count !== total || ','']]) {
+  const mutante=createOfflineLoader({source:(f,t)=>f===policy?change(t,de,para):t})(policy)
+  await assert.rejects(()=>paginas(mutante),assert.AssertionError,de)
+}
 const compile = (body, names) => {
   const js = ts.transpileModule('async function run(' + names.join(',') + '){\n' + body + '\n}', {
     compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS },
@@ -69,9 +101,10 @@ function dispatch(s) {
     'return kling4Trial',
   ].join('\n')
   let exec
-  return async ({ pais = 'BR', filled = true, code = 'ok', nova = false, spoken = false, house = false, paid = false, porta = false, robo = false, failure = '', race = false, refund = true, vidu = false, excesso = 0 } = {}) => {
+  return async ({ pais = 'BR', filled = true, code = 'ok', nova = false, spoken = false, house = false, paid = false, porta = false, robo = false, failure = '', race = false, refund = true, vidu = false, excesso = 0, fotos = false, local = false } = {}) => {
     const requests = [], events = [], filters = [], state = {}, refunds = [], releases = []
     let reads = 0, posts = 0
+    const custos = []
     const db = {
       auth: { admin: { getUserById: async () => ({ data: null }) } },
       from(table) {
@@ -80,10 +113,15 @@ function dispatch(s) {
             if (vidu && columns === 'session_id,metadata') {
               const perda = { session_id: 'film-3012', metadata: { custo_perdido_usd: 3.78 } }
               q.data = [perda, perda]; q.count = 2
+            if (fotos) {
+              q.data.push(...custos)
+              q.count = q.data.length
+              q.then = ok => ok({ data:q.data, count:q.count })
+            }
               return q
             }
             if (vidu && columns.startsWith('job_id,country,')) {
-              q.data = [{ job_id: 'film-3012', ...row('BR', 2355) }, row('US', 60000 - 3780 + excesso)]
+              q.data = [{ job_id: 'film-3012', ...row('BR', 2355) }, row(local ? 'BR' : 'US', (local ? 20000 : 60000) - 3780 + excesso)]
               q.count = 2
               return q
             }
@@ -109,6 +147,10 @@ function dispatch(s) {
     const deps = {
       body: { prompt: 'My script', original_idea: 'My idea' }, ...logic, ...budget, ...retry, ...country, orchestrateKling4Trial, cinematicAdmin: db, cost: 1, billingReference: 'cinematic-test',
       vidu3112: { ativo: vidu }, generationId: 'film-3012', user: { id }, req: { headers: { get: () => pais } },
+      custoImagens3112: fotos ? {flux:4,nano:0} : null, personagemRelatoFinal: fotos,
+      registrarFotos3112: async ({generationId}, etapa, flux, nano) => {
+        custos.push({ session_id:generationId, metadata:{ etapa, fotos_milliusd:15*flux+150*nano }, reserva:requests.length })
+      },
       activeBirthClaim: { debitConfirmed: true, billingReference: 'cinematic-test' },
       refundRenderCredits: async ref => { refunds.push(ref); return refund ? 1 : 0 },
       releaseCinematicClaim: async claim => { releases.push(claim); return { ok: true } },
@@ -123,9 +165,36 @@ function dispatch(s) {
     }
     exec ??= compile(codeForBranch, Object.keys(deps))
     const result = await exec(deps)
-    return { result, posts, requests, reads, events, refunds, releases, state, filters }
+    return { result, posts, requests, reads, events, refunds, releases, state, filters, custos }
   }
 }
+
+async function fotosNoTeto(s) {
+  const run = dispatch(s)
+  for (const nova of [false,true]) {
+    for (const op of [{}, {pais:'US',code:'cap'}]) {
+      const a = await run({fotos:true,nova,...op})
+      assert.equal(a.result.status,422)
+      assert.deepEqual(a.custos,[])
+    }
+    for (const local of [true,false]) for (const excesso of [-60,-59]) {
+      const a = await run({nova,local,excesso,fotos:true,vidu:true,filled:false})
+      assert.deepEqual(a.custos,[{session_id:'film-3012',metadata:{etapa:'inicio',fotos_milliusd:60},reserva:1}])
+      assert.equal(a.posts,excesso===-60?1:0)
+      if (!a.posts) {
+        assert.deepEqual(a.result.body,full)
+        assert.deepEqual(a.events.map(e=>e.metadata.grupo),[local?'outros':'geral'])
+        assert.equal(a.refunds.length,1)
+        assert.equal(a.requests.at(-1).name,'release_kling4_trial')
+      }
+    }
+  }
+}
+await fotosNoTeto(source)
+for (const [de,para] of [
+  ["jaReservou && typeof registrarFotos3112","!jaReservou && typeof registrarFotos3112"],
+  ["tetoGeral3112 ? 'geral' : 'outros'","false ? 'geral' : 'outros'"],
+]) await assert.rejects(()=>fotosNoTeto(change(source,de,para)),assert.AssertionError)
 
 async function suite(s) {
   const run = dispatch(s)

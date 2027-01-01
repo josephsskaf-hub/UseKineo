@@ -19,12 +19,13 @@ const BYTES_DO_CABECALHO = 65_535
 const BYTES_PRAZO_MS = 5_000
 
 type Controle = { signal: AbortSignal; onPost: () => void }
-const pedidoComPrazo = (controle?: Controle): DepsStillComFolha['pedir'] => async (input, pollWindowMs, retomar) => {
+const pedidoComPrazo = (controle?: Controle, conta?: { nano: number }): DepsStillComFolha['pedir'] => async (input, pollWindowMs, retomar) => {
   let requestId: string
   try {
     controle?.signal.throwIfAborted()
     requestId = retomar || (controle ? await submitFalQueueOnce(ESTRELA_EDIT_SLUG, input, controle.onPost, controle.signal)
       : await submitFalQueueOnce(ESTRELA_EDIT_SLUG, input)) // KINEO-ELENCO-TRAVA-0311 — retomar: o pedido já feito (prazo estourado) só é LIDO de novo, sem novo POST pago
+    if (conta && !retomar) conta.nano++
   } catch (err) {
     console.warn('[personagem] submit do edit falhou (cena volta ao still de hoje):', err instanceof Error ? err.message : String(err))
     return { url: null, motivo: 'provider_failed', envioFalhou: true } // KINEO-ELENCO-TRAVA-0311 — o POST lançou (ambíguo ou recusado): sem id, NUNCA se posta de novo (lib/falQueue: transporte/5xx podem ter cobrado)
@@ -41,7 +42,10 @@ const pedidoComPrazo = (controle?: Controle): DepsStillComFolha['pedir'] => asyn
         const img = r?.data?.images?.[0] ?? r?.images?.[0]
         return img?.url ? { url: img.url, motivo: 'ok', largura: img.width ?? null, altura: img.height ?? null } : { url: null, motivo: 'provider_failed' }
       }
-      if (st.status === 'FAILED') return { url: null, motivo: 'provider_failed', requestId, jobFalhou: true } // KINEO-ELENCO-TRAVA-0311 — a fal DISSE que o job falhou: só este caso de provider_failed pode ganhar um novo POST
+      if (st.status === 'FAILED') {
+        if (conta && !retomar) conta.nano--
+        return { url: null, motivo: 'provider_failed', requestId, jobFalhou: true } // KINEO-ELENCO-TRAVA-0311 — a fal DISSE que o job falhou: só este caso de provider_failed pode ganhar um novo POST
+      }
       authFails = 0
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err)
@@ -82,6 +86,7 @@ export async function gerarStillComFolha(args: {
   fichas: ReadonlyArray<Pick<FichaDePersonagem, 'tipo'>>
   controle?: Controle
   retomar?: string | null // KINEO-ELENCO-TRAVA-0311 — o pedido do prazo estourado, lido de novo (sem novo POST)
+  conta?: { nano: number }
 }): Promise<ResultadoStillComFolha> {
   const key = process.env.FAL_KEY
   if (!key) return { url: null, motivo: 'no_key', razao: null, reconferida: false }
@@ -89,7 +94,7 @@ export async function gerarStillComFolha(args: {
   const r = await stillComFolha(
     { prompt: args.prompt, imageUrls: args.imageUrls, aspect: args.aspect, fichas: args.fichas, pollWindowMs: args.pollWindowMs, meta: { engine: args.engine }, ...(args.retomar ? { retomar: args.retomar } : {}) }, // KINEO-ELENCO-TRAVA-0311
     {
-      pedir: args.controle ? pedidoComPrazo(args.controle) : pedir,
+      pedir: args.controle || args.conta ? pedidoComPrazo(args.controle, args.conta) : pedir,
       bytes: url => bytes(url, args.controle?.signal),
       moderar: async (texto, imageUrls, meta) => {
         args.controle?.signal.throwIfAborted()

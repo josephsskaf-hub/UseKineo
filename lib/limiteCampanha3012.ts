@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { paisQueCompra } from '@/lib/admin/painel/paisQueCompra'
 import { kling4TrialReserveMilliusd } from '@/lib/kling4TrialBudget'
+import { fotoComFichaLigada2612 } from './cinematic/figurasDaFoto2612'
 
 export const LIMITE_POR_GRUPO_3012 = true
 const TETO_OUTROS_MILLIUSD = 20_000
@@ -28,37 +29,69 @@ export function cabeNoGrupo(filmes: readonly Filme[], reserva: number): boolean 
   return usado + reserva <= TETO_OUTROS_MILLIUSD
 }
 
+async function paginas3112<T>(ler: (de: number, ate: number) => PromiseLike<{
+  data: T[] | null; count: number | null; error: unknown
+}>): Promise<T[] | null> {
+  const linhas: T[] = [], tamanho = 1000
+  let total: number | null = null
+  do {
+    const { data, count, error } = await ler(linhas.length, linhas.length + tamanho - 1)
+    if (error || !data || count == null || !Number.isSafeInteger(count)) return null
+    total ??= count
+    if (count !== total || data.length !== Math.min(tamanho, total - linhas.length)) return null
+    linhas.push(...data)
+  } while (linhas.length < total)
+  return linhas
+}
+
 // O razão só aceita três valores fixos. Usar o maior
 // entre o custo possível e o valor já retido, uma vez por geração do mesmo dia.
 export async function cabemPerdas3112(db: SupabaseClient, pais: string | null, dia: string,
-  corrida?: { jobId: string; conferir?: (limite: number) => boolean }, margemMilliusd = 0) {
+  corrida?: { jobId: string; conferir?: (limite: number) => boolean }, adicionais = 0, avisarGeral?: () => void) {
   try {
-    const perdas = await db.from('events').select('session_id,metadata', { count: 'exact' })
-      .eq('name', 'reserva_vidu_3112').gte('created_at', dia)
-    if (perdas.error || !perdas.data || perdas.data.length !== perdas.count) return false
-    if (!perdas.data.length && !corrida && !margemMilliusd) return true
-    const custos = new Map<string, number>()
-    for (const p of perdas.data) {
+    const perdas = await paginas3112((de, ate) => {
+      const eventos = db.from('events').select('session_id,metadata', { count: 'exact' })
+      const q = (fotoComFichaLigada2612('curto', false) && typeof eventos.then === 'function' && typeof eventos.in === 'function'
+        ? eventos.in('name', ['reserva_vidu_3112', 'custo_fotos_3112'])
+        : eventos.eq('name', 'reserva_vidu_3112')).gte('created_at', dia)
+      return typeof q.range === 'function' ? q.order('id').range(de, ate) : q
+    })
+    if (!perdas) return false
+    if (!perdas.length && !corrida && !adicionais) return true
+    const custos = new Map<string, number>(), inicio = new Map<string, number>(), queda = new Map<string, number>()
+    for (const p of perdas) {
+      const valor = p.metadata?.fotos_milliusd
+      if (valor != null) {
+        if (!Number.isSafeInteger(valor) || valor < 0) return false
+        const etapa = p.metadata.etapa === 'inicio' ? inicio : queda
+        etapa.set(p.session_id, Math.max(etapa.get(p.session_id) ?? 0, valor))
+        continue
+      }
       const custo = Math.round(10_000 * Math.max(Number(p.metadata?.custo_perdido_usd ?? 0),
         Number(p.metadata?.cost_usd ?? p.metadata?.custo_perdido_usd)))
       if (!Number.isSafeInteger(custo) || custo < 0) return false
       custos.set(p.session_id, Math.max(custos.get(p.session_id) ?? 0, custo / 10))
     }
-    const q = await db.from('kling4_trial_films')
-      .select('job_id,country,reserved_milliusd,settled_milliusd,released_at,race_reserved', { count: 'exact' })
-      .eq('request_day', dia).gt('reserved_milliusd', 0)
-    if (q.error || !q.data || q.data.length !== q.count) return false
-    const filmes = q.data.map(f => ({ ...f, released_at: null, settled_milliusd: Math.max(custos.get(f.job_id) ?? 0,
+    const reservas = await paginas3112((de, ate) => {
+      const q = db.from('kling4_trial_films')
+        .select('job_id,country,reserved_milliusd,settled_milliusd,released_at,race_reserved', { count: 'exact' })
+        .eq('request_day', dia).gt('reserved_milliusd', 0)
+      return typeof q.range === 'function' ? q.order('job_id').order('user_id').range(de, ate) : q
+    })
+    if (!reservas) return false
+    const fotos = (id: string) => (inicio.get(id) ?? 0) + (queda.get(id) ?? 0)
+    const filmes = reservas.map(f => ({ ...f, released_at: null, settled_milliusd: fotos(f.job_id) + Math.max(custos.get(f.job_id) ?? 0,
       f.released_at ? 0 : f.settled_milliusd ?? (f.race_reserved ? 3584 : f.reserved_milliusd)) }))
     const livre = 60_000 - filmes.reduce((s, f) => s + f.settled_milliusd, 0)
     const fora = grupoDoFilme(pais) === 'outros'
-    if (livre < margemMilliusd) return false
-    if (fora && !(margemMilliusd ? cabeNoGrupo(filmes, margemMilliusd) : cabeNoGrupo(filmes, 0))) return false
+    if (livre < 0) { avisarGeral?.(); return false }
+    if (fora && !cabeNoGrupo(filmes, 0)) return false
+    if (adicionais && (livre < adicionais || fora && !cabeNoGrupo(filmes, adicionais))) return false
     if (!corrida) return true
-    const i = q.data.findIndex(f => f.job_id === corrida.jobId && !f.released_at && f.race_reserved)
+    const i = reservas.findIndex(f => f.job_id === corrida.jobId && !f.released_at && f.race_reserved)
     if (i < 0) return false
     const margem = fora ? Math.min(livre, TETO_OUTROS_MILLIUSD - usadoNoGrupo(filmes)) : livre
-    return corrida.conferir?.(filmes[i].settled_milliusd + margem) ?? true
+    return corrida.conferir?.(filmes[i].settled_milliusd - fotos(corrida.jobId) + margem) ?? true
   } catch { return false }
 }
 
@@ -78,8 +111,8 @@ export async function corridaCabe3112(db: SupabaseClient, pais: string | null, j
 }
 
 // A leitura não trava reservas concorrentes. A RPC continua sendo a autoridade do teto global.
-export async function grupoCheio(db: SupabaseClient, pais: string | null, segundos?: number | null, jaReservou = false, vidu = false): Promise<boolean | null> {
-  if (vidu && jaReservou && !await cabemPerdas3112(db, pais, new Date().toISOString().slice(0, 10))) return true
+export async function grupoCheio(db: SupabaseClient, pais: string | null, segundos?: number | null, jaReservou = false, vidu = false, avisarGeral?: () => void): Promise<boolean | null> {
+  if (vidu && jaReservou && !await cabemPerdas3112(db, pais, new Date().toISOString().slice(0, 10), undefined, 0, avisarGeral)) return true
   if (!LIMITE_POR_GRUPO_3012 || grupoDoFilme(pais) === 'comprador') return false
   // Depois da RPC, a própria linha já entra na soma. Não somar o mesmo valor duas vezes.
   const reserva = jaReservou ? 0 : kling4TrialReserveMilliusd(segundos)

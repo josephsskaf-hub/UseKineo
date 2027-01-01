@@ -61,7 +61,7 @@ const script=linhas.map((t,i)=>['HOOK','MICRO REWARD 1','PAYOFF'][i]+': [Pexels:
 const nome='episodio_da_abertura_3112'
 const pass=JSON.stringify({verdict:'PASS',issues:[],reason:'clear',score:95})
 // Snapshot of origin/main used for the merge. Compare the route and its changed dependencies.
-const main='6b45f5718',terceira='d93241d50'
+const main='83b2969d3',terceira='d93241d50'
 const antigas=new Map()
 for(const rev of [main,terceira]){
   const files=[route,'lib/filmComplete/fotoDoMesmoFilme3112.ts',...(rev===terceira?[ep]:[
@@ -78,7 +78,7 @@ for(const rev of [main,terceira]){
   }
 }
 const instante=Date.now()
-async function filme({email=casa,modo,base=false,erro=false,vereditos=[],falha=false,dry=false,interromper=false,sheet=false,cast=false,pet=false,credit=300,seconds=13.8,mutate}={}) {
+async function filme({email=casa,modo,base=false,erro=false,vereditos=[],falha=false,dry=false,interromper=false,sheet=false,comum=false,cast=false,pet=false,credit=300,seconds=13.8,mutate}={}) {
   let fila=0
   const subject='Mara'+(pet?' and her caramel dog Toby':'')
   const actors=cast?[{name:'Mara',description:'an adult woman, a baker with brown hair and a white apron'},
@@ -90,9 +90,11 @@ async function filme({email=casa,modo,base=false,erro=false,vereditos=[],falha=f
     'Mara opens a hidden pantry full of rare spices behind the oven.'
   ].map((t,i)=>['HOOK','MICRO REWARD 1','PAYOFF'][i]+': [Pexels: '+subject+' in the bakery '+i+'] '+t).join('\n\n'):script
   const since=Date.now()
-  const r=await pedirFilme({email,perfil:{plan:'creator',has_paid:true,trial_status:null,video_credits:credit},script:roteiro,idea,segundosDaVoz:seconds,
-    corpo:{...(sheet?{duration:15,voice_mode:'narrator',series_parent_video_id:pai}:request),script_mode:'verbatim',dialogue_or_ask:undefined,dialogue_idea:undefined,...(dry?{dry_run:true,como_cliente:true,episodio_da_abertura_3112:true}:{})},
-    tabelas:dados({vereditos,sheet}),source:Object.assign((file,s)=>{
+  const razao=[]
+  const r=await pedirFilme({email,perfil:comum?{}:{plan:'creator',has_paid:true,trial_status:null,video_credits:credit},script:roteiro,idea,segundosDaVoz:seconds,
+    bancoDoCredito:()=>({record_kling4_trial_film:p=>{razao.push(p.p_cost_milliusd);return {data:{code:'ok'},error:null}}}),
+    corpo:{...(comum?{duration:15,voice_mode:'narrator'}:sheet?{duration:15,voice_mode:'narrator',series_parent_video_id:pai}:request),script_mode:'verbatim',dialogue_or_ask:undefined,dialogue_idea:undefined,...(dry?{dry_run:true,como_cliente:true,episodio_da_abertura_3112:true}:{})},
+    tabelas:comum?{}:dados({vereditos,sheet}),source:Object.assign((file,s)=>{
       if(file===route && mutate) s=s.replace(...mutate)
       if(base) s=antigas.get(base+':'+file)??s
       if(file==='lib/growth/episodioRelease3112.ts' && modo) s=s.replace("= 'internal'","= '"+modo+"'")
@@ -127,7 +129,7 @@ async function filme({email=casa,modo,base=false,erro=false,vereditos=[],falha=f
   const flux=r.envios.filter(x=>x.includes('flux'))
   const video=r.envios.filter(x=>/queue.fal.run\/(google|kling|fal-ai\/(kling|vidu)|bytedance)/.test(x))
   console.log('POST',Date.now()-since,r.status,evt[0]?.resultado??'-',trial?.cost_usd,edits.length,flux.length)
-  return {evt,gastos,trial,signed,edits,flux,video,raw:r.pedidos.filter(p=>p.metodo==='POST'&&p.url.includes('fal.run')).map(p=>p.url+' '+JSON.stringify(p.corpo)),envios:r.envios,json:r.json,status:r.status,credits:r.credito}
+  return {evt,gastos,trial,signed,edits,flux,video,razao,fotos:r.evento('custo_fotos_3112'),raw:r.pedidos.filter(p=>p.metodo==='POST'&&p.url.includes('fal.run')).map(p=>p.url+' '+JSON.stringify(p.corpo)),envios:r.envios,json:r.json,status:r.status,credits:r.credito}
 }
 
 const cache=new Map()
@@ -728,10 +730,10 @@ assert.match(dry.json[nome].pedido,/bakery 0/)
 assert.ok(!JSON.stringify(dry.json[nome]).includes('https:'))
 global.gc?.()
 const atualCliente=await filme({email:cliente,modo:'internal'})
-for(const [email,rev] of [[cliente,main],[cliente,terceira],[casa,main]]){
+for(const [email,rev,comum] of [[cliente,main,true],[cliente,main],[cliente,terceira],[casa,main]]){
   global.gc?.()
-  const x=email===cliente?atualCliente:await filme({email,modo:'off'})
-  const before=await filme({email,base:rev})
+  const x=comum?await filme({email,comum,cast:true,modo:'internal'}):email===cliente?atualCliente:await filme({email,modo:'off'})
+  const before=await filme({email,base:rev,comum,cast:!!comum})
   assert.equal(x.status,200)
   assert.equal(before.status,200)
   assert.ok(x.video.length>0)
@@ -741,13 +743,22 @@ for(const [email,rev] of [[cliente,main],[cliente,terceira],[casa,main]]){
     assert.ok(v===expected,'POST '+i+' byte '+j+' '+v.slice(Math.max(j-26,0),j+60)+' vs '+expected.slice(Math.max(j-26,0),j+60))
   }
   assert.deepEqual(x.credits,before.credits)
+  assert.deepEqual(x.razao,before.razao)
+  if(comum){
+    assert.deepEqual(x.razao,[2355])
+    assert.equal(x.fotos.length,1)
+    assert.deepEqual(x.fotos,before.fotos)
+  }
   for(const [label,atual,anterior] of [['resposta',x.json,before.json],['claim',x.signed,before.signed]]){
     const v=JSON.stringify(atual), expected=JSON.stringify(anterior)
     const j=v===expected?-1:v.split('').findIndex((c,k)=>c!==expected[k])
     assert.ok(v===expected,label+' byte '+j+' '+v.slice(Math.max(j-26,0),j+60)+' vs '+expected.slice(Math.max(j-26,0),j+60))
   }
   assert.equal(x.evt.length,0)
-  if(email===casa)assert.equal(real.trial.cost_usd,before.trial.cost_usd+0.15)
+  if(email===casa){
+    assert.equal(real.trial.cost_usd,before.trial.cost_usd+0.15)
+    assert.deepEqual(real.razao,before.razao)
+  }
 }
 console.log('PASS POST, cost, JSON, fallback, parity')
 await provaDaAba()

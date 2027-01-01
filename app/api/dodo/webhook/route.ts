@@ -2,7 +2,7 @@
 // KINEO-DODO-2026-09-07 — /api/dodo/webhook: onde o pagamento UPI/Pix vira crédito
 // ═══════════════════════════════════════════════════════════════════════════
 // Endpoint já registrado na Dodo (handoff de 07/09) assinando TODOS os tipos:
-// credit.*, dispute.*, refund.* chegam aqui também e recebem 200 `{ignored}`.
+// O pacote BR registra refund.succeeded para conferência no admin, sem debitar a conta.
 //
 // ORDEM QUE NÃO SE INVERTE (a auditoria de 28/08 achou o PayPal com "claim
 // antes do grant, erro engolido" — tabela vazia, risco armado):
@@ -20,6 +20,7 @@
 // Conta apagada (user id do metadata não resolve) → evento
 // `dodo_webhook_orphan` + 200: reenviar para sempre não ressuscita ninguém.
 import { NextRequest, NextResponse } from 'next/server'
+import { SKU as BR_FILM_SKU } from '@/lib/perrengue/offer'
 import { createClient as createAdminClient } from '@supabase/supabase-js'
 import { createHash } from 'node:crypto'
 import {
@@ -101,14 +102,15 @@ async function recordEvent(
 /**
  * Espelho de recordPaymentSuccess do webhook da Stripe: uma linha canônica por
  * pagamento, id determinístico, dedupe por `dodo_payment_id`, e `rail: 'dodo'`.
- * Não é retentável de propósito: analytics não segura crédito.
+ * O pacote BR usa a inserção como trava antes da concessão. Os demais mantêm a escrita analítica.
  */
 async function recordPaymentSuccess(
   admin: AdminClient,
   webhookId: string,
   data: DodoWebhookEnvelope['data'],
   userId: string | null,
-): Promise<void> {
+  claimPack = false,
+): Promise<boolean | void> {
   const paymentId = str(data, 'payment_id')
   if (!paymentId) return
   const { data: existing, error: existingError } = await admin
@@ -141,7 +143,7 @@ async function recordPaymentSuccess(
       dodo_payment_id: paymentId,
       dodo_subscription_id: subscriptionId,
       dodo_customer_id: str(customer, 'customer_id'),
-      checkout_mode: subscriptionId ? 'subscription' : sku && isDodoSku(sku) ? dodoSkuCheckoutMode(sku) : null,
+      checkout_mode: subscriptionId ? 'subscription' : claimPack ? 'payment' : sku && isDodoSku(sku) ? dodoSkuCheckoutMode(sku) : null,
       tier: tier || null,
       billing: subscriptionId ? 'monthly' : null,
       pack: pack || null,
@@ -161,6 +163,10 @@ async function recordPaymentSuccess(
     },
   }
   const { error } = await admin.from('events').insert(row)
+  if (claimPack) {
+    if (error && error.code !== '23505') throw new RetryableGrantError('Receipt unavailable')
+    return !error
+  }
   if (!error || error.code === '23505') return
   if (userId && error.code === '23503') {
     const { error: anonymousError } = await admin.from('events').insert({ ...row, user_id: null })
@@ -258,6 +264,14 @@ export async function POST(req: NextRequest) {
   // 5. Concessão. Qualquer estouro abaixo SOLTA o guard e responde 500.
   try {
     switch (eventType) {
+      case 'refund.succeeded': {
+        const payment = str(data,'payment_id')
+        if (payment && data.currency === 'BRL' && data.status === 'succeeded') {
+          const { event, eid } = await import('@/lib/perrengue/db')
+          await event(admin, 'refund', eid('refund:' + (str(data,'refund_id') || payment)), { payment, amount:data.amount, partial:data.is_partial })
+        }
+        return NextResponse.json({ received: true })
+      }
       case 'payment.succeeded': {
         const resolved = await resolveUser(admin, data)
         if ('orphan' in resolved) {
@@ -267,8 +281,13 @@ export async function POST(req: NextRequest) {
         }
         const sku = dodoMetadataString(data, 'sku')
         const subscriptionId = str(data, 'subscription_id')
+        if (sku === BR_FILM_SKU) {
+          if (dodoMode() !== 'live') throw new RetryableGrantError('Invalid mode')
+          const { receive } = await import('@/lib/perrengue/money')
+          await receive(admin, data, resolved.userId, async () => await recordPaymentSuccess(admin, webhookId, data, resolved.userId, true) === true)
+          return NextResponse.json({ received: true })
+        }
         if (!subscriptionId) {
-          // Pagamento ÚNICO: só o pacote de $4,90 existe neste trilho.
           if (sku !== 'first_pack') {
             console.error('[dodo webhook] one-time payment with unknown sku:', sku, webhookId)
             await recordEvent(admin, 'dodo_webhook_orphan', resolved.userId, { event_type: eventType, reason: 'unknown_sku' satisfies OrphanReason, sku, dodo_event_id: webhookId })

@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 import { mundoDaRota, pedirFilme } from './test-support/rota-do-filme-2412.mjs'
+import { fichaNaCasa } from './test-support/filme-com-ficha-2712.mjs'
 
 const rota = 'app/api/generate-video-cinematic/route.ts'
 const email = createOfflineLoader()('lib/internalAccounts.ts').INTERNAL_EXACT_EMAILS[0]
@@ -206,11 +207,15 @@ for(const pago of [true,false]) for(const falado of [true,false]) {
   const dados={email:'a@example.org',perfil:pago?{plan:'creator',has_paid:true,video_credits:150,trial_status:null}:{},script,idea,
     corpo:falado?{}:{voice_mode:'narrator',dialogue_or_ask:undefined,dialogue_idea:undefined}}
   const rodar=async fontes=>{
-    const r=await pedirFilme({...dados,source:(f,t)=>fontes[f]??t})
+    const r=await pedirFilme({...dados,source:(f,t)=>fichaNaCasa(f,fontes[f]??t)})
     assert.equal(r.status,200,JSON.stringify(r.json).slice(0,200))
     assert.equal(r.fala==='falado',falado)
     assert.ok(r.envios.some(t=>t.includes('gemini-omni')))
-    return r.pedidos.filter(p=>/fal\.run/.test(p.url)).map(p=>JSON.stringify(p.corpo))
+    return {
+      pedidos:r.pedidos.filter(p=>/fal\.run/.test(p.url)).map(p=>[new URL(p.url).pathname,JSON.stringify(p.corpo)]),
+      vozes:r.mundo.registro.filter(p=>p.tipo==='voz').map(p=>JSON.stringify(p.corpo)),
+      texto:r.json.voiceover_script,
+    }
   }
   assert.deepEqual(await rodar(modo('public')),await rodar(base))
   console.log('15 s',pago,falado,'idêntico')

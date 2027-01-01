@@ -1,3 +1,4 @@
+import { emPe0101 } from '@/lib/emPe0101'
 import { disputar3112, entraHistoria3112, faixaHistoria3112, marcarCenas3112 } from '@/lib/historia3112'
 import { lerMenor3112 } from '@/lib/safety/resgate3112'
 import { recusaAtiva3112, origem3112, WRITER_MESSAGE_3112 } from '@/lib/safety/recusa3112'
@@ -598,10 +599,12 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
     const forceAuthoring = body.forceAuthoring === true
     // KINEO-FALA-LONGA-GRATIS-2212 — a prova, só no servidor, de que o roteiro entregue é do NOSSO escritor (a impressão do texto inteiro, sem o texto): a rota do
     // filme só encurta o que casar com ela. Texto colado que ficou com as palavras da pessoa não ganha prova. O script_written fica como sempre. Nunca lança.
+    let pose0101: string | undefined
     const provarRoteiro2212 = async (roteiro: string, coladoInteiro: boolean): Promise<void> => {
       try {
         const pedidoNosso = forceAuthoring && await roteiroEscritoPorNos2212(null, user.id, topic)
         const prova = provaDoRoteiro2212({ roteiro, pedido: topic, coladoInteiro, pedidoNosso })
+        if (prova && pose0101) Object.assign(prova, { pose_0101: pose0101 })
         if (prova) await writeServerEvent({ name: ROTEIRO_NOSSO_EVENTO_2212, userId: user.id, path: '/api/generate-script', metadata: prova })
       } catch { /* sem prova = texto da pessoa: o filme não encurta */ }
     }
@@ -874,6 +877,8 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
     const disputa = faixaHistoria ? await disputar3112({
         ideia: topic, lingua: language, prazoMs: Math.min(restante(), OPENAI_SCRIPT_TIMEOUT_MS, 57_000 - (Date.now() - inicioDaRota)),
         faixa: faixaHistoria,
+        casa: casa2912,
+        emPe0101: typeof emPe0101 === 'function' && emPe0101(casa2912) && !body.sem_movimento_0101 && !body.characterId && !body.estrela && !body.kids_cartoon && !body.kids_order && !body.cartoon_pair_frame,
         chamar: async (corpo, timeout, signal) => {
           const direto = openaiDireto2512()
           const c = await direto.chat.completions.create(corpo as unknown as Parameters<typeof direto.chat.completions.create>[0], { timeout, maxRetries: 0, signal })
@@ -1430,6 +1435,7 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
     if (limite3112 && velocidade3112 && velocidade3112 !== 1 && !parseSpeed(script)) script = `Speed: ${velocidade3112}\n${script}`
     const tamanhoFinal = faixaNossa ? { maxWords: faixaNossa.max, fits: cabe } : {}
     if (novaHistoria) {
+      if (disputa && 'pose' in disputa.historia) pose0101 = disputa.historia.pose
       const fits = falaNaReguaDaGuarda(script) >= pisoFilmeCurto && palavrasDoFilmeCurto(script) <= tetoFilmeCurto
       Object.assign(tamanhoFinal, { minWords: pisoFilmeCurto, maxWords: tetoFilmeCurto, fits, short_film_in_band: fits })
     }

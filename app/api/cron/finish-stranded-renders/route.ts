@@ -675,6 +675,14 @@ export async function GET(req: NextRequest) { // KINEO-FILME-RAPIDO-1710 — a t
   } // KINEO-FILME-RAPIDO-1710
   let resposta3011: NextResponse // KINEO-VELOCIDADE-3011
   try { // KINEO-FILME-RAPIDO-1710
+    if ((await import('@/lib/perrengue/offer')).DODO_PRODUCT_BR) {
+      const retry = async () => {
+        try { await (await import('@/lib/perrengue/fulfillment')).recover(trava) }
+        catch { console.warn('[br-film] pending recovery') }
+      }
+      const { depoisDaResposta } = await import('@/lib/posResposta')
+      if (!depoisDaResposta('br-film', retry)) await retry()
+    }
     // An acknowledged paid intent can predate its first cinematic claim. Retry it even when the buyer closed the tab.
     // Bounded to one leased launch; its frozen screenplay/generation id prevent another film or another scene charge.
     try { await retryPaidFilmCompleteIntents(trava, req.nextUrl.origin) }
@@ -976,6 +984,16 @@ async function rodadaDoResgate(req: NextRequest, montadosAgora3011: FilmeDoCron[
             results.push({ generation: gen8, outcome: 'ready_notified_by_status' })
             continue
           }
+          // Endereço que não recebe: três tentativas seguidas, duas a cada dez minutos, três a cada hora, e o robô para. Uma queda de três horas do e-mail não perde o aviso. O filme continua na Library.
+          const { data: falhas } = await admin.from('events').select('created_at').eq('user_id', userId).eq('name', 'stranded_outcome').eq('session_id', genId)
+            .contains('metadata', { outcome: 'ready_email_failed' }).order('created_at', { ascending: false }).limit(8)
+          const falhou = Array.isArray(falhas) ? falhas : []
+          if (falhou.length >= 8) {
+            await admin.from('events').insert({ user_id: userId, name: READY_EVENT, session_id: genId, metadata: { render_id: renderId, email: 'gave_up' } })
+            results.push({ generation: gen8, outcome: 'ready_email_gave_up' })
+            continue
+          }
+          if (falhou.length >= 3 && Date.now() - Date.parse(falhou[0].created_at) < (falhou.length < 5 ? 10 : 60) * 60_000) { results.push({ generation: gen8, outcome: 'ready_email_wait' }); continue }
           const footer = readyFooterFor(prof, vid, await numerosPelaRegra(admin, userId, prof, vid)) // KINEO-CREDITO-VITRINE-2612
           const fullFilm = typeof vid.id === 'string' && film60UpsellEligible({
             plan: prof?.plan, hasPaid: prof?.has_paid, quality: vid.quality_mode, seconds: vid.duration, delivered: true,

@@ -78,6 +78,7 @@ import FreeFilmNotice from '@/components/create/FreeFilmNotice'
 import { kling4TrialReplacement } from '@/lib/kling4TrialClaim'
 import { fitFrameToVideo } from '@/lib/frameFit'
 import { useRouter, useSearchParams } from 'next/navigation'
+import { emPe0101 } from '@/lib/emPe0101'
 import { comoCliente3112 } from '@/lib/create/comoCliente3112'
 // KINEO-STUDIO-CORTINA-2026-08-17 — tela de espera vestida com o kit.
 import { createClient } from '@/lib/supabase/client'
@@ -9874,6 +9875,7 @@ export default function GenerateClient({
               (opts?.scriptModeOverride ?? scriptMode) === 'ai' && modoDoTextoNoCurto === null &&
               !opts?.completionApproved ? { align_short_plan: true } : {}),
             ...(mode === 'cinematic_ai' ? writerVoiceFields(duracaoPedida, rawSource) : {}),
+            ...(typeof emPe0101 === 'function' && emPe0101(casa3112) && (kidsCartoonId || estrelaRef.current || avatarImageUrl) ? { sem_movimento_0101: true } : {}),
             ...pedidoComoCliente3112(),
           }),
         }), 75_000)

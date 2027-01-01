@@ -11,7 +11,8 @@ import type { Kling4TrialAdvance } from '../kling4TrialAsyncStatus'
 import { consultarReserva3112, medirVidu3112 } from './envioVidu3112'
 import { cabeEnvio3112, custoVidu3112, type MarcaVidu, type PedidoVidu } from './reservaVidu3112'
 import { EnvioDoKling4Incerto, submitKling4DaQueda } from './geminiNaEsteira2511'
-import { fazFotosNaQueda2712, lerReservaGuardada2712, reservaComFotos2712 } from '@/lib/cinematic/soAFotoQueVai2712'
+import { prazoFotos3112, fazFotosNaQueda2712, lerReservaGuardada2712, reservaComFotos2712 } from '@/lib/cinematic/soAFotoQueVai2712'
+import { registrarFotos3112 } from './custoFotos3112'
 import type { Identidade3112 } from './tetoLongo3112'
 
 type Args = Identidade3112 & { claim: CinematicClaim; now?: number }
@@ -39,15 +40,19 @@ export async function ultimoKling3112(a: Args, v: MarcaVidu, corrida?: Motor2912
   const dono = corrida ? await transicaoMotor2912(a, { ...corrida, vidu: trava }) : await vincularVidu3112(a, trava, now)
   if (!dono.ok) return pendente
   const k = m.kling4_reserva as PedidoVidu
+  let limite = v.limiteMilliusd
   const pode = !!k && (v.omni > 0 ? cabeEnvio3112(v, 'kling') :
-    await complementoVidu3112(a, m, limiteMilliusd => cabeEnvio3112({ ...v, limiteMilliusd }, 'kling')))
+    await complementoVidu3112(a, m, limiteMilliusd => { limite = limiteMilliusd; return cabeEnvio3112({ ...v, limiteMilliusd }, 'kling') }))
   let input = k?.input, klingId: string | undefined, motivo = pode ? 'falha' : 'teto', conteudo = false
   if (pode) {
     const fotos = lerReservaGuardada2712(m.reserva_com_fotos_2712)
-    if (fotos) {
+    const prazoFotos = fotos && prazoFotos3112(prazoVidu3112(claim.response) - (a.now ?? Date.now()), fotos.fotos.length,
+      limite === undefined ? Infinity : limite - custoVidu3112({ ...v, kling: true }).cost_usd * 1000)
+    if (fotos && prazoFotos) {
       try {
         const deps = (await import('./soAFotoQueVaiServer2712')).fotosNaQuedaDeVerdade2712({ userId: a.userId, casa: fotos.casa })
-        input = reservaComFotos2712(input, fotos.com, await fazFotosNaQueda2712(fotos.fotos, deps))
+        input = reservaComFotos2712(input, fotos.com, await fazFotosNaQueda2712(fotos.fotos, deps, prazoFotos))
+        if (usaTeto2912(m)) await registrarFotos3112(a, 'queda', 0, deps.conta.nano)
       } catch { /* conservar o pedido assinado sem fotos tardias */ }
     }
     if ((a.now ?? Date.now()) >= prazoVidu3112(claim.response)) motivo = 'prazo'
