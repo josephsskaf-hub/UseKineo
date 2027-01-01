@@ -34,7 +34,7 @@ void _mesmoStatusCortesia
 
 const GRANT_COLUMNS = 'id, user_id, level, previous_plan, credits_granted, credits_before, had_paid_before, ends_at, status'
 
-export const CREDIT_INTENT_RETRY = 'Não foi possível confirmar o ajuste. Nenhum crédito foi alterado. Tente de novo.'
+export const CREDIT_INTENT_RETRY = 'Não foi possível confirmar o ajuste. Nenhum crédito foi alterado por aqui. Confira o saldo da pessoa antes de repetir.'
 
 // Publish before checking the refund in progress. The refund worker does the
 // reverse, so an overlapping adjustment cannot pass both checks.

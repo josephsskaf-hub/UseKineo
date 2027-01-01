@@ -90,7 +90,7 @@ export async function POST(req: Request) {
     update = profile.video_credits == null ? update.is('video_credits', null) : update.eq('video_credits', before)
     const { data: changed, error: updErr } = await update.select('id').maybeSingle()
     if (updErr) throw updErr
-    if (!changed) return NextResponse.json({ error: 'O saldo mudou agora. Tente de novo.' }, { status: 409 })
+    if (!changed) return NextResponse.json({ error: 'O saldo mudou agora. Confira o saldo da pessoa antes de repetir.' }, { status: 409 })
 
     // Regra 1: rastro. Best-effort — se o log falhar, o crédito JÁ foi dado e
     // esconder isso do admin seria pior do que um evento perdido.

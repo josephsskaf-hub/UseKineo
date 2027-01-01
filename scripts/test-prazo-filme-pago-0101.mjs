@@ -243,7 +243,7 @@ async function adjust(t, kind, failure, change = s => s) {
   }
   if (failure === 'error' || failure === 'throw' || failure === 'busy') {
     assert.equal(result.status, 503)
-    assert.match(result.data.error, /tente de novo/i)
+    assert.match(result.data.error, /confira o saldo da pessoa antes de repetir/i)
     assert.deepEqual(p, before)
     assert.equal(grants.length, kind === 'top_up' ? 1 : 0)
     if (kind === 'top_up') assert.equal(grants[0].credits_granted, 7)
