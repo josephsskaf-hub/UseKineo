@@ -38,8 +38,9 @@ function check(html) {
   assert.ok(html.indexOf('Generate video') < html.indexOf('raposa-lanterna.mp4'))
   assert.deepEqual(stage.querySelectorAll('.hz-abas [data-kind]').map(b => b.getAttribute('data-kind')), ['film', 'cartoon'])
   const cards = stage.querySelectorAll('.hz-fitas button')
-  assert.deepEqual(cards.map(b => b.getAttribute('data-id')), ['carro', 'rancho', 'capitao'])
-  assert.equal(new Set(cards.map(b => b.getAttribute('aria-label'))).size, 3)
+  // As quatro cenas e frases da página inicial, já experimentadas lá.
+  assert.deepEqual(cards.map(b => b.getAttribute('data-id')), ['carro', 'cao', 'rancho', 'capitao'])
+  assert.equal(new Set(cards.map(b => b.getAttribute('aria-label'))).size, 4)
   for (const card of cards) {
     const id = card.getAttribute('data-id')
     assert.ok(CENAS_ZERO.some(c => c.nome === id && c.pronto && c.tipo === 'film'))

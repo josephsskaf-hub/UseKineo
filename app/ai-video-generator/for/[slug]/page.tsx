@@ -3,7 +3,6 @@ import { creditosDesde, creditCostForDuration, getFreeTierOffer, trialFilmsForEn
 import ArrivalFold from '@/components/seo/ArrivalFold'
 import ArrivalIdeaForm from '@/components/seo/ArrivalIdeaForm'
 import { AberturaDoFilme } from '@/components/seo/AberturasDeBusca'
-import { CENAS_ZERO } from '@/lib/home/homeZeroCenas'
 import CitationToolPage, { citationToolMetadata } from '@/components/seo/CitationToolPage2411'
 import { getCitationTool } from '@/lib/seo/citationTools2411'
 import CitationFormatHero from '@/components/seo/CitationFormatHero'
@@ -54,17 +53,6 @@ const ENGINE_NAME: Record<IntentEngine, string> = { fast: 'Kineo 1', cinematic_a
 const OFFER_ENGINE_NAME: Record<IntentEngine, string> = { fast: 'Kineo 1', cinematic_ai: STANDARD_FILM_NAME }
 // Only the three unpublished d09 formats adopt the current standard-film label. Historical examples stay intact.
 const DRAWING_INTENTS_2311 = new Set(['cartoon-videos', 'animated-story-videos', 'animal-story-videos'])
-
-const storyIdeas: Record<string, string> = {
-  carro: 'Her car radio plays a warning in her own voice.',
-  rancho: 'She opens a letter in her handwriting, dated tomorrow.',
-  capitao: 'A fisherman reels in a photo of himself fishing.',
-}
-const storyScenes = CENAS_ZERO.flatMap(scene => {
-  if (scene.tipo === 'cartoon') return [scene]
-  const frase = storyIdeas[scene.nome]
-  return frase ? [{ ...scene, frase }] : []
-})
 
 // Published routes are enumerated at build time. Private previews are rewritten to a separate server route.
 export const dynamic = 'force-static'
@@ -332,7 +320,7 @@ function IntentPageContent({ params }: { params: { slug: string } }) {
           }
         ` }} />
         <AberturaDoFilme campaign={campaign} signupHref={cta} example={example} scriptExample={scriptExample} scriptShortcut regionalOffer tela={{
-          tituloId: 'story-video-title', abre: 'carro', lista: storyScenes,
+          tituloId: 'story-video-title', abre: 'carro',
           topo: <>
             <h1 id="story-video-title">{pageHeading}</h1>
             <p className="cena-lead">Start with an idea or paste your script.</p>
