@@ -1199,29 +1199,39 @@ export async function transcribeClipWithTimestampsAndDuration(clipUrl: string): 
 }
 
 export async function transcribeClipWithTimestamps(clipUrl: string, onBytes?: (ab: ArrayBuffer) => void): Promise<WhisperWord[]> {
+  return (await lerClipeWhisper(clipUrl, onBytes))?.words ?? []
+}
+
+export async function contarPalavrasDoClipe0101(clipUrl: string, signal: AbortSignal): Promise<number | null> {
+  const leitura = await lerClipeWhisper(clipUrl, undefined, signal)
+  if (!leitura || !leitura.inteira) return null
+  return Math.max(leitura.palavrasNoTexto, leitura.words.reduce((n, w) => n + w.word.trim().split(/\s+/u).length, 0))
+}
+
+async function lerClipeWhisper(clipUrl: string, onBytes?: (ab: ArrayBuffer) => void, signal?: AbortSignal) {
   try {
     if (!/^https:\/\//.test(clipUrl)) {
       console.warn('[compose] clip whisper: URL nao-https, pulando')
-      return []
+      return null
     }
-    const res = await fetch(clipUrl)
+    const res = await fetch(clipUrl, signal ? { signal } : undefined)
     if (!res.ok) {
       console.warn(`[compose] clip whisper: download falhou HTTP ${res.status}`)
-      return []
+      return null
     }
     const ab = await res.arrayBuffer()
     try { onBytes?.(ab) } catch { /* a sonda de duração nunca derruba a transcrição */ }
     const mb = (ab.byteLength / 1024 / 1024).toFixed(1)
     if (ab.byteLength < 10_000) {
       console.warn(`[compose] clip whisper: clipe pequeno demais (${ab.byteLength}B) — provavelmente erro no download`)
-      return []
+      return null
     }
     if (ab.byteLength > 24 * 1024 * 1024) {
       // ESTE é o degrau que eu suspeito ser o culpado do Kling 3. Se aparecer
       // nos logs, a solução definitiva é mandar só o ÁUDIO ao Whisper em vez
       // do vídeo — o teto de 25 MB é da OpenAI e não sobe.
       console.warn(`[compose] clip whisper: clipe ACIMA do teto do Whisper (${mb}MB > 24MB) — fala nao verificada`)
-      return []
+      return null
     }
     const { openai } = await import('@/lib/openai')
     const file = await toFile(new Blob([ab], { type: 'video/mp4' }), 'clip.mp4', { type: 'video/mp4' })
@@ -1231,12 +1241,18 @@ export async function transcribeClipWithTimestamps(clipUrl: string, onBytes?: (a
       file: file as unknown as Parameters<typeof openai.audio.transcriptions.create>[0]['file'],
       response_format: 'verbose_json',
       timestamp_granularities: ['word', 'segment'],
-    } as Parameters<typeof openai.audio.transcriptions.create>[0], { timeout: OPENAI_WHISPER_TIMEOUT_MS, maxRetries: 0 })
+    } as Parameters<typeof openai.audio.transcriptions.create>[0], { timeout: OPENAI_WHISPER_TIMEOUT_MS, maxRetries: 0, ...(signal ? { signal } : {}) })
     const words: WhisperWord[] = Array.isArray(transcription?.words) ? transcription.words : []
-    return words.filter((w) => typeof w?.word === 'string' && Number.isFinite(w?.start) && Number.isFinite(w?.end))
+    const validas = words.filter((w) => typeof w?.word === 'string' && Number.isFinite(w?.start) && Number.isFinite(w?.end))
+    // A legenda aceita uma leitura parcial. Para liberar som, silêncio precisa de resposta válida e completa.
+    const texto = typeof transcription?.text === 'string' ? transcription.text.trim() : null
+    const inteira = Array.isArray(transcription?.words) && validas.length === words.length &&
+      validas.every(w => w.word.trim() && w.start >= 0 && w.end >= w.start) &&
+      texto !== null && (words.length > 0 || !texto)
+    return { words: validas, inteira, palavrasNoTexto: texto ? texto.split(/\s+/u).length : 0 }
   } catch (e) {
     console.warn('[compose] clip whisper failed (speech unverified)')
-    return []
+    return null
   }
 }
 
