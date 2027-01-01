@@ -118,18 +118,28 @@ export function iniciarAbertura3112(c: Cena) {
 /** Uma frase inteira: ponto de número (5.5) e de tratamento (Dr.) não encerra. */
 const tratamento = String.raw`\b(?:Dr|Mr|Mrs|Ms|St|Jr|Sr|Capt|Sgt)`
 const FRASE_3112 = '(?:' + tratamento + String.raw`\.|[^.\n]|\.(?=\S))`
-// O ponto final não pode voltar ao ponto de "Dr." quando a ficha termina a linha.
-const ficha0101 = new RegExp('Identity: (' + FRASE_3112 + '+)(?<!' + tratamento + ')\\.(?: +|$)', 'gi')
+// Com a chegada ativa, nem o tratamento nem a inicial em "Dr. Mara J. Bell" fecham a ficha.
+const abreviacao0101 = String.raw`(?:${tratamento}|\b[A-Z])`
+const frase0101 = String.raw`(?:[^.\n]|\.(?=\S)|(?<=${abreviacao0101})\.(?= ))`
+const ficha0101 = new RegExp('Identity: (' + frase0101 + '+)(?<!' + abreviacao0101 + ')\\.(?: +|$)', 'gi')
 
-function doisDoMesmoPapel0101(pistas: string[], nucleo: string) {
+function descricoesDoPapel0101(pistas: string[], nucleo: string) {
   // O escritor repete literalmente o papel com seus adjetivos e a peça de roupa.
   const papel = nucleo.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-  const descricao = new RegExp(String.raw`\b(?:the|an?)\s+(?:same\s+)?((?:(?!(?:the|an?)\s)[\w-]+\s+){0,6}${papel}\b(?:,?\s+(?:in|with|wearing)\s+(?:an?\s+)?[\w-]+\s+[\w-]+)?)`, 'gi')
+  const descricao = new RegExp(String.raw`\b((?:the|an?)\s+)?(?:same\s+)?((?:(?!(?:the|an?|and|as|to|by|while|then)\s)[\w-]+\s+){0,6}?${papel}\b(?:,?\s+(?:in|with|wearing)\s+(?:an?\s+)?([\w-]+\s+[\w-]+))?)`, 'gi')
   const distintas = new Set<string>()
+  const roupas = new Set<string | undefined>()
   for (const pista of pistas) {
-    for (const m of pista.matchAll(descricao)) distintas.add(m[1].toLowerCase())
+    for (const m of pista.matchAll(descricao)) {
+      const quem = m[2].toLowerCase().replace(/\s+/g, ' ')
+      // Sem artigo no meio da frase, o verbo anterior pode vir junto da mesma descrição.
+      if (!m[1] && quem === nucleo) continue
+      if (/^(?:he|she|they|it)\s/.test(quem) && [...distintas].some(d => quem.endsWith(' ' + d))) continue
+      distintas.add(quem)
+      roupas.add(m[3]?.toLowerCase().replace(/\s+/g, ' '))
+    }
   }
-  return distintas.size > 1
+  return { dois: distintas.size > 1, mesmaRoupa: roupas.size === 1 && !roupas.has(undefined) }
 }
 const eixos3112 = [MOLDE_DO_FIM_SEM_CAMERA_2712, ...PLANOS_DO_FILME_GRATIS.flatMap(([,t]) => [t, t.split(', ').slice(0,2).join(', ')])]
 
@@ -175,13 +185,17 @@ export function umaTomada3112(prompt: string, cena: Cena, nucleo?: string | null
   const formato = /^15-second (vertical 9:16|widescreen 16:9) film, 3 shots with hard cuts\./.exec(cabeca)
   if (!formato || linhas.length !== 3) return fimDaTomada('formato')
   const foto = cabeca.includes('The provided image is the first frame')
-  const ref = cabeca.match(new RegExp('REFERENCES: ' + FRASE_3112 + '+\\.(?= |$)', quemChega ? 'i' : ''))?.[0].replace(/, (?:who keeps|keeping) the same look in every shot where (?:it|they) appear[s]?\./, '.') ?? ''
+  const frase = quemChega ? frase0101 : FRASE_3112
+  const ref = cabeca.match(new RegExp('REFERENCES: ' + frase + '+\\.(?= |$)', quemChega ? 'i' : ''))?.[0].replace(/, (?:who keeps|keeping) the same look in every shot where (?:it|they) appear[s]?\./, '.') ?? ''
   const lugar = foto ? 'The provided image is the first frame. Keep its exact setting and light.'
     : 'Keep the same setting and light throughout: ' + cena.lugar + '.'
   // Quem chega pode ser do mesmo nome de quem já está: aí não se diz que só há um.
-  const outro = nucleo && new RegExp('\\b(?:an?|another|other|second|two|three)\\s(?:[\\w-]+\\s){0,4}' + nucleo + '\\b', 'i').test(linhas.slice(1).join(' '))
+  // Na comparação das descrições, mudar "the" para "a" não cria outro personagem.
+  const quantificador = quemChega ? 'another|other|second|two|three' : 'an?|another|other|second|two|three'
+  const outro = nucleo && new RegExp('\\b(?:' + quantificador + ')\\s(?:[\\w-]+\\s){0,4}' + nucleo + '\\b', 'i').test(linhas.slice(1).join(' '))
   const figura = nucleo && !outro && palavras(linhas[0]).includes(nucleo) ? nucleo : 'main character'
-  const dois = quemChega && (!nucleo || outro || doisDoMesmoPapel0101(cena.pistas ?? linhas, nucleo))
+  const descricoes = quemChega && nucleo ? descricoesDoPapel0101(cena.pistas ?? linhas, nucleo) : null
+  const dois = quemChega && (!nucleo || outro || descricoes?.dois)
   const estilo = linhas[0].match(/\b(Photoreal|3D animated|Anime|Illustrated) film\./)?.[1]
   const inicio = [
     '15-second ' + formato[1] + (estilo ? ' ' + estilo.toLowerCase() : '') + ' film in ONE single continuous shot, with no cuts at all.',
@@ -204,9 +218,9 @@ export function umaTomada3112(prompt: string, cena: Cena, nucleo?: string | null
       .replaceAll('in the same place and the same light as the opening image', '')
       .replaceAll(cena.lugar, '')
       .replace(/ Keep the (?:face and outfit|exact character design) of (?:the (?:person|animal|character) in the first reference image|<IMAGE_REF_0>)\./g, '')
-      .replace(new RegExp('(?:Photoreal|3D animated|Anime|Illustrated) film\\. |Main subject clearly visible in frame:' + FRASE_3112 + '*\\. ?', 'gu'), '')
+      .replace(new RegExp('(?:Photoreal|3D animated|Anime|Illustrated) film\\. |Main subject clearly visible in frame:' + frase + '*\\. ?', 'gu'), '')
       .replace(/(?:Wide shot|Medium shot|Close-up)\. |Mid-gesture, hard cuts, no fades\./g, '')
-      .replace(new RegExp((quemChega ? '(?:^| )' : ' ') + 'Identity: ' + FRASE_3112 + '+?, exactly the same ' + FRASE_3112 + '+? as in the opening image\\.', quemChega ? 'gi' : 'g'), '')
+      .replace(new RegExp((quemChega ? '(?:^| )' : ' ') + 'Identity: ' + frase + '+?, exactly the same ' + frase + '+? as in the opening image\\.', quemChega ? 'gi' : 'g'), '')
       .replace(/ The action keeps moving through the final seconds of this shot, and the camera keeps a slow push-in until the last frame\./g, '')
       .replace(/ no readable text, letters, numbers, labels or signage anywhere in the frame| Mouth closed, no speaking\.| Same characters where present\. Respect entrances and exits\./g, '')
       .replace(/ Final shot: finish the specified beat clearly\. Hold the result in focus with natural motion to the last frame\. No added ending\./g, '')
@@ -224,7 +238,9 @@ export function umaTomada3112(prompt: string, cena: Cena, nucleo?: string | null
   }
   const referencia = ref.includes('<IMAGE_REF_0>') ? '<IMAGE_REF_0>' : 'the first reference image'
   const detalhes = quemChega === 'animal' || quemChega === 'robot' ? 'colour, size and markings' : 'hair, build and clothes'
-  const aparencia = quemChega ? ', with the ' + detalhes + ' written for them' + (ref ? ' and never those of ' + referencia : '') : ''
+  const uniforme = descricoes?.dois && descricoes.mesmaRoupa && (quemChega === 'person' || quemChega === true)
+  const distinguir = uniforme ? ' and a face distinct from the one in ' + referencia : ' and never those of ' + referencia
+  const aparencia = quemChega ? ', with the ' + detalhes + ' written for them' + (ref ? distinguir : '') : ''
   const nova = partes.join('\n') + ' If someone arrives, have them walk in from the edge of the frame' + aparencia + '; everyone stays in frame until the end.'
   return fim === 15 ? fimDaTomada('uma', nova) : fimDaTomada('duracao')
 }

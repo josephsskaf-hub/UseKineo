@@ -42,7 +42,12 @@ async function pedido(modo, { casa = true, emPe0101 = true, min = 34, fonte, ant
   assert.ok(visto.length)
   return visto[0].messages[0].content
 }
-const regra = /Call each person by their role, hair, build and one garment in its own colour/
+const regra = /Call each person by their role, hair, build and one garment with its colour/
+function conferirUniforme(texto) {
+  assert.doesNotMatch(texto, /No two of them share a garment or a colour/)
+  assert.match(texto, /distinct garments and colours unless the idea states they share the same occupation/)
+  assert.match(texto, /they may wear the same uniform and colour\. Tell them apart by hair, beard, build or age/)
+}
 async function provaEscritor(fonte) {
   for (const emPe0101 of [true, false]) for (const min of [34, 41]) for (const casa of [true, false]) {
     const antes = await pedido(null, { casa, emPe0101, min, antigo: true })
@@ -57,7 +62,7 @@ async function provaEscritor(fonte) {
       assert.match(texto, regra)
       assert.match(texto, /For an animal or robot use its kind, colour, size and markings/)
       assert.match(texto, /Repeat exactly those words every time the same one is seen/)
-      assert.match(texto, /No two of them share a garment or a colour/)
+      conferirUniforme(texto)
       assert.match(texto, /s1, s2, s3: what the camera sees in each shot, 10 to 18 words each/)
       assert.match(texto, / Whoever arrives comes in from the side of the picture\./)
       assert.doesNotMatch(texto, /same looks every time|looks different from the first one/)
@@ -77,6 +82,55 @@ const planos = [
 ]
 const cabeca = ref => '15-second vertical 9:16 film, 3 shots with hard cuts. ' + (ref ? (ref === 'natural' ? 'REFERENCES: The first reference image shows The night guard.' : 'REFERENCES: <IMAGE_REF_0> is The night guard.') : 'The provided image is the first frame of shot 1.') +
   ' Every hard cut advances the action.'.repeat(30)
+function provarIniciais(h) {
+  for (const nome of ['Dr. Mara J. Bell in a white coat','Dr. Mara J. R. Bell in a white coat']) {
+    const linhas = planos.map(p => p.replaceAll('The night guard',nome))
+    linhas[0] = linhas[0].split(' Identity:')[0].toLowerCase()
+    linhas[2] = linhas[2].replace(/ Story beat.*$/, '')
+    const texto = [cabeca('natural').replace('The night guard',nome),...linhas].join('\n')
+    const tomar = t => h.umaTomada3112(t,cena,'bell',false,undefined,'person')
+    const saida = tomar(texto)
+    assert.doesNotMatch(saida.split('\n')[3], /Identity:|Bell in a white coat/)
+    assert.ok(saida.includes('REFERENCES: The first reference image shows '+nome+'.'))
+    assert.match(saida,/follows the train\. Story beat/)
+    assert.match(saida,/guard finds him\. If someone/)
+    const outra = nome.replace('Bell','Ford')
+    assert.ok(tomar(texto.replaceAll('Identity: '+nome,'Identity: '+outra)).includes('Identity: '+outra+'.'))
+  }
+}
+function provarPapeis(h) {
+  const tomar = (primeiro,ultimo,papel) => {
+    const pistas = [primeiro+' turns around','She drops a tray',ultimo+' steps forward']
+    const linhas = planos.map((p,i)=>p.split('film. ')[0]+'film. '+pistas[i]+'.')
+    return h.umaTomada3112([cabeca('natural').replace('The night guard',primeiro),...linhas].join('\n'),{...cena,pistas},papel,false,undefined,'person')
+  }
+  for (const papel of ['waiter','firefighter']) {
+    const antes = 'Tall bald '+papel+' in a blue vest'
+    const outro = 'Short bearded '+papel+' in a blue vest'
+    for (const artigo of ['','The ','A ']) for (const prefixo of ['','She greets ','At the door, ']) {
+      const mesmo = tomar('The '+antes,prefixo+artigo+antes,papel)
+      assert.ok(mesmo.includes('There is only ONE '+papel),prefixo+artigo+antes)
+      const dois = tomar('The '+antes,prefixo+artigo+outro,papel)
+      assert.doesNotMatch(dois,/only ONE/)
+      assert.match(dois,/a face distinct from the one in the first reference image/)
+      assert.doesNotMatch(dois,/never those of/)
+    }
+    const diferentes = tomar(antes,'She greets '+outro.replace('blue','green'),papel)
+    assert.doesNotMatch(diferentes,/only ONE/)
+    assert.match(diferentes,/never those of the first reference image/)
+    assert.match(tomar(antes,'Short bearded '+papel,papel),/never those of the first reference image/)
+  }
+}
+// Para cada regressão, a mesma prova precisa falhar na revisão examinada.
+const revisada = f => execFileSync('git',['show','15d459ac0:'+f],{encoding:'utf8'})
+const motorAntes = carregar({[tomada]:revisada(tomada)})(tomada)
+for (const prova of [provarIniciais,provarPapeis]) {
+  assert.throws(()=>prova(motorAntes),{code:'ERR_ASSERTION'})
+  prova(carregar()(tomada))
+}
+const antesDoUniforme = await pedido('internal',{fonte:revisada(historia)})
+assert.throws(()=>conferirUniforme(antesDoUniforme),{code:'ERR_ASSERTION'})
+console.log('PASS iniciais, artigo e uniforme com três contraprovas contra 15d459ac0')
 function provaMotor(fonte) {
   const h = carregar({ [tomada]: fonte })(tomada), antigo = carregar({ [tomada]: base(tomada) })(tomada)
   const montar = (linhas, papel, tipo = 'person') => h.umaTomada3112([cabeca('natural'), ...linhas].join('\n'), cena, papel, false, undefined, tipo)
@@ -252,6 +306,15 @@ for (const [email,b] of [[cliente,{}],[casa,{como_cliente:true}]]) {
 }
 console.log('PASS cliente e como_cliente byte a byte nos dois POSTs contra b453ac978')
 assert.match((await filme(interno)).prompt,/hair, build and clothes written for them/)
+const dupla = 'Two waiters wear red aprons. One drops a tray and the other picks it up.'
+const uniformizados = await agora({topic:dupla},escrever('person',{
+  given:dupla,why:'The second waiter helps.',l3:'A second waiter picks it up and hands it back to him.',
+  s3:'Short bearded waiter in a red apron picks up the tray',
+}))
+conferirUniforme(uniformizados.luna[1][0].messages[0].content)
+const juntos = (await filme(uniformizados,casa,{original_idea:dupla})).prompt
+assert.match(juntos,/Short bearded waiter in a red apron/)
+assert.doesNotMatch(juntos,/only ONE|never those of/)
 assert.doesNotMatch((await filme(longa)).prompt,/written for them/)
 assert.doesNotMatch((await filme(interno,casa,{},undefined,{...interno.prova,sha256:'outro'})).prompt,/written for them/)
 for (const [tipo,quem] of [['animal','The small brown dog with white spots'],['robot','The small blue robot with silver stripes']]) {
