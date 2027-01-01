@@ -116,7 +116,7 @@ await mutar('escritor nunca', H, '!!p.emPe0101 && quemChega0101(p.casa)', 'false
 await mutar('sem repetir', H, 'Repeat exactly those words every time the same one is seen', 'Vary the words', provaEscritor)
 await mutar('ponto dobrado', M, 'if (quemChega) acao = acao.replace', 'if (false) acao = acao.replace', provaMotor)
 await mutar('reticências', M, '(?<!\\.)', '', provaMotor)
-await mutar('fim da linha', M, 'if (ref && quemChega) acao', 'if (false) acao', provaMotor)
+await mutar('fim da linha', M, "' ?Identity: (' + FRASE_3112 + '+)\\\\.$'", "' ?Identidade: (' + FRASE_3112 + '+)\\\\.$'", provaMotor)
 await mutar('motor sempre', M, 'const aparencia = quemChega ?', 'const aparencia = true ?', provaMotor)
 await mutar('herda a referência', M, "' and never those of ' + referencia", "''", provaMotor)
 await mutar('etiqueta solta', M, "'the first reference image'", "'<IMAGE_REF_0>'", provaMotor)

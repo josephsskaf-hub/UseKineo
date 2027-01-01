@@ -5,6 +5,7 @@ import { sanitizePricingIntentCampaign } from '@/lib/growth/pricingPlanChoiceAtt
 import { CAMINHO_DA_COMPRA_0312, visitorPlanEntry } from '@/lib/growth/purchasePath0312'
 import type { Metadata } from 'next'
 import { cloneElement } from 'react'
+import { paidPayPalPlan } from '@/lib/billing/paypalPaidPeriod0101'
 import PricingClient from './PricingClient'
 import HouseVideoSchema from '@/components/seo/HouseVideoSchema'
 import { CARTAS, PASTA_DAS_CARTAS } from '@/lib/cartasDosPlanos'
@@ -132,7 +133,14 @@ async function PlanosDoFilme({ userId, pedido, pagina, entry = 'starter' }: {
   } catch { order = null }
   if (!order) return redirect(`/film-complete?intent=${pedido}&cancelled=1`)
   if (!canCheckoutFilm(order, userId)) return redirect(`/film-complete?intent=${pedido}`)
-  return cloneElement(pagina, { key: pedido, pedidoDoFilme: order.id, purchaseEntry: entry })
+  return cloneElement(pagina, { key: pedido, pedidoDoFilme: order.id, sourceFilmId: order.sourceVideoId, purchaseEntry: entry })
+}
+
+async function pricingPaidPeriod(db: ReturnType<typeof import('@/lib/supabase/server').createClient>, owner: string) {
+  try {
+    const { data, error } = await db.from('profiles').select('plan,paypal_subscription_id,plan_expires_at').eq('id', owner).maybeSingle()
+    return error ? null : paidPayPalPlan(data, owner)
+  } catch { return null }
 }
 
 async function ViewerPlanEntry({ entry, usual: pagina, pedido }: {
@@ -148,7 +156,10 @@ async function ViewerPlanEntry({ entry, usual: pagina, pedido }: {
   try {
     const db = createClient()
     const { data, error } = await db.auth.getUser()
-    if (!error && data.user?.id) usual = cloneElement(pagina, { contaAberta: true, ...(pagina.props?.envio?.tentativa ? { donoInicial: data.user.id } : {}), ...(portaAberta2612('plans', data.user.email) ? { temporadaPara: data.user.id } : {}) })
+    if (!error && data.user?.id) {
+      const paid = await pricingPaidPeriod(db, data.user.id)
+      usual = cloneElement(pagina, { contaAberta: true, ...(paid ? { paidPayPal: paid } : {}), ...(pagina.props?.envio?.tentativa ? { donoInicial: data.user.id } : {}), ...(portaAberta2612('plans', data.user.email) ? { temporadaPara: data.user.id } : {}) })
+    }
     siteNovoActive = !error && isSiteNovoExposedForEmail(data.user?.email)
     const usualWithSiteNovo = siteNovoActive ? <PricingClient {...usual.props} key={usual.key ?? undefined} siteNovoActive /> : usual
     if (pedido) {

@@ -8,7 +8,7 @@ import { holiday2026Open, monthlyFirstMonthAnswer, monthlyFirstMonthChangesAt } 
 import { aoVoltar } from '@/lib/ui/aoVoltar3012'
 
 /** `percentOff`, `january` and `holiday` describe the open window as the server answered it, on the server's clock. `turns`: this window ends because the percentage changes, so its end asks again. */
-type Quote = { currency: SettlementCurrency | null; region: PriceRegion; deadline: number | null; confirmed: boolean; percentOff: number; january: boolean; holiday: boolean; turns: boolean }
+type Quote = { nowMs?: number; currency: SettlementCurrency | null; region: PriceRegion; deadline: number | null; confirmed: boolean; percentOff: number; january: boolean; holiday: boolean; turns: boolean }
 const regular: Quote = { currency: null, region: 'standard', deadline: null, confirmed: false, percentOff: 0, january: false, holiday: false, turns: false }
 
 /** The time that has passed on this page, sleep included: performance.now() stands still while some computers sleep, and the wall clock can be set back. The larger of the two is how long it has been. */
@@ -51,7 +51,7 @@ export function useSameFilmQuote(actor: string) {
         earliestDeadline = Math.min(earliestDeadline, started + serverWindow.endsAtMs - serverWindow.nowMs)
         if (earliestDeadline > elapsed()) deadline = earliestDeadline
       }
-      setQuote({ actor, region: coercePriceRegion(tariff?.region), currency: currency === 'usd' || currency === 'brl' ? currency : null, deadline, confirmed,
+      setQuote({ actor, nowMs: confirmed && Number.isFinite(welcome?.nowMs) ? welcome.nowMs : undefined, region: coercePriceRegion(tariff?.region), currency: currency === 'usd' || currency === 'brl' ? currency : null, deadline, confirmed,
         percentOff: deadline === null ? 0 : serverWindow?.percentOff ?? 0, january: deadline !== null && serverWindow?.january === true,
         holiday: deadline !== null && serverWindow !== null && !serverWindow.january && holiday2026Open(serverWindow.nowMs),
         turns: deadline !== null && serverWindow !== null && monthlyFirstMonthChangesAt(serverWindow.endsAtMs) })

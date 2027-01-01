@@ -1,5 +1,6 @@
 'use client'
 
+import { PayPalRefundTerms } from '@/components/billing/PayPalButton0101'
 import '@/components/conta/conta.css'
 import QualityRefundNotice2712 from '@/components/billing/QualityRefundNotice2712'
 import { InterfaceLanguageSelect, useInterfaceLanguage } from '@/components/InterfaceLanguage'
@@ -46,6 +47,7 @@ interface AccountClientProps {
   isPro: boolean
   generationsUsed: number
   paypalSubscription?: boolean
+  paypalOff?: boolean
   stripeSubscription?: boolean
   hasStripeCustomer: boolean
   hasPaid: boolean
@@ -113,7 +115,7 @@ export default function AccountClient(props: AccountClientProps) {
   )
 }
 
-function AccountInner({ paypalSubscription, stripeSubscription, ownerId, email, isPro, hasPaid, hasStripeCustomer, createdAt, planTier, trialActive = false, trialEndsAt = null }: AccountClientProps) {
+function AccountInner({ paypalSubscription, paypalOff, stripeSubscription, ownerId, email, isPro, hasPaid, hasStripeCustomer, createdAt, planTier, trialActive = false, trialEndsAt = null }: AccountClientProps) {
   // [KINEO-TRIAL-SWAP-2026-08-07] — oferta do free tier via contexto (client).
   const OFFER = useFreeTierOffer()
   const router = useRouter()
@@ -149,7 +151,7 @@ function AccountInner({ paypalSubscription, stripeSubscription, ownerId, email, 
   const [portalError, setPortalError] = useState<string | null>(null)
   const [paypalCancel, setPayPalCancel] = useState<'idle' | 'busy' | 'error' | 'done'>('idle')
   async function cancelPayPal() {
-    if (!window.confirm('Stop PayPal renewal? You keep access through the paid period.')) return
+    if (!window.confirm('Stop PayPal renewal? You keep access through the paid period. This does not request a refund.')) return
     setPayPalCancel('busy')
     try {
       const result = await fetch('/api/paypal/cancel', { method: 'POST', headers: { 'X-Kineo-Action': 'cancel-paypal' } })
@@ -392,7 +394,9 @@ function AccountInner({ paypalSubscription, stripeSubscription, ownerId, email, 
               </dl>
               {ownerId && credits !== null && !creditsFailed && <QualityRefundNotice2712 ownerId={ownerId} balance />}
               {/* Plano de cortesia, sem cobrança: não há cartão, fatura nem assinatura para cancelar. */}
-              {paypalCancel === 'done' && <p role="status">PayPal renewal is off. You keep access through the paid period.</p>}
+              {(paypalOff || paypalCancel === 'done') && <p role="status">PayPal renewal is off. You keep access through the paid period.</p>}
+              {paypalSubscription && paypalCancel !== 'done' && <p>PayPal renews monthly until you cancel.</p>}
+              {(paypalSubscription || paypalOff) && <PayPalRefundTerms />}
               {paypalSubscription && <div className="account-acoes">
                 <button type="button" className="account-link" data-testid="account-cancel-paypal" disabled={paypalCancel === 'busy' || paypalCancel === 'done'} onClick={cancelPayPal}>
                   Cancel PayPal subscription

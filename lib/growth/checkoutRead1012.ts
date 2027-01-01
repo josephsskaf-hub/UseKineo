@@ -19,10 +19,14 @@ export function prepareCheckoutCookie(request: CheckoutRequest, headers: Headers
   }
 }
 
-export function checkoutReadResponse(request: CheckoutRequest, quote?: string, reason = 'confirmation'): Response {
+export function checkoutReadResponse(request: CheckoutRequest, quote?: string | { blocked: string }, reason = 'confirmation'): Response {
   const head = request.method === 'HEAD'
   const query = new URL(request.url).searchParams
   const headers = new Headers(CHECKOUT_GATE_HEADERS)
+  if (typeof quote === 'object') {
+    headers.set('Location', new URL('/pricing?checkout_error=' + encodeURIComponent(quote.blocked), request.url).href)
+    return new Response(null, { status: 303, headers })
+  }
   prepareCheckoutCookie(request, headers)
   const plan = checkoutGatePlan(query)
   return new Response(head ? null : checkoutGateHtml(reason, quote && plan ? { ...plan, reference: quote } : plan, contaNaConfirmacao(query)), { status: 200, headers })

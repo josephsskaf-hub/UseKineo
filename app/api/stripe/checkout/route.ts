@@ -33,6 +33,7 @@ import { OFFER_290_ENABLED, OFFER_290_RESGATE_ENABLED } from '@/lib/flags'
 import { offer290RescueEligibility } from '@/lib/offers/offer290Rescue' // KINEO-AVULSO-290-2CHECKOUT-0111 — a regra do resgate (a mesma da tela)
 import Stripe from 'stripe'
 import { createHash } from 'node:crypto'
+import { paidPlanMessage } from '@/lib/billing/paypalPaidPeriod0101'
 import { paypalFetch } from '@/lib/paypal'
 // KINEO-STRIPE-ATRASO-2026-09-28 — a regra ÚNICA "esta assinatura ainda dá acesso?" (active/trialing/past_due),
 // a mesma que o webhook, o reconcile-dunning e o MRR já usam. Ver o reparo de perfil abaixo.
@@ -1639,7 +1640,7 @@ async function buildAndRedirect(
   const profileLookup = await readCheckoutProfileWithRetry(async () => {
     const result = await supabase
       .from('profiles')
-      .select('email, stripe_customer_id, is_pro, plan, stripe_subscription_id, paypal_subscription_id, affiliate_id, video_credits, trial_credits_granted, trial_credits_used, has_paid')
+      .select('email, stripe_customer_id, is_pro, plan, stripe_subscription_id, paypal_subscription_id, affiliate_id, video_credits, trial_credits_granted, trial_credits_used, has_paid, plan_expires_at')
       .eq('id', user.id)
       .single()
     return { data: result.data, error: result.error }
@@ -1900,6 +1901,11 @@ async function buildAndRedirect(
     ? preferredCustomerId
     : validCustomerIds[0] ?? null
 
+  // Ending renewal leaves the already paid period intact, including abandoned card checkouts.
+  const paidPayPalPeriod = stalePayPalSubscription && Date.parse(profile.plan_expires_at ?? '') > Date.now()
+  if (paidPayPalPeriod && profile.plan === tier && (tier === 'starter' || tier === 'basic' || tier === 'pro')) {
+    return redirectError(paidPlanMessage(tier, profile.plan_expires_at))
+  }
   const existingCustomerSubscription = Array.from(subscriptionCandidates.values())
     .sort((a, b) => subscriptionPriority(a) - subscriptionPriority(b))[0] ?? null
 
@@ -1916,7 +1922,7 @@ async function buildAndRedirect(
       ? existingCustomerSubscription.customer
       : existingCustomerSubscription.customer?.id ?? null
     if (subscriptionCustomerId) repair.stripe_customer_id = subscriptionCustomerId
-    if (stalePayPalSubscription) repair.paypal_subscription_id = null
+    if (stalePayPalSubscription && !paidPayPalPeriod) repair.paypal_subscription_id = null
     const activeTier = existingCustomerSubscription.metadata?.tier
     // KINEO-AUTOPILOT-299-2026-07-26 — 'autopilot' added. Without it an
     // Autopilot subscriber whose profile needed repair would be written back
@@ -1925,6 +1931,10 @@ async function buildAndRedirect(
       repair.plan = activeTier
     } else if (!grantsAccess) {
       repair.plan = 'free'
+    }
+    if (paidPayPalPeriod && !grantsAccess) {
+      delete repair.plan
+      delete repair.is_pro
     }
     const { error: repairError } = await supabase.from('profiles').update(repair).eq('id', user.id)
     if (repairError) {
@@ -1947,12 +1957,12 @@ async function buildAndRedirect(
   }
 
   const staleProfilePatch: Record<string, unknown> = {}
-  if (stalePayPalSubscription) staleProfilePatch.paypal_subscription_id = null
+  if (stalePayPalSubscription && !paidPayPalPeriod) staleProfilePatch.paypal_subscription_id = null
   if (staleStripeSubscription) staleProfilePatch.stripe_subscription_id = null
   if (staleStripeCustomer || (!originalCustomerId && customerId)) {
     staleProfilePatch.stripe_customer_id = customerId
   }
-  if (hadLinkedProvider) {
+  if (hadLinkedProvider && !paidPayPalPeriod) {
     staleProfilePatch.is_pro = false
     staleProfilePatch.plan = 'free'
   }

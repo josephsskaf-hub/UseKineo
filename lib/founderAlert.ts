@@ -84,10 +84,21 @@ export async function alertFounderOnce(input: FounderAlertInput): Promise<Founde
           path: input.path ?? '/api/stripe/webhook',
           metadata: { ...baseMeta, state: 'reserved' },
         })
-        if (error?.code === '23505') return 'duplicate'
-        if (error) console.error('[founder-alert] reserva falhou, envio segue sem dedupe:', error.code, error.message)
-        reserved = !error
+        if (error?.code === '23505') {
+          if (input.kind !== 'paypal_review') return 'duplicate'
+          // Only one worker can reclaim a failed notification for this UTC day.
+          const retry = await db.from('events').update({ metadata: { ...baseMeta, state: 'reserved' } })
+            .eq('id', id).eq('name', FOUNDER_ALERT_EVENT).in('metadata->>state', ['failed', 'timeout'])
+            .select('id').maybeSingle()
+          if (retry.error) return 'error'
+          if (!retry.data) return 'duplicate'
+          reserved = true
+        } else if (error) {
+          if (input.kind === 'paypal_review') return 'error'
+          console.error('[founder-alert] reserva falhou, envio segue sem dedupe:', error.code, error.message)
+        } else reserved = true
       } catch (e) {
+        if (input.kind === 'paypal_review') return 'error'
         console.error('[founder-alert] reserva lançou, envio segue sem dedupe:', e instanceof Error ? e.message : String(e))
       }
     } else {
@@ -99,7 +110,8 @@ export async function alertFounderOnce(input: FounderAlertInput): Promise<Founde
     let outcome: FounderAlertOutcome
     let channels: { email: string; webhook: string } | null = null
     try {
-      const res = await Promise.race([notifyFounder(input.subject, input.text), timeout])
+      const options = input.kind === 'paypal_review' ? { idempotencyKey: id } : undefined
+      const res = await Promise.race([notifyFounder(input.subject, input.text, options), timeout])
       if (res === 'timeout') outcome = 'timeout'
       else {
         channels = { email: res.email, webhook: res.webhook }

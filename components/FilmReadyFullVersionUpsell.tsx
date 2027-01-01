@@ -5,6 +5,7 @@ import { filmSaveError } from '@/lib/growth/filmSaveError'
 import { useStudioCheckoutPlanStep } from '@/components/pricing/StudioCheckoutPlanStep1012'
 import { trackEvent } from '@/lib/analytics'
 import { openFilmCheckout } from '@/lib/growth/openFilmCheckout2312'
+import { nativeFilmApp } from '@/lib/growth/filmReturn0101'
 import { useInterfaceLanguage } from '@/components/InterfaceLanguage'
 import { filmCompleteCheckoutHref, filmCompleteCopy, filmCompleteStarterNumbers } from '@/lib/growth/filmCompleteCopy'
 import { MONEY_BACK_GUARANTEE, TIER_CREDITS } from '@/lib/checkoutPricing' // KINEO-UM-QUADRO-3011 — os créditos do plano que o botão compra · KINEO-FUNIL2-0112 — a garantia única
@@ -89,7 +90,7 @@ export default function FilmReadyFullVersionUpsell({ videoId, actor, umaOferta =
     return () => observer.disconnect()
   }, [videoId])
 
-  if (!videoId) return null
+  if (!videoId || nativeFilmApp()) return null
   if (continuacao.porta && copy.tier === 'starter') return (
     <div ref={root} className="w-full" data-kineo="film15-full-version-upsell">
       <PortaDoFilme key={actor + ':' + videoId} videoId={videoId} seconds={freeFilmSeconds} texto={continuacao}
