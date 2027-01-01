@@ -1,0 +1,15 @@
+name: Bateria
+on:
+  push:
+    branches: ['testes/**', '!testes/resultado-**']
+permissions:
+  contents: read
+concurrency:
+  group: bateria-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  cancelada:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - run: echo "bateria cancelada, o codigo mudou de versao"
