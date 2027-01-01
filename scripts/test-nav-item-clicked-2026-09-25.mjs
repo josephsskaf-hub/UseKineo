@@ -238,6 +238,7 @@ ok(!ordemGlobal(layout.replace('<NavClickTelemetry />', '').replace('<Maestro>',
   const libs = {
     react: { useEffect: f => limpezas.push(f()) },
     '@/lib/growth/checkoutSubmit1012': { attachCheckoutLinks1012: () => () => {} },
+    '@/lib/growth/filmReturn0101': { watchFilmReturn: () => () => {} },
     '@/lib/analytics': { trackEvent: (event, meta) => enviados.push([event,meta]) },
     '@/lib/navTelemetry': { ...N, attachNavClickTelemetry: cb => N.attachNavClickTelemetry(cb, { doc, now:()=>1000, currentPath:()=>'/library' }) }
   }

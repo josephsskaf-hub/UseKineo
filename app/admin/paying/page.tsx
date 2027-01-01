@@ -234,7 +234,7 @@ async function PayPalReviews() {
   const db = serviceClient()
   if (!db) return null
   const { eachPage, pending } = await import('@/lib/payments/paypalConflict0101')
-  const rows: { id: string; user_id: string | null; metadata: Record<string, unknown> }[] = []
+  const rows: { id: string; created_at: string; user_id: string | null; metadata: Record<string, unknown> }[] = []
   try { await eachPage(() => pending(db), async row => { rows.push(row) }) }
   catch { return <p role="alert">Could not load PayPal reviews.</p> }
   if (!rows.length) return null
@@ -242,6 +242,8 @@ async function PayPalReviews() {
     <h2 className="font-bold">PayPal reviews ({rows.length})</h2>
     <p className="text-sm">Check payment and delivery first. Marking a review resolved only stops reminders.</p>
     {rows.map(row => <form key={row.id} id={row.id} method="post" action="/api/admin/payment-rails" className="my-4">
+      <input type="hidden" name="reason" value={String(row.metadata.reason)} />
+      <input type="hidden" name="version" value={String(row.metadata.changed_at ?? row.created_at)} />
       <strong>{String(row.metadata.reason)} · {row.user_id ?? 'Account unknown'}</strong>
       <pre className="whitespace-pre-wrap break-all text-xs my-2">{JSON.stringify(row.metadata, null, 2)}</pre>
       <button className="rounded border px-3 py-2" name="review" value={row.id}>Mark resolved</button>

@@ -124,7 +124,11 @@ const localFetch=async(url,init={})=>{
   return endpoint[init.method??'GET'](req(url,init))
 }
 await smoke(localFetch)
-const config=p=>JSON.parse(source('docs/chatgpt-plugin/final-3012/package/'+p+'.json'))
+const config=p=>{
+  const file='docs/chatgpt-plugin/final-3012/package/'+p+'.json'
+  return JSON.parse(existsSync(new URL(file,root)) ? source(file) :
+    execFileSync('git',['show','HEAD:'+file],{cwd:root,encoding:'utf8',env:{...process.env,GIT_NO_LAZY_FETCH:'1'}}))
+}
 const pkg=config('plugin')
 const servers=config('mcp').mcpServers
 assert.deepEqual(Object.keys(servers),['kineo-scripts'])
@@ -380,6 +384,8 @@ async function guard(file,needle,value,check) {
 }
 const token=external.bearer
 const profile=w.profile(outside)
+const {testShortOption}=await import('./test-support/plugin-cabe-0101.mjs')
+await testShortOption({open,profile,token,ask,w,player,rpc,post,digest,changes,route,film})
 const render=async text=>ask(open,token,approve(await ask(open,token,{idea:text})))
 profile.video_credits=0
 const zero=await ask(open,token)

@@ -280,11 +280,12 @@ export async function paypalQuotaFor(admin: Admin, userId: string, tier: PayPalT
 
 // KINEO-CREDITO-POR-SEGUNDO-2612 — a conta passa para a regra da assinatura, com o saldo convertido, antes de o saldo ser lido. Repetir não converte de novo, e a cota sai na unidade
 // da MESMA linha que a gravação confere.
-export async function activateSubscription(admin: Admin, userId: string, tier: PayPalTier, subscriptionId: string, valorPagoUsdMinor?: number | null, regra: RegraDoCredito = 'filme', sold?: number, paidUntil?: string): Promise<void> {
+export async function activateSubscription(admin: Admin, userId: string, tier: PayPalTier, subscriptionId: string, valorPagoUsdMinor?: number | null, regra: RegraDoCredito = 'filme', sold?: number, paidUntil?: string, expectedStripe: string | null = null): Promise<void> {
   await porContaNaRegra(admin, userId, regra, { source: 'paypal', reference: subscriptionId })
     .catch(() => { throw new GrantNotAppliedError('payment_profile_unavailable') })
   await updatePaymentProfile(admin, userId, (profile) => {
-    if ((profile.paypal_subscription_id && profile.paypal_subscription_id !== subscriptionId) ||
+    if ((expectedStripe && !profile.paypal_subscription_id && (profile.plan !== 'free' || profile.is_pro !== false)) ||
+        (profile.paypal_subscription_id && profile.paypal_subscription_id !== subscriptionId) ||
         (sold !== undefined && profile.is_pro && profile.paypal_subscription_id !== subscriptionId)) throw new GrantNotAppliedError('paypal_subscription_changed')
     const activation = (credits: number) => ({
       plan: tier, paypal_subscription_id: subscriptionId, has_paid: true,
@@ -305,7 +306,7 @@ export async function activateSubscription(admin: Admin, userId: string, tier: P
     return {
       is_pro: true, ...activation(credits), ...(paidUntil ? { plan_expires_at: paidUntil } : {}),
     }
-  }, sold === undefined ? {} : { stripe_subscription_id: null })
+  }, sold === undefined ? {} : { stripe_subscription_id: expectedStripe })
 }
 
 export async function renewSubscriptionCredits(admin: Admin, userId: string, tier: PayPalTier, valorPagoUsdMinor?: number | null, regra: RegraDoCredito = 'filme'): Promise<void> {

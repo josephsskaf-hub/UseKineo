@@ -2,7 +2,10 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { isInternalEmail } from '@/lib/internalAccounts'
 import { accountSuspended } from '@/lib/safety/accountSuspension'
 import { mentionsMinor } from '@/lib/safety/moderationPolicy'
-import { aniversarioDeMenor2512, escritaEstranha2512, idadePresaAPessoa2512, menorSemNumero2512 } from '@/lib/cinematic/idadePresa2512'
+import { narrationLanguage } from '@/lib/narrationCatalog'
+import { lerLingua2612 } from '@/lib/linguaDoTexto2612'
+import { detectShortTextLanguage } from '@/lib/shortTextLanguage'
+import { idadeDeOutraEscrita2512, aniversarioDeMenor2512, escritaEstranha2512, idadePresaAPessoa2512, menorSemNumero2512 } from '@/lib/cinematic/idadePresa2512'
 import { ideiaDoRoteiroEscrito, IDEIA_DO_ROTEIRO_JANELA_MS, PEDIDO_INTEIRO_MAX_CHARS_2512, type ScriptWrittenEvento } from '@/lib/cinematic/ideiaDoEscritor1311'
 import { jovem3112 } from '@/lib/cinematic/jovem3112'
 import { decidirRomanceAdulto } from '@/lib/cinematic/romanceGuard'
@@ -17,7 +20,7 @@ type Video = {
   id: string; user_id: string; render_id: string; video_url: string; created_at: string
   topic: string | null; script: string | null; title: string | null; duration: number | null; published_via: string | null
 }
-type Montagem = { user_id: string; session_id: string; render: string }
+type Montagem = { user_id: string; session_id: string; render: string; narrado: string | null; idioma: string | null }
 type Estilo = { visual?: string; estilo?: string; voz?: string; modo?: string; narrado?: boolean; fala?: unknown; conversaLonga?: unknown; narracao?: unknown }
 
 export function tipoDoPedido(r: Estilo): Tipo | null {
@@ -33,7 +36,7 @@ export function tipoDoPedido(r: Estilo): Tipo | null {
   return visual
 }
 
-type Origem = Estilo & { created_at: string; user_id: string; session_id: string; debito: string; infantil: unknown; romance: unknown
+type Origem = Estilo & { idioma: string | null; idiomaPedido: string | null; roteiro: string | null; created_at: string; user_id: string; session_id: string; debito: string; infantil: unknown; romance: unknown
   ideia: string | null; prompt: string | null; cenas: unknown; elenco: unknown; pedido: string | null }
 type Nota = { link: string; nota: unknown; defeitos: unknown }
 type Conta = { id: string; name: string | null; email: string }
@@ -55,8 +58,28 @@ export async function videos(db: SupabaseClient, ids: string[]) {
     (await readAll<Video>(() => prontos(db, campos).in('id', lote) as never, ctxVideos)).data!)
 }
 
-function restrito(texto: string) {
-  return texto.length > 12000 || escritaEstranha2512(texto) || jovem3112.test(texto) || mentionsMinor(texto)
+function codigo(valor: string | null) {
+  return narrationLanguage(valor?.split(/[-_]/)[0])
+}
+
+// O pedido e a descrição das cenas podem estar em outra língua.
+function idiomaDaFala(fala: string, gravado: string | null) {
+  const lida = lerLingua2612(fala)
+  if (lida.ingles) return 'en'
+  if (lida.firme && lida.lingua) return lida.lingua
+  return gravado ?? detectShortTextLanguage(fala)
+}
+
+function restrito(texto: string, idioma: string | null) {
+  if (texto.length > 12000) return true
+  if (escritaEstranha2512(texto)) {
+    // Aceitar somente o alfabeto russo identificado e manter os filtros de conteúdo.
+    const normal = texto.normalize('NFKC').replace(/[\p{M}\p{Cf}]/gu, '')
+    if (idioma !== 'ru' || escritaEstranha2512(normal.replace(/[а-яё]/giu, '')) ||
+      /[а-яё][a-z]|[a-z][а-яё]/iu.test(normal) || idadeDeOutraEscrita2512(normal) ||
+      /реб[её]н|дет(?:и|ей|ям|ях|ьми|ск|к)|доч|сын|малыш|младен|новорожд|мальчи|девоч|подрост|вну[кч]|племян|близнец|школьни|ученик|учениц|дитя|несовершеннолет|юнош|романт|влюб|любов|целу|свидани|флирт|интим|секс|эрот/iu.test(normal)) return true
+  }
+  return jovem3112.test(texto) || mentionsMinor(texto)
     || idadePresaAPessoa2512(texto) || menorSemNumero2512(texto) || aniversarioDeMenor2512(texto)
     || decidirRomanceAdulto(texto).ativo || /[👶🧒👦👧]|\b(?:kids?|infantil|casal|lovers|couple|namorados?|beija|apaixonad[oa]s?)\b/iu.test(texto)
 }
@@ -89,9 +112,10 @@ async function contas(db: SupabaseClient, ids: string[]) {
 
 async function origens(db: SupabaseClient, filmes: Video[]) {
   const montagens = await readFilmBatches(filmes.map(f => f.render_id), async lote =>
-    (await readAll<Montagem>(() => db.from('events').select('id,user_id,session_id,render:metadata->>render_id')
+    (await readAll<Montagem>(() => db.from('events').select('id,user_id,session_id,render:metadata->>render_id,narrado:metadata->>narration,idioma:metadata->>language')
       .eq('name', 'compose_submission_claim').eq('metadata->>status', 'done').in('metadata->>render_id', lote) as never, eventos)).data!)
   const campos = 'id,created_at,user_id,session_id,debito:metadata->>resolution_reference,infantil:metadata->response->kids_cartoon,romance:metadata->response->romance_adulto,ideia:metadata->response->>original_idea,prompt:metadata->response->>prompt,cenas:metadata->response->scenes,elenco:metadata->response->quality_snapshot->characters,pedido:metadata->studio_order->>prompt'
+    + ',idioma:metadata->response->>language,idiomaPedido:metadata->studio_order->>language,roteiro:metadata->response->>voiceover_script'
     + ',visual:metadata->studio_order->>look,voz:metadata->studio_order->>voice,estilo:metadata->response->quality_snapshot->style->>look'
     + ',modo:metadata->response->kling4_trial->fala_2511->>modo,narrado:metadata->response->narrado_3112'
     + ',fala:metadata->response->fala_exigida_2412,conversaLonga:metadata->response->fala_longa_2412,narracao:metadata->response->narration_voice'
@@ -111,7 +135,7 @@ async function origens(db: SupabaseClient, filmes: Video[]) {
     }
   }
   const porSessao = new Map(registros.map(r => [r.user_id + '/' + r.session_id, r]))
-  return new Map(montagens.map(m => [m.user_id + '/' + m.render, porSessao.get(m.user_id + '/' + m.session_id)]))
+  return new Map(montagens.map(m => [m.user_id + '/' + m.render, { montagem: m, origem: porSessao.get(m.user_id + '/' + m.session_id) }]))
 }
 
 async function impedimentos(db: SupabaseClient, filmes: Video[]) {
@@ -140,12 +164,17 @@ export async function elegiveis(db: SupabaseClient, linhas: Video[], amostra = f
   const [perfis, origem, fora, ordem] = await Promise.all([contas(db, ids), origens(db, filmes), impedimentos(db, filmes),
     amostra ? readFilmAccountOrdinals(db, ids, route) : new Map<string, number>()])
   const seguros = filmes.flatMap(f => {
-    const conta = perfis.get(f.user_id), r = origem.get(f.user_id + '/' + f.render_id)
+    const conta = perfis.get(f.user_id), registro = origem.get(f.user_id + '/' + f.render_id)
+    const r = registro?.origem
     if (!conta || !r?.debito || r.infantil || r.romance || [f.id, f.user_id, f.render_id, r.session_id].some(id => fora.has(id))) return []
     const pedido = r.ideia?.trim() || r.pedido?.trim() || f.topic?.trim() || r.prompt?.trim()
-    if (!pedido || !r.prompt || [pedido, f.topic, f.title, f.script, r.prompt, ...(Array.isArray(r.cenas) ? r.cenas.map(c => JSON.stringify(c)) : []), JSON.stringify(r.elenco)]
-      .some(t => t && restrito(t))) return []
-    return [{ f, conta, pedido, tipo: tipoDoPedido(r), debito: r.debito }]
+    const fala = f.script?.trim() || registro?.montagem.narrado?.trim() || r.roteiro?.trim() || ''
+    if (!pedido || !r.prompt || fala.length > 12000) return []
+    const idioma = idiomaDaFala(fala, codigo(r.idioma) ?? codigo(registro?.montagem.idioma ?? null) ?? codigo(r.idiomaPedido))
+    if ([pedido, f.topic, f.title, fala, r.prompt, ...(Array.isArray(r.cenas) ? r.cenas.map(c => JSON.stringify(c)) : []), JSON.stringify(r.elenco)]
+      .some(t => t && restrito(t, idioma))) return []
+    const textoFalado = semConta(fala, conta).replace(/(?:\+?\d[\s().-]*){8,}/g, '…')
+    return [{ f, conta, pedido, idioma, textoFalado, tipo: tipoDoPedido(r), debito: r.debito }]
   })
   const [estornos, revisoes] = await Promise.all([
     readFilmBatches(seguros.flatMap(s => [s.debito, s.f.render_id]), async lote =>
@@ -158,12 +187,12 @@ export async function elegiveis(db: SupabaseClient, linhas: Video[], amostra = f
   const devolvidos = new Set(estornos.map(e => e.render_id)), notas = new Map(revisoes.map(n => [n.link, n]))
   const saida: Candidato[] = []
   for (let i = 0; i < seguros.length; i += 8) {
-    const lote = await Promise.all(seguros.slice(i, i + 8).map(async ({ f, conta, pedido, tipo, debito }): Promise<Candidato | null> => {
+    const lote = await Promise.all(seguros.slice(i, i + 8).map(async ({ f, conta, pedido, idioma, textoFalado, tipo, debito }): Promise<Candidato | null> => {
       if (devolvidos.has(debito) || devolvidos.has(f.render_id)) return null
       const existe = await bucket.exists(f.user_id + '/' + f.render_id + '.mp4')
       if (existe.error || !existe.data) return null
       const n = notas.get(f.video_url)
-      return { id: f.id, tipo, url: f.video_url, origem: isInternalEmail(conta.email) ? 'nosso' : 'cliente',
+      return { id: f.id, idioma, textoFalado, tipo, url: f.video_url, origem: isInternalEmail(conta.email) ? 'nosso' : 'cliente',
         pedido: semConta(pedido, conta), duracao: Number(f.duration) > 0 ? Math.round(Number(f.duration)) : null,
         primeiro: ordem.get(f.id) === 1, criado: Date.parse(f.created_at), conferente: filmNoteScore(n?.nota),
         defeitos: Array.isArray(n?.defeitos) ? n.defeitos.filter(d => typeof d === 'string').map(d => semConta(d, conta)) : [] }

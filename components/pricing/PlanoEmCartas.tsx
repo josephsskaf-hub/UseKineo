@@ -101,12 +101,15 @@ export default function PlanoEmCartas(props: PlanValueCardProps & { /** O tamanh
       <p className="pc-per">{terms ? 'today, then ' + props.renewal + '/month' : props.per}</p>
       <p className="pc-creditos">{props.filmCost != null ? monthlyCredits(props.credits, props.filmCost) : t('{n} credits every month.').replace('{n}', String(props.credits))}</p>
     </div>
-    {formulario && <form id={formulario} hidden method="post" action={props.envioNativo} />}
-    <button type={formulario ? "submit" : "button"} form={formulario} name="checkout_confirm" value="1" className="pc-botao" disabled={props.ctaDisabled || props.atual} aria-busy={props.ocupado || undefined} onClick={comprar}>{props.ctaLabel}</button>
-    {props.paypal}
+    {props.paidNotice ? <div className="pc-nota" lang="en">{props.paidNotice}</div> : <>
+      {formulario && <form id={formulario} hidden method="post" action={props.envioNativo} />}
+      <button type={formulario ? "submit" : "button"} form={formulario} name="checkout_confirm" value="1" className="pc-botao" disabled={props.ctaDisabled || props.atual} aria-busy={props.ocupado || undefined} onClick={comprar}>{props.ctaLabel}</button>
+      {props.paypal}
+      {props.filmNotice}
+    </>}
     {props.save ? <p key={props.amount + (props.was ?? '')} className="pc-economia">{props.save}</p> : null}
     {props.note ? <div className="pc-nota">{props.note}</div> : null}
-    {props.extra ? <div className="pc-extra">{props.extra}</div> : null}
+    {props.extra && !props.paidNotice ? <div className="pc-extra">{props.extra}</div> : null}
     <p className="pc-para">{PLAN_VALUE_TAGLINES[props.tier]}</p>
   </article>)
 }

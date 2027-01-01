@@ -11,12 +11,14 @@
 // saindo pelo link clicado.
 
 import { attachCheckoutLinks1012 } from '@/lib/growth/checkoutSubmit1012'
+import { watchFilmReturn } from '@/lib/growth/filmReturn0101'
 import { useEffect } from 'react'
 import { trackEvent } from '@/lib/analytics'
 import { NAV_EVENT, attachNavClickTelemetry } from '@/lib/navTelemetry'
 
 export default function NavClickTelemetry() {
   useEffect(attachCheckoutLinks1012, [])
+  useEffect(watchFilmReturn, [])
   useEffect(
     () =>
       attachNavClickTelemetry((metadata) => {

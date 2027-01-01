@@ -221,6 +221,7 @@ const adsOffer = load('lib/ads/offer.ts')
 const adsAccessPublic = load('lib/ads/accessPublic.ts')
 const modules = createOfflineLoader()
 const page = load('app/checkout/success/page.tsx', {
+  '@/components/billing/PayPalButton0101': { PayPalRefundTerms: () => null },
   '@/components/InterfaceLanguage': { useInterfaceLanguage: () => 'en' },
   '@/components/AccountActorContext': { useAccountActor: () => null },
   '@/components/studio/useEpisodeReturn': { useEpisodeReturn: () => ({ resolved: false }) },

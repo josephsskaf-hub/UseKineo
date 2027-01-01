@@ -9,8 +9,8 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { createRequire } from 'node:module'
-import * as S from '../lib/checkoutResumeSurface'
-import * as L from '../lib/growth/checkoutSaida3011'
+import * as S from '../lib/checkoutResumeSurface.ts'
+import * as L from '../lib/growth/checkoutSaida3011.ts'
 
 const requireCjs = createRequire(import.meta.url)
 const { loader } = requireCjs('../docs/recreate-0911/test-recreate.cjs')
@@ -127,8 +127,9 @@ async function regras(fontes: Record<string, string> = {}): Promise<string[]> {
   ok(Lib.leCheckoutAberto(Lib.valorDoCheckoutAberto({ tier: 'pro', billing: 'monthly' }, agora - 25 * 3600_000), agora) === null && Lib.leCheckoutAberto('{"tier":"x","at":1}', agora) === null && Lib.leCheckoutAberto('lixo', agora) === null, 'A2: marca velha, de plano estranho ou quebrada não vale')
   const lancador = fonte(LAUNCH)
   const iMarca = lancador.indexOf('marcaCheckoutAberto(url)'); const iVai = lancador.indexOf('window.location.href = url')
-  ok(iMarca > 0 && iVai > iMarca && lancador.slice(iMarca, iVai).split('\n').length <= 3, 'A2: o lançador de compra grava a marca logo antes de ir à Stripe')
-  ok(Lib.telaDeRetorno('/') && Lib.telaDeRetorno('/film-complete') && Lib.telaDeRetorno('/free-ai-shorts/cartoon') && !Lib.telaDeRetorno('/checkout/success') && !Lib.telaDeRetorno('/login') && !Lib.telaDeRetorno('/admin/people') && !Lib.telaDeRetorno(''), 'A: home, /film-complete e páginas de nicho perguntam; checkout, login e admin não')
+  const post = lancador.indexOf('if (submitCheckout1012(url))')
+  ok(iMarca > 0 && iMarca < post && post < iVai && lancador.slice(iMarca, post).split('\n').length <= 3, 'A2: marca antes do POST e da navegação alternativa')
+  ok(Lib.telaDeRetorno('/') && !Lib.telaDeRetorno('/film-complete') && Lib.telaDeRetorno('/free-ai-shorts/cartoon') && !Lib.telaDeRetorno('/checkout/success') && !Lib.telaDeRetorno('/login') && !Lib.telaDeRetorno('/admin/people') && !Lib.telaDeRetorno(''), 'A: home e páginas de nicho perguntam; filme, checkout, login e admin não')
 
   // B — lembrete D+1 executado
   const r = await rodaLembrete(fontes)
