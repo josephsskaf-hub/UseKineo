@@ -4,6 +4,8 @@ import { openaiDireto2512 } from '../openaiDireto2512'
 import { figuraNoDialogo2511 } from './escritorDeDialogo2511'
 import { FRASE_DO_FINAL } from '../kling4PlanoFinal'
 import { PLANOS_DO_FILME_GRATIS, MOLDE_DO_FIM_SEM_CAMERA_2712 } from './cenaKling4'
+import { textSafetySuffix } from './sceneStyle'
+import { fraseUnicaDeSuperficie } from './superficieSemTexto'
 import type { FichaDePersonagem } from './folhaDePersonagem'
 
 export const CENA_DO_ROTEIRISTA_3112: 'off' | 'casa' | 'public' = 'public'
@@ -146,7 +148,8 @@ export function cenasInteiras0101(prompt: string, cena: Omit<Cena, 'pistas'> & {
     const vinculo = linha.match(/ Keep the (?:face and outfit|exact character design) of [^.\n]+\./g)?.join('') ?? ''
     return prefixo[0] + inteira + '.' + vinculo
   })
-  const comEscrita = linhas.some(l => l.includes(SUPERFICIE_COM_ESCRITA)) && !cabeca.includes(LETREIRO_0101)
+  // A reserva curta pode já ter perdido a proteção: quem diz se há escrita é a pista.
+  const comEscrita = !cabeca.includes(LETREIRO_0101) && cena.pistas.some(p => !!p && !!(textSafetySuffix(p) || fraseUnicaDeSuperficie(p)))
   return [comEscrita ? cabeca + ' ' + LETREIRO_0101 : cabeca, ...planos].join('\n')
 }
 
@@ -196,6 +199,7 @@ export function umaTomada3112(prompt: string, cena: Cena, nucleo?: string | null
     if (emPe && i === 2) acao = acao.replace(FRASE_DO_FINAL, 'Complete the last action on screen.')
     for (const eixo of eixos3112) acao = acao.replace(eixo + '. ', '')
     if (ref) acao = acao.replace(new RegExp('Identity: (' + FRASE_3112 + '+)\\. ', 'g'), (marca, quem) => linhas[0].includes(quem) ? '' : marca)
+      .replace(new RegExp(' ?Identity: (' + FRASE_3112 + '+)\\.$'), (marca, quem) => linhas[0].includes(quem) ? '' : marca)
     if (!acao) return fimDaTomada('acao_vazia')
     partes.push(m[1] + '-' + fim + ' s: ' + (i ? 'still the same shot, ' : '') + acao)
   }

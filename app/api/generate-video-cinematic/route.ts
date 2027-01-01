@@ -11431,7 +11431,9 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
       const e = kling4PorSecao({ prompts: kling4Prompts, approvedStills: kling4ApprovedStills, timing: kling4Timing })
       const wire = buildKling4TrialInput(e.prompts, e.approvedStills, e.timing)
       const casa0812K4 = typeof casaExata0212 !== 'undefined' && casaExata0212 === true // KINEO-MOTORES-GUIAS-0812 (typeof: fatias dos guardiões)
-      const usarTomada3112 = (texto: string) => typeof pistasAutor3112 !== 'undefined' && pistasAutor3112 &&
+      // Nome de terceiro no lugar tira as três pistas: sem nenhuma delas, o lugar escrito também não volta ao pedido.
+      const semPistas0101 = typeof pistasConferidas0101 !== 'undefined' && !!pistasConferidas0101 && !pistasConferidas0101.some(Boolean)
+      const usarTomada3112 = (texto: string) => typeof pistasAutor3112 !== 'undefined' && pistasAutor3112 && !semPistas0101 &&
         typeof cenaAutor3112 !== 'undefined' && cenaAutor3112 && typeof umaTomada3112 === 'function'
         ? umaTomada3112(texto, cenaAutor3112, typeof elencoDoAjuste !== 'undefined' ? elencoDoAjuste[0]?.nucleo : null, typeof andando0101 !== 'undefined' && andando0101,
           motivo => { if (typeof relatoRoteirista3112 !== 'undefined') relatoRoteirista3112.tomada_0101 = motivo }) : texto

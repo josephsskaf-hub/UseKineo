@@ -133,8 +133,17 @@ decidir(semLugar.replace(acao+'.',lugar),'acao_vazia')
   assert.equal(saida[2],tres.split('\n')[2])
   // As duas referências continuam presas aos seus donos.
   for (const n of [1,3]) assert.equal(saida[n].match(/Keep the face and outfit of/g).length,2)
-  assert.ok(!saida.join(' ').includes(LETREIRO_0101))
-  console.log('OK plano sem pista, duas referências e cabeçalho sem letreiro')
+  assert.equal(saida[0].split(LETREIRO_0101).length-1,1)
+  assert.ok(!saida.slice(1).join(' ').includes(LETREIRO_0101))
+  // A reserva curta já tinha perdido a frase longa: a pista decide. E a ficha não sobra no fim do plano.
+  const loja = { ...cena, lugar:'in the quiet book shop beside a wooden window sign and shelves of old books' }
+  const naLoja = acao + ', ' + loja.lugar
+  const ficha = '15-second vertical 9:16 film, 3 shots with hard cuts. REFERENCES: The first reference image shows The woman.\n' +
+    ['0-5','5-10','10-15'].map((x,i)=>x+' s (shot '+(i+1)+', hard cut): The woman smiles. Identity: The woman.').join('\n')
+  const limpa = umaTomada3112(cenasInteiras0101(ficha,{ ...loja, pistas:[naLoja,naLoja,naLoja] },x=>x+'. Identity: The woman'),loja)
+  assert.equal(limpa.split(LETREIRO_0101).length-1,1)
+  assert.ok(!limpa.includes('Identity:'),limpa)
+  console.log('OK plano sem pista, duas referências, letreiro pela pista e fim de plano sem ficha')
 }
 
 const voz = 'She wants to surprise a friend.'
