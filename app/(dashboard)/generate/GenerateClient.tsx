@@ -64,6 +64,7 @@ import { portaDoFilme } from '@/lib/navigation/studioEntry'
 import StudioNaMoldura from '@/components/create/StudioNaMoldura'
 import { campanhaDaCaixa, motorDaCaixa } from '@/lib/growth/studioSimples'
 import { editorPlansHref } from '@/lib/create/editorAttemptClient'
+import { EPISODIO_DA_ABERTURA_3112 } from '@/lib/growth/episodioRelease3112'
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactElement } from 'react'
 import { looksLikeInstruction } from '@/lib/momentumTopic'
@@ -16545,12 +16546,30 @@ export default function GenerateClient({
   // paga. Fora disso, a revisão diz o custo em créditos lido de selectedCost (o mesmo número do botão e do servidor).
   const filmeGratisNaRevisao = freeFilmFrom !== null && duration === SEEDANCE_SHORT_SECONDS && !isPaidAccount
 
+  function planosDoEpisodio3112(event: React.MouseEvent<HTMLAnchorElement>) {
+    if (EPISODIO_DA_ABERTURA_3112 !== 'public' || !offerOwner || !publicVideoId || !episode2Seed ||
+        duration !== 15 || voiceMode === 'characters' || event.defaultPrevented || event.button !== 0 ||
+        event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+    try {
+      const text = episodiosDoPronto?.[0]?.seed || buildSeriesContinuationPrompt(episode2Seed)
+      const draft = { text, engine: motorDoEpisodio, duration, aspect: normalizeAspect(aspectRequested), look: filmLook,
+        language, verbatim: false, dialogue: null, origem: { episodioDe: publicVideoId } }
+      const id = crypto.randomUUID()
+      if (!validEditorFilmDraft(draft) || !leaveFilmForLibrary(initialUserId, draft, id)) return
+      const href = event.currentTarget.href
+      const destino = editorPlansHref(href, initialUserId, 'film', id)
+      if (destino !== href) {
+        event.preventDefault()
+        window.location.assign(destino)
+      }
+    } catch { /* Keep the original plans link available. */ }
+  }
   const firstFilmContinuation = primeiroFilmeEntregue && !fullVersionOfferEligible ? (
     <section className="gv-card done-first-film-offer rounded-2xl px-5 sm:px-8 py-6 mb-4" data-primeiro-filme="entregue">
       <div className="done-first-film-label text-xs font-bold tracking-widest">YOUR FIRST FILM IS DONE</div>
       <h3 className="mt-1 text-lg font-semibold leading-tight">Continue this series → Episode 2</h3>
       <p className="mt-1.5 text-sm leading-normal">Same character, same voice, next chapter — without the watermark. Episode 2 is part of the Creator plan.</p>
-      <a href={`/pricing?intent_campaign=${PRIMEIRO_FILME_VERSION}#plans`} data-cta-primario="" className="btn btn-w done-first-film-plans" onClick={() => { void trackEvent('first_film_cta_click', { version: PRIMEIRO_FILME_VERSION, target: 'pricing' }) }}>See plans — from {formatCheckoutMoney('usd', getTierPrice('starter', 'usd'))}/mo</a>
+      <a onClickCapture={planosDoEpisodio3112} href={`/pricing?intent_campaign=${PRIMEIRO_FILME_VERSION}#plans`} data-cta-primario="" className="btn btn-w done-first-film-plans" onClick={() => { void trackEvent('first_film_cta_click', { version: PRIMEIRO_FILME_VERSION, target: 'pricing' }) }}>See plans — from {formatCheckoutMoney('usd', getTierPrice('starter', 'usd'))}/mo</a>
     </section>
   ) : null
   // KINEO-PRONTO-NO-AR-0112 — o que o pronto monta (regra pura em lib/create/fluxoDoFilme, provada no guardião com o estado do ar)
@@ -19107,7 +19126,7 @@ export default function GenerateClient({
                     {fullVersionOfferEligible
                       ? <FilmReadyFullVersionUpsell videoId={publicVideoId} actor={initialUserId} umaOferta={umQuadro} freeFilmSeconds={finalVideoSeconds ?? duration} />
                       : deliveryOfferSlot === 'next_film'
-                        ? <FilmDeliveryPlanOffer key={publicVideoId || finalVideoUrl} currency={postVideoCurrency} region={postVideoRegion} canContinue={Boolean(episode2Seed)} campaign={intentCampaign} language={capacityLocale} />
+                        ? <FilmDeliveryPlanOffer onPlans={planosDoEpisodio3112} key={publicVideoId || finalVideoUrl} currency={postVideoCurrency} region={postVideoRegion} canContinue={Boolean(episode2Seed)} campaign={intentCampaign} language={capacityLocale} />
                         : firstFilmContinuation}
                   </div>
                 )}
@@ -19256,8 +19275,8 @@ export default function GenerateClient({
                     ? <NextFilmBenefit language={capacityLocale} canContinue={Boolean(episode2Seed)} />
                     : <span>{episode2Seed ? 'Continue your series' : 'Make another film'}</span>}
                   <div>
-                    {readyPlansBelowPlayer && <FilmDeliveryPlanOffer key={publicVideoId || finalVideoUrl} currency={postVideoCurrency} region={postVideoRegion} canContinue={Boolean(episode2Seed)} campaign={intentCampaign} language={capacityLocale} compact />}
-                    {shortPlansBelowPlayer && <ShortPlanLink key={publicVideoId || finalVideoUrl} campaign={intentCampaign} language={capacityLocale} />}
+                    {readyPlansBelowPlayer && <FilmDeliveryPlanOffer onPlans={planosDoEpisodio3112} key={publicVideoId || finalVideoUrl} currency={postVideoCurrency} region={postVideoRegion} canContinue={Boolean(episode2Seed)} campaign={intentCampaign} language={capacityLocale} compact />}
+                    {shortPlansBelowPlayer && <ShortPlanLink onPlans={planosDoEpisodio3112} key={publicVideoId || finalVideoUrl} campaign={intentCampaign} language={capacityLocale} />}
                   </div>
                 </div>
               )}

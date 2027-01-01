@@ -17,6 +17,7 @@ const clone = value => structuredClone(value)
 
 // Runs actual source with local tables and explicit auth/session/HTTP boundaries.
 // No credentials, .env reads, live SDK clients, or provider requests are available.
+const compiledServer = new Map()
 export function world(overrides = {}) {
   const ctx = {
     now: Date.parse('2026-10-26T12:00:00Z'), user: { id: USER }, authError: null,
@@ -91,7 +92,9 @@ export function world(overrides = {}) {
     if (pure && pureCache.has(rel)) return pureCache.get(rel)
     const source = overrides[rel] ?? read(rel)
     const module = { exports: {} }; moduleCache.set(rel, module)
-    const output = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true }, fileName: rel }).outputText
+    const server = rel === 'lib/filmComplete/server.ts'
+    const output = (server && compiledServer.get(source)) || ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true }, fileName: rel }).outputText
+    if (server) compiledServer.set(source, output)
     const localRequire = id => {
       if (Object.hasOwn(boundary, id)) return boundary[id]
       if (id.startsWith('node:')) return require(id)

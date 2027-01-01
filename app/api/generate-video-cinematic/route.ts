@@ -1830,6 +1830,15 @@ async function manipularPost(req: NextRequest): Promise<NextResponse> {
     debitConfirmed: boolean
   } | null = null
   let providerSubmissionMayExist = false
+  const antecipada3112: {
+    reserva?: Awaited<ReturnType<Parameters<typeof orchestrateKling4Trial>[0]['reserve']>>
+    teto?: 'outros' | 'geral'
+  } = {}
+  const soltarAntecipada3112 = async () => {
+    const reserva = antecipada3112.reserva
+    delete antecipada3112.reserva
+    try { await reserva?.release?.() } catch { /* best effort */ }
+  }
   // Unlike providerSubmissionMayExist (also true for a known accepted ID),
   // this records an unbound/unknown paid scene. A null slot alone is NOT
   // evidence of rejection. Publish the distinction inside the signed response.
@@ -10144,7 +10153,6 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
     const fotoComFolha2912 = new Map<number, () => Promise<string | null>>()
     // KINEO-FILME-15S-SEM-H3-0212 — a reserva da porta: nenhuma linha no razão do grátis. A chave sem deploy 'reserva' (chaves_de_motor) também vale aqui: o H3 de hoje.
     const reservaDaPorta0212 = async (): Promise<{ allowed: boolean; reason?: string; release?: () => Promise<unknown> }> => (await motorDoFilmeGratis2511(cinematicAdmin).catch(() => null)) === 'reserva' ? { allowed: false, reason: 'chave_reserva' } : { allowed: true, release: async () => true }
-    const antecipada3112: { reserva?: Awaited<ReturnType<typeof reservaDaPorta0212>>; teto?: 'outros' | 'geral' } = {}
     let primeira3112: string | null = null
     let abriu3112 = false
     if (anchorActive && typeof pai3112 !== 'undefined' && pai3112 && scenes.length) {
@@ -10157,8 +10165,10 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
           const vidu = aspectRequested === '9:16' && acessoVidu3112(!!contaDaCasaNoEnsaio2412 || contaDaCasaExata2511(user.email), body).ativo
           if (gratis) {
             const cheio = await grupoCheio(cinematicAdmin, pais, 15, false, vidu)
-            if (cheio) antecipada3112.teto = 'outros'
-            if (cheio !== false) return false
+            if (cheio !== false) {
+              antecipada3112.teto = 'outros'
+              return false
+            }
           }
           const dados = { jobId: generationId, userId: user.id, country: pais, clipSeconds: 15 }
           const reserva = antecipada3112.reserva = porta0212 || retomadaSemH3_1012 ? await reservaDaPorta0212()
@@ -10168,20 +10178,25 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
             if (gratis && reserva.reason === 'cap') antecipada3112.teto = 'geral'
             return false
           }
-          if (gratis) {
-            const excedido = await grupoCheio(cinematicAdmin, pais, 15, true, vidu)
-            if (excedido) {
-              antecipada3112.teto = 'outros'
-              await reserva.release?.().catch(() => false)
+          let aceita = false
+          try {
+            if (gratis) {
+              const excedido = await grupoCheio(cinematicAdmin, pais, 15, true, vidu)
+              if (excedido !== false) {
+                antecipada3112.teto = 'outros'
+                return false
+              }
             }
-            if (excedido !== false) return false
+            if (!isPaidUser && !casaExata0212) {
+              if (!gratis && await grupoCheio(cinematicAdmin, pais, 15, false, vidu) !== false) return false
+              const dia = new Date().toISOString().slice(0, 10)
+              if (!await cabemPerdas3112(cinematicAdmin, pais, dia, undefined, 156)) return false
+            }
+            aceita = await reservarAbertura3112(cinematicAdmin, user.id, generationId)
+            return aceita
+          } finally {
+            if (!aceita) await soltarAntecipada3112()
           }
-          if (!isPaidUser && !casaExata0212) {
-            if (!gratis && await grupoCheio(cinematicAdmin, pais, 15, false, vidu) !== false) return false
-            const dia = new Date().toISOString().slice(0, 10)
-            if (!await cabemPerdas3112(cinematicAdmin, pais, dia, undefined, 156)) return false
-          }
-          return reservarAbertura3112(cinematicAdmin, user.id, generationId)
         }
         const abertura = await abrirEpisodio3112(pedidoAbertura3112(pai3112), () => {
           providerSubmissionMayExist = true
@@ -10202,7 +10217,6 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
           stillDecisionReports.push(relato)
           registrarStillAprovado(url, classicScenePrompts[0], scenes[0].voiceover ?? '', fichasDaCena2812(0, classicScenePrompts[0], scenes[0].voiceover ?? '').map(f => f.nome))
           primeira3112 = 'primeira' in abertura ? abertura.primeira ?? null : null
-          if (primeira3112) fotosDeTexto3112?.add(url)
           abriu3112 = true
         }
         void writeServerEvent({ name: 'episodio_3112', userId: user.id, sessionId: generationId,
@@ -11551,7 +11565,10 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
         }) },
         ...(retomadaSemH3_1012 ? { reserve: reservaDaPorta0212 } : {}), // KINEO-RETOMADA-SEM-H3-1012 — a retomada do robô do grátis reserva SEM o razão do grátis (regra (a) do teto: o robô nunca reserva kling4_trial_films); a chave 'reserva' recusa e a recusa não vira H3
         ...(typeof novaTentativa1412 !== 'undefined' && novaTentativa1412 && !porta0212 && !retomadaSemH3_1012 ? { reserve: () => reservarNovaTentativaDoGratis1412(cinematicAdmin, { jobId: generationId, userId: user.id, country: paisDoRequest(req.headers), clipSeconds: kling4Timing.clipSeconds, refDoDebito: refDoDebito1412 }) } : {}), // KINEO-NOVA-TENTATIVA-GRATIS-1412 — a nova tentativa reserva NO razão do grátis (teto de US$ 60 por dia) sem a regra das 24 h do banco, com as provas depois da própria reserva (teto da janela e nenhum outro débito em voo); recusa = sem envio e estorno único (nunca H3)
-        ...(reservada ? { reserve: async () => reservada } : {}),
+        ...(reservada ? { reserve: async () => {
+          delete antecipada3112.reserva
+          return reservada
+        } } : {}),
         ...(typeof falaExigida2412 !== 'undefined' && falaExigida2412 ? { submit: () => enviarSoFalado2412(falaExigida2412, { // KINEO-DIALOGO-VIRA-FALA-2412 — só o pedido falado vai ao motor; recusa = a reserva volta e o filme para logo abaixo
           antes: async () => { await aplicarSujeitoNoKling4(); Object.assign(envio0212, { fase: 'gemini', postsAntes: kling4Posts }) },
           tentar: tentarGemini2511, recusouNoEnvio: () => gemini2511.recusaNoEnvio !== null, recusa: () => new Kling4TrialRefusedError(0),
@@ -12336,9 +12353,9 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
       ctxDespacho().fotosComFicha2712 = { ...ctxDespacho().fotosComFicha2712, ...fotos,
         feitas: fotos.feitas + recusada, usd: (abriu3112 ? 0 : fotos.usd) + custoAbertura3112 }
     }
-    if (typeof abriu3112 !== 'undefined' && abriu3112 && primeira3112 && fotosDeTexto3112) {
-      const prova = provarAbertura3112(response, sceneStills[0], fotosDeTexto3112)
-      if (prova) response.abertura_3112 = { ...prova, primeira: primeira3112 }
+    if (typeof abriu3112 !== 'undefined' && abriu3112 && primeira3112) {
+      const prova = provarAbertura3112(response, sceneStills[0], null, primeira3112)
+      if (prova) response.abertura_3112 = prova
     } else if (typeof fotosDeTexto3112 !== 'undefined' && fotosDeTexto3112 && !herancaPersonagem0612) {
       const prova = provarAbertura3112(response, sceneStills[0], fotosDeTexto3112)
       if (prova) response.abertura_3112 = prova
@@ -12356,6 +12373,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
     }
     return publishCinematicResponse(response, falRequestIds, usedModels)
   } catch (error: unknown) {
+    if (typeof antecipada3112 !== 'undefined' && antecipada3112.reserva) await soltarAntecipada3112()
     // KINEO-353A.1 — REDACAO NO CATCH EXTERNO. Aqui ainda saia `error.message`
     // livre, e a mensagem de FalQueueSubmitError carrega o `detail` do
     // fornecedor (ate 300 chars do corpo). Fica so o nome da classe e, quando
@@ -12397,6 +12415,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
     // return do try e do catch, e também quando o catch relança. O que NÃO roda
     // aqui é justamente o caso que interessa: a função morta no meio pela aba
     // que fechou. Por isso o cron procura exatamente por aberto-sem-fechado.
+    if (typeof antecipada3112 !== 'undefined' && antecipada3112.reserva) await soltarAntecipada3112()
     if (attemptTrace) {
       try {
         let claimAction: unknown = null

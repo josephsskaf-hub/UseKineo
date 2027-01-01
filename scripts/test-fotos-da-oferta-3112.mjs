@@ -1,6 +1,8 @@
 // Offline route, intent and image pipeline with isolated provider and storage boundaries.
 import { pedirFilme } from './test-support/rota-do-filme-2412.mjs'
 import assert from 'node:assert/strict'
+import { transform } from 'sucrase'
+const fastTs=source=>transform(source,{transforms:['typescript','imports'],disableESTransforms:true}).code
 import * as crypto from 'node:crypto'
 import { execFileSync } from 'node:child_process'
 import { posix } from 'node:path'
@@ -29,7 +31,10 @@ const leaks=['3D cartoon of a kindergartner painting','3D cartoon of Mia celebra
   '3D cartoon of a freshman student in blue','b\u200boy','g\u200birl','мальчик','12歳','طفل','3D cartoon for ages 8 to 12','A club for ages 10 to 12 meets here']
 leaks.push('ages: 8 to 12','ages 8 and 12','ages eight to twelve','idades 8 a 12','idades de 8 a 12',
   'edades 8 a 12','8 to 19 years old','de 8 a 18 anos')
-const adults=[
+const faixas=['8-19-year-old','8 to 19-year-old','8-19 yrs old','8 to 19 yrs old','8 to 18 y/o',
+  'ages 8 through 12','ages 8 thru 12','de 8 até 18 anos','idades entre 8 e 12','edades entre 8 y 12']
+leaks.push(...faixas)
+const adults=['from 8 to 12 o\'clock','8-12 hours later','between 8 and 12 people','8 through 12 on the dial',
   'The bakery opens at 6-7. The baker waves to the neighbors.',
   'The baker sells 2-3 loaves every morning.',
   'She has owned the shop for 30 years.',
@@ -64,7 +69,7 @@ async function builders(){
   const x=await pedirFilme({email:'reader@external.example',perfil:{plan:'creator',has_paid:true,trial_status:null,video_credits:300},
     script,idea:'a shy baker finds a key in the basket',segundosDaVoz:13.8,
     corpo:{script_mode:'verbatim',voice_mode:'narrator',dialogue_or_ask:undefined,dialogue_idea:undefined,abertura_3112:{de:'texto',url:url(7)}},
-    source:(path,s)=>path===cinema?s+'\nexport {buildFalInput,SEEDANCE_I2V_MODEL}':s,
+    source:Object.assign((path,s)=>path===cinema?s+'\nexport {buildFalInput,SEEDANCE_I2V_MODEL}':s,{oneWorld:true,fastTs}),
     iaAntes:t=>t.includes('fal.media/files/')?JSON.stringify({verdict:'PASS',issues:[],reason:'clear',score:95}):
       /\\"descriptions\\"/.test(t)?JSON.stringify({descriptions:shots.map((_,i)=>'Wide shot '+i+'. A shy baker in a white apron stands in his small bakery at night, warm light, moment '+i+'.')}):
       /casting/i.test(t)&&/characters/.test(t)?JSON.stringify({characters:[]}):null,
@@ -266,9 +271,29 @@ const cases={
     assert.equal(make(response,url(2),set),null)
     const prova=make(response,url(1),set)
     assert.deepEqual(prova,{url:url(1),de:'texto'})
+    assert.deepEqual(make(response,url(1),null,url(2)),{url:url(1),de:'episodio',primeira:url(2)})
+    assert.equal(make(response,url(2),null,url(1)),null)
+    assert.equal(make(response,url(1),null,'https://invalid.example/picture'),null)
     const full={...response,abertura_3112:prova}
     assert.deepEqual(get(redaction).semDetalheDaQueda(full),response)
     assert.equal(full.abertura_3112,prova)
+  },
+  async derived(m){
+    const response={abertura_3112:{url:url(1),de:'episodio',primeira:url(2)}}
+    const x=await setup({response},m)
+    assert.deepEqual(x.reads,[url(2)])
+    assert.deepEqual(x.report.fontes,['filme','filme','filme'])
+    assert.ok(x.jobs.every(j=>j.input.image_url===url(2)))
+    const expired=await setup({response,expired:true},m)
+    assert.deepEqual(expired.reads,[url(2)])
+    assert.deepEqual(expired.report.fontes,['texto','texto','texto'])
+    for(const change of [{de:'folha'},{url:url(3)},{primeira:undefined},{primeira:url(1)},{primeira:'http://invalid.example/a'}]){
+      const y=await setup({response:{abertura_3112:{...response.abertura_3112,...change}}},m)
+      assert.deepEqual(y.reads,[],JSON.stringify(change))
+    }
+  },
+  async ranges(m){
+    for(const prompt of faixas)assert.deepEqual((await setup({response:{prompt}},m)).reads,[],prompt)
   },
   async proof(m){
     const old=await setup({base:true,old:true})
@@ -304,7 +329,7 @@ const cases={
       if(x.reads.length!==1||x.report.fontes[0]!=='filme') blocked.push(prompt)
     }
     if(!m) console.log('ages',leaks.length-missed.length,leaks.length,'adults',adults.length-blocked.length,adults.length,{missed,blocked})
-    assert.equal(adults.length,40)
+    assert.equal(adults.length,44)
     assert.deepEqual(blocked,[])
     assert.deepEqual(missed,[])
   },
@@ -489,6 +514,15 @@ for(const [name,run] of Object.entries(cases)) {
   console.log('PASS',name)
 }
 const mutants=[
+  ['origin',frame,"de: 'episodio'","de: 'texto'"],
+  ['origin',frame,'primeira && midiaFal3112(primeira)','primeira'],
+  ['derived',frame,"prova.de === 'episodio'","true"],
+  ['derived',frame,'raiz && raiz !== url','true'],
+  ['derived',frame,'raiz !== url','true'],
+  ['derived',frame,'const primeira = raiz || url','const primeira = url'],
+  ['derived',frame,'foto || !preferirPrimeira','foto'],
+  ...['through|','thru|','at[eé]|','|entre','|yrs?',String.raw`|y\/o`].map(k=>['ranges',frame,k,'']),
+  ['ranges',frame,'[\\s-]+old','\\s+old'],
   ['origin',frame,'geradas.has(url)','true'],
   ['origin',frame,'url === cenaUm','true'],
   ['origin',redaction,'if (response?.abertura_3112)','if (false)'],

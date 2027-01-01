@@ -58,10 +58,11 @@ export function createOfflineLoader({ mocks = {}, env = {}, globals = {}, source
     const raw = cachedPath ? cachedPath.text : fromBase(filename) && !fs.existsSync(filename) ? '' : fs.readFileSync(filename, 'utf8')
     if (world && !cachedPath && !fromBase(filename)) sources.set(requested, { filename, text: raw })
     const source = transformSource ? transformSource(path.relative(root, filename).split(path.sep).join('/'), raw.replace(/\r\n/g, '\n')) : raw
-    const compileKey = filename + '\0' + source
+    const compileKey = (transformSource?.fastTs ? 'fast:' : '') + filename + '\0' + source
     let code = compiledSources.get(compileKey)
     if (code === undefined) {
-      code = ts.transpileModule(filename.endsWith('.tsx') ? resolveDynamic(source) : source, {
+      code = transformSource?.fastTs && filename.endsWith('.ts') && !/export\s+(?:const|let|var)\s+[^\n;]*,/.test(source) ? transformSource.fastTs(source) :
+        ts.transpileModule(filename.endsWith('.tsx') ? resolveDynamic(source) : source, {
         fileName: filename,
         compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true },
       }).outputText

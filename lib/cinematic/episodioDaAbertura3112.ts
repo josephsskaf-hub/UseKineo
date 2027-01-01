@@ -11,7 +11,8 @@ import { julgarStillDoFilme, stillFoiAprovado } from './filmQualityJudge'
 import { gerarStillComFolha } from './personagemAjusteServer'
 import { deriveStyleAnchor, type StyleAnchor } from './sceneStyle'
 
-export const EPISODIO_DA_ABERTURA_3112: 'off' | 'internal' | 'public' = 'internal'
+import { EPISODIO_DA_ABERTURA_3112 } from '@/lib/growth/episodioRelease3112'
+export { EPISODIO_DA_ABERTURA_3112 }
 
 export function paiDaAbertura3112(body: Record<string, unknown>, casa: boolean, modo: string = EPISODIO_DA_ABERTURA_3112) {
   if (modo !== 'public' && !(modo === 'internal' && casa)) return null
@@ -25,7 +26,7 @@ type Pedido = {
   db: SupabaseClient; userId: string; pai: string; aspect: string; estilo: StyleAnchor
   cena: string; fala: string; ideia: string; roteiro: string; seed: number
 }
-type Plano = { foto: string | null; clipe: string | null; pedido: string | null; motivo: string }
+type Plano = { primeira?: string; foto: string | null; clipe: string | null; pedido: string | null; motivo: string }
 const nada = (motivo: string): Plano => ({ foto: null, clipe: null, pedido: null, motivo })
 const registro = (v: unknown): Record<string, unknown> => v && typeof v === 'object' ? v as Record<string, unknown> : {}
 const linha = (s: Record<string, unknown> | StyleAnchor) => /line art|line animation|monochrome|black.and.white/i.test([s.lookPhrase, s.suffix].join(' '))
@@ -78,7 +79,7 @@ async function planejar(p: Pedido): Promise<Plano> {
             registro(registro(r.kling4_trial).fala_2511).modo === 'falado') return false
         const textos = [r.prompt, r.original_idea, r.voiceover_script, v.topic, v.script, p.ideia, p.roteiro, p.cena, p.fala]
         motivo = 'pessoa_real'
-        if (figuraNasPistas([r.scene_prompts, r.scenes, r.quality_snapshot])) return false
+        if (figuraNasPistas([textos, r.idea, r.script, r.scene_prompts, r.scenes, r.quality_snapshot])) return false
         if (textos.some(t => typeof t === 'string' && semFamosoNoTextoDoMotor2511(t, { contexto: t }) !== t)) return false
         const salvo = registro(registro(r.quality_snapshot).style)
         const anterior = salvo.look ? salvo : deriveStyleAnchor(String(r.prompt ?? v.topic ?? ''))
@@ -96,7 +97,7 @@ async function planejar(p: Pedido): Promise<Plano> {
       'Scene 1: ' + p.cena, 'Action: ' + p.fala,
       'The new episode overrides clothing and location when explicitly requested. Preserve faces, hair and animal identity. Episode brief: ' + p.ideia.slice(0, 1800),
     ].join(' ')
-    return { foto: origem.foto, clipe, pedido, motivo: clipe ? 'limpo' : 'sem_fim' }
+    return { foto: origem.foto, primeira: origem.primeira, clipe, pedido, motivo: clipe ? 'limpo' : 'sem_fim' }
   } catch { return nada('leitura') }
 }
 
@@ -169,7 +170,7 @@ export async function abrirEpisodio3112(p: Pedido, onPost: () => void, autorizar
       }, { filme, gerarStill: async () => null, maxRegeracoesCena: 0, fetchImpl: rede(signal) })
       return stillFoiAprovado(visto.relato, edit.url) ? { foto: visto, motivo: 'ok' } : { foto: null, motivo: 'critico' }
     })
-    const primeira = r?.foto && referencias.length === 1 ? plano.foto : null
+    const primeira = r?.foto ? plano.primeira ?? plano.foto : null
     return { foto: r?.foto ?? null, primeira, extracao, evento: evento(r?.foto ? 'aprovada' : 'hoje', r?.motivo ?? 'prazo') }
   } catch { return { foto: null, extracao, evento: evento('hoje', 'falha') } }
 }

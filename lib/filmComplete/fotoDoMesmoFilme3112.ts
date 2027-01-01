@@ -41,14 +41,16 @@ function abertura(response: Registro) {
   return typeof url === 'string' && url ? url : null
 }
 
-export function provarAbertura3112(response: Registro, cenaUm: string | null, geradas: ReadonlySet<string>) {
+export function provarAbertura3112(response: Registro, cenaUm: string | null, geradas: ReadonlySet<string> | null, primeira?: string) {
   const url = abertura(response)
-  return url && url === cenaUm && geradas.has(url) ? { url, de: 'texto' } : null
+  if (!(url && url === cenaUm)) return null
+  if (primeira && midiaFal3112(primeira)) return { url, de: 'episodio', primeira }
+  return geradas && geradas.has(url) ? { url, de: 'texto' } : null
 }
 
 // Evaluate each endpoint only when a label or unit identifies a range of ages.
 function faixaDeIdade(texto: string) {
-  const pares = texto.matchAll(/\b(?:(ages?|aged|idades?|edades?)\s*:?\s*(?:de\s+)?)?(\d{1,2}|[a-z]+)(?:\s+(?:to|and|a|e|y)\s+|\s*[-–]\s*)(\d{1,2}|[a-z]+)\b(\s+(?:years? old|anos|años))?/giu)
+  const pares = texto.matchAll(/\b(?:(ages?|aged|idades?|edades?)\s*:?\s*(?:(?:de|entre)\s+)?)?(\d{1,2}|[a-z]+)(?:\s+(?:to|through|thru|and|a|at[eé]|e|y)\s+|\s*[-–]\s*)(\d{1,2}|[a-z]+)\b([\s-]+(?:(?:years?|yrs?)[\s-]+old|y\/o|anos|años)\b)?/giu)
   for (const [, rotulo, a, b, unidade] of pares) {
     if (!rotulo && !unidade) continue
     if (numeroDeMenor2512(a) || numeroDeMenor2512(b)) return true
@@ -125,11 +127,16 @@ export async function origemDaOferta(db: SupabaseClient, userId: string, { rende
     if (aspect !== response.aspect || (pedido && (pedido.aspect !== aspect || (pedido.generation != null && pedido.generation !== claim.generationId)))) return null
     const url = abertura(response)
     const prova = objeto(response.abertura_3112)
-    if (!url || prova.de !== 'texto' || prova.url !== url ||
+    const raiz = midiaFal3112(prova.primeira)
+    const episodio = prova.de === 'episodio' && raiz && raiz !== url
+    if (!url || (prova.de !== 'texto' && !episodio) || prova.url !== url ||
         restrito([response, claim.studioOrder, textos]) || menorNoFilme(response, claim.studioOrder, textos)) return { aspect, foto: null }
     if (aceita && !aceita(response, claim.authorizedCompletedUrls)) return null
-    const primeira = preferirPrimeira && midiaFal3112(prova.primeira)
-    if (primeira && primeira !== url && await fotoDisponivel(primeira).catch(() => null)) return { aspect, foto: primeira }
-    return { aspect, foto: await fotoDisponivel(url).catch(() => null) }
+    const primeira = raiz || url
+    if (primeira !== url) {
+      const foto = await fotoDisponivel(primeira).catch(() => null)
+      if (foto || !preferirPrimeira) return { aspect, foto, primeira }
+    }
+    return { aspect, foto: await fotoDisponivel(url).catch(() => null), primeira }
   } catch { return null }
 }

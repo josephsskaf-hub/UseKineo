@@ -59,23 +59,24 @@ export function NextFilmBenefit({ language, canContinue }: { language: string; c
   return <span className="done-plans-benefit">{copy[canContinue ? 0 : 1]}<small>{copy[2]}</small></span>
 }
 
-export function ShortPlanLink({ campaign, language }: { campaign: string | null; language: string }) {
+export function ShortPlanLink({ campaign, language, onPlans }: { campaign: string | null; language: string; onPlans?: React.MouseEventHandler<HTMLAnchorElement> }) {
   const { root } = useMrrVisible('film_delivery_next_offer', 'post_film')
   return <div ref={root}>
-    <a className="done-result-plans-link" data-cta-primario="" href={plansPath(campaign, '/pricing?from=post_film#plans')}
+    <a onClickCapture={onPlans} className="done-result-plans-link" data-cta-primario="" href={plansPath(campaign, '/pricing?from=post_film#plans')}
       onClick={() => { void trackEvent('film_delivery_next_offer_clicked', { version: 'post_film', target: 'pricing', surface: 'film_ready' }) }}>
       {copyFor(language)[3]}
     </a>
   </div>
 }
 
-export default function FilmDeliveryPlanOffer({ currency, region, canContinue, compact = false, campaign, language = 'en' }: {
+export default function FilmDeliveryPlanOffer({ currency, region, canContinue, compact = false, campaign, language = 'en', onPlans }: {
   currency: CheckoutCurrency | null
   region: PriceRegion
   canContinue: boolean
   compact?: boolean
   campaign?: string | null
   language?: string
+  onPlans?: React.MouseEventHandler<HTMLAnchorElement>
 }) {
   const { root } = useMrrVisible('film_delivery_next_offer', CAMPAIGN)
   const metade = useMetadeDeJaneiro(currency !== null)
@@ -91,7 +92,7 @@ export default function FilmDeliveryPlanOffer({ currency, region, canContinue, c
         {canContinue ? 'Keep your series going with a paid plan.' : 'Create longer films without a watermark.'}
         {price?.first ? <span style={{ display: 'block' }}>{starterTerms(price.first, price.full, credits).line}</span> : price ? <> Plans from {price.full}/month. {monthlyCredits(credits)}</> : null}
       </p>
-      <a href={plansPath(campaign, `/pricing?intent_campaign=${CAMPAIGN}#plans`)} data-cta-primario=""
+      <a onClickCapture={onPlans} href={plansPath(campaign, `/pricing?intent_campaign=${CAMPAIGN}#plans`)} data-cta-primario=""
         onClick={() => { void trackEvent('film_delivery_next_offer_clicked', { version: CAMPAIGN, target: 'pricing', surface: 'film_ready' }) }}
         className={compact ? 'done-result-plans-link' : 'mt-3 flex w-full items-center justify-center rounded-xl px-4 text-center text-sm font-semibold'}
         style={compact ? undefined : { background: 'var(--accent)', color: 'var(--on-accent)', textDecoration: 'none', minHeight: 44 }}>

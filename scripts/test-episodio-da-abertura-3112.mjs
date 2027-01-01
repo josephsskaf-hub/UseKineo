@@ -1,14 +1,19 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
-import ts from 'typescript'
+import { transform } from 'sucrase'
+const fastTs=source=>transform(source,{transforms:['typescript','imports'],disableESTransforms:true}).code
 import { mundoDaRota, pedirFilme, ENV_FALSO, bancoFalso } from './test-support/rota-do-filme-2412.mjs'
 const USER='11111111-1111-4111-8111-111111111111', OTHER='33333333-3333-4333-8333-333333333333'
 const pai='44444444-4444-4444-8444-444444444444',render='render-one',gen='film-one-123'
 const secret=ENV_FALSO.SUPABASE_SERVICE_ROLE_KEY, url=n=>'https://v3.fal.media/files/pic'+n+'.jpg'
 const ep='lib/cinematic/episodioDaAbertura3112.ts', route='app/api/generate-video-cinematic/route.ts'
-const read=file=>readFileSync(file,'utf8').replace(/\r/g,'')
-const {load}=mundoDaRota({usuario:{id:USER},tabelas:{},rpc:{}})
+const arquivos=new Map()
+function read(file){
+  if(!arquivos.has(file)) arquivos.set(file,readFileSync(file,'utf8').replace(/\r/g,''))
+  return arquivos.get(file)
+}
+const {load}=mundoDaRota({usuario:{id:USER},tabelas:{},rpc:{},source:Object.assign((_,s)=>s,{oneWorld:true,fastTs})})
 const birth=load('@/lib/cinematic/claim.ts'),compose=load('@/lib/composeClaim.ts')
 const casa=load('@/lib/internalAccounts.ts').INTERNAL_EXACT_EMAILS[0]
 function dados(o={}) {
@@ -56,10 +61,22 @@ const script=linhas.map((t,i)=>['HOOK','MICRO REWARD 1','PAYOFF'][i]+': [Pexels:
 const nome='episodio_da_abertura_3112'
 const pass=JSON.stringify({verdict:'PASS',issues:[],reason:'clear',score:95})
 // Snapshot of origin/main used for the merge. Compare the route and its changed dependencies.
-const main='273050859f0dd8c17cfb53ab5b9c06516d57bfcf'
-const antigas=new Map([route,'lib/cinematic/recusaDoMotor2812.ts','lib/cinematic/personagemAjusteServer.ts',
-  'lib/filmComplete/fotoDoMesmoFilme3112.ts','lib/safety/contentModeration.ts'].map(file=>
-  [file,execFileSync('git',['show',main+':'+file],{encoding:'utf8',maxBuffer:4e6}).replace(/\r/g,'')]))
+const main='6b45f5718',terceira='d93241d50'
+const antigas=new Map()
+for(const rev of [main,terceira]){
+  const files=[route,'lib/filmComplete/fotoDoMesmoFilme3112.ts',...(rev===terceira?[ep]:[
+    'lib/cinematic/recusaDoMotor2812.ts','lib/cinematic/personagemAjusteServer.ts','lib/safety/contentModeration.ts',
+    'lib/cinematic/idadePresa2512.ts','lib/limiteCampanha3012.ts'])]
+  const keys=files.map(f=>rev+':'+f)
+  const bytes=execFileSync('git',['cat-file','--batch'],{input:keys.join('\n')+'\n',maxBuffer:5e6})
+  let pos=0
+  for(const key of keys){
+    const end=bytes.indexOf(10,pos),size=Number(bytes.toString('utf8',pos,end).split(' ')[2])
+    assert.ok(size>0,key)
+    antigas.set(key,bytes.toString('utf8',end+1,end+1+size).replace(/\r/g,''))
+    pos=end+2+size
+  }
+}
 const instante=Date.now()
 async function filme({email=casa,modo,base=false,erro=false,vereditos=[],falha=false,dry=false,interromper=false,sheet=false,cast=false,pet=false,credit=300,seconds=13.8,mutate}={}) {
   let fila=0
@@ -77,13 +94,13 @@ async function filme({email=casa,modo,base=false,erro=false,vereditos=[],falha=f
     corpo:{...(sheet?{duration:15,voice_mode:'narrator',series_parent_video_id:pai}:request),script_mode:'verbatim',dialogue_or_ask:undefined,dialogue_idea:undefined,...(dry?{dry_run:true,como_cliente:true,episodio_da_abertura_3112:true}:{})},
     tabelas:dados({vereditos,sheet}),source:Object.assign((file,s)=>{
       if(file===route && mutate) s=s.replace(...mutate)
-      if(base) s=antigas.get(file)??s
-      if(file===ep && modo) s=s.replace("= 'internal'","= '"+modo+"'")
+      if(base) s=antigas.get(base+':'+file)??s
+      if(file==='lib/growth/episodioRelease3112.ts' && modo) s=s.replace("= 'internal'","= '"+modo+"'")
       if(interromper && file===route) s=s.replace('custoAbertura3112 += abertura.extracao',"throw new Error('after paid still')")
       // Each request runs in a fresh VM. Give both versions the same clock for the comparison.
-      if((base||modo) && s.includes('Date.now(')) return 'Date.now = () => '+instante+';\n'+s
+      if((base||modo) && file===route) return 'Date.now = () => '+instante+';\n'+s
       return s
-    },{oneWorld:true}),
+    },{oneWorld:true,fastTs}),
     iaAntes:t=>t.includes(url(3))?pass:/\\"descriptions\\"/.test(t)?JSON.stringify({descriptions:linhas.map((_,i)=>'Wide shot '+i+'. '+(cast?subject:'A shy baker')+' in a white apron stands in his small bakery at night, warm light, moment '+i+'.')}):/casting/i.test(t)&&/characters/.test(t)?JSON.stringify({characters:actors}):/verdict/i.test(t)?pass:null,
     redeAntes:async(u,init)=>{
       if(u.includes('extract-nth-frame')){
@@ -115,7 +132,7 @@ async function filme({email=casa,modo,base=false,erro=false,vereditos=[],falha=f
 
 const cache=new Map()
 function modulo(text,require,fetch,env=ENV_FALSO,timer=setTimeout,clock=Date) {
-  if(!cache.has(text)) cache.set(text,ts.transpileModule(text,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText)
+  if(!cache.has(text)) cache.set(text,fastTs(text))
   const out={}
   new Function('exports','require','fetch','process','setTimeout','Date',cache.get(text))(out,require,fetch,{env},timer,clock)
   return out
@@ -168,6 +185,90 @@ async function sim(o={},mutation) {
   const result=o.dry?await mod.ensaioAbertura3112(req):await mod.abrirEpisodio3112(req,()=>charged.push(1),async()=>!o.denied)
   return {result,posts,probes,frames,critics,moderated,charged,tables,late,mod}
 }
+function ofertaPlanos(m){
+  const origin='https://example.test', data=new Map()
+  const storage={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)}
+  const initial=origin+'/pricing?from=post_film#plans'
+  let destino=initial
+  const window={sessionStorage:storage,location:{origin,hash:'',search:'',assign:s=>{destino=s}}}
+  function local(file,drafts){
+    const out={}
+    const require=k=>k==='./libraryFilmDraft'?drafts:load(k.startsWith('.')?'@/lib/create/'+k.slice(2):k)
+    new Function('exports','require','window','sessionStorage','crypto',fastTs(read('lib/create/'+file+'.ts')))(out,require,window,storage,crypto)
+    return out
+  }
+  const drafts=local('libraryFilmDraft')
+  const editor=local('editorAttemptClient',drafts)
+  const tela=read('app/(dashboard)/generate/GenerateClient.tsx')
+  const handler=tela.match(/function planosDoEpisodio3112\([^]*?\n  \}/)[0]
+  const env={window,publicVideoId:pai,initialUserId:USER,episode2Seed:'Bakery',episodiosDoPronto:[{seed:input.ideia}],
+    motorDoEpisodio:'seedance',aspectRequested:'9:16',normalizeAspect:s=>s,filmLook:'photoreal',language:'en',
+    ...drafts,...editor,...load('@/lib/create/validEditorFilmDraft.ts')}
+  const code=fastTs(m?handler.replace(...m):handler)
+  const run=new Function(...Object.keys(env),'EPISODIO_DA_ABERTURA_3112','duration','voiceMode','offerOwner',
+    code+';planosDoEpisodio3112({button:0,currentTarget:{href:"'+initial+'"},preventDefault(){}})')
+  for(const args of [['internal',15,'narrator',true],['off',15,'narrator',true],['public',30,'narrator',true],
+    ['public',15,'narrator',false],['public',15,'characters',true]]){
+    run(...Object.values(env),...args)
+    assert.equal(destino,initial)
+    assert.equal(data.size,0)
+  }
+  run(...Object.values(env),'public',15,'narrator',true)
+  const plans=new URL(destino)
+  assert.equal(plans.hash,'#plans')
+  assert.ok(plans.searchParams.has('editor_attempt'))
+  assert.ok(!destino.includes(pai))
+  const pay=editor.editorCheckoutLink('/api/stripe/checkout?tier=starter',USER,plans.searchParams)
+  const q=new URL(pay,origin).searchParams
+  assert.equal(editor.purchasedEditorHref(q,OTHER),null)
+  const back=new URL(editor.purchasedEditorHref(q,USER),origin)
+  const draft=drafts.checkoutForEditor(USER,back.searchParams.get('checkout_return'))
+  assert.equal(draft?.origem?.episodioDe,pai)
+  assert.equal(draft.text,input.ideia)
+  return draft
+}
+function caminho(m){
+  const {linkDoProximoEpisodio,filmeDeOrigemDoLink,duracaoDoStudio}=load('@/lib/proximoEpisodioLink.ts')
+  const {chegadaNaTelaNova,pedidoComOrigem}=load('@/lib/create/chegadaNaTelaNova2412.ts')
+  const {episodeReviewHref}=load('@/lib/growth/episodeReview1212.ts')
+  const {portaCheckoutHref}=load('@/lib/growth/portaCheckout2912.ts')
+  const {paiDaAbertura3112}=load('@/'+ep)
+  const url=href=>new URL(href,'https://example.test').searchParams
+  const spread=read('app/(dashboard)/generate/GenerateClient.tsx').split('\n').find(s=>s.includes('...(searchParams && filmeDeOrigemDoLink(searchParams) ? { series_text_parent:'))
+  const body=new Function('searchParams','filmeDeOrigemDoLink','return ({'+(m==='field'?spread.replace('series_text_parent','parent'):spread)+'})')
+  for(const path of ['components/growth/ProximosEpisodios2512.tsx','components/library/FilmNextSteps.tsx']){
+    const setup=read(path).match(/linkDoProximoEpisodio\((\{ prompt:[^}]*?(?:\$\{title\}[^}]*?)?\})\)/)[1]
+    const href=new Function('linkDoProximoEpisodio','duracaoDoStudio','videoId','duration','e','title',`
+      const engine='seedance',motor=engine,language='en',aspect='9:16',voiceMode=undefined
+      return linkDoProximoEpisodio(${setup})`)(linkDoProximoEpisodio,duracaoDoStudio,pai,15,{seed:input.ideia},'Bakery')
+    const params=url(href)
+    if(m==='link')params.delete('series_parent')
+    const {origem}=chegadaNaTelaNova(Object.fromEntries(params),'public')
+    const query=url(pedidoComOrigem('/studio/create',origem))
+    if(m==='studio')query.delete('continuation_source')
+    assert.equal(params.get('duration'),'15')
+    assert.equal(paiDaAbertura3112({duration:15,...body(query,filmeDeOrigemDoLink)},false,'public'),pai)
+  }
+  assert.equal(body(url(episodeReviewHref(pai)),filmeDeOrigemDoLink).series_text_parent,pai)
+  const draft=ofertaPlanos()
+  const query=url(pedidoComOrigem('/studio/create',draft.origem))
+  assert.equal(paiDaAbertura3112({duration:draft.duration,...body(query,filmeDeOrigemDoLink)},false,'public'),pai)
+  assert.equal(url(portaCheckoutHref(pai,'en')).get('v'),pai)
+  const dispatch=read('lib/filmComplete/server.ts').split('\n').find(l=>l.includes('body: JSON.stringify({ generationId: intent.generationId,'))
+  const post=new Function('seconds','useKling4','intent',`const dispatchPrompt='story',engine='seedance',text=String,next={}
+    return (${dispatch.split('JSON.stringify(')[1].split('), //')[0]})`)
+  for(const seconds of [30,35]){
+    const sent=post(seconds,seconds===30,{id:OTHER,metadata:{}})
+    assert.equal(sent.film_complete_id,OTHER)
+    assert.equal(sent.duration,seconds)
+    assert.equal(paiDaAbertura3112(sent,false,'public'),null)
+  }
+}
+caminho()
+for(const m of ['field','link','studio'])assert.throws(()=>caminho(m),{code:'ERR_ASSERTION'})
+for(const key of ["EPISODIO_DA_ABERTURA_3112 !== 'public'",'duration !== 15',"voiceMode === 'characters'",'!offerOwner','episodioDe: publicVideoId'])
+  assert.throws(()=>ofertaPlanos([key,key.startsWith('episodioDe')?'episodioDe: null':'false']),{code:'ERR_ASSERTION'},key)
+console.log('PASS paths + 8 mutants')
 const cases={
   async gates(m){
     const {mod}=await sim({dry:true},m)
@@ -203,6 +304,16 @@ const cases={
     assert.deepEqual(x.probes,['HEAD'])
     assert.equal(x.frames.length,0)
   },
+  async figures(m){
+    for(const name of ['Spider-Man','Pikachu','Mickey','Batman']){
+      for(const o of [...['prompt','idea','script','original_idea','voiceover_script'].map(k=>({response:{[k]:name+' returns.'}})),
+        ...['ideia','roteiro','cena','fala'].map(k=>({p:{[k]:name+' returns.'}})),{script:name+' returns.'}]){
+        const x=await sim(o,m)
+        assert.equal(x.result.evento.fonte,'nada',JSON.stringify(o))
+        assert.equal(x.posts.length+x.frames.length+x.probes.length,0)
+      }
+    }
+  },
   async limits(m){
     const {mod}=await sim({dry:true},m)
     const db=bancoFalso({events:[]},{},{})
@@ -228,16 +339,18 @@ const cases={
     assert.equal(x.charged.length,0)
   },
   async chain(m){
-    const response={abertura_3112:{de:'texto',url:url(1),primeira:url(2)}}
+    const response={abertura_3112:{de:'episodio',url:url(1),primeira:url(2)}}
     const root=await sim({response},m)
     assert.deepEqual(root.posts[0].body.image_urls,[url(2)])
     assert.equal(root.result.primeira,url(2))
     const last=await sim({response,expiredRoot:true},m)
-    assert.deepEqual(last.posts[0].body.image_urls,[url(1)])
+    assert.deepEqual(last.posts[0]?.body.image_urls,[url(1)])
+    assert.equal(last.result.primeira,url(2))
     const expired=await sim({response,expiredRoot:true,expired:true},m)
     assert.equal(expired.posts.length,0)
     const two=await sim({response,vereditos:['limpo']},m)
-    assert.equal(two.result.primeira,null)
+    assert.equal(two.result.primeira,url(2))
+    assert.deepEqual(two.posts[0].body.image_urls,[url(2),url(4)])
   },
   async sources(m){
     for(const o of [{},{first:{start_image_url:url(1)}},{vereditos:['sem_conferir_entregue']},{vereditos:['limpo'],badFrame:true},{vereditos:['limpo'],slowFrame:true},{vereditos:['limpo']}]){
@@ -308,7 +421,10 @@ const mutants=[
   ['limits','ocupados.has(pedido)','false'],
   ['limits','!await autorizar().catch(() => false)','false'],
   ['chain','preferirPrimeira: true','preferirPrimeira: false'],
-  ['chain','referencias.length === 1','true'],
+  ['chain','r?.foto ? plano.primeira','r?.foto && referencias.length===1 ? plano.primeira'],
+  ['chain','primeira: origem.primeira','primeira: undefined'],
+  ['figures','[textos, r.idea, r.script,','[r.idea, r.script,'],
+  ...['r.idea,','r.script,'].map(k=>['figures',k,'']),
   ['sources','enviado ? 6','false ? 6'],
   ...['r.scene_prompts','r.scenes','r.quality_snapshot]'].map(k=>['privacy',k,k.endsWith(']')?'null]':'null']),
   ['failures',"r?.motivo ?? 'prazo'","r?.motivo ?? 'falha'"],
@@ -338,7 +454,7 @@ async function checkCast(options,mutate){
     assert.ok(x.edits[0].includes('Toby') && x.edits[0].includes('dog'))
     assert.deepEqual(snapshot.approvedStills[0].characterNames,['Mara','Toby'])
   }
-  assert.deepEqual(x.signed.abertura_3112,{de:'texto',url:url(3),primeira:url(1)})
+  assert.deepEqual(x.signed.abertura_3112,{de:'episodio',url:url(3),primeira:url(1)})
   assert.ok(!JSON.stringify(x.json).includes('abertura_3112'))
   console.log('PASS cast',options,x.signed.fal_models[0],first.image_url)
   return x
@@ -349,44 +465,79 @@ const start=source.indexOf('if (voz?.cabe && activeBirthClaim?.debitConfirmed')
 const end=source.indexOf('        custoAbertura3112 += abertura.extracao',start)
 assert.ok(start>0&&end>start)
 async function budget(mutation){
-  const slice=source.slice(start,end)
-  if(mutation) assert.ok(slice.includes(mutation[0]))
-  const code=(mutation?slice.replace(...mutation):slice)+'\n}'
-  for(const scenario of ['ready','group','cap','after','duplicate','margin','credit','voice','repeat','quota']){
+  if(mutation) assert.ok(source.includes(mutation[0]),mutation[0])
+  const original=source.slice(start,end)
+  const local=mutation&&original.includes(mutation[0])
+  const src=mutation&&!local?source.replace(...mutation):source
+  const slice=local?original.replace(...mutation):original
+  const release=src.match(/const soltarAntecipada3112 = async \(\) => \{[^]*?\n  \}/)[0]
+  const transfer=src.match(/\.\.\.\(reservada \? \{ reserve: async [^]*?\} : \{\}\),/)[0]
+  const cleanup=src.slice(src.lastIndexOf('return publishCinematicResponse(')).split('\n').filter(l=>l.includes('await soltarAntecipada3112()'))
+  assert.equal(cleanup.length,2)
+  const code=`
+    ${release}
+    let anchorActive=true,providerSubmissionMayExist,editEnviado3112,custoAbertura3112
+    try {
+      ${slice}
+      }
+      if (scenario==='throwAfter') throw Error('interrupted')
+      if (scenario==='ready') {
+        const reservada=antecipada3112.reserva
+        const taken=await ({${transfer}}).reserve()
+        assert.ok(taken && taken===reservada)
+      }
+      if (['margin','quota','nullAfter','after'].includes(scenario)) assert.equal(antecipada3112.reserva,undefined)
+      return anchorActive ? null : antecipada3112.teto
+    } catch(err) {
+      ${cleanup[0]}
+      if(err.message!=='interrupted') throw err
+      assert.equal(antecipada3112.reserva,undefined)
+    } finally {
+      ${cleanup[1]}
+    }`
+  for(const scenario of ['nullBefore','nullAfter','throwQuota','throwAfter','earlyReturn','ready','group','cap','after','duplicate','margin','credit','voice','repeat','quota']){
     let paid=0,reserves=0,released=0
     const admin=bancoFalso({events:[],kling4_trial_films:scenario==='margin'?[{
       request_day:new Date().toISOString().slice(0,10),reserved_milliusd:60000,country:'US'}]:[]},{},{})
-    const env={voz:{cabe:scenario!=='voice'},activeBirthClaim:{debitConfirmed:scenario!=='credit'},
+    const env={scenario,assert,voz:{cabe:scenario!=='voice'},activeBirthClaim:{debitConfirmed:scenario!=='credit'},
       falaExigida2412:false,dupla2812:false,kling4TrialClipSeconds:()=>15,k4GratisMaxSeconds:15,
       porta0212:scenario==='repeat'?'gratis_repetido':null,retomadaSemH3_1012:false,casaExata0212:false,isPaidUser:false,
       paisDoRequest:()=> 'US',req:{headers:{}},aspectRequested:'9:16',acessoVidu3112:()=>({ativo:false}),
       contaDaCasaNoEnsaio2412:false,contaDaCasaExata2511:()=>false,user:{id:USER},body:{},cinematicAdmin:admin,
-      grupoCheio:async(_a,_b,_c,after)=>scenario==='group'||scenario==='repeat'||(scenario==='after'&&after),
+      grupoCheio:async(_a,_b,_c,after)=>scenario===(after?'nullAfter':'nullBefore')?null:scenario==='group'||scenario==='repeat'||(scenario==='after'&&after),
       cabemPerdas3112:load('@/lib/limiteCampanha3012.ts').cabemPerdas3112,
       antecipada3112:{},generationId:gen,novaTentativa1412:false,
       reservaDaPorta0212:async()=>({allowed:true}),reserveKling4Trial:async()=>{reserves++;return ['cap','duplicate'].includes(scenario)
         ?{allowed:false,reason:scenario}:{allowed:true,release:async()=>released++}},
-      reservarAbertura3112:async()=>scenario!=='quota',pararNoTeto:t=>t,ctxDespacho:()=>({}),
+      reservarAbertura3112:async()=>{if(scenario==='throwQuota')throw Error('interrupted');return scenario!=='quota'},pararNoTeto:t=>t,ctxDespacho:()=>({}),
       pedidoAbertura3112:()=>({}),pai3112:pai,abrirEpisodio3112:async(_,post,allow)=>{if(await allow()){paid++;post()}return {}}}
-    const verdict=await new Function(...Object.keys(env),'return (async()=>{let anchorActive=true,providerSubmissionMayExist,editEnviado3112,custoAbertura3112;'+code+';return anchorActive ? null : antecipada3112.teto})()')(...Object.values(env))
-    assert.equal(paid,Number(scenario==='ready'),scenario)
-    if(['group','after','cap'].includes(scenario))assert.equal(verdict,scenario==='cap'?'geral':'outros')
-    if(scenario==='after')assert.equal(released,1)
-    if(scenario==='group')assert.equal(reserves,0)
+    const verdict=await new Function(...Object.keys(env),'return (async()=>{'+code+'})()')(...Object.values(env))
+    assert.equal(paid,Number(['ready','throwAfter','earlyReturn'].includes(scenario)),scenario)
+    if(['group','after','cap','nullBefore','nullAfter'].includes(scenario))assert.equal(verdict,scenario==='cap'?'geral':'outros')
+    assert.equal(released,Number(['after','nullAfter','margin','quota','throwAfter','throwQuota','earlyReturn'].includes(scenario)),scenario)
+    if(!['duplicate','cap'].includes(scenario))assert.equal(env.antecipada3112.reserva,undefined,scenario)
+    if(['group','nullBefore'].includes(scenario))assert.equal(reserves,0)
     if(scenario==='ready')assert.equal(reserves,1)
   }
 }
 await budget()
-for(const m of [['}, autorizar)','}, async () => true)'],['if (!reserva.allowed)','if (false)'],
+const budgetMutants=[
+  ['if (cheio !== false)','if (cheio)'],['if (excedido !== false)','if (excedido)'],
+  ['if (!aceita) await soltarAntecipada3112()', 'if (false) await soltarAntecipada3112()'],
+  ['delete antecipada3112.reserva','void 0'],
+  ['delete antecipada3112.reserva\n          return reservada','return reservada'],
+  ["&& antecipada3112.reserva) await soltarAntecipada3112()", "&& false) await soltarAntecipada3112()"],
+  ['}, autorizar)','}, async () => true)'],['if (!reserva.allowed)','if (false)'],
   ['if (cheio !== false)','if (false)'],['if (excedido !== false)','if (false)'],
   ['activeBirthClaim?.debitConfirmed','true'],['voz?.cabe','true'],['undefined, 156','undefined, 0'],
-  ['if (!gratis && await grupoCheio','if (false && await grupoCheio']]){
+  ['if (!gratis && await grupoCheio','if (false && await grupoCheio']]
+for(const m of budgetMutants){
   await assert.rejects(()=>budget(m),e=>e.code==='ERR_ASSERTION',m[0])
 }
-console.log('PASS budget + 8 mutants')
+console.log('PASS budget',budgetMutants.length,'mutants')
 const real=await checkCast({sheet:true})
 await checkCast({})
-await checkCast({pet:true})
+await checkCast({pet:true,vereditos:['limpo']})
 const allowRef=["if (!(typeof abriu3112 !== 'undefined' && abriu3112)) try {","try {"]
 assert.ok(source.includes(allowRef[0]))
 for(const sheet of [true,false]) await assert.rejects(()=>checkCast({sheet},allowRef),e=>e.code==='ERR_ASSERTION')
@@ -445,11 +596,11 @@ assert.equal(dry.edits.length,0)
 assert.match(dry.json[nome].pedido,/bakery 0/)
 assert.ok(!JSON.stringify(dry.json[nome]).includes('https:'))
 global.gc?.()
-const base=await filme({email:cliente,base:true})
-for(const email of [cliente,casa]){
+const atualCliente=await filme({email:cliente,modo:'internal'})
+for(const [email,rev] of [[cliente,main],[cliente,terceira],[casa,main]]){
   global.gc?.()
-  const x=await filme({email,modo:email===casa?'off':'internal'})
-  const before=email===cliente?base:await filme({email,base:true})
+  const x=email===cliente?atualCliente:await filme({email,modo:'off'})
+  const before=await filme({email,base:rev})
   assert.equal(x.status,200)
   assert.equal(before.status,200)
   assert.ok(x.video.length>0)
