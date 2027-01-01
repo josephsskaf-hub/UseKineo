@@ -535,6 +535,7 @@ const SERVER_ONLY_EVENTS = new Set([
   'juiz_plano_verdict', // KINEO-JUIZ-PLANO-0111 — o veredito do juiz do plano (lib/juizDoPlano JUIZ_PLANO_EVENT); só o servidor cunha [revisão independente 14/11, M9: estava fora da lista]
   'clip_effect_ready',
   'fim_da_voz_2612', // KINEO-FIM-DA-VOZ-2612 — a voz chegou à última palavra? só contagens; só o servidor cunha
+  'custo_fotos_3112',
   'cancelamento_reserva_3112', 'reserva_vidu_3112', 'longo_nao_cai_3112', 'kling4_longo_reserva_3112', 'kling4_longo_negado_3112',
   'bloco_perdido_2612', // KINEO-BLOCO-PERDIDO-2612 — filme em blocos com bloco perdido: créditos devolvidos; só o servidor cunha
   'juiz_plano_v3', // KINEO-JUIZ-PLANO-V3-2612 — a versão 3 do juiz do plano, só observando; só o servidor cunha

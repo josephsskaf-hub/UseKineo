@@ -9,7 +9,7 @@ import { decidirRomanceAdulto } from '@/lib/cinematic/romanceGuard'
 import { readAll } from '@/lib/supabase/readAll'
 import { filmNoteScore } from './filmNotes'
 import { isUserBannedUntil, readFilmAccountOrdinals, readFilmBatches } from './filmNotesRead'
-import type { Candidato } from './notas0101'
+import type { Candidato, Tipo } from './notas0101'
 
 export const route = '/api/admin/notas'
 const eventos = { route, table: 'events' }
@@ -18,7 +18,22 @@ type Video = {
   topic: string | null; script: string | null; title: string | null; duration: number | null; published_via: string | null
 }
 type Montagem = { user_id: string; session_id: string; render: string }
-type Origem = { created_at: string; user_id: string; session_id: string; debito: string; infantil: unknown; romance: unknown
+type Estilo = { visual?: string; estilo?: string; voz?: string; modo?: string; narrado?: boolean; fala?: unknown; conversaLonga?: unknown; narracao?: unknown }
+
+export function tipoDoPedido(r: Estilo): Tipo | null {
+  const look = r.visual || r.estilo
+  const visual = look === 'animated3d' ? 'cartoon 3D' : look === 'anime' ? 'anime' :
+    look === 'illustration' ? 'desenho' : look === 'photoreal' || look === 'noir' ? 'filme realista' : null
+  if (!visual) return null
+  if (r.voz === 'characters') return `${visual} · conversa`
+  if (r.voz === 'narrator') return `${visual} · narrado`
+  if (r.voz) return visual
+  if (r.modo === 'falado' || r.fala || r.conversaLonga) return `${visual} · conversa`
+  if (r.modo === 'narrado' || r.narrado === true || r.narracao) return `${visual} · narrado`
+  return visual
+}
+
+type Origem = Estilo & { created_at: string; user_id: string; session_id: string; debito: string; infantil: unknown; romance: unknown
   ideia: string | null; prompt: string | null; cenas: unknown; elenco: unknown; pedido: string | null }
 type Nota = { link: string; nota: unknown; defeitos: unknown }
 type Conta = { id: string; name: string | null; email: string }
@@ -77,6 +92,9 @@ async function origens(db: SupabaseClient, filmes: Video[]) {
     (await readAll<Montagem>(() => db.from('events').select('id,user_id,session_id,render:metadata->>render_id')
       .eq('name', 'compose_submission_claim').eq('metadata->>status', 'done').in('metadata->>render_id', lote) as never, eventos)).data!)
   const campos = 'id,created_at,user_id,session_id,debito:metadata->>resolution_reference,infantil:metadata->response->kids_cartoon,romance:metadata->response->romance_adulto,ideia:metadata->response->>original_idea,prompt:metadata->response->>prompt,cenas:metadata->response->scenes,elenco:metadata->response->quality_snapshot->characters,pedido:metadata->studio_order->>prompt'
+    + ',visual:metadata->studio_order->>look,voz:metadata->studio_order->>voice,estilo:metadata->response->quality_snapshot->style->>look'
+    + ',modo:metadata->response->kling4_trial->fala_2511->>modo,narrado:metadata->response->narrado_3112'
+    + ',fala:metadata->response->fala_exigida_2412,conversaLonga:metadata->response->fala_longa_2412,narracao:metadata->response->narration_voice'
   const registros = await readFilmBatches(montagens.map(m => m.session_id).filter(Boolean), async lote =>
     (await readAll<Origem>(() => db.from('events').select(campos).eq('name', 'cinematic_submission_claim')
       .eq('metadata->>status', 'settled').in('session_id', lote) as never, eventos)).data!)
@@ -127,7 +145,7 @@ export async function elegiveis(db: SupabaseClient, linhas: Video[], amostra = f
     const pedido = r.ideia?.trim() || r.pedido?.trim() || f.topic?.trim() || r.prompt?.trim()
     if (!pedido || !r.prompt || [pedido, f.topic, f.title, f.script, r.prompt, ...(Array.isArray(r.cenas) ? r.cenas.map(c => JSON.stringify(c)) : []), JSON.stringify(r.elenco)]
       .some(t => t && restrito(t))) return []
-    return [{ f, conta, pedido, debito: r.debito }]
+    return [{ f, conta, pedido, tipo: tipoDoPedido(r), debito: r.debito }]
   })
   const [estornos, revisoes] = await Promise.all([
     readFilmBatches(seguros.flatMap(s => [s.debito, s.f.render_id]), async lote =>
@@ -140,12 +158,12 @@ export async function elegiveis(db: SupabaseClient, linhas: Video[], amostra = f
   const devolvidos = new Set(estornos.map(e => e.render_id)), notas = new Map(revisoes.map(n => [n.link, n]))
   const saida: Candidato[] = []
   for (let i = 0; i < seguros.length; i += 8) {
-    const lote = await Promise.all(seguros.slice(i, i + 8).map(async ({ f, conta, pedido, debito }): Promise<Candidato | null> => {
+    const lote = await Promise.all(seguros.slice(i, i + 8).map(async ({ f, conta, pedido, tipo, debito }): Promise<Candidato | null> => {
       if (devolvidos.has(debito) || devolvidos.has(f.render_id)) return null
       const existe = await bucket.exists(f.user_id + '/' + f.render_id + '.mp4')
       if (existe.error || !existe.data) return null
       const n = notas.get(f.video_url)
-      return { id: f.id, url: f.video_url, origem: isInternalEmail(conta.email) ? 'nosso' : 'cliente',
+      return { id: f.id, tipo, url: f.video_url, origem: isInternalEmail(conta.email) ? 'nosso' : 'cliente',
         pedido: semConta(pedido, conta), duracao: Number(f.duration) > 0 ? Math.round(Number(f.duration)) : null,
         primeiro: ordem.get(f.id) === 1, criado: Date.parse(f.created_at), conferente: filmNoteScore(n?.nota),
         defeitos: Array.isArray(n?.defeitos) ? n.defeitos.filter(d => typeof d === 'string').map(d => semConta(d, conta)) : [] }

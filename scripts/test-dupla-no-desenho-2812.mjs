@@ -4,6 +4,7 @@ import { naCasa, fonteGit } from './test-support/dupla-abre-3012.mjs'
 import assert from 'node:assert/strict'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 import { mp4De, mundoDaRota, pedirFilme } from './test-support/rota-do-filme-2412.mjs'
+import { fichaNaCasa } from './test-support/filme-com-ficha-2712.mjs'
 import { comGestosPedidos, gestosDaProva, noFormatoPedido } from './test-support/dupla-formato-3012.mjs'
 
 // Volta atrás com as duas chaves internas, com o código e também com a reserva.
@@ -651,7 +652,8 @@ async function legendaNaMontagem(script, historia, extra = {}) {
   assert.ok(c.certa && c.inventadas === 1, JSON.stringify(c))
   const legendas = (fontes[0].source ?? fontes[0]).elements.filter(e => e.type === 'text' && e.track === 5).map(e => e.text).join(' ')
   assert.match(legendas, /bridge/i)
-  return { legendas, entrada: motor(r)[0].prompt }
+  assert.equal(motor(r).length, 1)
+  return { legendas, entrada: motor(r)[0], texto: r.json.voiceover_script }
 }
 
 async function conferirMontagem() {
@@ -663,9 +665,11 @@ async function conferirMontagem() {
   const anterior = base('82cb0b9a2') // pai de 0de20cf24, antes da conversa nesta base
   if (anterior) {
     const antes = await escrever(anterior.loader, tema, solo, { email: cliente })
-    const controle = await legendaNaMontagem(antes.script, solo, { ...opcoes, source: anterior.fonte })
+    const montar = (script, fonte) => legendaNaMontagem(script, solo, { ...opcoes,
+      source: Object.assign((p, s) => fichaNaCasa(p, fonte(p, s)), { gitFiles: fonte.gitFiles }) })
+    const controle = await montar(antes.script, anterior.fonte)
     const hoje = await escrever(atual, tema, solo, { email: cliente })
-    equals(await legendaNaMontagem(hoje.script, solo, opcoes), controle, 'texto do motor e legenda montada com um falante')
+    equals(await montar(hoje.script, naCasa), controle, 'pedido do motor, texto e legenda montada com um falante')
   }
   if (origemDosPedidos) for (const [texto, ps] of fixos) {
     const raw = respostaFraca(ps)
