@@ -136,13 +136,19 @@ const tela = createOfflineLoader({source:modo('public'),mocks:{
 }}})('components/FilmeCalado0101.tsx')
 const render=()=>{ indice=0; return tela.useFilmeCalado0101('en') }
 async function revisar(filmeId,undo=false) {
+  assert.equal(render().ocupado(),false)
   const tarefa=render().revisar('Sails at sunset, no voiceover or captions',15,()=>true,filmeId)
+  // A saída automática do estúdio parado conta segundos: ela espera a leitura e a escolha.
+  assert.equal(render().ocupado(),true)
   await new Promise(resolve=>setImmediate(resolve))
   const painel=render().tela
+  assert.equal(render().ocupado(),true)
   assert.equal(painel.props.children[0].props.children[0].props.children,'No narrator, no captions')
   if(undo) painel.props.children[0].props.children[1].props.onClick()
   render().tela.props.children[1].props.onClick()
-  return JSON.parse(JSON.stringify(await tarefa))
+  const resposta=JSON.parse(JSON.stringify(await tarefa))
+  assert.equal(render().ocupado(),false)
+  return resposta
 }
 const leituraPublica=await revisar(id)
 assert.deepEqual(JSON.parse(JSON.stringify(await render().revisar('The revised script',15,()=>true,id))),ambos)
@@ -372,6 +378,7 @@ const recorte=(a,b)=>{
   assert.ok(i>=0 && j>i)
   return clienteTela.slice(i,j)
 }
+assert.match(clienteTela,/<NadaAndando parado=\{\(\) => [^}]*&& !calado0101\.ocupado\(\)\}/)
 const antesDaMedida=recorte('    let tentativa0101: string','    verbatimOrderHoldRef.current = false')
 const condicao=recorte('      const baseChecagem = expandBaseRef.current','        // STUDIO-CONTADOR-VOZ')
 const antesDoEnvio=recorte('    const atual0101 = () => dispatchRevision','    const filmSubmission = mode')

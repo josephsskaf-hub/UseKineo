@@ -16569,7 +16569,7 @@ export default function GenerateClient({
           </div>
           <p key={line} className="ff-linha"><span className="ff-giro" aria-hidden="true" />{line}</p>
           <CortinaSaida key={phase} />
-          {phase === 'idle' && <NadaAndando parado={() => autoAnalyzeKeyRef.current !== null && !resumedRenderRef.current && !deSaidaRef.current} sair={() => { deSaidaRef.current = false; irParaACaixa(caixaDoPedidoRef.current ?? guardarParaACaixa(prompt)) }} />}{/* SAIDA-DA-PAREDE-2712 */}
+          {phase === 'idle' && <NadaAndando parado={() => autoAnalyzeKeyRef.current !== null && !resumedRenderRef.current && !deSaidaRef.current && !calado0101.ocupado()} sair={() => { deSaidaRef.current = false; irParaACaixa(caixaDoPedidoRef.current ?? guardarParaACaixa(prompt)) }} />}{/* SAIDA-DA-PAREDE-2712 */}
         </div>
         {fluxoA && <LugarDoAviso />}
       </main>

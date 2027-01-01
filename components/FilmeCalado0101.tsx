@@ -41,10 +41,16 @@ type Filme = { generationId: string; ideia: string; escolha: Promise<Resposta>; 
 type Revisao = { frase: string; concluir: (desfeito: boolean) => void }
 export function useFilmeCalado0101(idioma: MenuLanguage) {
   const ultima = useRef<Filme | null>(null)
+  const lendo = useRef(0)
   const [revisao, mostrar] = useState<Revisao | null>(null)
   const [desfeito, desfazer] = useState(false)
   const [, , , voltar, gerar, normal] = texto[idioma]
-  async function confirmar(filme: Filme, segundos: number, atual: () => boolean, fechar = false): Promise<Resposta> {
+  // Da leitura até a escolha da pessoa, a tela não está parada: a saída automática do estúdio espera.
+  async function confirmar(...args: Parameters<typeof perguntar>): Promise<Resposta> {
+    lendo.current++
+    try { return await perguntar(...args) } finally { lendo.current-- }
+  }
+  async function perguntar(filme: Filme, segundos: number, atual: () => boolean, fechar = false): Promise<Resposta> {
     const leitura = await consultar(filme.ideia, filme.generationId, fechar)
     filme.pendente = leitura === undefined
     if (!leitura) return 'falha_leitura'
@@ -87,5 +93,5 @@ export function useFilmeCalado0101(idioma: MenuLanguage) {
     <button type="button" className="mt-4 rounded-full px-5 py-3 font-bold" style={{ background: 'var(--accent)', color: 'var(--on-accent)' }}
       onClick={() => revisao.concluir(desfeito)}>{gerar}</button>
   </main>
-  return { revisar, encerrar, tela }
+  return { revisar, encerrar, tela, ocupado: () => lendo.current > 0 }
 }
