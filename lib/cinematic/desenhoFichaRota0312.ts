@@ -13,7 +13,7 @@
 
 export type ModoDesenhoFichaRota0312 = 'off' | 'internal' | 'public'
 /** 'off' = a main byte a byte. 'internal' = só a casa exata. 'public' = todos (prova paga + sim do dono antes). */
-export const DESENHO_FICHA_ROTA_0312: ModoDesenhoFichaRota0312 = 'internal'
+export const DESENHO_FICHA_ROTA_0312: ModoDesenhoFichaRota0312 = 'public'
 export const DESENHO_FICHA_ROTA_0312_VERSAO = 'desenho_ficha_rota_0312_v1'
 
 export function desenhoFichaRotaLigada0312(modo: ModoDesenhoFichaRota0312, casaExata: boolean): boolean {

@@ -47,7 +47,7 @@ async function suite(change) {
   const route = fonte(ROUTE, local(ROUTE)), routeBase = naBase(ROUTE)
 
   // ═══ A. a chave e a decisão pura ═══
-  assert.equal(m.DESENHO_FICHA_ROTA_0312, 'internal', 'a chave nasce em internal')
+  assert.equal(m.DESENHO_FICHA_ROTA_0312, 'public', 'aberta para todos desde 01/01: seis desenhos da casa guardaram o personagem nos três planos')
   igual([['off', true], ['off', false], ['internal', true], ['internal', false], ['public', true], ['public', false]].map(([k, c]) => m.desenhoFichaRotaLigada0312(k, c)), [false, false, true, false, true, true], 'A1 as 3 posições × casa/cliente')
   const dec = (modo, casaExata, estilizado, elenco) => m.decidirDesenhoFicha0312({ modo, casaExata, estilizado, elenco })
   const SIM = { admissao: true, juiz: true, folha: true }, NAO = { admissao: false, juiz: false, folha: false }
@@ -235,7 +235,7 @@ console.log('ok: guardião verde')
 const MUTANTES = [
   [MOD, "return modo === 'public' || (modo === 'internal' && casaExata === true)", "return modo !== 'off' || (modo === 'internal' && casaExata === true)"],
   [MOD, "(modo === 'internal' && casaExata === true)", "(modo === 'internal')"],
-  [MOD, "export const DESENHO_FICHA_ROTA_0312: ModoDesenhoFichaRota0312 = 'internal'", "export const DESENHO_FICHA_ROTA_0312: ModoDesenhoFichaRota0312 = 'public'"],
+  [MOD, "export const DESENHO_FICHA_ROTA_0312: ModoDesenhoFichaRota0312 = 'public'", "export const DESENHO_FICHA_ROTA_0312: ModoDesenhoFichaRota0312 = 'internal'"],
   [MOD, 'if (leads.length !== 1) return DESENHO_FICHA_NADA_0312', 'if (leads.length < 1) return DESENHO_FICHA_NADA_0312'],
   [MOD, 'if (s.estilizado !== true && !naoHumano) return DESENHO_FICHA_NADA_0312', 'if (s.estilizado !== true) return DESENHO_FICHA_NADA_0312'],
   [MOD, 'if (s.estilizado !== true && !naoHumano) return DESENHO_FICHA_NADA_0312', 'if (!naoHumano) return DESENHO_FICHA_NADA_0312'],
