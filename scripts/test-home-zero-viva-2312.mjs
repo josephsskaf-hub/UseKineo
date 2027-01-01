@@ -222,7 +222,7 @@ const plans = (o, width = 1600) => live(PLANS, plansProps, o, { width }, async (
   assert.equal(playing(), 6, 'manual play starts only the requested Studio grid')
 })
 
-// 3. The ChatGPT line sits under the box, so it cannot send anybody further down.
+// 3. The same script entry appears under the box for every source.
 const chatgpt = async o => {
   const load = loader({
     react: { ...React, useState: x => React.useState(x === false ? true : x) },
@@ -230,9 +230,8 @@ const chatgpt = async o => {
     '@/lib/analytics': { trackEvent() {}, trackClosedEvent() {} },
   }, o)
   const html = renderToStaticMarkup(React.createElement(load(BOX).default, { signedIn: false, openingOwner: null, stage: { head: null, story: null, rail: null, active: { kind: 'film', id: 'x', title: '', src: '', poster: '' } }, opening: ({ controls }) => React.createElement('main', null, React.createElement('textarea'), controls) }))
-  const [, line] = html.match(/data-home-idea-chatgpt="">(.*?)<\/p>/) ?? []
-  assert.ok(html.indexOf('data-home-idea-chatgpt') > html.indexOf('<textarea'), 'the line comes after the box')
-  assert.equal(line, 'Coming from ChatGPT? Paste your script.', 'the line names no place')
+  assert.ok(html.indexOf('>Use my script<') > html.indexOf('<textarea'), 'script button follows the box')
+  assert.ok(!html.includes('data-home-idea-chatgpt'), 'no source-specific line')
 }
 
 // 4. The last image stays until the next one has arrived.
@@ -355,7 +354,7 @@ const broken = [
   ['plans', PLANS, 'parado={!anda}', '', /pause stops the films/],
   ['plans', PLANS, 'if (!anda || sobre) return', 'if (sobre) return', /pause stops the exchange/],
   ['plans', PLANS, 'onClick={() => assiste(id)}', '', /watch opens the whole film/],
-  ['chatgpt', BOX, 'Paste your script.', 'Paste your script below.', /names no place/],
+  ['chatgpt', BOX, '<ScriptToggle active={exact}', '<ScriptToggle active={true}', /script button follows/],
   ['opening', STAGE, "[[naFrente, 'atual']]", "[[cena, 'atual']]", /the first scene stays/],
   ['opening', STAGE, '!img?.complete || !img.naturalWidth', 'false', /the first scene stays/],
 ]

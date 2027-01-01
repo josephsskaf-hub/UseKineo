@@ -38,10 +38,12 @@ function oldContent(html) {
   const body = doc.querySelector('body') || doc
   // Compare the original text outside the reviewed question, date and lead.
   for (const item of body.querySelectorAll('details,small')) {
-    if (item.text === 'Story guide reviewed 2026-12-30' ||
+    if (/^Story guide reviewed 2026-12-30(?: · Kineo credits since 2027-01-01)?$/.test(item.text) ||
         item.querySelector('summary')?.text === 'How do I give a short film a beginning, middle and end?') item.remove()
   }
   for (const el of body.querySelectorAll('style,script,template,noscript,#story-builder,a[href="#story-builder"]')) el.remove()
+  // Compare both versions without the mode switch, which moved below the submit button.
+  for (const el of body.querySelectorAll('.kpl-arrival [aria-label="Start with"],.kpl-arrival .cena-roteiro')) el.remove()
   return {
     text: norm(body.text).replace('Give your character a goal, a setback and a final action. Repeat the same name and outfit in each scene.', 'Try Lumi’s story or paste a script from ChatGPT.'),
     links: body.querySelectorAll('a[href]').map(a => [a.getAttribute('href'), norm(a.text)]),
@@ -105,7 +107,7 @@ const oldMap = map(previous), newMap = map(load)
 const storyURL = 'https://www.usekineo.com' + path
 const reviewed = new Set(['/ai-kids-cartoon-videos','/kineo-in-claude','/ai-video-with-talking-characters'].map(p => 'https://www.usekineo.com' + p))
 assert.deepEqual(newMap.filter(([url]) => url !== storyURL), oldMap.filter(([url]) => url !== storyURL).map(([url, date]) =>
-  [url, url.endsWith('/ai-video-with-talking-characters') ? '2026-12-31T00:00:00.000Z' : reviewed.has(url) && date < '2026-12-30' ? '2026-12-30T00:00:00.000Z' : date]))
+  [url, url.endsWith('/ai-video-with-talking-characters') && date < '2026-12-31' ? '2026-12-31T00:00:00.000Z' : reviewed.has(url) && date < '2026-12-30' ? '2026-12-30T00:00:00.000Z' : date]))
 const expectedDate = load('lib/credits/vitrine2701.ts').REGRA_DA_VITRINE === 'segundo' ? '2027-01-01' : '2026-12-30'
 assert.deepEqual(newMap.filter(([url]) => url === storyURL).map(([,date]) => date.slice(0,10)), [expectedDate])
 assert.equal(load(story).STORY_VIDEO_UPDATED, '2026-12-30')

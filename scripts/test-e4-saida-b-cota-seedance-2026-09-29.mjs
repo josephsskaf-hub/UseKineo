@@ -223,7 +223,10 @@ async function ativa({ country, perfil, criadoEm = new Date(AGORA_FIXTURE).toISO
     const x = await ativa({ country: 'PK', perfil: { id: 'u-1', trial_status: 'region_paid_only', plan: 'free', has_paid: false, video_credits: 0 } })
     checa('conta que já era region_paid_only (clipe usado) entra de novo: 0 crédito, nenhum region_free_clip_granted', x.db.estado.perfil.video_credits === 0 && !x.eventos.some((e) => e.name === 'region_free_clip_granted'))
   }
-  for (const c of ['US', 'ES', 'GB', 'BR', 'MX', null]) {
+  // KINEO-PAISES-FECHO-0101 — conta nova do México não recebe mais o trial (a conta que já existe segue na lista).
+  const mx = await ativa({ country: 'MX' })
+  checa('cadastro novo de MX (01/01/2027): region_paid_only, sem trial', mx.r.activated !== true && mx.db.estado.perfil.trial_status === 'region_paid_only')
+  for (const c of ['US', 'ES', 'GB', 'BR', 'ZA', null]) {
     const x = await ativa({ country: c })
     checa(`cadastro novo de ${c ?? 'país nulo'}: trial concedido (${x.db.estado.perfil.video_credits} cr)`, x.r.activated === true && x.db.estado.perfil.trial_status === 'active' && x.db.estado.perfil.video_credits > 0)
   }
