@@ -470,10 +470,10 @@ async function suite(change) {
 import { decidirRomanceAdulto } from '@/lib/cinematic/romanceGuard'
 import { iniciarEstilo0101, permitido0101, leiturasInternas0101 } from '@/lib/cinematic/estiloNoTextoServer0101'
 `, ''],
-      [`    const casal0101 = typeof decidirRomanceAdulto === 'function' && decidirRomanceAdulto(topicOriginal).ativo
+      [`    const casal0101 = typeof decidirRomanceAdulto === 'function' && [topicOriginal, body.original_idea].some(t => typeof t === 'string' && decidirRomanceAdulto(t).ativo)
     const fechado0101 = casal0101 && !casalLigado0101(casa2912)
     const interna0101 = typeof leiturasInternas0101 !== 'undefined' ? leiturasInternas0101.getStore() : undefined
-    const leituraEstilo0101 = !fechado0101 && (typeof apenasNarracao0101 === 'undefined' || !apenasNarracao0101 || interna0101) && typeof permitido0101 === 'function' && permitido0101(body, Number(body.targetSeconds), casa2912) && topicOriginal && topicOriginal.length <= 24000
+    let leituraEstilo0101 = !fechado0101 && (typeof apenasNarracao0101 === 'undefined' || !apenasNarracao0101 || interna0101) && typeof permitido0101 === 'function' && permitido0101(body, Number(body.targetSeconds), casa2912) && topicOriginal && topicOriginal.length <= 24000
       ? interna0101 !== undefined ? interna0101 : iniciarEstilo0101(body, user.id, topicOriginal, casal0101)
       : null
     const planoEstilo0101 = () => leituraEstilo0101?.plano() ?? {}
@@ -486,6 +486,7 @@ import { iniciarEstilo0101, permitido0101, leiturasInternas0101 } from '@/lib/ci
 `, ''],
       ['metadata: { ...marcaEstilo0101(), ', 'metadata: { ', 2],
       ['...cartao2812(script), ...marcaEstilo0101(),', '...cartao2812(script),'],
+      ["    if (typeof leituraEstilo0101 !== 'undefined' && leituraEstilo0101 && !casalLigado0101(casa2912) && decidirRomanceAdulto(script).ativo) leituraEstilo0101 = null\n", ''],
       ['    Object.assign(tamanhoFinal, planoEstilo0101())\n', ''],
       ['NextResponse.json({ ...planoEstilo0101(), ', 'NextResponse.json({ ', 5],
       ['        ...planoEstilo0101(),\n', ''],

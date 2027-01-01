@@ -496,10 +496,10 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
     // A extração da fala pronta dispensa o classificador. O editor pede também a prévia.
     const apenasNarracao0101 = !!pronta2812 && body.previa_estilo_0101 !== true && body.estilo_apenas_0101 !== true
     // Push #316 — language selection (en | pt | es), defaults to English.
-    const casal0101 = typeof decidirRomanceAdulto === 'function' && decidirRomanceAdulto(topicOriginal).ativo
+    const casal0101 = typeof decidirRomanceAdulto === 'function' && [topicOriginal, body.original_idea].some(t => typeof t === 'string' && decidirRomanceAdulto(t).ativo)
     const fechado0101 = casal0101 && !casalLigado0101(casa2912)
     const interna0101 = typeof leiturasInternas0101 !== 'undefined' ? leiturasInternas0101.getStore() : undefined
-    const leituraEstilo0101 = !fechado0101 && (typeof apenasNarracao0101 === 'undefined' || !apenasNarracao0101 || interna0101) && typeof permitido0101 === 'function' && permitido0101(body, Number(body.targetSeconds), casa2912) && topicOriginal && topicOriginal.length <= 24000
+    let leituraEstilo0101 = !fechado0101 && (typeof apenasNarracao0101 === 'undefined' || !apenasNarracao0101 || interna0101) && typeof permitido0101 === 'function' && permitido0101(body, Number(body.targetSeconds), casa2912) && topicOriginal && topicOriginal.length <= 24000
       ? interna0101 !== undefined ? interna0101 : iniciarEstilo0101(body, user.id, topicOriginal, casal0101)
       : null
     const planoEstilo0101 = () => leituraEstilo0101?.plano() ?? {}
@@ -1475,6 +1475,7 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
     }
 
     if (!colado.pasted && body.revisao_3012 !== 'colado' && !/^verbatim$/i.test(String(body.script_mode))) script = marcarCenas3112(script)
+    if (typeof leituraEstilo0101 !== 'undefined' && leituraEstilo0101 && !casalLigado0101(casa2912) && decidirRomanceAdulto(script).ativo) leituraEstilo0101 = null
     const palavrasFinais = faixaNossa ? falaNaReguaDaGuarda(script) : scriptWordCount(script)
     const cabe = !curtoParaOAlvo(script) && !acima(script)
     if (limite3112 && velocidade3112 && velocidade3112 !== 1 && !parseSpeed(script)) script = `Speed: ${velocidade3112}\n${script}`

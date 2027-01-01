@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import ts from 'typescript'
 import { readFileSync } from 'node:fs'
 import { randomUUID } from 'node:crypto'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
@@ -10,10 +11,11 @@ const storage = () => ({
 })
 const sessionStorage = storage(), localStorage = storage()
 const window = { location: new URL('https://example.test/create/film'), sessionStorage, localStorage }
+const document = {}
 let chamadas = 0
 const anime = { style: 'anime', technique: [], finish: [], palette: [] }
 const load = createOfflineLoader({
-  globals: { window, document: {}, crypto: { randomUUID }, localStorage, sessionStorage, AbortController },
+  globals: { window, document, Date, crypto: { randomUUID }, localStorage, sessionStorage, AbortController },
   env: { SUPABASE_SERVICE_ROLE_KEY: randomUUID() },
   mocks: { '../openaiDireto2512': { openaiDireto2512: () => ({ chat: { completions: { create: async () => {
     chamadas++
@@ -130,6 +132,48 @@ for (const mudou of [true, false, undefined]) {
   saveFilmReturn(dono,id,{...review,look_changed:true})
   await editor('mudança no plano',peekFilmDraft(dono,id),true)
 }
+// Do cartão ao corpo efetivamente enviado, com estilo público e casal interno.
+const api=createOfflineLoader({source:(f,t)=>t.replace("ESTILO_NO_TEXTO_0101: Modo = 'internal'","ESTILO_NO_TEXTO_0101: Modo = 'public'")})('lib/cinematic/estiloNoTexto0101.ts')
+const {decidirRomanceAdulto}=load('lib/cinematic/romanceGuard.ts')
+function corpo({filmLook,publicLookEntry},searchParams,casa=false,fonte=gerar,ideia){
+  const escolha=fonte.match(/const casaEstilo0101 = [\s\S]*?const cliqueEstilo0101 = .*/)[0]
+  const campos=fonte.match(/\.\.\.\(filmLook \? \{ look: filmLook .*\n.*look_source.*\n.*look_changed.*/)[0]
+  return Function('internalWait3112','pedidoComoCliente3112','estiloLigado0101','casalLigado0101','decidirRomanceAdulto','prompt','filmLook','publicLookEntry','searchParams','structuredScriptRef','ideiaDoRoteiroRef',
+    'const trocaEstilo0101=null,restoredFilmDraft=null,filmReturn=null;'+escolha+'\nreturn {'+campos+'}')(casa,()=>({como_cliente:casa}),api.estiloLigado0101,api.casalLigado0101,decidirRomanceAdulto,searchParams.get('prompt'),filmLook,publicLookEntry,searchParams,{current:texto},{current:{roteiro:texto,ideia}})
+}
+const real={filmLook:'photoreal',publicLookEntry:true}, qReal=new URLSearchParams({prompt:texto,look_changed:'1'})
+const comum=corpo(real,qReal)
+await conferir('Realistic contra anime',comum,true)
+const ensaio=fonte=>assert.deepEqual(corpo(real,qReal,true,fonte),comum)
+ensaio(gerar)
+const casal=fonte=>marca(corpo(real,qReal,true,fonte,'A romantic date by the river.'),false,'casal na ideia')
+casal(gerar)
+assert.throws(()=>casal(gerar.replace(', ideiaEstilo0101].some','].some')),assert.AssertionError)
+assert.throws(()=>ensaio(gerar.replace('estiloLigado0101(casaEstilo0101)','estiloLigado0101(casaEstilo0101) && !pedidoComoCliente3112().como_cliente')),assert.AssertionError)
+
+const draft={text:'A florist picks a rose.',look:'animated3d',duration:15,language:'en',engine:'seedance',aspect:'9:16',verbatim:false,dialogue:null}
+const destino=sendFilmRequest(dono,draft,'/studio/create?look=animated3d&look_source=create_film&prompt='+encodeURIComponent(draft.text))
+const id=new URL(destino,window.location).searchParams.get('pedido')
+assert.match(document.cookie,/Max-Age=180;/)
+const agora=Date.now
+let salvo
+try{
+  Date.now=()=>agora()+181000
+  document.cookie=''
+  salvo=readFilmRequest(dono,id)
+}finally{Date.now=agora}
+const local=ler('app/(dashboard)/studio/create/PedidoLocal.tsx')
+function recarga(fonte){
+  const js=ts.transpile(fonte.slice(fonte.indexOf('function savedLook'),fonte.indexOf('export default'))+
+    'function render(request,props,id){'+fonte.slice(fonte.indexOf('  const query = new URLSearchParams(request?.query)')),{jsx:ts.JsxEmit.React,target:ts.ScriptTarget.ES2022})
+  const render=Function('React','GenerateClient',js+';return render')({createElement:(_,props)=>props},null)
+  const entrada=props=>corpo(render({query:salvo.query.toString()},props,id),salvo.query)
+  const normal=entrada({filmLook:'animated3d',publicLookEntry:true})
+  assert.deepEqual(normal,{look:'animated3d',look_source:'create_film'})
+  assert.deepEqual(entrada({}),normal)
+}
+recarga(local)
+assert.throws(()=>recarga(local.replace(" || query.get('look_source') === 'create_film'",'')),assert.AssertionError)
 // A ausência da marca mantém o cartão salvo e permite a técnica do texto.
 const antigo = {look:'photoreal',prompt:texto,duration:15}
 await conferir('fila sem marca',corpoDaRetomada(antigo,randomUUID()),false)

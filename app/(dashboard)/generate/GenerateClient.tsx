@@ -2279,12 +2279,6 @@ export default function GenerateClient({
   const [premiereClips, setPremiereClips] = useState<{ status: string; url: string | null }[]>([])
   const [renderId, setRenderId] = useState<string | null>(null)
   const firstLook = useFirstLook(renderId, phase)
-  const estiloDisponivel0101 = estiloLigado0101(internalWait3112) && !pedidoComoCliente3112().como_cliente
-  const estiloCasal0101 = estiloDisponivel0101 && casalLigado0101(internalWait3112)
-  const estiloAtivo0101 = estiloDisponivel0101 && (estiloCasal0101 || !decidirRomanceAdulto(prompt).ativo)
-  const escolhaEstilo0101 = !!trocaEstilo0101 || (restoredFilmDraft?.look ? restoredFilmDraft.look_changed === true
-    : filmReturn?.look ? filmReturn.look_changed === true : searchParams?.get('look_changed') === '1')
-  const cliqueEstilo0101 = estiloAtivo0101 && escolhaEstilo0101
   const podeLer0101 = ligado0101(casa3112) && mode === 'cinematic_ai' && aiEngine === 'seedance' &&
     voiceMode === 'narrator' && !kidsCartoonId && !myVoiceUrl && !useClonedVoice
   const newWait = espera3112 && fluxoA && mode === 'cinematic_ai' && !avatarImageUrl
@@ -2971,6 +2965,17 @@ export default function GenerateClient({
   // KINEO-K4-SUJEITO-0111 — a ideia que a pessoa digitou e o roteiro que o /api/generate-script escreveu a partir DELA. Vai ao servidor
   // (original_idea) só quando o roteiro despachado é exatamente esse: o sujeito obrigatório do Kling 4 sai do pedido, nunca do roteiro.
   const ideiaDoRoteiroRef = useRef<{ ideia: string; roteiro: string; segundos?: number; pronta?: boolean; palavras3012?: boolean; postagem?: string; inteira?: string; fora?: string; look?: FilmLook } | null>(null) // KINEO-FILME-GRATIS-COMECA-0211b: + a duração para a qual o escritor mediu o roteiro
+
+  const casaEstilo0101 = internalWait3112 && !pedidoComoCliente3112().como_cliente
+  const estiloDisponivel0101 = estiloLigado0101(casaEstilo0101)
+  const estiloCasal0101 = casalLigado0101(casaEstilo0101)
+  const roteiroEstilo0101 = structuredScriptRef.current
+  const ideiaEstilo0101 = ideiaDoRoteiroRef.current?.roteiro === roteiroEstilo0101 ? ideiaDoRoteiroRef.current.ideia : ''
+  const estiloAtivo0101 = estiloDisponivel0101 && (estiloCasal0101 ||
+    ![prompt, roteiroEstilo0101, ideiaEstilo0101].some(t => t && decidirRomanceAdulto(t).ativo))
+  const escolhaEstilo0101 = !!trocaEstilo0101 || (restoredFilmDraft?.look ? restoredFilmDraft.look_changed === true
+    : filmReturn?.look ? filmReturn.look_changed === true : searchParams?.get('look_changed') === '1')
+  const cliqueEstilo0101 = estiloAtivo0101 && escolhaEstilo0101
 
   function resumedStyle(text: string) {
     return restoredPreview.prompt.trim() === text.trim() ? restoredPreview.style : undefined
@@ -15562,7 +15567,7 @@ export default function GenerateClient({
   const showScriptPreview = phase === 'script_preview'
   const showDialoguePlan = filmVoiceEnabled() && mode === 'cinematic_ai' && voiceForFilm(duration, prompt) === 'characters'
   const filmPlanSource = showScriptPreview ? structuredScriptRef.current ?? '' : ''
-  const verEstilo0101 = estiloAtivo0101 && (estiloCasal0101 || !decidirRomanceAdulto(filmPlanSource).ativo) && showScriptPreview && mode === 'cinematic_ai' && voiceMode === 'narrator' &&
+  const verEstilo0101 = estiloAtivo0101 && showScriptPreview && mode === 'cinematic_ai' && voiceMode === 'narrator' &&
     !kidsCartoonId && !estrelaRef.current && !avatarImageUrl && !(searchParams && filmeDeOrigemDoLink(searchParams)) && duration >= 15 && duration <= 60
   const roteiro0101 = filmPlanSource.trim()
   const leituraEstilo0101 = previaEstilo0101?.roteiro === roteiro0101 ? previaEstilo0101 : undefined
@@ -15572,7 +15577,7 @@ export default function GenerateClient({
     if (!verEstilo0101 || !roteiro0101 || leituraEstilo0101 || cliqueEstilo0101) return
     const abort = new AbortController()
     void fetch('/api/generate-script', { method: 'POST', signal: abort.signal, headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ estilo_apenas_0101: true, topic: roteiro0101, targetSeconds: duration }) })
+      body: JSON.stringify({ estilo_apenas_0101: true, topic: roteiro0101, targetSeconds: duration, ...pedidoComoCliente3112() }) })
       .then(r => r.ok ? r.json() : null).then(d => {
         if (!abort.signal.aborted && d?.estilo_0101) setPreviaEstilo0101({ roteiro: roteiro0101, pedido: roteiro0101, estilo_0101: d.estilo_0101, prova_estilo_0101: d.prova_estilo_0101 })
       }).catch(() => {})

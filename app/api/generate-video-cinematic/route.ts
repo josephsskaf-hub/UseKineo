@@ -2098,7 +2098,8 @@ async function manipularPost(req: NextRequest): Promise<NextResponse> {
     const pedidoDoCliente = typeof body.original_idea === 'string' && body.original_idea.trim() ? body.original_idea : isSeriesContinuationPrompt(intake.text) ? null : intake.text // KINEO-PEDIDO-DO-CLIENTE-1111
     const ideiaNaFicha = ideiaNaFichaLigada(IDEIA_NA_FICHA, isInternalEmail(user.email)) ? fichaDaIdeia(pedidoDoCliente, prompt) : null // KINEO-IDEIA-FICHA-ASSUNTO-1211 (C) — a pessoa e o produto descritos na ideia viram a ficha única de todos os planos; 'internal' até os filmes pagos de prova (lib/cinematic/ideiaNaFicha)
     const casaVisual0101 = !contaDaCasaNoEnsaio2412 && body.como_cliente !== true && contaDaCasaExata2511(user.email)
-    const casalFechado0101 = typeof casalLigado0101 === 'function' && !casalLigado0101(casaVisual0101) && decidirRomanceAdulto(prompt).ativo
+    const casalAberto0101 = typeof casalLigado0101 === 'function' && casalLigado0101(casaVisual0101)
+    const casalFechado0101 = typeof decidirRomanceAdulto === 'function' && !casalAberto0101 && [prompt, pedidoTodo2512, body.original_idea].some(t => typeof t === 'string' && decidirRomanceAdulto(t).ativo)
     const visual0101 = !(typeof casalFechado0101 !== 'undefined' && casalFechado0101) && pedidoVisual0101(body as Record<string, unknown>, Number(body.duration), casaVisual0101) && !isSeriesContinuationPrompt(intake.text)
     const pessoaPedida = pessoaDoPedido(pedidoDoCliente, visual0101 && (body.script_mode !== 'verbatim' || !!body.original_idea)) ?? ideiaNaFicha?.pessoa ?? null // KINEO-PESSOA-DO-PEDIDO-1111 · KINEO-IDEIA-FICHA-ASSUNTO-1211 — ligado e a leitura de sempre vazia: a da ideia, com os complementos colados à pessoa ("A woman in her late twenties with …") — a pessoa sem nome do pedido original (24564d97: "a young blonde woman … pastel pink outfit" virou silhueta morena)
     const formatoVisual = formatoComEstrela(formatoComPessoaDoPedido(decidirFormato(prompt, tagFacelessPresente), pessoaPedida), estrelaPedida((body as { estrela?: unknown }).estrela)) // KINEO-ESTRELA-DO-FILME-2026-09-29
@@ -2108,7 +2109,7 @@ async function manipularPost(req: NextRequest): Promise<NextResponse> {
     const planosComNomeProprio: typeof planosComNomeProprioDeSempre = (planos, o) => planosComNomeProprioDeSempre(planos, { ...o, daPessoa: textoDaPessoa2812 })
     // KINEO-ROMANCE-ADULTO-2026-10-13 — pedido romântico (lib/cinematic/romanceGuard; só o texto do CLIENTE): mostra as duas pessoas
     // KINEO-ROMANCE-ADULTO-2026-10-13 — (character_story, nunca o faceless que apagava "man/woman"); a tag [faceless] e o apresentador pedido vencem.
-    const romanceAdulto = romanceDoPedido2812(prompt, pedidoTodo2512 ?? (typeof body.original_idea === 'string' ? body.original_idea : null)) /* ADULTOS-NA-CENA-2812 — a decisão é a de sempre, pelo roteiro; `semCrianca` só dá licença para trocar o par de menores que um escritor nosso inventar */ // KINEO-ROMANCE-ADULTO-2026-10-13
+    const romanceAdulto = romanceDoPedido2812(prompt, pedidoTodo2512 ?? (typeof body.original_idea === 'string' ? body.original_idea : null), typeof casalAberto0101 !== 'undefined' && casalAberto0101) /* ADULTOS-NA-CENA-2812 — `semCrianca` só dá licença para trocar o par de menores que um escritor nosso inventar */ // KINEO-ROMANCE-ADULTO-2026-10-13
     if (romanceAdulto.ativo && !tagFacelessPresente && formatoVisual.modo === 'documentary_faceless') Object.assign(formatoVisual, { modo: 'character_story', motivo: `${romanceAdulto.motivo}: as duas pessoas aparecem, mudas, adultas` }) // KINEO-ROMANCE-ADULTO-2026-10-13
     // KINEO-META95-PERSONAGEM-2010 — a folha de personagem pedida (conta interna + formatFlags "personagem"; PERSONAGEM_PUBLIC=false) e um roteiro COM personagem: o filme mostra o personagem
     // KINEO-META95-PERSONAGEM-2010 — (character_story, como a Estrela e o romance fazem) — o faceless apagava o protagonista (C5 do diagnóstico). Cliente que manda o campo: nada muda.
@@ -2493,7 +2494,7 @@ async function manipularPost(req: NextRequest): Promise<NextResponse> {
     // 'pending' → "already being submitted" → a tela espera e recebe o resultado do 1º envio.
     const promptDoPedido = prompt
     const lerEstiloDoFilme0101 = typeof permitido0101 === 'function' && !estrelaAtiva && !privatePair && !desenhoInfantil.ativo &&
-      (!romanceAdulto.ativo || (typeof casalFechado0101 !== 'undefined' && !casalFechado0101)) &&
+      (typeof casalFechado0101 !== 'undefined' ? !casalFechado0101 : !romanceAdulto.ativo) &&
       permitido0101(body, duration, body.como_cliente !== true && contaDaCasaExata2511(user.email))
       ? iniciarEstilo0101(body, user.id, (pedidoTodo2512 || ideiaDaTela1311 || prompt).trim(), romanceAdulto.ativo) : null
     const lineArt15 = duration === 15 && isSeedance15(body.engine) && !desenhoInfantil.ativo &&
@@ -5213,7 +5214,8 @@ ${prompt}`) } catch { return null } })()
       explicitFilmLook,
       typeof pedidoTodo2512 === 'string' && pedidoTodo2512.trim() ? pedidoTodo2512 : body.original_idea, // 3D-ADULTO-2812 — só para o tom do 3D
     )
-    const estiloLido0101 = typeof lerEstiloDoFilme0101 !== 'undefined' && lerEstiloDoFilme0101 && !qualidadeHerdada?.style && !herancaPersonagem0612 && !dupla2812 ? lerEstiloDoFilme0101?.fechar() : null
+    const casalNoRoteiro0101 = typeof lerEstiloDoFilme0101 !== 'undefined' && lerEstiloDoFilme0101 && typeof ideiaNoEscritor !== 'undefined' && ideiaNoEscritor.usar && !romanceAdulto.ativo && decidirRomanceAdulto(prompt).ativo
+    const estiloLido0101 = !casalNoRoteiro0101 && typeof lerEstiloDoFilme0101 !== 'undefined' && lerEstiloDoFilme0101 && !qualidadeHerdada?.style && !herancaPersonagem0612 && !dupla2812 ? lerEstiloDoFilme0101?.fechar() : null
     if (lineArt15 && seedanceShortFilm && estiloLido0101?.estilo_0101.venceu !== 'clique') Object.assign(styleAnchor, lineArt15.style)
     if (estiloLido0101?.estilo_0101.venceu === 'texto' || (estiloLido0101?.estilo_0101.venceu === 'clique' && explicitFilmLook)) {
       const l = estiloLido0101.leitura
