@@ -17,7 +17,14 @@ const local = (f) => lf(readFileSync(f, 'utf8'))
 const daBase = (f) => lf(execSync(`git show origin/main:${f}`, { encoding: 'utf8', maxBuffer: 64 << 20 }))
 const igual = (a, b, m) => assert.equal(JSON.stringify(a), JSON.stringify(b), m)
 const BASE = Object.fromEntries([Q, P, S, R].map((f) => [f, daBase(f)]))
-const lb = createOfflineLoader({ env: { OPENAI_API_KEY: 'k' }, source: (rel, t) => BASE[rel] ?? t })
+// A main também tem N4-a. Isole a ação da cena-mãe nos dois lados da comparação.
+function semN4a(rel, t) {
+  if (rel !== Q) return t
+  const chave = 'export const METADE_COM_ACAO_DA_CENA_0412: boolean = true'
+  assert.equal(t.split(chave).length, 2, 'chave da ação da cena-mãe')
+  return t.replace(chave, 'export const METADE_COM_ACAO_DA_CENA_0412: boolean = false')
+}
+const lb = createOfflineLoader({ env: { OPENAI_API_KEY: 'k' }, source: (rel, t) => semN4a(rel, BASE[rel] ?? t) })
 const Qb = lb('@/' + Q), Pb = lb('@/' + P), Sb = lb('@/' + S), { parseUserScript } = lb('@/lib/scriptParser.ts')
 
 // o descritor REAL da rota (a lista, o sistema e a mensagem), recortado e executado com os nomes que ele lê
@@ -34,7 +41,6 @@ const PROSA = 'A plane vanished over the ocean in 1950. Nobody ever found it.'
 async function suite(change) {
   // [KINEO-METADE-COM-ACAO-DA-CENA-0412] este guardião mede a chave PLANO_SEM_LUGAR_2511 sozinha contra a main (B: "nada da ação da cena-mãe entra"):
   // a metade com a ação da cena-mãe (N4-a, chave própria) fica desligada aqui; quem a mede é scripts/test-n4a-metade-com-acao-0412.mjs
-  const semN4a = (rel, t) => (rel === Q ? t.replace('export const METADE_COM_ACAO_DA_CENA_0412: boolean = true', 'export const METADE_COM_ACAO_DA_CENA_0412: boolean = false') : t)
   const muda = (rel, t) => semN4a(rel, change && rel === change[0] ? t.split(change[1]).join(change[2]) : t)
   const L = createOfflineLoader({ env: { OPENAI_API_KEY: 'k' }, globals: { AbortController, AbortSignal, setTimeout, clearTimeout }, source: (rel, t) => muda(rel, t) })
   const q = L('@/' + Q), p = L('@/' + P), s = L('@/' + S)
@@ -53,7 +59,7 @@ async function suite(change) {
     const iAdd = rota.indexOf(`    if (typeof planoSemLugar2511 !== 'undefined' && planoSemLugar2511) PISTA_DE_CLIMA_2511.add(classicVisualPolicy)`), iPol = rota.indexOf('    const classicVisualPolicy: VisualPromptPolicy = {'), iDesc = rota.indexOf('generateCinematicDescriptions(secoesParaODescritor(parsedScript.segments)')
     assert.ok(iPol > 0 && iAdd > iPol && iDesc > iAdd, 'A: a política do pedido é marcada logo depois de nascer e antes do 1º pedido ao descritor')
     assert.ok(rota.includes('const PISTA_DE_CLIMA_2511 = new WeakSet<object>()') && rota.includes("  const pistaDeClima2511 = typeof PISTA_DE_CLIMA_2511 !== 'undefined' && PISTA_DE_CLIMA_2511.has(visualPolicy)"), 'A: o descritor lê a marca da política do seu pedido')
-    const iQ = rota.indexOf('      const q = kling4PlanoPorSecao && verbatim && parsedScript.segments.length > scenes.length'), iB = rota.indexOf(`      if (q && typeof planoSemLugarMetade0412 !== 'undefined' && planoSemLugarMetade0412) q.prompts.splice(0, q.prompts.length, ...comLugarNasMetades2511(q.prompts, q.grupos, parsedScript.segments))`), iS = rota.indexOf('      if (q && sujeitoAparenciaLigada()', iQ)
+    const iQ = rota.indexOf('      const q = !kling4Encaixe.r && kling4PlanoPorSecao && verbatim && parsedScript.segments.length > scenes.length'), iB = rota.indexOf(`      if (q && typeof planoSemLugarMetade0412 !== 'undefined' && planoSemLugarMetade0412) q.prompts.splice(0, q.prompts.length, ...comLugarNasMetades2511(q.prompts, q.grupos, parsedScript.segments))`), iS = rota.indexOf('      if (q && sujeitoAparenciaLigada()', iQ)
     assert.ok(iQ > 0 && iB > iQ && iS > iB, 'B: a linha nova logo depois da montagem das metades do envio') }
   assert.equal(rota.split("...(typeof planoSemLugar2511 !== 'undefined' && planoSemLugar2511 ? { pistaDeClima: true } : {})").length - 1, 3, 'os 3 pedidos ao supervisor')
 
