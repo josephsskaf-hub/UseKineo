@@ -169,11 +169,11 @@ function conversaLonga(ideia: string) {
 
 const manterPalavras0101 = new RegExp('(?<![\\p{L}])(?:' + [
   "(?:don['’]t|do\\s+not)\\s+(?:change|rewrite|alter|paraphrase|reword|edit|modify|shorten|summari[sz]e)",
-  'without\\s+(?:changing|altering|paraphrasing|rewording|editing)\\s+(?:a\\s+(?:single\\s+)?word|any(?:thing|\\s+words?)|(?:my|the)\\s+(?:words?|text|wording|script))',
+  'without\\s+(?:changing|altering|paraphrasing|rewording|editing)\\s+(?:a\\s+(?:single\\s+)?word|any\\s+words?|(?:my|the)\\s+(?:words?|text|wording|script))',
   'keep\\s+(?:every\\s+word|(?:my|the)\\s+(?:exact\\s+|original\\s+)?(?:wording|words|phrasing|text))',
-  'n[aã]o\\s+(?:mude|altere|modifique|reescreva|parafraseie|resuma)|sem\\s+(?:mudar|alterar|modificar|resumir)\\s+(?:nada|(?:nenhuma|uma)\\s+palavra|o\\s+texto|as\\s+palavras)',
-  'no\\s+(?:cambi(?:es?|ar)|modifi(?:ques?|car)|alter(?:es?|ar)|reescrib(?:as?|ir)|parafrase(?:es?|ar)|resum(?:as?|ir))|sin\\s+(?:cambiar|modificar|alterar|resumir)\\s+(?:nada|(?:ni\\s+)?una\\s+palabra|el\\s+texto|las\\s+palabras)',
-  "ne\\s+(?:change[sz]?|modifie[sz]?|reformule[sz]?|résume[sz]?)\\s+(?:pas|rien|aucun)|sans\\s+(?:changer|modifier|reformuler)\\s+(?:un\\s+mot|rien|le\\s+texte|les\\s+mots)|mot\\s+pour\\s+mot|mot\\s+à\\s+mot",
+  'n[aã]o\\s+(?:mude|altere|modifique|reescreva|parafraseie|resuma)|sem\\s+(?:mudar|alterar|modificar|resumir)\\s+(?:(?:nenhuma|uma)\\s+palavra|o\\s+texto|as\\s+palavras)',
+  'no\\s+(?:cambi(?:es?|ar)|modifi(?:ques?|car)|alter(?:es?|ar)|reescrib(?:as?|ir)|parafrase(?:es?|ar)|resum(?:as?|ir))|sin\\s+(?:cambiar|modificar|alterar|resumir)\\s+(?:(?:ni\\s+)?una\\s+palabra|el\\s+texto|las\\s+palabras)',
+  "ne\\s+(?:change[sz]?|modifie[sz]?|reformule[sz]?|résume[sz]?)\\s+(?:pas|rien|aucun)|sans\\s+(?:changer|modifier|reformuler)\\s+(?:un\\s+mot|le\\s+texte|les\\s+mots)|mot\\s+pour\\s+mot|mot\\s+à\\s+mot",
   'nicht\\s+(?:ändern|verändern|umschreiben|umformulieren|kürzen)|wort\\s+für\\s+wort|wortwörtlich',
   'non\\s+(?:cambiare|modificare|riscrivere|parafrasare)|parola\\s+per\\s+parola',
   'не\\s+(?:меняй|меняйте|изменяй|изменяйте|переписывай|переписывайте|сокращай|сокращайте)|дословно|слово\\s+в\\s+слово',
@@ -195,8 +195,8 @@ function formaPronta0101(ideia: string) {
 
 // "Someone lowers a camera" é história. "The camera follows her" é filmagem, e o narrador não lê.
 const filmagemNaFala0101 = new RegExp('(?<![\\p{L}])(?:' + [
-  '(?:the|our)\\s+camera\\s+(?:\\p{L}+ly\\s+|then\\s+|now\\s+)*(?:follows?|pans?|zooms?|moves?|push(?:es)?|pulls?|tracks?|tilts?|glides?|circles?|rises?|drops?|lingers?|reveals?|shows?|cuts?|holds?|sweeps?|drifts?|dollies|orbits?|closes)',
-  '(?:wide|tracking|drone|aerial|establishing|medium|low-angle|high-angle|overhead|close-?up)\\s+shots?|close-?ups?\\s+(?:of|on)|in\\s+slow[ -]motion|cuts?\\s+to\\s+(?:black|a\\s+(?:close|wide|shot))|fades?\\s+to\\s+black|zoom(?:s|ing)?\\s+(?:in|out)',
+  '(?:the|our)\\s+camera\\s+(?:\\p{L}+ly\\s+|then\\s+|now\\s+)*(?:follows?|pans?|zooms?|moves?|push(?:es)?|pulls?|tracks?|tilts?|glides?|circles?|rises?|drops?|lingers?|reveals?|cuts?|sweeps?|drifts?|dollies|orbits?|closes)',
+  '(?:wide|tracking|drone|aerial|establishing|medium|low-angle|high-angle|overhead|close-?up)\\s+shots?|close-?ups?\\s+(?:of|on|shows?|reveals?)|in\\s+slow[ -]motion|cuts?\\s+to\\s+(?:black|a\\s+(?:close|wide|shot))|fades?\\s+to\\s+black|zoom(?:s|ing)?\\s+(?:in|out)',
   'la\\s+c[áa]mara\\s+(?:sigue|muestra|enfoca|se\\s+(?:acerca|aleja|mueve)|gira|recorre|revela)|(?:en|a)\\s+c[áa]mara\\s+lenta|primer\\s+plano|plano\\s+general',
   'a\\s+c[âá]mera\\s+(?:segue|mostra|foca|se\\s+(?:aproxima|afasta|move)|gira|percorre|revela)|em\\s+c[âá]mera\\s+lenta|plano\\s+aberto',
   "la\\s+caméra\\s+(?:suit|montre|zoome|s['’]approche|recule|révèle|tourne)|gros\\s+plan|plan\\s+large|au\\s+ralenti",
