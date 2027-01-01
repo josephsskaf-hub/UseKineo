@@ -1,0 +1,23 @@
+execucao 53079415198 · tipos success · montagem success
+
+## RESUMO
+total 15 · verdes 10 · novos 0 · vermelhos nos dois 5 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-atores-ia-1310.mjs
+test-llm-fallback-2026-09-28.mjs
+test-modelos-openai-inventario-1410.mjs
+test-idiomas-2410.mjs
+test-juiz-plano-0111.mts
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
