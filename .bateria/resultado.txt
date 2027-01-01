@@ -1,0 +1,70 @@
+execucao 53215371473 · tipos success · montagem success
+
+## RESUMO
+total 77 · verdes 63 · novos 2 · vermelhos nos dois 12 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-conta-e-comeca-3012.mjs
+test-espera-honesta-3012.mjs
+
+## NOS_DOIS
+test-ads-cena-retomada-2110.mjs
+test-brasil-volta-2026-10-03.mjs
+test-funil-volta-1-dolar-2026-09-08.mjs
+test-legenda-e-retomada-1012.mjs
+test-precos-cartao-valor-2026-10-09.mjs
+test-ads-palco-voltar-1410.mjs
+test-cartao-recusado-1510.mjs
+test-home-3d-retomada-1911.mjs
+test-parada-volta-ao-editor-2812.mjs
+test-retomada-sem-cobranca-dupla-0111.mts
+test-fim-nao-volta-0611.mjs
+test-retomada-sem-rajada-2511.mts
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
+
+## test-conta-e-comeca-3012.mjs
+-   {
+-     estilo_apenas_0101: true,
+-     targetSeconds: 15,
+-     topic: 'A paper whale carries a blue lantern across the moon.'
+-   }
+- ]
+
+    at roteiros0101 (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/pessoa-na-tela-2712.mjs:71:10)
+    at review (file:///home/runner/work/UseKineo/UseKineo/scripts/test-conta-e-comeca-3012.mjs:265:18)
+    at async file:///home/runner/work/UseKineo/UseKineo/scripts/test-conta-e-comeca-3012.mjs:404:1 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: [],
+  expected: [
+    {
+      estilo_apenas_0101: true,
+      topic: 'A paper whale carries a blue lantern across the moon.',
+      targetSeconds: 15
+    }
+  ],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-espera-honesta-3012.mjs
+/home/runner/work/UseKineo/UseKineo/scripts/test-espera-honesta-3012.mjs:3
+import { semPedidos0101 } from './test-support/modos-historia-0101.mjs'
+         ^
+SyntaxError: The requested module './test-support/modos-historia-0101.mjs' does not provide an export named 'semPedidos0101'
+    at #asyncInstantiate (node:internal/modules/esm/module_job:455:21)
+    at async ModuleJob.run (node:internal/modules/esm/module_job:553:5)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
+
+Node.js v24.24.0
