@@ -362,7 +362,7 @@ const trecho=(de,ate)=>{
   return rota.slice(i,j)
 }
 const traducao=trecho('let traducao2912:', 'if (narrationLanguage.switched)')+
-  trecho('if (velocidade2912.rota && seedanceShortFilm','const descricoesDasSecoesK4:')+
+  trecho('if (velocidade2912.rota && seedanceShortFilm','const descricoesDasSecoesK4')+
   'await esperar(6000);'+trecho('const historia = await contextoDoFiltro(comVocabularioDoLugar(', 'const cenarioRemovido:')+'return historia'
 for(const ligada of [false,true]){
   let chamadas=0
