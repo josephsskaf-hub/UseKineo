@@ -92,6 +92,7 @@ const SERVER_ONLY_EVENTS = new Set([
   'free15_scene_repair_slot', // KINEO-CONSERTO-GRATIS-2212 — the day's repair places
   'free15_gate_failed',
   'film15_continuation_written', // the next scenes of a free film, written by the server
+  'second_film_written',
     'film15_continuation_draft', 'film15_continuation_slot', // private, reserved together by the server
   'film15_door_photo_set', 'film15_door_photo_slot', // only the photo route reserves a film or a daily place
   'cinematic_sheet_contradiction', // which character sheets the server corrected
@@ -838,12 +839,24 @@ export async function POST(req: NextRequest) {
       if (!portaDoFilmeAtiva(contaDaCasaExata(userEmail))) return ignore()
       const film = id.toLowerCase()
       const owner = await admin.from('videos').select('id').eq('id', film).eq('user_id', userId).maybeSingle()
-      if (owner.error || owner.data?.id !== film) return ignore()
+      if (owner.error) return ignore()
+      const second = owner.data?.id !== film
+      if (second) {
+        if (!doorEvent) return ignore()
+        try {
+          const { loadFilmCompleteIntent } = await import('@/lib/filmComplete/server')
+          const { secondSummary } = await import('@/lib/filmComplete/secondFilm0101')
+          const order = await loadFilmCompleteIntent(admin, userId, film)
+          if (!order || !secondSummary(order)) return ignore()
+        } catch { return ignore() }
+      }
       const { FILM_COMPLETE_VERSION, FILM_COMPLETE_TARGET_SECONDS, filmReadyOfferMetadata } = await import('@/lib/growth/filmComplete')
       const { filmScreen } = await import('@/lib/growth/filmReturn0101')
       // Closed fields only. Never keep a story, title, photo URL or query string.
       row.metadata = {
-        source_video_id: film, video_id: film, surface: 'film_ready', door: true, is_bot: false,
+        ...(second ? { surface: 'second_film', film_complete_id: film }
+          : { source_video_id: film, video_id: film, surface: 'film_ready' }),
+        door: true, is_bot: false,
         version: FILM_COMPLETE_VERSION, target_seconds: FILM_COMPLETE_TARGET_SECONDS, ...filmReadyOfferMetadata(),
         after_checkout: metadata.after_checkout === true, first_month: metadata.first_month === true,
         source_screen: filmScreen((name === 'checkout_cancelled' || name === 'film15_plans_viewed') && metadata.source_screen

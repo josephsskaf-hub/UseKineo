@@ -1,5 +1,6 @@
 // Offline orders, concurrent previews, confirmed payments and refusal paths.
 import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
 import React from 'react'
 import { abrir } from './test-support/tela-viva-2312.mjs'
 import { world, read, USER, OTHER, VIDEO, CAMPAIGN } from './test-support/upsell-filme15-harness-2610.mjs'
@@ -20,6 +21,8 @@ const cinematic = 'app/api/generate-video-cinematic/route.ts'
 const upsell = 'components/FilmReadyFullVersionUpsell.tsx'
 const idea = 'A sailor finds a lantern on the rocks'
 const load = createOfflineLoader()
+const againstBase = process.argv.includes('--base')
+const base = path => execFileSync('git', ['show', 'e6d9df30b:' + path], { encoding: 'utf8' })
 
 function contracts(path, original, replacement) {
   const get = f => f === path ? read(f).replace(original, replacement) : read(f)
@@ -190,7 +193,7 @@ await deviceRoute()
 
 async function audience(raw) {
   const w = world()
-  let delivered = false, writes = 0, shots = 0
+  let delivered = false, writes = 0, shots = 0, safe = true
   const files = new Set()
   w.db.storage = {
     getBucket: async () => ({ data: { public: false } }),
@@ -200,7 +203,7 @@ async function audience(raw) {
       createSignedUrls: async paths => ({ data: paths.map(path => ({ path, signedUrl: 'https://local.invalid/' + path })) }),
     }),
   }
-  const local = createOfflineLoader({ mocks: {
+  const local = createOfflineLoader({ globals: { AbortController }, mocks: {
     'next/server': { NextResponse: Response },
     '@/lib/supabase/server': { createClient: () => ({ auth: { getUser: async () => ({ data: { user: w.user } }) } }) },
     '@/lib/filmComplete/server': { ...w.service, filmCompleteAdmin: () => w.db },
@@ -209,7 +212,7 @@ async function audience(raw) {
     '@/lib/freeWeeklyFilmGrant': { hasMatureFreeDelivery: async (_, owner) => owner === OTHER && delivered },
     './fotoDeCena2912': { fotoDeCena: async (_, shot) => { shots++; assert.equal(shot.query, 'lantern'); return { ext: 'jpg' } } },
     '@/lib/filmComplete/continuacaoIo2912': { ioDaContinuacao: () => ({
-      now: Date.now, allowed: async () => true, write: async () => { writes++; return raw },
+      now: Date.now, allowed: async () => safe, write: async () => { writes++; return raw },
     }) },
   } })
   const { POST } = local(route)
@@ -259,10 +262,16 @@ async function audience(raw) {
   const preview = await (await call()).json()
   assert.equal(preview.order?.device, 'made')
   assert.equal(preview.photo, false)
-  assert.equal(writes, 1)
+  assert.equal(writes, 2)
   const photo = { photo: preview.order.id }
   assert.equal((await call(photo)).status, 403)
   assert.equal(shots, 0)
+  safe = false
+  const refused = await call({ idea: 'Another story' })
+  assert.equal(refused.status, 422)
+  assert.equal((await refused.json()).reason, 'unsafe')
+  assert.equal(writes, 2)
+  safe = true
   const { utcDay, uuidFrom } = w.load('lib/freeRedo/core.ts')
   const day = utcDay(Date.now())
   const ids = new Set(w.tables.events.map(e => e.id))
@@ -274,7 +283,7 @@ async function audience(raw) {
   assert.equal(full.status, 429)
   assert.equal((await full.json()).reason, 'daily_previews')
   assert.equal((await (await call()).json()).order.id, preview.order.id)
-  assert.equal(writes, 1)
+  assert.equal(writes, 2)
   w.user.email = local('lib/internalAccounts.ts').INTERNAL_EXACT_EMAILS.at(-1)
   assert.equal(await local(device).deviceFilmSignal(w.db, USER, w.user.email), undefined)
   const getPhoto = async () => (await (await call(photo)).json()).url
@@ -298,16 +307,16 @@ async function quota(raw, overrides = {}) {
     user_id: VIDEO, name: 'second_film_daily_slot', metadata: { day } })
   const send = user => prepareSecond(w.db, user, idea, 'en', undefined, io)
   const race = await Promise.all([send(USER), send(OTHER)])
-  assert.equal(writes, 1)
+  assert.equal(writes, 2)
   assert.equal(race.filter(x => x === 'daily').length, 1)
   assert.equal(w.tables.events.filter(x => x.name === 'second_film_daily_slot').length, 300)
   assert.equal(w.tables.events.filter(x => x.name === 'second_film_script_slot').length, 1)
   const winner = race.find(x => x?.id)
   assert.equal((await send(winner.userId)).id, winner.id)
-  assert.equal(writes, 1)
+  assert.equal(writes, 2)
   w.now += 86400000
   assert.ok((await send(winner.userId === USER ? OTHER : USER)).id)
-  assert.equal(writes, 2)
+  assert.equal(writes, 4)
 }
 
 async function retryPayment(w, order, pay, status) {
@@ -437,6 +446,133 @@ for (const status of [429, 503]) {
   await assert.rejects(fullRetry(status, { [service]: read(service).replace('response.status === ' + status, 'false') }), { code: 'ERR_ASSERTION' })
 }
 
+async function writing(raw, overrides = {}) {
+  const w = world(overrides)
+  const { prepareSecond } = w.load(writer)
+  const send = (write, allowed = async () => true) =>
+    prepareSecond(w.db, USER, idea, 'en', undefined, { now: () => w.now, write, allowed })
+  const signals = []
+  const saved = await send(async (_, signal) => {
+    signals.push(signal)
+    if (signals.length === 1) {
+      await new Promise(resolve => setImmediate(resolve))
+      return 'bad'
+    }
+    return raw
+  })
+  assert.equal(signals.length, 2, 'parallel writers')
+  assert.deepEqual(signals.map(s => s.aborted), [true, false])
+  assert.ok(saved?.id)
+  const rows = name => w.tables.events.filter(row => row.name === name)
+  for (const name of ['second_film_daily_slot', 'second_film_script_slot', 'second_film_written', 'film15_full_intent']) assert.equal(rows(name).length, 1)
+  const info = rows('second_film_written')[0].metadata
+  assert.ok(info.words >= info.words_min && info.words <= info.words_max)
+  assert.deepEqual(info, { ok: true, ms: 0, calls: 2, reasons: [], words: info.words, words_min: info.words_min,
+    words_max: info.words_max, language: 'en', letters: idea.length })
+  for (const text of [idea, saved.script, saved.metadata.second_title]) assert.ok(!JSON.stringify(info).includes(text))
+  for (const [replies, reasons, ok, allowed] of [
+    [[new Error(idea), raw], ['error'], true],
+    [['bad', '{}'], ['unreadable', 'title'], false],
+    [[new Error('no_time'), '{"title":"ok"}'], ['timeout', 'scenes'], false],
+    [[raw, raw], ['unsafe', 'unsafe'], false, async text => text === idea],
+    [[], ['unsafe'], false, async () => false],
+    [[raw, raw.replace('The Lantern', 'Other')], ['unsafe'], true, async text => !text.startsWith('The Lantern')],
+  ]) {
+    const test = world()
+    // PostgREST compares ->> as text. The in-memory table compares the underlying number.
+    const table = test.db.from
+    test.db.from = name => {
+      const q = table(name), eq = q.eq
+      q.eq = (key, value) => eq(key, key === 'metadata->>start' ? Number(value) : value)
+      return q
+    }
+    let n = 0
+    const order = await test.load(writer).prepareSecond(test.db, USER, idea, 'en', undefined, {
+      now: () => test.now, allowed: allowed ?? (async () => true),
+      write: async () => { const value = replies[n++]; if (value instanceof Error) throw value; return value },
+    })
+    assert.equal(n, replies.length)
+    if (ok) assert.ok(order?.id)
+    else assert.equal(order, reasons.every(r => r === 'unsafe') ? 'unsafe' : null)
+    const events = test.tables.events
+    assert.equal(events.filter(e => e.name === 'film15_full_intent').length, Number(ok))
+    assert.equal(events.filter(e => e.name === 'second_film_writing').length, 0)
+    const metrics = events.filter(e => e.name === 'second_film_written')
+    assert.equal(metrics.length, 1)
+    assert.deepEqual(metrics[0].metadata.reasons, reasons)
+    assert.equal(metrics[0].metadata.ok, ok)
+    assert.equal(metrics[0].metadata.calls, n)
+    assert.ok(!JSON.stringify(metrics).includes(idea))
+  }
+  const from = w.db.from
+  w.db.from = name => {
+    const q = from(name), insert = q.insert
+    q.insert = row => { if (row.name === 'second_film_written') throw Error(); return insert(row) }
+    return q
+  }
+  assert.ok((await prepareSecond(w.db, OTHER, idea, 'en', undefined, { now: () => w.now, write: async () => raw, allowed: async () => true })).id)
+}
+
+async function doorEvents(w, order, original = false) {
+  const path = 'app/api/events/route.ts'
+  const user = { id: USER, email: 'creator@example.invalid' }
+  const load = createOfflineLoader({
+    source: (file, text) => original && file === path ? base(file) : text,
+    env: { NEXT_PUBLIC_SUPABASE_URL: 'https://example.invalid', SUPABASE_SERVICE_ROLE_KEY: 'fake' },
+    globals: { Headers }, mocks: {
+      'next/server': { NextResponse: { json: v => v } },
+      '@/lib/supabase/server': { createClient: () => ({ auth: { getUser: async () => ({ data: { user } }) } }) },
+      '@supabase/supabase-js': { createClient: () => w.db },
+      '@/lib/filmComplete/server': w.service,
+      '@/lib/filmComplete/secondFilm0101': w.load(writer),
+    },
+  })
+  const { POST } = load(path)
+  const headers = new Headers({ 'user-agent': 'Mozilla/5.0 Chrome/130.0' })
+  const send = async (name, id = order.id) => (await POST({ nextUrl: { hostname: 'example.invalid' }, headers,
+    json: async () => ({ event_name: name, path: '/generate?private=1', metadata: {
+      door: true, source_video_id: id, video_id: id, photo_count: 0, seconds: 3, title: idea,
+    } }) })).stored
+  const before = w.tables.events.length
+  for (const name of ['film15_door_viewed','film15_door_pay_clicked','film15_door_closed','film15_plans_viewed','checkout_cancelled']) {
+    assert.equal(await send(name), true, 'second door')
+    const row = w.tables.events.at(-1)
+    assert.equal(row.name, name)
+    assert.equal(row.metadata.surface, 'second_film')
+    assert.equal(row.metadata.film_complete_id, order.id)
+    assert.ok(!('source_video_id' in row.metadata || 'video_id' in row.metadata))
+    assert.ok(!JSON.stringify(row).includes(idea))
+    assert.equal(row.path, '/generate')
+  }
+  const view = 'film15_door_viewed'
+  user.id = OTHER
+  assert.equal(await send(view), false)
+  user.id = USER
+  assert.equal(await send(view, OTHER), false)
+  const meta = w.tables.events.find(e => e.id === order.id).metadata
+  meta.surface = 'film_ready'
+  assert.equal(await send(view), false)
+  meta.surface = 'second_film'
+  headers.set('sec-gpc', '1')
+  assert.equal(await send(view), false)
+  headers.delete('sec-gpc')
+  headers.set('user-agent', 'Googlebot/2.1')
+  assert.equal(await send(view), false)
+  headers.set('user-agent', 'Mozilla/5.0 Chrome/130.0')
+  await send('second_film_written')
+  const added = w.tables.events.slice(before)
+  assert.equal(added.length, 5)
+  assert.equal(await send(view, VIDEO), true)
+  const { contarPorta } = load('lib/admin/painel/porta2912.ts')
+  const normal = w.tables.events.at(-1)
+  const count = rows => contarPorta(rows, [], w.tables.profiles)
+  assert.equal(count([normal]).portas, 1)
+  assert.deepEqual(count([normal, ...added]), count([normal]))
+  assert.deepEqual(count([{ ...normal, metadata: { ...normal.metadata, surface: 'second_film' } }]), count([]))
+  assert.match(read('components/growth/FilmPlanComparison0101.tsx'), /doorId = second \? intentId : videoId/)
+  assert.match(read('app/pricing/PricingClient.tsx'), /doorId = sourceFilmId \?\? pedidoDoFilme/)
+}
+
 async function flow(overrides = {}, tier = 'starter', rail = 'stripe') {
   const w = world(overrides)
   const { prepareSecond, secondSummary, parseSecond } = w.load(writer)
@@ -448,6 +584,8 @@ async function flow(overrides = {}, tier = 'starter', rail = 'stripe') {
   for (let n = min - 4; n <= max + 5; n++) if (parseSecond(answer(n), idea, 'en')) { raw = answer(n); break }
   assert.ok(raw, 'fixture fits the actual writer range')
   if (!Object.keys(overrides).length && rail === 'stripe') {
+    await writing(raw)
+    if (againstBase) await assert.rejects(writing(raw, { [writer]: base(writer) }), /parallel writers/)
     await audience(raw)
     await quota(raw)
     await assert.rejects(quota(raw, { [writer]: read(writer).replace('SCRIPTS_PER_DAY = 300', 'SCRIPTS_PER_DAY = 301') }), { code: 'ERR_ASSERTION' })
@@ -458,9 +596,9 @@ async function flow(overrides = {}, tier = 'starter', rail = 'stripe') {
   const io = { now: () => w.now, allowed: async () => true, write: async () => { calls++; return raw } }
   const submit = () => prepareSecond(w.db, USER, idea, 'en', undefined, io)
   const both = await Promise.all([submit(), submit()])
-  assert.equal(calls, 1)
+  assert.equal(calls, 2)
   const order = await submit()
-  assert.equal(calls, 1, 'reload reuses order')
+  assert.equal(calls, 2, 'reload reuses order')
   assert.equal(both.find(r => r !== 'writing').id, order.id)
   assert.equal(await w.service.loadFilmCompleteIntent(w.db, OTHER, order.id), null)
   const summary = secondSummary(order)
@@ -472,6 +610,10 @@ async function flow(overrides = {}, tier = 'starter', rail = 'stripe') {
   const status = w.load('app/api/film-complete/status/route.ts')
   const get = async () => (await status.GET(w.request('https://local.invalid/film-complete?intent=' + order.id))).json()
   assert.equal((await get()).second?.idea, idea)
+  if (!Object.keys(overrides).length && rail === 'stripe') {
+    if (againstBase) await assert.rejects(doorEvents(w, order, true), /second door/)
+    await doorEvents(w, order)
+  }
   w.pay()
   const pay = (plan, billing) => w.service.settleFilmComplete(w.db, {
     id: rail + ':fixture', payment_status: 'paid', mode: 'subscription', amount_total: 1,
@@ -491,7 +633,79 @@ async function flow(overrides = {}, tier = 'starter', rail = 'stripe') {
   assert.equal(w.requests[0].body.film_complete_id, undefined)
   assert.equal(w.tables.events.filter(e => e.name === 'second_film_started').length, 1)
 }
+async function waitScreen(original = false) {
+  const saved = { setTimeout, clearTimeout, fetch, location: globalThis.location }, clock = Date.now
+  const timers = new Map()
+  let now = clock()
+  const tab = async (status, sessao = new Map()) => {
+    const t = abrir({ comoNoNavegador: true, sessao, elemento: () => ({ scrollIntoView() {} }),
+      fontes: { [door]: 'export default ()=>null', ...(original ? { [box]: base(box) } : {}) } })
+    let calls = 0
+    globalThis.location = window.location
+    globalThis.fetch = async () => {
+      calls++
+      if (!status) throw Error()
+      if (status === 202) return new Promise(() => {})
+      if (status === 'unsafe') return Response.json({ reason: status }, { status: 422 })
+      return Response.json({}, { status })
+    }
+    await t.montar(React.createElement(t.m(box).default, { actor: USER, suggestion: idea, immediate: true }))
+    return { t, calls: () => calls, submissions: () => t.log.events.filter(([name]) => name === 'second_film_box_submitted').length }
+  }
+  const advance = async (t, ms) => {
+    now += ms
+    for (const [fn, at] of timers) if (now >= at) { timers.delete(fn); fn() }
+    await t.assentar()
+  }
+  try {
+    Date.now = () => now
+    globalThis.setTimeout = (fn, ms) => { timers.set(fn, now + ms); return fn }
+    globalThis.clearTimeout = fn => timers.delete(fn)
+    for (const code of [422,503,0,429,409,400,401,403,500,200,'unsafe']) {
+      const { t, calls, submissions } = await tab(code)
+      await advance(t, 999)
+      assert.equal(calls(), 1)
+      await advance(t, 1)
+      const expected = [422,503,0].includes(code) ? 2 : 1
+      assert.equal(calls(), expected, 'single retry')
+      await advance(t, 5000)
+      assert.equal(calls(), expected)
+      assert.equal(submissions(), 1)
+      assert.equal(t.achar(p => p.role === 'alert').length, 1)
+      await t.desmontar()
+    }
+    const first = await tab(202)
+    const progress = t => t.um(p => p.className === 'sf-progress').props.children.props.style.animationDelay
+    assert.equal(first.t.achar((_, tag) => tag === 'li').length, 3)
+    await advance(first.t, 17000)
+    await first.t.desmontar()
+    const { t, submissions } = await tab(202, first.t.log.sessao)
+    assert.equal(submissions(), 0)
+    assert.equal(progress(t), '-17000ms')
+    const status = () => t.texto(t.um(p => p.role === 'status' && p['aria-live'] === 'polite'))
+    assert.match(status(), /usually about 15 seconds/)
+    await advance(t, 8000)
+    assert.equal(status(), 'Still writing. Almost there.')
+    await t.desmontar()
+    const paused = await tab(503)
+    await advance(paused.t, 500)
+    await paused.t.desmontar()
+    const resumed = await tab(503, paused.t.log.sessao)
+    assert.equal(resumed.calls(), 0)
+    await advance(resumed.t, 500)
+    await advance(resumed.t, 1000)
+    assert.equal(resumed.calls(), 1)
+    assert.equal(resumed.submissions(), 0)
+    await resumed.t.desmontar()
+  } finally {
+    Object.assign(globalThis, saved)
+    Date.now = clock
+  }
+}
+if (againstBase) await assert.rejects(waitScreen(true), /single retry/)
+await waitScreen()
 await flow()
+console.log('Parallel drafts, private metrics, second door, retry and reload passed', againstBase ? '(3 checks rejected e6d9df30b)' : '')
 await flow({}, 'basic', 'paypal')
 for (const [file, from, to] of [
   [writer, "dispatch_script_mode: 'verbatim'", "dispatch_script_mode: 'ai'"],

@@ -37,6 +37,28 @@
   text-decoration:underline; text-underline-offset:3px; cursor:pointer;
 }
 .sf-offer .sf-different:hover,.sf-offer .sf-reopen:hover { color:var(--text); }
+.sf-writing { min-width:0; }
+.sf-subject { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; padding:10px 14px; border-radius:12px; background:var(--bg); }
+.sf-writing p { margin:18px 0 14px; font-size:17px; font-weight:650; line-height:1.4; text-wrap:balance; }
+.sf-writing .pf-scenes { grid-template-columns:1fr; gap:8px; margin:0; padding:0; }
+.sf-writing .pf-scenes li { min-height:60px; padding:14px 16px; align-items:center; gap:16px; border-radius:12px; }
+.sf-writing bdi { color:#e3eff5; font-size:14px; font-weight:700; font-variant-numeric:tabular-nums; }
+.sf-writing li span { width:78%; height:8px; background:#ffffff1c; border-radius:8px; }
+.sf-writing li:nth-child(2) span { width:61%; }
+.sf-writing li:nth-child(3) span { width:70%; }
+.sf-progress { overflow:hidden; height:3px; margin-top:16px; background:var(--border,#344448); border-radius:3px; }
+.sf-progress span { display:block; height:100%; background:var(--accent,#a6dce3); transform-origin:left; animation:sf-progress 18s linear both; }
+.sf-writing[data-done] .sf-progress { margin:0; }
+.sf-writing[data-done] .sf-progress span { animation:none; transform:scaleX(1); }
+.sf-box form .sf-writing button[type=button] { display:block; margin:4px auto -6px; min-height:44px; font:inherit; font-size:14px; text-underline-offset:3px; }
+.sf-box > button { display:block; margin:0 auto; min-height:44px; font:inherit; font-size:14px; text-underline-offset:3px; }
+@keyframes sf-progress { from { transform:scaleX(0); } to { transform:scaleX(.9); } }
+@media (prefers-reduced-motion:no-preference) {
+  .sf-writing li::after { content:""; position:absolute; inset:0; background:linear-gradient(105deg,transparent 28%,#ffffff14 50%,transparent 72%); animation:sf-shine 2.6s ease-in-out infinite; }
+  .sf-writing li:nth-child(2)::after { animation-delay:.15s; }
+  .sf-writing li:nth-child(3)::after { animation-delay:.3s; }
+}
+@keyframes sf-shine { from { transform:translateX(-100%); } to { transform:translateX(100%); } }
 .sf-box[data-delivery] { margin-block:0 calc(12px + var(--sf-keyboard,0px)); scroll-margin-bottom:calc(12px + var(--sf-keyboard,0px)); }
 .kc-delivery .sf-box[data-delivery] { margin-top:12px; }
 main[data-fluxo-a-filme=ready] .kc-delivery > .sf-box[data-delivery] { margin-bottom:var(--sf-keyboard,0px)!important; }

@@ -24,12 +24,35 @@ export default function SecondFilm(props: Props) {
   return <Composer key={props.actor + ':' + props.video} {...props} />
 }
 
+type Pending = { idea: string; time: number; retryAt?: number }
+
+function Writing({ request, done, clear }: { request: Pending; done: boolean; clear: () => void }) {
+  const [elapsed] = useState(() => Math.max(0, Date.now() - request.time))
+  const [late, setLate] = useState(elapsed >= 25_000)
+  useEffect(() => {
+    if (late || done) return
+    const timer = setTimeout(() => setLate(true), 25_000 - elapsed)
+    return () => clearTimeout(timer)
+  }, [elapsed, late, done])
+  return <div className="sf-writing" data-done={done || undefined}>
+    {!done && <>
+      <div className="sf-subject" dir="auto" title={request.idea}>{request.idea}</div>
+      <p role="status" aria-live="polite">{late ? 'Still writing. Almost there.' : 'Writing your 3 scenes… usually about 15 seconds.'}</p>
+      <ol className="pf-scenes" aria-hidden="true">
+        {['01', '02', '03'].map(n => <li key={n}><bdi>{n}</bdi><span /></li>)}
+      </ol>
+    </>}
+    <div className="sf-progress" aria-hidden="true"><span style={{ animationDelay: -elapsed + 'ms' }} /></div>
+    {!done && <button type="button" onClick={clear}>Edit idea</button>}
+  </div>
+}
+
 function Composer({ actor, suggestion, video, children, language, immediate, device, onExit }: Props) {
   const root = useRef<HTMLDivElement>(null)
   const [edited, edit] = useState<string | null>(null)
   const input = useRef<HTMLTextAreaElement>(null)
   const followingLink = useRef(false)
-  const [request, send] = useState<string | null>(null)
+  const [request, send] = useState<Pending | null>(null)
   const [order, show] = useState<SecondOrder | null>(null)
   const [error, fail] = useState('')
   const text = edited ?? suggestion
@@ -37,13 +60,17 @@ function Composer({ actor, suggestion, video, children, language, immediate, dev
   const placement = device ? 'device' : video ? 'delivery' : 'editor'
   const seen = useRef(false)
   const busy = useRef(false)
-  function submit(idea: string, resumed = false) {
+  function remember(pending: Pending) {
+    try { sessionStorage.setItem(key, JSON.stringify({ ...pending, device, path: location.pathname })) } catch { /* Storage optional. */ }
+  }
+  function submit(pending: Pending, resumed = false) {
+    const { idea } = pending
     if (busy.current || !idea.trim() || idea.length > 2000) return
     busy.current = true
     if (!resumed) void trackEvent('second_film_box_submitted', { placement, suggested: !!video && idea === suggestion })
-    try { sessionStorage.setItem(key, JSON.stringify({ idea, device, time: Date.now(), path: location.pathname })) } catch { /* Storage optional. */ }
+    remember(pending)
     fail('')
-    send(idea)
+    send(pending)
   }
   function clear() {
     busy.current = false
@@ -54,14 +81,16 @@ function Composer({ actor, suggestion, video, children, language, immediate, dev
   useEffect(() => {
     const node = root.current
     if (!node) return
-    let pending = ''
+    let pending: Pending | undefined
     try {
       const raw = sessionStorage.getItem(key)
       const saved = raw && JSON.parse(raw)
-      if (saved?.path === location.pathname && Date.now() - saved.time < 30 * 60_000 && typeof saved.idea === 'string') pending = saved.idea
+      if (saved?.path === location.pathname && Number.isFinite(saved.time) && Date.now() - saved.time < 30 * 60_000 && typeof saved.idea === 'string') {
+        pending = { idea: saved.idea, time: saved.time, retryAt: Number.isFinite(saved.retryAt) ? saved.retryAt : undefined }
+      }
     } catch { /* storage optional */ }
-    if (pending && (video || pending === suggestion)) { edit(pending); submit(pending, true) }
-    else if (immediate) submit(suggestion)
+    if (pending && (video || pending.idea === suggestion)) { edit(pending.idea); submit(pending, true) }
+    else if (immediate) submit({ idea: suggestion, time: Date.now() })
     const view = () => {
       if (seen.current || immediate) return
       seen.current = true
@@ -128,17 +157,35 @@ function Composer({ actor, suggestion, video, children, language, immediate, dev
 
   useEffect(() => {
     if (!request) return
+    root.current?.scrollIntoView({ block: 'nearest', behavior: 'instant' })
+  }, [request?.time])
+
+  useEffect(() => {
+    if (!request) return
+    const pending = request
     const controller = new AbortController()
     const { signal } = controller
     let timer: ReturnType<typeof setTimeout>
     const post = (payload: object) => fetch('/api/film-complete/second', { method: 'POST', signal, cache: 'no-store',
       headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ actor, ...payload }) })
+    function retry() {
+      if (pending.retryAt !== undefined) return false
+      const next = { ...pending, retryAt: Date.now() + 1000 }
+      remember(next)
+      send(next)
+      return true
+    }
     async function read() {
+      let received = false
       try {
-        const result = await post({ idea: request, language })
+        const result = await post({ idea: pending.idea, language })
+        received = true
         if (signal.aborted) return
         if (!result.ok) {
-          const daily = result.status === 429 && (await result.json().catch(() => null))?.reason === 'daily_previews'
+          const reason = (await result.json().catch(() => null))?.reason
+          if (signal.aborted) return
+          if ((result.status === 422 || result.status === 503) && reason !== 'unsafe' && retry()) return
+          const daily = result.status === 429 && reason === 'daily_previews'
           if (signal.aborted) return
           clear()
           fail(daily ? 'All scene previews for today are taken. Please try again tomorrow.' :
@@ -162,11 +209,16 @@ function Composer({ actor, suggestion, video, children, language, immediate, dev
             }
           }).catch(() => {})
         }
-      } catch {
-        if (!signal.aborted) { clear(); fail('Couldn’t load the scenes. Try again.') }
+      } catch (error) {
+        if (signal.aborted) return
+        if ((!received || error instanceof TypeError) && retry()) return
+        clear()
+        fail('Couldn’t load the scenes. Try again.')
       }
     }
-    void read()
+    const delay = (pending.retryAt ?? 0) - Date.now()
+    if (delay > 0) timer = setTimeout(read, delay)
+    else void read()
     return () => { controller.abort(); clearTimeout(timer) }
   }, [request, actor, language])
 
@@ -176,15 +228,16 @@ function Composer({ actor, suggestion, video, children, language, immediate, dev
     )}</div>}
     <div className="sf-box" ref={root} data-delivery={video ? '' : undefined}>
       {device && !error && <p>{deviceCopy(device)}</p>}
-      <form onSubmit={e => { e.preventDefault(); submit(text) }}>
-        <label>What&apos;s your next film?
+      <form onSubmit={e => { e.preventDefault(); submit({ idea: text, time: Date.now() }) }}>
+        {request && <Writing request={request} done={!!order} clear={clear} />}
+        {(!request || order) && <label>What&apos;s your next film?
           <textarea ref={input} dir="auto" rows={3} value={text} maxLength={2000} disabled={!!request}
             onBlur={() => { followingLink.current = false; root.current?.style.removeProperty('--sf-keyboard') }}
             onChange={e => edit(e.target.value)} />
-        </label>
+        </label>}
         {error && <p role="alert">{error}</p>}
-        {request ? <div role="status">{order ? order.title : 'Writing your scenes…'} <button type="button" onClick={clear}>Edit idea</button></div>
-          : <button type="submit" disabled={!text.trim() || text.length > 2000}>Make it</button>}
+        {order && <div role="status">{order.title} <button type="button" onClick={clear}>Edit idea</button></div>}
+        {!request && <button type="submit" disabled={!text.trim() || text.length > 2000}>Make it</button>}
       </form>
       {onExit && <button type="button" onClick={() => { clear(); onExit(text) }}>Back to Studio</button>}
       {order && <Wall actor={actor} order={order} dismiss={clear} />}

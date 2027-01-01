@@ -22,7 +22,7 @@ export function contarPorta(tela: Evento[], caixa: Evento[], perfis: Perfil[]) {
   const primeiraPorta = new Map<string, number>()
   for (const { name, user_id: pessoa, metadata: m, created_at } of tela) {
     const email = pessoa && externas.get(pessoa)
-    if (!email || m?.door !== true || m.is_bot !== false ||
+    if (!email || m?.surface === 'second_film' || m?.door !== true || m.is_bot !== false ||
         typeof m.source_video_id !== 'string' || !FILM_COMPLETE_UUID.test(m.source_video_id)) continue
     if (name === 'film15_full_offer_clicked') cliques.add(email)
     if (name === 'film15_door_pay_clicked') pagar.add(email)
@@ -41,7 +41,7 @@ export function contarPorta(tela: Evento[], caixa: Evento[], perfis: Perfil[]) {
   const recibos = new Map<string, { email: string; em: number }>()
   for (const { user_id: pessoa, name, metadata: m, created_at } of caixa) {
     const email = pessoa && externas.get(pessoa)
-    if (!email || m?.intent_campaign !== FILM_COMPLETE_CAMPAIGN ||
+    if (!email || m?.surface === 'second_film' || m?.intent_campaign !== FILM_COMPLETE_CAMPAIGN ||
         m.film_complete_version !== FILM_COMPLETE_VERSION || typeof m.film_complete_id !== 'string' ||
         !FILM_COMPLETE_UUID.test(m.film_complete_id) || typeof m.film_complete_source_video_id !== 'string' ||
         typeof m.stripe_session_id !== 'string' || !/^cs_live_[A-Za-z0-9]+$/.test(m.stripe_session_id)) continue

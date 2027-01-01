@@ -12,10 +12,10 @@ export function ioDaContinuacao(userId: string, inicio: number): ContinuacaoIo {
   return {
     inicio,
     now: () => Date.now(),
-    write: async (messages: Mensagem[]) => {
+    write: async (messages: Mensagem[], signal?: AbortSignal) => {
       const sobra = LIMITE_MS - (Date.now() - inicio)
       if (sobra < MINIMO_MS) throw new Error('no_time')
-      const r = await openai.chat.completions.create({ model: AI_TEXT_MODELS.storyWriter, reasoning_effort: 'low', max_completion_tokens: 6000, response_format: { type: 'json_object' }, messages }, { timeout: Math.min(CHAMADA_MS, sobra), maxRetries: 0 })
+      const r = await openai.chat.completions.create({ model: AI_TEXT_MODELS.storyWriter, reasoning_effort: 'low', max_completion_tokens: 6000, response_format: { type: 'json_object' }, messages }, { timeout: Math.min(CHAMADA_MS, sobra), maxRetries: 0, signal })
       return r.choices[0]?.message?.content?.trim() ?? ''
     },
     allowed: async (text, language) => !decideSexualContentRefusal(text).refuse && (await moderateTopic({ entry: 'generate-script', userId, text, language, meta: { film_complete: 'preview' } })).ok,
