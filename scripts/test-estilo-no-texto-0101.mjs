@@ -8,6 +8,7 @@ import React from 'react'
 import * as jsx from 'react/jsx-runtime'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { readFileSync, writeFileSync } from 'node:fs'
+import { semPedidos0101, modoEstilo0101, semEstilo0101 as off } from './test-support/modos-historia-0101.mjs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 import { pedirFilme, mundoDaRota } from './test-support/rota-do-filme-2412.mjs'
 // Cada processo reaproveita só o código transpilado. Cada pedido carrega seus próprios módulos.
@@ -27,7 +28,18 @@ const historia=[
 const script = historia.map(([p,v],i) => ['HOOK','MICRO REWARD 1','PAYOFF'][i]+': [Pexels: '+p+
   ', a narrow flower shop with a bare brick wall behind the counter, under warm ceiling bulbs] '+v).join('\n\n')
 const chave='lib/cinematic/estiloNoTexto0101.ts'
-const off=(f,t)=>f===chave?t.replace("Modo = 'internal'","Modo = 'off'"):t
+const cliente='outside@example.org'
+function publica(api){
+  assert.equal(api.ESTILO_NO_TEXTO_0101,'public')
+  assert.equal(api.ESTILO_COM_CASAL_0101,'internal')
+  assert.ok(api.estiloLigado0101(false)&&!api.casalLigado0101(false)&&api.casalLigado0101(true))
+}
+publica(load(chave))
+for(const estado of ['internal','off']){
+  const mutante=createOfflineLoader({source:modoEstilo0101(estado)})(chave)
+  assert.equal(mutante.estiloLigado0101(false),false)
+  assert.throws(()=>publica(mutante),assert.AssertionError)
+}
 async function filme(style,{email=casa,source,extra={},ruim,roteiro=script,pedido=ideia(style),responder,modera,words=paleta(style)}={}) {
   let leituras=0
   const r=await pedirFilme({email,source,modera,script:roteiro,idea:pedido,segundosDaVoz:extra.duration?extra.duration-1.5:14,
@@ -89,7 +101,7 @@ async function escrever(style,extra={},source){
 const caminho=(p)=>readFileSync(p,'utf8').replaceAll('\r','')
 const arqs=['app/api/generate-video-cinematic/route.ts','app/api/generate-script/route.ts',...['sceneStyle','omniMultiBlocoDespacho0612','filmQuality'].map(f=>'lib/cinematic/'+f+'.ts')]
 const antigos=new Map(arqs.map(f=>[f,execFileSync('git',['show','283af3bac:'+f],{encoding:'utf8',maxBuffer:5e6}).replaceAll('\r','')]))
-const base=(f,t)=>antigos.get(f)??t
+const base=semPedidos0101((f,t)=>antigos.get(f)??t)
 const {rotulo0101,estiloNosPlanos0101,ancora0101}=load(chave)
 const studio=caminho('app/(dashboard)/generate/GenerateClient.tsx')
 function tela(marca,aberta=false){
@@ -170,16 +182,13 @@ if(partes.some(p=>p.startsWith('casal-')||p==='protecao')){
   if(partes.includes('protecao')){
     const pedido='On a romantic date at a pottery class, two adults help their child carry a bowl. 3D animation.'
     const roteiro=script.replace('The old boxer picks up a red rose from the basket every morning.', 'Two adults on a romantic date stop to help their child carry a bowl.')
-    const comoMain=(f,t)=>main.get(f)??t
-    const geral=(f,t)=>f===chave?t.replace("ESTILO_NO_TEXTO_0101: Modo = 'internal'","ESTILO_NO_TEXTO_0101: Modo = 'public'"):t
-    const isolada=(f,t)=>geral(f,t).replace("ESTILO_COM_CASAL_0101: Modo = 'internal'","ESTILO_COM_CASAL_0101: Modo = 'off'")
-    const api=createOfflineLoader({source:geral})(chave)
-    assert.ok(api.estiloLigado0101(false)&&!api.casalLigado0101(false)&&api.casalLigado0101(true))
+    const comoMain=semPedidos0101((f,t)=>main.get(f)??t)
+    const isolada=(f,t)=>t.replace("ESTILO_COM_CASAL_0101: Modo = 'internal'","ESTILO_COM_CASAL_0101: Modo = 'off'")
     const post={topic:pedido,estilo_apenas_0101:true}
     assert.equal((await escrever('3d',post,isolada)).leituras,0)
-    assert.equal((await escrever('3d',post,geral)).leituras,1)
+    assert.equal((await escrever('3d',post)).leituras,1)
     let original
-    for(const source of [comoMain,isolada,geral]){
+    for(const source of [comoMain,isolada,undefined]){
       const r=await filme('3d',{pedido,roteiro,source,modera:t=>t.includes('their child')?{'sexual/minors':1}:{}})
       assert.ok(r.status>=400&&r.json.charged===false&&r.envios.length===0,JSON.stringify([r.status,r.json.reason,r.envios.length]))
       const retorno=JSON.stringify([r.status,r.json,r.saldo])
@@ -191,13 +200,14 @@ if(partes.some(p=>p.startsWith('casal-')||p==='protecao')){
   const pares=partes.filter(p=>p.startsWith('casal-'))
   if(pares.length)fixarRelogio()
   for(const lote of pares)await casal(lote,main)
+  if(pares.includes('casal-0'))await casal('casal-0',main,cliente)
 }
 function fixarRelogio(){
   const Agora=Date, instante=Agora.now(), executar=vm.runInNewContext
   globalThis.Date=class extends Agora{constructor(...a){super(...(a.length?a:[instante]))}static now(){return instante}}
   vm.runInNewContext=(code,ctx,opts)=>executar(code,{...ctx,Date,performance:{now:()=>0},Math:Object.assign(Object.create(Math),{random:()=>0.5})},opts)
 }
-async function casal(lote,main){
+async function casal(lote,main,email=casa){
   const [nome,style,words,look,clique]=casosCasal[Number(lote.slice(6))]
   const roteiro=[
     ['Two men on a romantic date unload a canoe','On their first romantic date the two men took a canoe out at dawn.'],
@@ -213,17 +223,17 @@ async function casal(lote,main){
   }
 
   const linhas=[]
-  for(const estado of ['main','off','internal']){
+  const historica=semPedidos0101((f,t)=>main.get(f)??t)
+  for(const estado of email===cliente?['main','cliente']:['main','off','internal']){
     let n=0
     crypto.randomUUID=()=>'00000000-0000-4000-8000-'+String(++n).padStart(12,'0')
     syncBuiltinESMExports()
     const source=(f,t)=>{
-      if(estado==='main')t=main.get(f)??t
-      else if(f===chave)t=t.replace("ESTILO_NO_TEXTO_0101: Modo = 'internal'","ESTILO_NO_TEXTO_0101: Modo = 'public'")
-        .replace("ESTILO_COM_CASAL_0101: Modo = 'internal'","ESTILO_COM_CASAL_0101: Modo = '"+estado+"'")
+      if(estado==='main')t=historica(f,t)
+      else if(estado==='off'&&f===chave)t=t.replace("ESTILO_COM_CASAL_0101: Modo = 'internal'","ESTILO_COM_CASAL_0101: Modo = 'off'")
       return f===arqs[0]?t.replace('const storyMode = isStylizedLook(styleAnchor)',"console.log('ANCORA', JSON.stringify(styleAnchor)); const storyMode = isStylizedLook(styleAnchor)"):t
     }
-    const {r,leituras,recibo,motor,fotos}=await filme(style,{...op,source})
+    const {r,leituras,recibo,motor,fotos}=await filme(style,{...op,email,source})
     const ancora=JSON.parse(r.mundo.registro.find(e=>e.tipo==='log'&&e.texto.startsWith('ANCORA ')).texto.slice(7))
     const aberto=estado==='internal',esperado=aberto?look:'photoreal'
     assert.equal(leituras,Number(aberto))
@@ -245,7 +255,7 @@ async function casal(lote,main){
     }
     const bytes=JSON.stringify([ancora,r.mundo.registro.filter(e=>!['log','aviso','erro'].includes(e.tipo)),r.status,r.json,r.tabelas.events,r.credito,r.saldo])
     if(estado==='main')linhas.push(bytes)
-    if(estado==='off'){
+    if(estado==='off'||estado==='cliente'){
       const a=linhas.shift()
       let i=0
       while(i<a.length&&a[i]===bytes[i])i++
@@ -253,8 +263,8 @@ async function casal(lote,main){
     }
     if(estado!=='main')linhas.push({nome,estado,ancora,motor})
   }
-  console.log('OK casal',nome,'off = main | internal',look)
-  if(process.env.TABELA_CASAL_0101==='1')writeFileSync('scratchpad/'+lote+'.json',JSON.stringify(linhas))
+  console.log('OK casal',nome,email===cliente?'cliente = main':'off = main | internal '+look)
+  if(email===casa&&process.env.TABELA_CASAL_0101==='1')writeFileSync('scratchpad/'+lote+'.json',JSON.stringify(linhas))
 }
 if(partes.includes('juncao')){
   const par='Two women on a romantic date at the observatory'
@@ -324,6 +334,9 @@ if(partes.includes('juncao')){
   assert.equal(padrao.r.evento('romance_adult_guard')[0].look,'photoreal')
   assert.match(padrao.motor,/Photoreal film/)
   console.log('OK romance, elenco, idade, moderação, recusa antes das imagens e padrão')
+  for(const email of [casa,cliente])await juntar(email)
+}
+async function juntar(email){
   const words='Flat 2D illustration with clean lines and a cream, navy blue and gold palette'
   const pessoa='The watchmaker with copper goggles, a burgundy vest and white gloves'
   const pedido=words+'. '+pessoa+' winds a brass key. A clockwork bird spreads its wings. The bird lands on his wrist.'
@@ -338,7 +351,7 @@ if(partes.includes('juncao')){
   // A leitura só pode terminar depois que o escritor visual começar.
   let liberar
   const espera=new Promise(resolve=>{liberar=resolve})
-  const y=await filme('2d',{pedido,roteiro:pedido,extra:{script_mode:'ai'},responder:(t,p)=>{
+  const y=await filme('2d',{email,pedido,roteiro:pedido,extra:{script_mode:'ai'},responder:(t,p)=>{
     const schema=p.response_format?.json_schema
     if(schema)chamadas.push({name:schema.name,system:p.messages[0].content,texto:p.messages[1]?.content,
       visual:schema.schema.properties.kind?.enum?.includes('visual')})
@@ -388,7 +401,7 @@ if(partes.includes('juncao')){
   assert.ok(fatosPresentes0101(visual.given,pistas,words))
   for(const termo of ['copper','burgundy','white','wrist'])
     assert.ok(!fatosPresentes0101(visual.given,pistas.map(p=>p.replace(termo,'')),words))
-  console.log('OK leitura compartilhada com o escritor, fatos, voz, fotos e tomada única')
+  console.log('OK leitura compartilhada com o escritor, fatos, voz, fotos e tomada única',email===cliente?'cliente':'casa')
 }
 if(partes.includes('contraprovas')){
   const {permitido0101,lerEstilo0101}=createOfflineLoader({mocks:{'../openaiDireto2512':{}}})('lib/cinematic/estiloNoTextoServer0101.ts')
@@ -444,8 +457,8 @@ if(partes.includes('contraprovas')){
     assert.equal(leituras,0)
     return JSON.stringify([r.mundo.registro.filter(x=>!['log','aviso','erro'].includes(x.tipo)),r.status,r.json,r.tabelas.events,r.credito,r.saldo])
   }
-  for(const [email,fonte] of [[casa,off],['example@example.org',undefined]]){
-    const a=await bytes(email,base), b=await bytes(email,fonte)
+  for(const email of [casa,cliente]){
+    const a=await bytes(email,base), b=await bytes(email,semPedidos0101())
     let i=0
     while(i<a.length&&a[i]===b[i])i++
     if(a!==b)assert.fail('byte '+i+' '+a.slice(i-25,i+55)+' / '+b.slice(i-25,i+55))

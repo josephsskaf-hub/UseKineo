@@ -1,5 +1,6 @@
 // OBRA 34 — POST real, leitor de cenas e tela real em memória. Sem chaves, rede, serviços ou armazenamento reais.
 import assert from 'node:assert/strict'
+import { semPedidos0101 } from './test-support/modos-historia-0101.mjs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 import { mundoDaRota } from './test-support/rota-do-filme-2412.mjs'
 import { amostra, ensaiar } from './test-support/ensaio-narracao-2912.mjs'
@@ -99,7 +100,7 @@ function mundo(source, email = casa) {
   const tabelas = { events: [], profiles: [] }, chamadas = []
   const { load, NextRequest } = mundoDaRota({
     usuario: { id: '11111111-1111-4111-8111-111111111111', email },
-    tabelas, rpc: {}, source, rede: async () => null, ia: async corpo => { chamadas.push(corpo); return roteiroFalso },
+    tabelas, rpc: {}, source: semPedidos0101(source), rede: async () => null, ia: async corpo => { chamadas.push(corpo); return roteiroFalso },
   })
   const post = load('@/' + rota).POST
   return async ({ topic, language, alvo }, extra = {}) => {
@@ -356,7 +357,11 @@ console.table(tabela)
 async function tela(p, esperado, look, troca) {
   let resposta
   const t = await gerador(pessoa(150), {
-    texto: p.topic, segundos: p.alvo, mais: p.corte ? { free_film_from: '60' } : {}, troca,
+    texto: p.topic, segundos: p.alvo, mais: p.corte ? { free_film_from: '60' } : {},
+    troca: [
+      ['estilo anterior à prévia', 'lib/cinematic/estiloNoTexto0101.ts', "ESTILO_NO_TEXTO_0101: Modo = 'public'", "ESTILO_NO_TEXTO_0101: Modo = 'off'"],
+      ...(troca ? [troca] : []),
+    ],
     casa: (c, corpo) => {
       if (c === ESCRITOR) return pedir(p, corpo).then(r => {
         assert.equal(r.escritores, 0)

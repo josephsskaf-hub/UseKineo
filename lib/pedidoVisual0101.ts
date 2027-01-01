@@ -1,4 +1,4 @@
-export const PEDIDO_VISUAL_0101: 'off' | 'internal' | 'public' = 'internal'
+export const PEDIDO_VISUAL_0101: 'off' | 'internal' | 'public' = 'public'
 
 export function visualAtivo0101(casa: boolean, modo: typeof PEDIDO_VISUAL_0101 = PEDIDO_VISUAL_0101) {
   return modo === 'public' || (modo === 'internal' && casa)
@@ -91,11 +91,11 @@ export function fatosPresentes0101(given: string, pistas: string[], estilo?: str
     if (!m) return false
     const partes = pedacos(m[2], t => termoDeCamera.has(t) && jeitoDeFilmar.test(m[2]))
     const termos = partes.flat()
-    const acao = !m[1].includes(',') && !/^\s*(?:an?|the)\s/i.test(m[2])
+    const acao = partes.length > 1 && !m[1].includes(',') && !/^\s*(?:an?|the)\s/i.test(m[2])
     if (!termos.length) return false
     const escritos = m[2].match(/"[^"]+"/gu) ?? []
-    // Só uma linha inteira de técnica. Cores ligadas a roupa ou objeto continuam obrigatórias.
-    if (tecnica && !escritos.length && dizTecnica.test(m[2]) && termos.every(t => tecnica.has(t) || dizTecnica.test(t))) return true
+    // Só uma linha inteira de técnica, do filme todo. Cores ligadas a roupa ou objeto continuam obrigatórias.
+    if (tecnica && /1.*2.*3/.test(m[1]) && !escritos.length && dizTecnica.test(m[2]) && termos.every(t => tecnica.has(t) || dizTecnica.test(t))) return true
     return m[1].split(',').every(i => {
       const n = Number(i) - 1
       const pista = conjuntos[n]

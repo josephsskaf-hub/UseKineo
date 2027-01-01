@@ -1,4 +1,5 @@
 import ts from 'typescript'
+import { semPedidos0101 } from './test-support/modos-historia-0101.mjs'
 import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
@@ -384,7 +385,7 @@ async function filme(email,valor,source,queda=false,duration=15,servico=false,re
     'The afternoon sunlight reaches the little boat just as the fishing boats outside begin to return home.'
   ].map((v,i) => ['HOOK','MICRO REWARD 1','MICRO REWARD 2','PAYOFF'][i]+': [Pexels: pottery workshop '+i+'] '+v).join('\n\n')
   const ids=[]
-  const r = await pedirFilme({email,source,script:duration===15?script:longo,idea,segundosDaVoz:duration===15?14:27.6,recusaDoMotor:queda,
+  const r = await pedirFilme({email,source:semPedidos0101(source),script:duration===15?script:longo,idea,segundosDaVoz:duration===15?14:27.6,recusaDoMotor:queda,
     perfil:{plan:'creator',has_paid:true,video_credits:400,trial_status:null},
     corpo:{duration,script_mode:'verbatim',voice_mode:'narrator',dialogue_or_ask:false,dialogue_idea:null,look:'photoreal',look_source:'create_film',
       ...(valor && {filme_calado_0101:valor})},
