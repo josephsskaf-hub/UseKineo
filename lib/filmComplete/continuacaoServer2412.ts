@@ -24,7 +24,7 @@ export interface ContinuacaoIo {
   cedo?: boolean
   now: () => number
   /** One call to the writer. Throws when the provider is down or time is over. */
-  write: (messages: Mensagem[]) => Promise<string>
+  write: (messages: Mensagem[], signal?: AbortSignal) => Promise<string>
   /** The same content rules of every other writer. false = never shown and never saved. */
   allowed: (text: string, language: NarrationLanguage) => Promise<boolean>
   record: (metadata: Record<string, unknown>) => Promise<void>

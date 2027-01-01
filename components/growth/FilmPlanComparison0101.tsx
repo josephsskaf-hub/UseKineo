@@ -27,7 +27,8 @@ export default function FilmPlanComparison({ actor, videoId, intentId, language,
   const labels = voltaDosPlanosCopy(language)
   const { currency, region } = quote
   const discount = quote.confirmed && quote.remaining() > 0 ? quote.percentOff : 0
-  const detail = { source_video_id: videoId, video_id: videoId, door: true, after_checkout: true, photo_count: 0,
+  const doorId = second ? intentId : videoId
+  const detail = { source_video_id: doorId, video_id: doorId, door: true, after_checkout: true, photo_count: 0,
     ...(second ? { origin: 'second_film', film_complete_id: intentId } : {}) }
   useEffect(() => {
     const pending = takeFilmReturn(intentId)

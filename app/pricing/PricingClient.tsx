@@ -464,8 +464,9 @@ export default function PricingClient({ paidPayPal, donoInicial, envio, initialB
   const menuLanguage = useInterfaceLanguage('avisos')
   const seenFilm = useRef<string | null>(null)
   useEffect(() => {
-    if (!sourceFilmId || seenFilm.current === sourceFilmId) return
-    seenFilm.current = sourceFilmId
+    const doorId = sourceFilmId ?? pedidoDoFilme
+    if (!doorId || seenFilm.current === doorId) return
+    seenFilm.current = doorId
     const nav = performance.getEntriesByType?.('navigation')[0] as PerformanceNavigationTiming | undefined
     if (nav?.type === 'reload' || nav?.type === 'back_forward') return
     let from = ''
@@ -473,8 +474,8 @@ export default function PricingClient({ paidPayPal, donoInicial, envio, initialB
       const previous = new URL(document.referrer)
       if (previous.origin === location.origin) from = previous.pathname
     } catch { /* Referrer withheld. */ }
-    void trackEvent('film15_plans_viewed', { door: true, source_video_id: sourceFilmId, video_id: sourceFilmId, photo_count: 0, source_screen: from })
-  }, [sourceFilmId])
+    void trackEvent('film15_plans_viewed', { door: true, source_video_id: doorId, video_id: doorId, photo_count: 0, source_screen: from })
+  }, [sourceFilmId, pedidoDoFilme])
   const naLingua = useNaLingua()
   const [affiliateOffer, setAffiliateOffer] = useState<{ code: string; partnerName: string | null } | null>(null)
   const [affiliateOfferChecked, setAffiliateOfferChecked] = useState(false)
