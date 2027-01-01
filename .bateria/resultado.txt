@@ -1,0 +1,25 @@
+execucao 53174858558 · tipos success · montagem success
+
+## RESUMO
+total 35 · verdes 28 · novos 0 · vermelhos nos dois 7 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-mcp-studio-2010.mjs
+test-plugin-motor-honesto-0312.mjs
+test-copy-filme-gratis-15s-2026-09-29.mjs
+test-emails-regiao-1310.mjs
+test-mcp-studio-ajuste-2010.mjs
+test-mcp-pagina-2026-09-30.mjs
+test-credito-vitrine-2612.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
