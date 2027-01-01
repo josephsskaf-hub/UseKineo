@@ -3534,7 +3534,8 @@ async function submitCompose(req: NextRequest, sendPreview?: import('@/lib/previ
     let vozAceleradaNoMultiBloco1112 = false // KINEO-FIM-INTEIRO-1112
     let chaveDaVozBoa2212: string | null = null, ritmoDaVoz2212 = 1 // VOZ-CONFERIDA-2212
     const velocidadeBase2612 = velocidadeDoAudio0912 // KINEO-ORDEM-DO-FIM-2612 — os limites de 1,15 e 1,25 contam daqui: a velocidade que a pessoa escolheu, ou a normal
-    if (typeof corte0101 === 'undefined' && (multiBlocoNaMontagem0912 || emBlocos2612) && !avatarMode && !hasUserVoice) {
+    if (typeof corte0101 === 'undefined') // a tomada longa já chega com a voz medida
+    if ((multiBlocoNaMontagem0912 || emBlocos2612) && !avatarMode && !hasUserVoice) {
       const util0912 = imagemUtilDoMultiBloco0912({ segundos: duration, blocos: blocosDoClaim0912 })
       const blocos2612 = blocosDe0912({ segundos: duration, blocos: blocosDoClaim0912 })
       const ajuste2912 = pronta2912 && emBlocos2612 && language === 'en' ? acelerarPronta2912(realAudioDuration, duration) : null
