@@ -55,7 +55,17 @@ function event(e) {
   tables.events.push({ id: 'e' + tables.events.length, created_at: new Date(now + tables.events.length).toISOString(), ...e })
 }
 
+let transcricao, chamadas = 0
 const mocks = {
+  '@/lib/openai': { OPENAI_WHISPER_TIMEOUT_MS: 60000, openai: { audio: { transcriptions: {
+    create: async params => {
+      chamadas++
+      assert.equal(params.language, 'pt')
+      assert.equal(params.model, 'whisper-1')
+      assert.equal(params.response_format, 'verbose_json')
+      return transcricao
+    },
+  } } } },
   '@/lib/supabase/server': { createClient: () => ({ auth: { getUser: async () => ({ data: { user } }) } }) },
   '@/lib/serverEvents': {},
   '@supabase/supabase-js': {},
@@ -88,6 +98,14 @@ const page = load('@/app/admin/notas/page').default
 const { Fim } = load('@/components/admin/NotasDoDia0101')
 const { diferencas } = load('@/lib/admin/notas0101')
 const url = 'https://local.invalid/api/admin/notas'
+const voz = load('@/app/api/admin/notas/voz/route')
+const webm = Buffer.from('1a45dfa38018538067ff1f43b675ffe78100a386810000800000', 'hex')
+function ditar(tipo = 'audio/webm;codecs=opus', bytes = webm, segundos = 1) {
+  const body = new FormData()
+  body.set('audio', new Blob([bytes], { type: tipo }), 'voz')
+  body.set('segundos', String(segundos))
+  return voz.POST(new Request(url + '/voz', { method: 'POST', body }))
+}
 const get = (s = '') => GET(new Request(url + s))
 const json = async s => { const r = await get(s); assert.equal(r.status, 200); return r.json() }
 const post = b => POST(new Request(url, { method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -99,9 +117,62 @@ for (const [visitor, status] of [[null, 401], [{ email: 'visitante@example.inval
   assert.equal((await get()).status, status)
   assert.equal((await get('?filme=abc')).status, status)
   assert.equal((await post({})).status, status)
+  assert.equal((await ditar()).status, status)
 }
 assert.equal(services, 0)
 user = admin
+assert.equal((await ditar('audio/webm', new Uint8Array(4 * 1024 * 1024 + 1))).status, 413)
+assert.equal((await ditar('audio/webm', webm, 61)).status, 413)
+assert.equal((await ditar('text/plain')).status, 415)
+assert.equal((await ditar('audio/mp4', webm)).status, 415)
+const longo = Buffer.from('1a45dfa38018538067ff1f43b675ffe782ee48a386810000800000', 'hex')
+assert.equal((await ditar('audio/webm', longo)).status, 413)
+assert.equal(chamadas, 0)
+const fala = { text: '  Cortar antes. ', duration: 2, words: [{ word: 'Cortar' }, { word: 'antes' }], segments: [{ avg_logprob: -0.37 }] }
+for (const invalida of [{ text: '' }, { words: [] }, { text: '...' }, { segments: [] },
+  { segments: [{ avg_logprob: -0.2 }, { avg_logprob: -1.01 }] }]) {
+  transcricao = { ...fala, ...invalida }
+  const r = await ditar()
+  assert.equal(r.status, 200)
+  assert.deepEqual(await r.json(), { texto: '' })
+}
+transcricao = { ...fala, duration: 61 }
+assert.equal((await ditar()).status, 413)
+transcricao = { ...fala, segments: [{ avg_logprob: -1 }] }
+assert.deepEqual(await (await ditar()).json(), { texto: 'Cortar antes.' })
+const mp4 = Buffer.alloc(48)
+mp4.writeUInt32BE(12); mp4.write('ftyp', 4); mp4.write('M4A ', 8)
+mp4.writeUInt32BE(36, 12); mp4.write('moov', 16)
+mp4.writeUInt32BE(28, 20); mp4.write('mvhd', 24)
+mp4.writeUInt32BE(1000, 40); mp4.writeUInt32BE(61000, 44)
+assert.equal((await ditar('audio/mp4', mp4)).status, 413)
+mp4.writeUInt32BE(1200, 44)
+assert.deepEqual(await (await ditar('audio/mp4', mp4)).json(), { texto: 'Cortar antes.' })
+assert.equal(tables.events.length, 0)
+const { formatoDisponivel, erroMicrofone } = load('@/components/admin/useVozNota0101')
+assert.match(erroMicrofone(new DOMException('', 'NotAllowedError')), /permissões deste site/)
+assert.equal(erroMicrofone(new DOMException('', 'NotFoundError')), '')
+assert.equal(await formatoDisponivel(), undefined)
+globalThis.MediaRecorder = { isTypeSupported: t => t !== 'audio/webm;codecs=opus' }
+Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { mediaDevices: {
+  getUserMedia: () => {}, enumerateDevices: async () => [{ kind: 'audioinput' }],
+} } })
+assert.equal(await formatoDisponivel(), 'audio/mp4')
+navigator.mediaDevices.enumerateDevices = async () => [{ kind: 'videoinput' }]
+assert.equal(await formatoDisponivel(), undefined)
+for (const lista of [async () => [], async () => { throw new Error('bloqueado') }]) {
+  navigator.mediaDevices.enumerateDevices = lista
+  assert.equal(await formatoDisponivel(), 'audio/mp4')
+}
+const { tipoDoPedido } = load('@/lib/admin/filmesNotas0101')
+assert.equal(tipoDoPedido({}), null)
+assert.equal(tipoDoPedido({ voz: 'characters' }), null)
+assert.equal(tipoDoPedido({ estilo: 'anime', conversaLonga: {} }), 'anime · conversa')
+assert.equal(tipoDoPedido({ visual: 'anime' }), 'anime')
+assert.equal(tipoDoPedido({ visual: 'photoreal', voz: 'outra' }), 'filme realista')
+assert.equal(tipoDoPedido({ visual: 'anime', voz: 'characters' }), 'anime · conversa')
+assert.equal(tipoDoPedido({ estilo: 'illustration', modo: 'falado' }), 'desenho · conversa')
+assert.equal(tipoDoPedido({ estilo: 'photoreal', narrado: true }), 'filme realista · narrado')
 assert.equal((await json('?resumo=1')).total, 0)
 assert.equal(tables.events.length, 0)
 assert.deepEqual((await json()).filmes, [])
@@ -120,7 +191,7 @@ function film(i, score, options = {}) {
   if (score != null) tables.film_review_notes.push({ link, produto: 'filme', fonte: 'gemini', nota: score, defeitos: ['Corte abrupto'] })
   event({ name: 'compose_submission_claim', user_id: owner, session_id, metadata: { status: 'done', render_id: render } })
   event({ name: 'cinematic_submission_claim', user_id: owner, session_id, metadata: { status: 'settled', resolution_reference: 'debit-' + i,
-    response: { prompt: topic, kids_cartoon: options.kids, romance_adulto: options.romance } } })
+    studio_order: options.order, response: { prompt: topic, quality_snapshot: { style: { look: options.look } }, narrado_3112: options.narrado, kids_cartoon: options.kids, romance_adulto: options.romance } } })
   if (options.block) blocked.add(owner)
   if (options.missing) missing.add(path)
   if (options.refund) tables.credit_debits.push({ render_id: 'debit-' + i, refunded_at: '2027-01-01' })
@@ -138,14 +209,14 @@ film(8, 6, { returned: true })
 film(9, 6, { kids: true })
 film(10, 6, { romance: true })
 film(11, 8)
-film(12, 7.5, { topic: 'PerfilOculto contato@example.invalid https://example.invalid farol' })
+film(12, 7.5, { order: { look: 'animated3d', voice: 'characters' }, topic: 'PerfilOculto contato@example.invalid https://example.invalid farol' })
 const roteiro = 'A embarcação avança devagar, enquanto a luz do farol corta a tempestade.'
-film(13, 9.4, { topic: roteiro })
+film(13, 9.4, { topic: roteiro, order: { look: 'animated3d', voice: 'characters' } })
 event({ name: 'script_written', user_id: 'owner-13', metadata: { original_idea: 'Mostrar um barco à noite.', script_head: roteiro } })
 film(14, null)
 film(15, 8, { ours: true })
 film(16, 6.2)
-film(17, 9.1)
+film(17, 9.1, { look: 'anime', narrado: true })
 film(18, 9.9)
 film(19, 7)
 film(20, null)
@@ -158,6 +229,9 @@ const [start, concurrent] = await Promise.all([json(), json()])
 assert.deepEqual(start, concurrent)
 assert.deepEqual(start.filmes.map(f => f.id), [12,16,19,13,17,18,14,20,15,21].map(id))
 assert.equal(start.filmes[8].origem, 'nosso')
+assert.equal(start.filmes[0].tipo, 'cartoon 3D · conversa')
+assert.equal(start.filmes[1].tipo, null)
+assert.equal(start.filmes[4].tipo, 'anime · narrado')
 assert.equal(start.filmes[3].pedido, 'Mostrar um barco à noite.')
 globalThis.fetch = async (address, options) => {
   assert.equal(address, bucket.getPublicUrl('owner-12/render-12.mp4').data.publicUrl)
@@ -184,10 +258,13 @@ assert.equal((await post({ id: id(12), nota: 7 })).status, 503)
 refuse = false
 assert.deepEqual(await (await post({ id: id(12), nota: 6, conferente: 10 })).json(), { conferente: 7.5, defeitos: ['Corte abrupto'] })
 const html = '<img src=x onerror=alert(1)>' + 'x'.repeat(500)
-await post({ id: id(12), nota: 10, comentario: html })
+await post({ id: id(12), nota: 10 })
+await post({ id: id(12), nota: 10, comentario: html, tipo: 'inventado' })
+assert.equal(tables.events.at(-1).metadata.tipo, 'cartoon 3D · conversa')
 const summary = await json('?resumo=1')
 assert.equal(summary.sua, 10)
 assert.equal(summary.total, 1)
+assert.deepEqual(summary.tipos, [])
 assert.equal(summary.conferente, 7.5)
 assert.equal(tables.events.at(-1).metadata.comentario.length, 400)
 assert.deepEqual(await (await post({ id: id(16), pulou: true })).json(), { pulou: true })
@@ -196,6 +273,10 @@ assert.ok(!(await json()).filmes.some(f => f.id === id(16) || f.id === id(12)))
 for (const f of (await json()).filmes) assert.equal((await post({ id: f.id, nota: 8 })).status, 200)
 const end = await json()
 assert.equal(end.resumo.total, 10)
+assert.equal(end.resumo.sua, 8.2)
+assert.deepEqual(end.resumo.tipos, [{ tipo: 'cartoon 3D · conversa', total: 2, media: 9 }])
+assert.equal(end.avaliados.filter(f => f.id === id(12)).length, 1)
+assert.equal(end.avaliados.find(f => f.id === id(12)).comentario, html.slice(0, 400))
 assert.equal(end.temMais, true)
 assert.equal(end.resumo.pares, 8)
 assert.equal(end.filmes.length, 0)
@@ -208,4 +289,4 @@ assert.deepEqual((await json('?mais=1')).filmes, [])
 assert.equal((await post({ id: id(22), nota: 9 })).status, 409)
 const serverOnly = read('app/api/events/route.ts').split('const SERVER_ONLY_EVENTS = new Set([')[1].split('])')[0]
 for (const name of ['nota_do_dono_0101', 'lista_de_notas_0101']) assert.ok(serverOnly.includes("'" + name + "'"))
-console.log('OK · acesso, seleção, exclusões, lista diária, voto cego, repetição, pulo, médias, HTML, reserva e dia vazio')
+console.log('OK · voz, formatos, permissão, confiança, tipos, acesso, seleção, exclusões, lista diária, voto cego, repetição, pulo, médias, HTML, reserva e dia vazio')

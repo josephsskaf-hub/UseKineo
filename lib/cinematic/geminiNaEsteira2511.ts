@@ -161,7 +161,7 @@ export class GeminiRecusadoNoEnvio extends Error { constructor(readonly http: nu
 /** `onRecusa` (KINEO-SALDO-GUARDA-FILME-2512): a recusa explícita com o texto do fornecedor, para a rota separar saldo de moderação e de formato. */
 type Rede = { apiKey: string; /** KINEO-ENVIO-INCERTO-2612 — quanto esperar pelo recibo (padrão 10 s) */ prazoDoReciboMs?: number; fetchImpl?: typeof fetch; now?: () => number; onPost?: () => void; onRecusa?: (status: number, corpo: string, model: string) => void }
 /** UM POST, sem repetição. 4xx = recusa explícita; 5xx, prazo ou recibo ilegível = ambíguo (quem chama NÃO reenvia). */
-export async function submitGeminiTrialVideo(entrada: EntradaDoGemini | EntradaGeminiSimples, deps: Rede, model: string = GEMINI_OMNI_REF_MODEL): Promise<{ requestId: string; model: string; submittedAt: string }> {
+export async function submitGeminiTrialVideo(entrada: EntradaDoGemini | EntradaGeminiSimples | (Omit<EntradaGeminiSimples, 'resolution'> & { resolution: '360p' }), deps: Rede, model: string = GEMINI_OMNI_REF_MODEL): Promise<{ requestId: string; model: string; submittedAt: string }> {
   if (!deps.apiKey) throw new Error('gemini_indisponivel')
   if (!ehModeloGeminiDoGratis(model)) throw new Error('gemini_modelo_fora_da_lista') // KINEO-TRIAL-OMNI-0212 — só os três endpoints v1.2 (antes de qualquer POST)
   const submittedAt = new Date((deps.now ?? Date.now)()).toISOString()

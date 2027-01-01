@@ -15,7 +15,7 @@ export type Wait = {
   id: string; start?: number | null; duration: number; motor: string
   script: string; sent: boolean; pending: boolean; normal: number | null
   internal?: boolean
-  retry: boolean | number; voice?: Historia2912 | null; checkedClip?: string
+  retry: boolean | number; voice?: Historia2912 | null; checkedClip?: string; draft?: string
   watermark?: boolean; markWidth?: number; markY?: string
 }
 type Memory = { start: number; clock: Clock; seen: Moment[]; beforeSend?: number; heard?: boolean; heardNext?: boolean; shown?: number[]; away?: number; hiddenAt?: number; touched?: Moment[] }
@@ -154,7 +154,9 @@ export function Espera3112({ wait, surface, photos, notify }: {
   const second = wait.duration > 15 || wait.motor === 'kling4' ? photos.find(f => f.cena === 2 && f.url !== portrait?.url) : undefined
   const voice = wait.voice?.geracao === id ? wait.voice : null
   const line = voice && primeiraFrase3112(voice)
-  const url = wait.checkedClip
+  const url = wait.draft ?? wait.checkedClip
+  const narracao = useRef<HTMLAudioElement>(null)
+  const visto = useRef(false)
   const motion = url && url !== broken ? url : undefined
   const enabled = meioAtivo3112(wait.internal)
   const board = useMemo(() => enabled ? middleCards3112(wait.script) : null, [enabled, wait.script])
@@ -166,7 +168,7 @@ export function Espera3112({ wait, surface, photos, notify }: {
   const [expired, expire] = useState<string>()
   const step = board && middleStep3112(seconds, board, memory.shown ?? [], !!next, !!motion,
     !!portrait && portrait.url !== expired, !!second && second.url !== expired)
-  const moment = step?.moment ?? momento3112(seconds, !!portrait, !!line, !!second, !!motion, false)
+  const moment = wait.draft && motion ? 'motion' : step?.moment ?? momento3112(seconds, !!portrait, !!line, !!second, !!motion, false)
   const candidate = step ? (step.photo === 1 ? portrait : step.photo === 2 ? second : undefined)
     : (moment === 'scene2' || (motion && elapsed >= 75)) && second ? second : portrait
   const photo = candidate?.url === expired ? undefined : candidate
@@ -247,22 +249,28 @@ export function Espera3112({ wait, surface, photos, notify }: {
     if (moment === 'motion' && (playingClip !== motion)) return
     record('espera_momento_visto', moment)
   }, [hidden, moment, displayed, playingClip, motion, step?.photo]) // eslint-disable-line react-hooks/exhaustive-deps
+  function tocar(v: HTMLVideoElement) {
+    const a = narracao.current
+    if (!a) { void v.play().catch(() => pause(true)); return }
+    a.currentTime = v.currentTime
+    void Promise.all([a.play(), v.play()]).catch(() => { a.pause(); v.pause(); pause(true) })
+  }
   useEffect(() => {
     const v = video.current
     if (!v || !motion) return
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)')
     const sync = () => {
       if (hidden || reduce.matches || manualPause.current) { v.pause(); pause(true) }
-      else void v.play().catch(() => pause(true))
+      else tocar(v)
     }
     sync()
     reduce.addEventListener?.('change', sync)
     return () => { reduce.removeEventListener?.('change', sync); v.pause() }
-  }, [motion, hidden])
+  }, [motion, hidden, wait.draft && voice?.url])
 
   useEffect(() => { if (motion) hold(undefined) }, [motion])
   const speech = moment === 'line2' ? next : moment === 'line' ? line : null
-  const heading = step ? step.moment === 'ending' ? t('How it ends') : step.moment === 'line2' ? t(stage) : scene
+  const heading = wait.draft && motion ? 'First look' : step ? step.moment === 'ending' ? t('How it ends') : step.moment === 'line2' ? t(stage) : scene
     : motion ? 'First look' : moment === 'scene2' ? 'Scene 2, coming up' : stage
   return <section className="ew-room" data-middle={step ? true : undefined} data-motion={motion ? true : undefined} data-premiere-layout="fluxo" aria-label={t('Your film is being made')}>
     <div className="ew-copy">
@@ -272,7 +280,7 @@ export function Espera3112({ wait, surface, photos, notify }: {
       </div>
       <h1 data-stage={!motion && (moment !== 'scene2' || !!step) || undefined} aria-live="polite" aria-atomic="true"><span key={heading}>{step ? heading : t(heading)}</span></h1>
       <div className="ew-action" aria-live="polite" aria-atomic="true">
-        {motion ? <p>{t('Voice and captions are coming.')}</p>
+        {motion ? <p>{wait.draft ? 'Your first cut. We are finishing it in full quality.' : t('Voice and captions are coming.')}</p>
           : speech && voice ? (moment === 'line2' ? heardNext : heard) ? <p>{t('The rest is being filmed.')}</p>
             : !hidden && <Voice voice={voice} line={speech} next={moment === 'line2'} release={() => hold(undefined)}
               touched={() => { if (enabled) hold(seconds); record('espera_momento_tocado', moment === 'line2' ? 'line2' : 'line') }}
@@ -303,13 +311,31 @@ export function Espera3112({ wait, surface, photos, notify }: {
         if (!v) return
         record('espera_momento_tocado', 'motion')
         manualPause.current = !v.paused
-        if (v.paused) void v.play().catch(() => pause(true))
+        if (v.paused) tocar(v)
         else v.pause()
       }}>
+        {wait.draft && voice && <audio ref={narracao} src={voice.url} preload="auto" />}
         <video key={motion} ref={video} muted playsInline loop src={motion}
+          onWaiting={() => narracao.current?.pause()}
+          onTimeUpdate={ev => {
+            if (!wait.draft || hidden) return
+            const v = ev.currentTarget, a = narracao.current
+            if (a && !v.paused && (!a.ended || v.currentTime < 1) && Math.abs(v.currentTime - a.currentTime) > 0.35) {
+              a.currentTime = v.currentTime
+              if (a.paused) void a.play().catch(() => {})
+            }
+            if (visto.current || v.currentTime < 5) return
+            visto.current = true
+            try {
+              const key = 'kineo:rascunho:' + id
+              if (sessionStorage.getItem(key)) return
+              sessionStorage.setItem(key, '1')
+            } catch { /* storage indisponível */ }
+            void trackClosedEvent('rascunho_visto_0101', { generation: id, segundos: 5 })
+          }}
           disablePictureInPicture disableRemotePlayback onContextMenu={e => e.preventDefault()}
-          onPlaying={() => { setPlayingClip(motion); pause(false) }}
-          onPause={() => pause(true)} onError={() => markBroken(motion)} />
+          onPlaying={() => { setPlayingClip(motion); pause(false); if (narracao.current?.paused && !narracao.current.ended) void narracao.current.play().catch(() => {}) }}
+          onPause={() => { narracao.current?.pause(); pause(true) }} onError={() => markBroken(motion)} />
         {wait.watermark !== false && <strong aria-hidden="true" style={{ position: 'absolute', left: '50%', top: wait.markY || '5%',
           transform: 'translate(-50%, -50%)', width: '80%', textAlign: 'center', color: 'rgba(255,255,255,0.92)',
           fontFamily: 'Montserrat, var(--font-manrope, Manrope), sans-serif', fontWeight: 700, fontSize: (4000 / (wait.markWidth || 1080)) + 'cqw', lineHeight: 'normal' }}>
