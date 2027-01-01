@@ -21,6 +21,8 @@ import { CHATGPT_LINK_MESSAGE, isStandaloneHttpUrl } from '@/lib/scriptInput'
 import { NARRATION_LANGUAGES } from '@/lib/textLanguage'
 import { MIN_DURATION_ALL_ENGINES } from '@/lib/durationByEngine'
 import { nomeDoMotorEscolhido, pedidoDoStudioSimples, type FilmeDaCaixa } from '@/lib/growth/studioSimples'
+import { deviceCopy, deviceForFilm, type DeviceFilm } from '@/lib/growth/segundoFilme0101'
+import { nativeFilmApp } from '@/lib/growth/filmReturn0101'
 import { EVENTO_DA_LINHA, LINHA_DO_FILME_GRATIS, filmeGratisNaCaixa } from '@/lib/growth/filmeGratisNaCaixa' // KINEO-CAIXA-GRATIS-VISIVEL-0411
 import { temCookieDeSessao } from '@/lib/growth/visitanteEscreveAntes' // KINEO-CAIXA-GRATIS-VISIVEL-0411
 import { falaLongaDoGratis } from '@/lib/create/falaDoFilmeGratis' // FALA-GRATIS-ANTES-2312
@@ -162,7 +164,7 @@ export interface CaixaNaMoldura {
   kling4: unknown
   camera: string; setCamera: (value: string) => void; gerarComReferencias: (paths: string[], selectionIsCurrent: () => boolean) => void
   initialSample?: boolean
-  visitor?: boolean; firstFilmFree?: boolean; checkingAccount?: boolean
+  deviceFilm?: DeviceFilm; visitor?: boolean; firstFilmFree?: boolean; checkingAccount?: boolean
   signupFilmDraft?: () => { draft: GuestFilmDraft; fromHome: boolean }
   filmStylePicker?: ReactNode
   filmVoicePicker?: ReactNode
@@ -229,6 +231,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
   const [origem, setOrigem] = useState(entry?.origem) // quem se cadastra no meio volta com a mesma origem, guardada no rascunho
   const [sugerida, setSugerida] = useState<number | null>(entry && !entry.draftId ? duracaoSugeridaPeloLink(entry.origem, entry.duration) : null)
   const touched = useRef(Boolean(entry?.resumed) && sugerida === null)
+  const [deviceSignal, setDeviceFilm] = useState<DeviceFilm>()
   const [contaLida, setContaLida] = useState<{ saldo: unknown; gratis: boolean } | null>(null)
   const linguaTocada = useRef(entry?.naCriacao?.lingua ?? false)
   const handoff = useEpisodeHandoff(actor, origem?.episodioDe ?? null, origem?.episodioDe ? ideiaInicial || null : null)
@@ -280,6 +283,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
     } catch { setKling4(null); return null }
   }
   const motor = moldura ? escolhido : motorDoLink
+  const deviceFilm = contaPaga ? undefined : deviceForFilm(deviceSignal, motor, duracao)
   // KINEO-HD1080-2412 — a escolha fica guardada, mas só vale no filme em que cabe (o servidor confere de novo e recusa sem cobrar).
   const [hd1080Aberto, setHd1080Aberto] = useState(false)
   const [hd1080Escolhido, setHd1080Escolhido] = useState(entry?.naCriacao?.hd ?? false)
@@ -386,11 +390,16 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
     void fetch('/api/credits', { cache: 'no-store', credentials: 'same-origin' })
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
+        if (d?.deviceFilm && nativeFilmApp()) d = { ...d, deviceFilm: undefined }
         if (vivo && typeof d?.credits === 'number') setSaldo(d.credits)
         if (vivo && d?.cartoonTalk === true) setCartoonTalk(true) // KINEO-BICHO-FALA-2412
         if (vivo && d?.hd1080 === true) setHd1080Aberto(true) // KINEO-HD1080-2412
         if (vivo && contaPagaDoSaldo(d)) setContaPaga(true) // KINEO-STUDIO-NA-MOLDURA-ABRE-1011 — mesma resposta, nenhuma chamada a mais
         if (vivo && typeof d?.filmsDelivered === 'number') setFilmsDelivered(d.filmsDelivered) // KINEO-MOTOR-OPCIONAL-1011 — o muro do 1º filme, da mesma resposta
+        if (vivo && d) {
+          setDeviceFilm(d.deviceFilm)
+          if (d.deviceFilm) setTemFilmeGratis(false)
+        }
         if (vivo && d) setContaLida({ saldo: d.credits, gratis: filmeGratisNaCaixa(d) && Boolean(entry?.confirmedCountry) })
         if (!vivo || !filmeGratisNaCaixa(d)) return
         if (entry && !entry.confirmedCountry) return
@@ -798,7 +807,13 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
   useEffect(() => {
     if (!parou) return
     let vivo = true
-    const reler = () => { void fetch('/api/credits', { cache: 'no-store', credentials: 'same-origin' }).then(r => r.ok ? r.json() : null).then(d => { if (vivo && typeof d?.credits === 'number') setSaldo(d.credits) }).catch(() => { /* vale o saldo que já estava */ }) }
+    const reler = () => { void fetch('/api/credits', { cache: 'no-store', credentials: 'same-origin' }).then(r => r.ok ? r.json() : null).then(d => {
+      if (vivo && typeof d?.credits === 'number') {
+        setSaldo(d.credits)
+        setDeviceFilm(nativeFilmApp() ? undefined : d.deviceFilm)
+        if (d.deviceFilm && !nativeFilmApp()) setTemFilmeGratis(false)
+      }
+    }).catch(() => { /* vale o saldo que já estava */ }) }
     window.addEventListener('creditsChanged', reler)
     return () => { vivo = false; window.removeEventListener('creditsChanged', reler) }
   }, [parou])
@@ -997,9 +1012,12 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
       try {
         const response = await fetch('/api/credits', { cache: 'no-store', credentials: 'same-origin' })
         if (!response.ok) throw new Error('Credits unavailable')
-        if (!filmeGratisNaCaixa(await response.json())) {
+        const checked = await response.json()
+        if (checked?.deviceFilm && nativeFilmApp()) delete checked.deviceFilm
+        if (!filmeGratisNaCaixa(checked)) {
           setTemFilmeGratis(false)
-          return recusar('The free film is no longer available. Review the credit cost before continuing.')
+          if (checked?.deviceFilm) setDeviceFilm(checked.deviceFilm)
+          else return recusar('The free film is no longer available. Review the credit cost before continuing.')
         }
         if (currentOrder.current !== order) return
       } catch {
@@ -1113,7 +1131,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
     return <>{signupStep && <FilmSignupStatus ready={signupStep === 'starting'} />}{avisoDoRoteiro}{moldura({ camera, setCamera, gerarComReferencias,
       initialSample: entry?.initialSample && !typedInEditor.current && homeIdeaActor.current === undefined && texto === ideiaInicial,
       avisoDeVolta: deOutraConta ? '' : avisoDeVolta,
-      recuperar: !deOutraConta && (ajuste ?? ((!texto.trim() || entry?.naCriacao?.falhou) && entry?.naCriacao?.recuperar)), ...(entry ? { visitor: entry.visitor, firstFilmFree, checkingAccount, signupFilmDraft } : {}), motor, texto: deOutraConta ? '' : texto, escrever, caixa, aviso, dica: dicaNaTela, limiteMax: limite.max, duracao, opcoesDuracao,
+      recuperar: !deOutraConta && (ajuste ?? ((!texto.trim() || entry?.naCriacao?.falhou) && entry?.naCriacao?.recuperar)), ...(entry ? { deviceFilm, visitor: entry.visitor, firstFilmFree, checkingAccount, signupFilmDraft } : {}), motor, texto: deOutraConta ? '' : texto, escrever, caixa, aviso, dica: deviceFilm ? deviceCopy(deviceFilm) : dicaNaTela, limiteMax: limite.max, duracao, opcoesDuracao,
       setDuracao: d => { touched.current = true; if (d !== 15) switchToNarrator('duration', 'Narrator selected because dialogue needs 15 s.'); setDuracao(d) },
       formato, formatos: FORMATOS, setFormato: f => { touched.current = true; if (f !== '9:16') switchToNarrator('aspect', 'Narrator selected because dialogue needs vertical video.'); setFormato(f) },
       ...(pronto && origem?.episodioDe ? { pronto: { ...pronto, video_id: origem.episodioDe, via: proximo ? 'box' : 'link',

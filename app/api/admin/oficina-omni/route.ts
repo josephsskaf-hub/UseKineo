@@ -22,6 +22,17 @@ const AMPLIAR_USD = { '720p': 0.041, '1080p': 0.0819 }
 const MODELOS: Record<string, string> = { foto: MOTOR + 'image-to-video', referencia: MOTOR + 'reference-to-video', ampliar: MOTOR + 'upscale', editar: MOTOR + 'edit', continuar: MOTOR + 'extend',
   cortar: 'fal-ai/workflow-utilities/trim-video' }
 const CORTE_USD = 0.01
+// Ampliadores candidatos: recebem o rascunho de 15,04 s inteiro. Conta e teto próprios, para não disputar com a gravação.
+const EVENTO_NITIDEZ = 'oficina_nitidez_0101'
+const TETO_NITIDEZ_USD = 3
+const BYTEDANCE = 'fal-ai/bytedance-upscaler/upscale/video', FLASH = 'fal-ai/flashvsr/upscale/video'
+const daByteDance = (enhancement_tier: string, usd: number) => ({ modelo: BYTEDANCE, usd,
+  input: { target_resolution: '1080p', target_fps: 24, enhancement_preset: 'aigc', enhancement_tier } })
+const NITIDEZ: Record<string, { modelo: string; input: Record<string, unknown>; usd: number }> = {
+  bytedance_fast: daByteDance('fast', 0.11), bytedance: daByteDance('standard', 0.11), bytedance_pro: daByteDance('pro', 1.09),
+  flashvsr_2x: { modelo: FLASH, input: { upscale_factor: 2, acceleration: 'high', preserve_audio: true }, usd: 0.17 },
+  flashvsr_3x: { modelo: FLASH, input: { upscale_factor: 3, acceleration: 'full', preserve_audio: true }, usd: 0.38 },
+}
 const tem = (o: object, k: unknown): k is string => typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k)
 
 const headers = { 'Cache-Control': 'private, no-store' }
@@ -39,9 +50,15 @@ function daCasa(raw: unknown): raw is string {
   }
 }
 
-type Pedido = { modelo: string; input: Record<string, unknown>; usd: number }
+type Pedido = { modelo: string; input: Record<string, unknown>; usd: number; nitidez?: string }
 /** Monta a entrada exata da função pedida. Campo que não é dela é recusado, para nada ir diferente do que se leu. */
 function montar(b: Record<string, unknown>): Pedido | string {
+  if (b.acao === 'nitidez') {
+    if (Object.keys(b).some((k) => !['acao', 'video_url', 'ampliador'].includes(k))) return 'campo_a_mais'
+    if (!tem(NITIDEZ, b.ampliador)) return 'ampliador'
+    const n = NITIDEZ[b.ampliador]
+    return !daCasa(b.video_url) ? 'midia' : { ...n, input: { ...n.input, video_url: b.video_url }, nitidez: b.ampliador }
+  }
   if (!tem(MODELOS, b.acao)) return 'acao'
   if (b.acao === 'cortar') {
     if (Object.keys(b).some((k) => !['acao', 'video_url', 'end_time'].includes(k))) return 'campo_a_mais'
@@ -96,16 +113,17 @@ export async function POST(req: Request) {
   if (!db || !falPronta()) return nao('indisponivel', 503)
 
   // O custo é anotado antes de ler a soma: dois pedidos juntos não passam do teto. Sem anotar ou sem ler, não gasta.
-  const anotar = (custo_usd: number, extra: object = {}) => ({ acao: (b as { acao: string }).acao, custo_usd, ...extra })
-  const linha = await Promise.resolve(db.from('events').insert({ user_id: quem.id, name: EVENTO, path: '/api/admin/oficina-omni', metadata: anotar(p.usd) }).select('id').single())
+  const evento = p.nitidez ? EVENTO_NITIDEZ : EVENTO, teto = p.nitidez ? TETO_NITIDEZ_USD : TETO_24H_USD
+  const anotar = (custo_usd: number, extra: object = {}) => ({ acao: (b as { acao: string }).acao, custo_usd, ...(p.nitidez && { ampliador: p.nitidez }), ...extra })
+  const linha = await Promise.resolve(db.from('events').insert({ user_id: quem.id, name: evento, path: '/api/admin/oficina-omni', metadata: anotar(p.usd) }).select('id').single())
     .then((r) => (r.error ? null : (r.data as { id?: unknown } | null)?.id ?? null), () => null)
   if (linha === null) return nao('gasto_ilegivel', 503)
   const fechar = (custo_usd: number, extra?: object) => Promise.resolve(db.from('events').update({ metadata: anotar(custo_usd, extra) }).eq('id', linha)).catch(() => undefined)
-  const lido = await Promise.resolve(db.from('events').select('metadata').eq('name', EVENTO).eq('user_id', quem.id).gte('created_at', new Date(Date.now() - 86_400_000).toISOString()).limit(1000))
+  const lido = await Promise.resolve(db.from('events').select('metadata').eq('name', evento).eq('user_id', quem.id).gte('created_at', new Date(Date.now() - 86_400_000).toISOString()).limit(1000))
     .then((r) => (r.error || !Array.isArray(r.data) || r.data.length >= 1000 ? null : (r.data as { metadata?: { custo_usd?: unknown } | null }[])), () => null)
   if (!lido) { await fechar(0); return nao('gasto_ilegivel', 503) }
-  const gasto = Math.round(lido.reduce((s, x) => s + (typeof x.metadata?.custo_usd === 'number' && x.metadata.custo_usd >= 0 ? x.metadata.custo_usd : TETO_24H_USD), 0) * 1e4) / 1e4
-  if (gasto > TETO_24H_USD) { await fechar(0); return nao('teto_do_dia', 429, { teto_usd: TETO_24H_USD, este_pedido_usd: p.usd, gasto_24h_usd: Math.round((gasto - p.usd) * 1e4) / 1e4 }) }
+  const gasto = Math.round(lido.reduce((s, x) => s + (typeof x.metadata?.custo_usd === 'number' && x.metadata.custo_usd >= 0 ? x.metadata.custo_usd : teto), 0) * 1e4) / 1e4
+  if (gasto > teto) { await fechar(0); return nao('teto_do_dia', 429, { teto_usd: teto, este_pedido_usd: p.usd, gasto_24h_usd: Math.round((gasto - p.usd) * 1e4) / 1e4 }) }
 
   let request_id: string
   try {
@@ -123,9 +141,10 @@ export async function GET(req: Request) {
   const quem = await admin()
   if (quem instanceof Response || !('id' in quem)) return quem as Response
   const q = new URL(req.url).searchParams, acao = q.get('acao'), requestId = q.get('request_id') ?? ''
-  if (!tem(MODELOS, acao) || !/^[0-9a-f-]{20,64}$/i.test(requestId)) return nao('pedido', 400)
+  const ampliador = q.get('ampliador')
+  const modelo = acao === 'nitidez' ? (tem(NITIDEZ, ampliador) ? NITIDEZ[ampliador].modelo : null) : tem(MODELOS, acao) ? MODELOS[acao] : null
+  if (!modelo || !/^[0-9a-f-]{20,64}$/i.test(requestId)) return nao('pedido', 400)
   if (!falPronta()) return nao('indisponivel', 503)
-  const modelo = MODELOS[acao]
   try {
     const st = (await fal.queue.status(modelo, { requestId })) as { status?: string; metrics?: { inference_time?: number } }
     if (st.status !== 'COMPLETED') return NextResponse.json({ status: st.status ?? 'UNKNOWN', video_url: null }, { headers })

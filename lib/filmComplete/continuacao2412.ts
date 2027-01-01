@@ -22,7 +22,7 @@ const linha = (v: unknown, max: number): string => {
   const t = v.replace(/[[\]]/g, '').replace(/\*+/g, '').replace(/\s+/g, ' ').trim()
   return t.length <= max ? t : ''
 }
-const cenas = (v: unknown): CenaEscrita[] => Array.isArray(v)
+export const cenas = (v: unknown): CenaEscrita[] => Array.isArray(v)
   ? v.map(x => x && typeof x === 'object' ? x as Record<string, unknown> : {}).map(x => ({ shot: linha(x.shot, VISUAL_CUE_MAX).replace(/[\s.;,:]+$/u, ''), say: linha(x.say, FALA_MAX), tight: linha(x.tight, FALA_MAX) }))
   : []
 

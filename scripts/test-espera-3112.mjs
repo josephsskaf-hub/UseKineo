@@ -100,6 +100,13 @@ function verify(m) {
   assert.equal(m.normal3112(edge,'standard',15),407)
   assert.equal(m.normal3112([...edge,...sample(1,'omni',120)],'standard',15),187)
   assert.equal(m.normal3112(pool,'standard',45),null)
+  // Os filmes mais novos mandam no relógio. Sem amostra nova que baste, vale a janela inteira.
+  const conta=read('app/api/film-preview/wait/route.ts').split('\n').find(l=>l.includes('return Object.fromEntries([...engines]')).trim()
+  const relogio=(rows,texto=conta)=>Function('rows','duration','engines','normal3112',texto)(rows,15,new Set(['standard','omni','kling4']),m.normal3112)
+  const novas=[...sample(20,'omni',150),...sample(40,'omni',300)]
+  assert.deepEqual(relogio(novas),{standard:164,omni:164,kling4:null})
+  assert.deepEqual(relogio([...sample(6,'omni',150),...sample(14,'kling4',300),...sample(40,'omni',300)]),{standard:310,omni:328,kling4:310})
+  assert.ok(relogio(novas,conta.replace('rows.slice(0, 20)','rows')).omni>300)
   assert.equal(m.referencia3112('standard', 30), 600)
   assert.equal(m.referencia3112('standard', 15), 300)
   const start=m.tick3112({elapsed:0,target:null},0,150,false,'omni')
@@ -547,9 +554,9 @@ async function timeoutProof(text) {
 await timeoutProof(read(photosPath))
 await assert.rejects(timeoutProof(read(photosPath).replaceAll('90_000','120_000')),assert.AssertionError)
 const cases=[
-  ['narrated',15,100,44,20,12,6],['dialogue',15,100,null,20,9,3],
-  ['long',60,200,null,41,13,9],['cartoon',35,180,44,0,8,7],
-  ['pair',15,100,44,20,13,9],
+  ['narrated',15,100,44,20,13,6],['dialogue',15,100,null,20,10,3],
+  ['long',60,200,null,41,14,9],['cartoon',35,180,44,0,9,7],
+  ['pair',15,100,44,20,14,9],
 ]
 async function reads([kind,duration,clip,voiceAt],active,{source=read(photosPath),warm=false,noPhotos=false,story=read(storyPath),route=read(waitPath)}={}) {
   let now=0,next,queries=0,lines=0,heard=0
@@ -563,6 +570,7 @@ async function reads([kind,duration,clip,voiceAt],active,{source=read(photosPath
     const q={select:()=>q,eq:(k,v)=>{if(k==='metadata->>duracao')filter=Number(v);return q},in:()=>q,gte:()=>q,order:()=>q,limit:n=>{
       queries++
       if(filter){refresh.push([filter,n]);return {data:[]}}
+      if(n===120)return {data:[]} // pedidos entregues: sem amostra, uma leitura só
       const data=n===61?[row]:[]
       for(const [cena,at] of [[0,32],[2,56]]) if(!noPhotos&&now>=at*1000&&(cena===0||row.metadata.fal_request_ids.length>1))data.push({name:'cinematic_still_critic',metadata:{cena,url_final:'https://offline.invalid/'+cena,estado_final:'PASS'}})
       return {data}
@@ -586,7 +594,7 @@ async function reads([kind,duration,clip,voiceAt],active,{source=read(photosPath
     now=599999
     for(const d of [15,30,35,45,60,90])await get('?motor=omni&duration='+d)
     assert.deepEqual(refresh,[15,30,35,45,60,90].map(d=>[d,60]))
-    assert.equal(queries,warm?0:6)
+    assert.equal(queries,warm?0:7)
     now=0
   }
   if(!active&&cartoon){
@@ -630,10 +638,10 @@ async function reads([kind,duration,clip,voiceAt],active,{source=read(photosPath
   if(active){
     assert.equal(heard,Number(!!voiceAt),kind+' voice')
     if(!voiceAt)assert.equal(lines,1,kind+' terminal')
-    assert.ok(queries<=(cartoon?8:15),kind+' budget '+queries)
+    assert.ok(queries<=(cartoon?9:16),kind+' budget '+queries)
     now=600000
-    assert.equal((await get('?motor=standard&duration=15')).reads,6)
-    queries-=6
+    assert.equal((await get('?motor=standard&duration=15')).reads,7)
+    queries-=7
   }
   return queries
 }
@@ -651,6 +659,40 @@ await mutantReads(0,{source:read(photosPath).replace('single === g','false')})
 await mutantReads(3,{noPhotos:true,source:read(photosPath).replace('cartoon ? 8 : 15','15')})
 for(const [a,b] of [['limit(60)','limit(500)'],['600_000','599_000'],['600_000','601_000'],['String(duration)',"'15'"]])await mutantReads(0,{route:read(waitPath).replace(a,b)})
 console.log('Safety, first response, cache, counted reads OK')
+
+// O relógio lê a entrega de verdade: do pedido aceito ao filme pronto, só os mais novos.
+async function entrega(filmes,route=read(waitPath)) {
+  const pedidos=filmes.map(([duration,seconds],i)=>({session_id:'s'+i,created_at:new Date(1e12-i*1e6).toISOString(),duration,seconds}))
+  const vistos=[]
+  const db={from(table){
+    let nome,dentro
+    const q={select:()=>q,eq:(k,v)=>{if(k==='name')nome=v;return q},in:(k,v)=>{dentro=v;return q},gte:()=>q,order:()=>q,limit:n=>{
+      if(table==='videos')return {data:pedidos.filter(p=>dentro.includes('r'+p.session_id)).map(p=>({render_id:'r'+p.session_id,created_at:new Date(Date.parse(p.created_at)+p.seconds*1000).toISOString()}))}
+      if(nome==='compose_submission_claim')return {data:pedidos.filter(p=>dentro.includes(p.session_id)).map(p=>({session_id:p.session_id,render:'r'+p.session_id}))}
+      if(nome==='cinematic_submission_claim'){vistos.push(n);return {data:pedidos.slice(0,n)}}
+      return {data:[]}
+    }}
+    return q
+  }}
+  const wait=offline(waitPath,{'next/server':{NextResponse:{json:b=>b}},'@/lib/supabase/server':{createClient:()=>({auth:{getUser:async()=>({data:{user:{id:uid}}})}})},
+    '@supabase/supabase-js':{createClient:()=>db},'@/lib/internalAccounts':{contaDaCasaExata:()=>true},
+    '@/lib/engineLabel':{recordedFilmEngine:x=>x},'@/lib/espera3112':waitModel},{process:{env:ENV_FALSO}},route)
+  const ler=async(motor,duration)=>(await wait.GET({nextUrl:new URL('?motor='+motor+'&duration='+duration,'https://offline.invalid')})).seconds
+  return {curto:await ler('standard',15),omni:await ler('omni',15),reserva:await ler('kling4',15),longo:await ler('standard',60)}
+}
+const novos=Array.from({length:20},(_,i)=>[15,150+i]), velhos=Array.from({length:30},(_,i)=>[15,400+i])
+assert.deepEqual(await entrega([...novos,...velhos,[30,260],[60,347],[45,214]]),{curto:164,omni:164,reserva:null,longo:347})
+assert.deepEqual(await entrega([[15,150],[15,160]]),{curto:null,omni:null,reserva:null,longo:null})
+assert.deepEqual(await entrega([[15,150],[15,190],[15,170],[15,4000]]),{curto:190,omni:190,reserva:null,longo:null})
+for(const [a,b] of [['.slice(0, 20).map(f => f.seconds)','.map(f => f.seconds)'],['seconds < 3.6e6','true'],['times.length < 3','false'],['f.duration > 15 : f.duration <= 15','true : true']]){
+  const texto=read(waitPath); assert.equal(texto.split(a).length,2,a)
+  await assert.rejects(async()=>{
+    assert.deepEqual(await entrega([...novos,...velhos,[30,260],[60,347],[45,214]],texto.replace(a,b)),{curto:164,omni:164,reserva:null,longo:347})
+    assert.deepEqual(await entrega([[15,150],[15,160]],texto.replace(a,b)),{curto:null,omni:null,reserva:null,longo:null})
+    assert.deepEqual(await entrega([[15,150],[15,190],[15,170],[15,4000]],texto.replace(a,b)),{curto:190,omni:190,reserva:null,longo:null})
+  },assert.AssertionError,a)
+}
+console.log('Delivered films drive the clock OK')
 
 const modules = {
   './scriptParser':'lib/scriptParser.ts', '@/lib/storyboard3112':'lib/storyboard3112.ts',
@@ -763,6 +805,7 @@ function screen(voice, pics, mode) {
     const placeholder=e=>{if(e.target.getAttribute?.('src')==='#draft')e.stopImmediatePropagation()}
     document.addEventListener('error',placeholder,true)
     show(86,{draft:'#draft'})
+    check(document.title==='About 2 min left','draft title '+document.title)
     await new Promise(r=>setTimeout(r,40))
     check(mutedRun && get('.ew-sound') && calls===1,'muted draft')
     denied=false

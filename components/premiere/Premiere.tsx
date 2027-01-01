@@ -463,7 +463,7 @@ export function PremiereResult(props: {
       </div>
       <div className={s.actions}>
         {peloModulo ? (
-          <button type="button" className={downloadClass} style={{ flex: 1 }} onClick={baixarVideo}>
+          <button type="button" data-film-download="" className={downloadClass} style={{ flex: 1 }} onClick={baixarVideo}>
             ⬇ {props.downloadLabel ?? 'Download'}
           </button>
         ) : props.downloadHref ? (

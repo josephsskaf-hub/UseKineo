@@ -691,6 +691,7 @@ export async function acquireCinematicClaim(args: {
   engine: string
   /** Required only for the zero-credit promotion. Never derive this proof from request metadata. */
   promoSeconds?: number
+  resumePaidPreflight?: boolean
 }): Promise<CinematicClaimAcquire> {
   if (
     !args.secret || !validCinematicGenerationId(args.generationId) || !isHash(args.fingerprint) ||
@@ -762,10 +763,68 @@ export async function acquireCinematicClaim(args: {
   if (!sameIntent(existing.claim, args)) {
     return { kind: 'conflict', error: 'generation id belongs to a different cinematic request' }
   }
+  if (existing.claim.status === 'pending' && existing.claim.resolutionReason === 'paid_preflight_wait' && args.resumePaidPreflight) {
+    const resumed = await updateClaim({ db: args.db, secret: args.secret, previous: existing.claim, next: claim, resumeAt: now })
+    if (resumed.ok) return { kind: 'acquired', claim: resumed.claim }
+    if (!resumed.conflict) return { kind: 'error', error: resumed.error }
+  }
   if (existing.claim.status === 'pending') return { kind: 'pending', claim: existing.claim }
   if (existing.claim.status === 'released') return { kind: 'released', claim: existing.claim }
   if (!existing.claim.response) return { kind: 'error', error: 'replay response is unavailable' }
   return { kind: 'replay', claim: existing.claim, response: existing.claim.response }
+}
+
+// Only terminal decisions made before dispatch can stand in for the timeout seal.
+const preflightReleases = new Set([
+  'paid_start_timeout', 'narration_too_short_no_charge', 'long_dialogue_not_possible_no_charge',
+  'fala_curta_cliente_no_charge', 'dialogue_not_possible_no_charge', 'dialogue_no_engine_no_charge',
+  'film_engine_unavailable', 'film_complete_quality_unavailable', 'insufficient_available_credits',
+  'hold_audit_failed', 'balance_lookup_failed', 'global_daily_ai_cap', 'upfront_debit_rejected',
+])
+
+export function isPaidPreflightRelease(m: Record<string, unknown>, cost: number) {
+  // A timeout sealed from a paused check retains the pause's signed UUID.
+  const pausedTimeout = m.resolution_reason === 'paid_start_timeout' &&
+    /^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/i.test(stringValue(m.resolution_reference))
+  return m.status === 'released' && m.credit_cost === cost && preflightReleases.has(stringValue(m.resolution_reason)) &&
+    (!m.resolution_reference || pausedTimeout) && !m.response && !m.completed_at &&
+    Array.isArray(m.fal_request_ids) && !m.fal_request_ids.length &&
+    Array.isArray(m.authorized_completed_urls) && !m.authorized_completed_urls.length
+}
+
+// Compete for the same primary key as a late submission. Never reopen a released claim.
+export async function sealPaidPreflight(db: SupabaseClient, secret: string, userId: string, generationId: string, creditCost: number) {
+  if (!secret || !generationId.startsWith('filmcomplete-') || !validCinematicGenerationId(generationId)) return false
+  const now = new Date().toISOString()
+  const reason = 'paid_start_timeout'
+  const terminal = { status: 'released' as const, resolutionReason: reason, resolvedAt: now }
+  const closed = withSignature(secret, {
+    ...terminal, id: cinematicClaimId(userId, generationId), userId, generationId,
+    fingerprint: cinematicValueHash({ generationId, reason }), creditCost, quality: 'cinematic_ai', engine: 'seedance',
+    falRequestIds: [], falModels: [], authorizedCompletedUrls: [], response: null, responseHash: '',
+    resolutionReference: '', startedAt: now, completedAt: '',
+  })
+  const { error } = await db.from('events').insert({
+    id: closed.id, user_id: userId, name: CINEMATIC_CLAIM_EVENT, path: CINEMATIC_CLAIM_PATH,
+    session_id: generationId, metadata: metadataForClaim(closed),
+  })
+  if (!error) return true
+  if (error.code !== '23505') throw new Error('film_timeout_claim_unavailable')
+  const prior = await loadVerifiedCinematicClaim({ db, secret, userId, generationId })
+  if (!prior.ok || !prior.claim) throw new Error('film_timeout_claim_invalid')
+  const previous = prior.claim
+  if (previous.status === 'released') return isPaidPreflightRelease(metadataForClaim(previous), creditCost)
+  if (previous.status !== 'pending' || previous.resolutionReason !== 'paid_preflight_wait' || previous.creditCost !== creditCost) return false
+  const next = withSignature(secret, { ...previous, ...terminal })
+  if (!isPaidPreflightRelease(metadataForClaim(next), creditCost)) return false
+  return (await updateClaim({ db, secret, previous, next })).ok
+}
+
+// Only before submission. A signed marker distinguishes a paused check from a live worker.
+export async function pausePaidPreflight(db: SupabaseClient, secret: string, previous: CinematicClaim) {
+  if (previous.status !== 'pending' || previous.response || previous.falRequestIds.length) return false
+  const next = withSignature(secret, { ...previous, resolutionReason: 'paid_preflight_wait', resolutionReference: crypto.randomUUID() })
+  return (await updateClaim({ db, secret, previous, next })).ok
 }
 
 function normalizeResponse(value: Record<string, unknown>): Record<string, unknown> | null {
@@ -784,10 +843,12 @@ async function updateClaim(args: {
   secret: string
   previous: CinematicClaim
   next: CinematicClaim
+  /** The hold audit uses the row timestamp to identify a live attempt. */
+  resumeAt?: string
 }): Promise<CinematicClaimMutation> {
   const { data, error } = await args.db
     .from('events')
-    .update({ metadata: metadataForClaim(args.next) })
+    .update({ metadata: metadataForClaim(args.next), ...(args.resumeAt ? { created_at: args.resumeAt } : {}) })
     .eq('id', args.previous.id)
     .eq('user_id', args.previous.userId)
     .eq('name', CINEMATIC_CLAIM_EVENT)

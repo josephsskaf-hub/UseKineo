@@ -47,7 +47,7 @@ type EventWriter = (e: { name: string; userId: string; path?: string; metadata?:
 
 // The compose claim links the delivered render to the original generation. Standard
 // is also sold for money, so a completed Standard row alone cannot unlock a grant.
-async function hasMatureFreeDelivery(db: SupabaseClient, userId: string, cutoff: string): Promise<boolean | null> {
+export async function hasMatureFreeDelivery(db: SupabaseClient, userId: string, cutoff: string): Promise<boolean | null> {
   const pageSize = 32
   for (let offset = 0; ; offset += pageSize) {
     const films = await db.from('videos').select('render_id')
