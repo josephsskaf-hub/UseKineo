@@ -136,7 +136,7 @@ export function umaTomada3112(prompt: string, cena: Cena, nucleo?: string | null
     ref, lugar, 'There is only ONE ' + figura + ' in the film. Keep the same appearance, proportions, outfit and style.',
     'No dialogue, on-screen text or subtitles. Off-screen narration only, mouths stay closed.',
     'Follow the story literally. Keep absent characters off screen until they arrive.',
-    'Anything that falls or is put down stays exactly where it lands until the last frame; nothing appears twice.',
+    'Anything that falls or is put down stays exactly where it lands until somebody moves it; nothing appears twice.',
     'The camera never cuts and never jumps: it drifts slowly sideways, moves closer to the action, then eases back.',
   ].filter(Boolean).join(' ')
   const partes = [inicio]
