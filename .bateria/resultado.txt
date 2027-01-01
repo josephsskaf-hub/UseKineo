@@ -1,0 +1,326 @@
+execucao 53084408473 · tipos success · montagem success
+
+## RESUMO
+total 630 · verdes 428 · novos 5 · vermelhos nos dois 197 · sararam 0 · sem resultado 0 · instaveis 1
+
+## NOVOS
+test-conversa-com-movimento-3112.mjs
+test-critico-observa-0911.mjs
+test-aspas-da-ficha-2612.mjs
+test-dialogo-vira-fala-2412.mjs
+test-preparo-1-3112.mjs
+
+## NOS_DOIS
+test-fala-15s-gratis-0212.mjs
+test-k4-despacho-0211.mts
+test-kling25-60s-teto-2026-09-28.mjs
+test-leva-confiabilidade-2026-08-28.mjs
+test-meta95-personagem-2010.mjs
+test-omni-fora-da-oferta-1210.mjs
+test-qualidade-camadas-2910.mjs
+test-repeticao-free15-1011.mjs
+test-revisor-d-1411.mjs
+test-script-preflight.mjs
+test-selo-filme15-0212.mjs
+test-varredura-limites-2026-09-23.mjs
+test-veo-planos-2026-09-29.mjs
+test-vigia-ledger-hollywood-2026-09-11.mjs
+test-fal-saldo-alerta-2026-09-28.mjs
+test-e4-saida-b-cota-seedance-2026-09-29.mjs
+test-ficha-sem-nome-2511.mjs
+test-fala-no-ensaio-2611.mjs
+test-contagem-fala-15s-2026-09-29.mjs
+test-filme15-elenco-2610.mjs
+test-em-alta-2610.mjs
+test-ataque-checkout-3011.mts
+test-filme-gratis-por-pais-2026-09-29.mjs
+test-k4-gratis-20s-1711.mjs
+test-k4-teto-filme-longo-1711.mjs
+test-kling25-variedade-2026-09-28.mjs
+test-mcp-studio-2010.mjs
+test-modelos-openai-inventario-1410.mjs
+test-motores-d1-2026-09-01.mjs
+test-oferta-3h-0411.mjs
+test-parceiro-eyebible-2-1410.mjs
+test-protagonista-seedance-0111.mts
+test-reconexao-mesmo-filme-2026-10-13.mjs
+test-serie-auto-etapa1-0111.mts
+test-sujeito-cadeia-2411.mjs
+test-fim-inteiro-1112.mjs
+test-ancora-legenda-1410.mjs
+test-botao-35s-0411.mjs
+test-ano-inventado-0211.mts
+test-h3-palavras-2026-09-15.mjs
+test-estrela-do-filme-2026-09-29.mjs
+test-decisoes-preco-3110.mjs
+test-idiomas-15-2026-09-17.mjs
+test-estorno-explicado-2026-09-02.mjs
+test-cena-com-acao-1112.mjs
+test-desenho-ficha-rota-0312.mjs
+test-ads-amostra-2026-10-09.mjs
+test-ads-parede-2026-10-06.mjs
+test-brasil-volta-2026-10-03.mjs
+test-close-real-1910.mjs
+test-dupla-abre-3012.mjs
+test-emails-regiao-1310.mjs
+test-k4-narracao-cabe-0111.mts
+test-kids-venda-2010.mjs
+test-mcp-studio-ajuste-2010.mjs
+test-moderacao-1410.mjs
+test-pais-na-visita-0312.mjs
+test-regua-unica-e-entrega-medida-2026-09-14.mjs
+test-s25-nota95-2026-10-06.mjs
+test-seedance-blocos-e-voz-2026-09-29.mjs
+test-sujeito-fala-seguinte-1711.mjs
+test-veo-ancora-916-2026-09-29.mjs
+test-zero-cenas-fallback-2026-09-04.mjs
+test-fala-para-cliente-2611.mjs
+test-clipes-tres-2026-10-06.mjs
+test-filme15-rosto-2610.mjs
+test-cobertura-15s-2026-09-30.mjs
+test-clipes-2026-09-29.mjs
+test-desenho-leo-0111.mts
+test-ads-3-variacoes-2026-09-30.mjs
+test-ads-modo-simples-2026-09-29.mjs
+test-afiliado-por-post-1610.mjs
+test-fala-que-cabe-2712.mjs
+test-juiz-plano-0111.mts
+test-k4-sujeito-final-0111.mts
+test-kling25-planos-5s-2026-09-28.mjs
+test-legenda-e-retomada-1012.mjs
+test-multiformato-2026-09-02.mjs
+test-parceiro-eyebible-1410.mjs
+test-personagens-falam-tela-2511.mjs
+test-qualidade-comprovada-2026-09-15.mjs
+test-reserva-com-imagem-2011.mjs
+test-ritmo-por-voz-2026-09-15.mjs
+test-s25-abre-2026-10-06.mjs
+test-seedance-15s-3x6-2026-09-29.mjs
+test-trilha-15s-1610.mjs
+test-velocidade-3011.mjs
+test-versao-60s-1310.mjs
+test-visual-contract-2026-09-11.mjs
+test-voz-nativa-hollywood-0211.mjs
+test-cena-negacao-1510.mjs
+test-geo-rodada3-2026-10-08.mjs
+test-estrela-sobretaxa-assinada-2026-10-01.mjs
+test-contador-voz-2026-09-28.mjs
+test-banco-prova-2710.mjs
+test-bebe-que-fala-2010.mjs
+test-espiral-recusa-2026-09-01.mjs
+test-compra-sem-login-2026-10-06.mjs
+test-ads-amostra-data-2410.mjs
+test-espera-curta-2912.mjs
+test-home-clips-first-2026-10-05.mjs
+test-juiz-still-1410.mjs
+test-k4-pago-silencio-0211.mts
+test-kit-bf-contract-2810.mjs
+test-leitor-seguro-1411.mjs
+test-motores-pausados-2026-09-15.mjs
+test-narracao-41b-2912.mjs
+test-pais-sem-gratis-1310.mjs
+test-romance-adulto-1310.mjs
+test-veo-desligado-1711.mjs
+test-desenho-nota9-2110.mjs
+test-escritor-monumento-1310.mjs
+test-imagem-para-video-2026-09-25.mjs
+test-h3max-motor-2026-10-13.mjs
+test-folha-pagante-0311.mjs
+test-ads-fiel-1510.mjs
+test-ads-v2-servidor-2026-09-28.mjs
+test-juiz-ficha-2710.mjs
+test-kling25-60s-ancora-2026-09-28.mjs
+test-meta95-ideia-1910.mjs
+test-monumento-real-1310.mjs
+test-motores-saem-0511.mjs
+test-narracao-degrau.mjs
+test-precos-clipes-kling25-1610.mjs
+test-regiao-paga-1011.mjs
+test-remix-paginas-3110.mjs
+test-revisao-e2b-entrada-2026-09-29.mjs
+test-saida-regiao-2026-10-07.mjs
+test-sistema-de-compra-2026-09-08.mjs
+test-tela-nova-1011.mjs
+test-veo-modo-ia-2026-09-29.mjs
+test-vigia-descritor-e-era-2026-09-11.mjs
+test-caixa-nova-1511.mjs
+test-coerencia-historia-2026-09-02.mjs
+test-black-friday-2026.mts
+test-alvo-fantasma-2026-08-31.mjs
+test-h3-turbo-abre-0511.mjs
+test-duracao-que-nao-existe-2026-08-31.mjs
+test-h3-letreiro-0611.mjs
+test-escrita-em-objeto-1112.mjs
+test-ads-escolha-publico-2410.mjs
+test-ads-servidor-2026-09-25.mjs
+test-desenho-fala-publico-2412.mjs
+test-fala-limpa-2712.mjs
+test-filme15-fiel-2512.mjs
+test-juiz-estados-3010.mjs
+test-juiz-still-2026-10-06.mjs
+test-k4-personagem-fixo-1811.mjs
+test-kit-bf-venda-2010.mjs
+test-meta95-assunto-1910.mjs
+test-motores-r2-r6-2026-09-09.mjs
+test-next-shorts-placement-2026-09-01.mjs
+test-olho-do-conferente-2712.mjs
+test-planos-botao-no-topo-0712.mjs
+test-regiao-filme-199-1011.mjs
+test-reserva-h3-0611.mjs
+test-retomada-sem-cobranca-dupla-0111.mts
+test-seedance-sai-1111.mjs
+test-silencio-na-cena-2026-09-11.mjs
+test-veo-marcado-2026-09-29.mjs
+test-voz-conferida-2212.mts
+test-desenho-som-2110.mjs
+test-gemini-15s-publico-0212.mjs
+test-filme-rapido-1710.mjs
+test-cinematic-speech-2026-09-11.mjs
+test-dryrun-classico-2026-09-12.mjs
+test-duracoes-curtas-todos-motores-2026-09-29.mjs
+test-gemini-ref-natural-3011.mjs
+test-despacho-vazio-2026-09-04.mjs
+test-clique-perdido.mjs
+test-atores-ia-1310.mjs
+test-abrir-35s-gemini-pagante-0612.mjs
+test-equipe-business-2026-10-10.mjs
+test-ads-lote-1310.mjs
+test-afiliado-destino-1610.mjs
+test-dominios-descartaveis-2026-09-27.mjs
+test-events-identity-stamp.mjs
+test-kling25-descricoes-2026-09-28.mjs
+test-leva-rebase-2610.mjs
+test-llm-fallback-2026-09-28.mjs
+test-meta95-personagem-ajuste-2010.mjs
+test-pontas-15s-idioma-2026-09-29.mjs
+test-qualidade-classicos-2026-09-12.mjs
+test-quem-aparece-rota-2912.mjs
+test-recusa-botao-3110.mjs
+test-ritmo-por-idioma-15s-2026-09-29.mjs
+test-seedance-15s-2026-09-29.mjs
+test-studio-na-moldura-1011.mjs
+test-verbatim-scene-plan.mjs
+test-checkout-clareza-1610.mjs
+test-cena-classica-retentativa-2026-09-28.mjs
+test-contrato-classicos-1410.mjs
+test-cinematic-timeline-2026-09-11.mjs
+test-enche-silencio-2026-09-13.mjs
+test-h3-verbatim-corte-2026-09-23.mjs
+test-filme15-fiel-2610.mjs
+test-h3-turbo-0511.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
+
+## test-conversa-com-movimento-3112.mjs
+he frame. Nori speaks in a dry, low adult cartoon voice, lazy and unimpressed. Only Nori speaks, with the mouth moving in sync with the words; Pip stays silent with the mouth closed. Nori says: You said this pie was safe inside the locked oven!\\n4-8 s (shot 2, hard cut): On the left, Nori, an orange cat with a green scarf; on the right, Pip, a gray mouse with a red cap. In this shot Pip speaks and Nori listens. Main subject of this shot: Pip. Medium shot with both characters in frame throughout. Pip faces the camera while speaking. Setting: a bakery. Pip swings the brass key overhead, in the bakery, 3D animated film. Keep the exact character design of the animal in the first reference image. Keep the exact character design of the animal in the second reference image. No readable text, letters, numbers, labels or signage anywhere in the frame. Pip speaks in a light, high adult cartoon voice, quick and lively. Only Pip speaks, with the mouth moving in sync with the words; Nori stays silent with the mouth closed. Pip says: It was, until you gave me the only key.\\n8-12 s (shot 3, hard cut): On the left, Nori, an orange cat with a green scarf; on the right, Pip, a gray mouse with a red cap. In this shot Nori speaks and Pip listens. Main subject of this shot: Nori. Medium shot with both characters in frame throughout. Nori faces the camera while speaking. Setting: a bakery. Nori thrusts the empty tin forward, in the bakery, 3D animated film. Keep the exact character design of the animal in the first reference image. Keep the exact character design of the animal in the second reference image. No readable text, letters, numbers, labels or signage anywhere in the frame. Nori speaks in a dry, low adult cartoon voice, lazy and unimpressed. Only Nori speaks, with the mouth moving in sync with the words; Pip stays silent with the mouth closed. Nori says: Then why did you leave the whole crust behind?\\n12-15 s (shot 4, hard cut): On the left, Nori, an orange cat with a green scarf; on the right, Pip, a gray mouse with a red cap. In this shot Pip speaks and Nori listens. Main subject of this shot: Pip. Medium shot with both characters in frame throughout. Pip faces the camera while speaking. Setting: a bakery. Pip holds up the curved crust, in the bakery, 3D animated film. Keep the exact character design of the animal in the first reference image. Keep the exact character design of the animal in the second reference image. No readable text, letters, numbers, labels or signage anywhere in the frame. Pip speaks in a light, high adult cartoon voice, quick and lively. Only Pip speaks, with the mouth moving in sync with the words; Nori stays silent with the mouth closed. Pip says: That was the spare key. This last line is fully spoken half a second before the film ends.","image_urls":["https://fal.media/img5.png","https://fal.media/img6.png"],"duration":15,"resolution":"720p","aspect_ratio":"9:16"}',
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-critico-observa-0911.mjs
+  ok  B9 origem sem marca no prompt: ignorada
+  ok  B10 época sem marca no prompt: ignorada
+  ok  B11 letreiro embaralhado: FAIL texto
+  ok  B12 tipo de sujeito errado: FAIL sujeito
+  ok  B13 nota cai com mais defeitos (PASS 90 > 1 defeito 30 > 2 defeitos 20)
+  ok  B14 youbykh: pelúcia fotografada num filme fotorreal é FAIL estilo
+  ok  B15 meio escrito fora do enum ("3D animation", "Photograph") é normalizado
+  ok  B16 booleano escrito como texto ("true"/"false") conta
+  ok  B17 FAIL sem "reason" deixa o motivo vazio (nunca vira exigência inventada)
+  ok  B18 pedido cobre jeans/moletom/tênis "fashionable only after" (gustavoq 1950) e o mascote no lugar do personagem (Krishna/Lucifer)
+  ok  B20 época julgada contra o ANO declarado (1997: jeans/tênis/puffer são da época)
+  ok  B21 "photorealistic render/CGI" num filme fotorreal é foto (PASS); "realistic 3D animation" num filme animado passa
+  ok  B19 resposta híbrida (seen + verdict) segue a leitura de sempre
+  ok  C1 resposta no formato antigo continua lida (FAIL texto)
+  ok  C2 JSON ilegível vira null na leitura observadora
+  ok  C3 enforce: foto em 3D num filme fotorreal é refeita e a nova aprovada segue
+  ok  M1 regra de estilo que ignora o pedido é pega (Mara reprovada)
+  ok  M2 observador ligado também com folha é pego (pedido de sempre some)
+  ok  M3 sem a regra "sem gente" a pessoa passaria (mutante vivo seria PASS)
+  FALHA R1 recibo exato: base + esta entrega = arquivo de hoje
+  ok  R2 recibo recusa edição a mais
+
+33 ok, 1 falha(s)
+Falhas:
+  · R1 recibo exato: base + esta entrega = arquivo de hoje
+
+## test-aspas-da-ficha-2612.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: na rota, sem o conserto, a descrição some
++ actual - expected
+
++ []
+- [
+-   'a descrição do zorro não chegou'
+- ]
+
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-aspas-da-ficha-2612.mjs:64:8 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: [],
+  expected: [ 'a descrição do zorro não chegou' ],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-dialogo-vira-fala-2412.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: {"error":"The characters could not talk in this film, so we stopped it. Your credits were returned.","reason":"dialogue_not_possible","dialogueUnavailable":"engine","generationId":"22222222-2222-4222-8222-222222222222","refunded":true,"refundConfirmed":true,"claimReleased":true,"
+
+422 !== 200
+
+    at suite (file:///home/runner/work/UseKineo/UseKineo/scripts/test-dialogo-vira-fala-2412.mjs:156:12)
+    at async file:///home/runner/work/UseKineo/UseKineo/scripts/test-dialogo-vira-fala-2412.mjs:218:1 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 422,
+  expected: 200,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-preparo-1-3112.mjs
+mutante morto duplicada
+mutante morto solta
+mutante morto vazou
+mutante morto cenas
+personagem 20200 16100 ganho (s) 4.1 leituras 22 21 sujeito e aparência 3 2
+origem@0 elenco@0 base@2300 descrição@2300 descrição@2300 sujeito@4200 alinha@4200 base@7200 base@7200 base@7200 crítica@11200 crítica@11200 crítica@11200 com folha@11700 com folha@11700 com folha@11700 crítica@15700 crítica@15700 crítica@15700 sujeito@16200 aparência@19200 motor@20200 sujeito@0 origem@0 elenco@0 base@2300 descrição@2300 descrição@2300 alinha@4200 base@6100 base@6100 base@6100 crítica@10100 crítica@10100 crítica@10100 com folha@10600 com folha@10600 com folha@10600 crítica@14600 crítica@14600 crítica@14600 aparência@15100 motor@16100
+
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+0 !== 1
+
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-preparo-1-3112.mjs:241:12 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: 0,
+  expected: 1,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
