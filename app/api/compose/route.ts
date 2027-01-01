@@ -20,6 +20,7 @@ import {
 // KINEO-MULTIFORMATO-2026-09-02 — enquadramento do master (9:16 · 16:9 · 1:1 · 4:5).
 import { normalizeAspect } from '@/lib/aspect'
 import { findBrandLogoUrl, withBrandLogo } from '@/lib/brandLogo' // KINEO-LOGO-DA-MARCA-2026-10-01
+import { clipeComSom0101, iniciarSom0101 } from '@/lib/cinematic/somDeCena0101'
 import { falaNiveladaLigada2612, nivelarFala2612 } from '@/lib/cinematic/volumeDaFala2612' // KINEO-VOLUME-DA-FALA-2612
 import { guardarFalaNivelada2612 } from '@/lib/cinematic/volumeDaFalaGuardar2612' // KINEO-VOLUME-DA-FALA-2612
 import { withHookFirstFrame, hookNarration, semGancho1Q } from '@/lib/hookFirstFrame' // KINEO-GANCHO-1Q-2026-10-03
@@ -46,6 +47,7 @@ import {
   targetWordCount,
   transcribeTTSWithTimestamps,
   // KINEO-LIPSYNC-CAPTIONS-2026-08-17 — Whisper no mp4 da cena de fala.
+  contarPalavrasDoClipe0101,
   transcribeClipWithTimestamps,
   transcribeClipWithTimestampsAndDuration,
   uploadVoiceoverToSupabase,
@@ -3117,6 +3119,16 @@ async function submitCompose(req: NextRequest, sendPreview?: import('@/lib/previ
       } catch { return null } finally { clearTimeout(timer) }
     })() : null
 
+    // Só o dono desta montagem. A prévia e a capa nunca recebem a faixa.
+    const clipe0101 = typeof clipeComSom0101 === 'function' && ownsSubmissionClaim && generationId &&
+      quality === 'cinematic_ai' && !avatarMode && !faladoPrevisto2611 && !falaPedida2611 &&
+      cinematicBirthClaim?.userId === authenticatedUserId
+      ? clipeComSom0101(cinematicBirthClaim, clipUrls) : null
+    const som0101 = clipe0101 && generationId ? iniciarSom0101({
+      clipe: clipe0101, userId: authenticatedUserId, generationId,
+      contar: contarPalavrasDoClipe0101, guardar: guardarFalaNivelada2612,
+    }) : null
+
     // Step 1 — Scale the voiceover script to the right word count.
     // Push #235 — verbatim mode (explicit speed) skips scaling entirely: the
     // user wrote the exact narration, so rewriting it to a word-count target
@@ -4155,6 +4167,12 @@ async function submitCompose(req: NextRequest, sendPreview?: import('@/lib/previ
       : await claimGenerationSubmission(intendedCost)
     if (claim.kind !== 'acquired') return claim.response
     if (linhas2812) source = anexarTelaDoFim2812(source, linhas2812, language)
+    const fonteDaPrevia0101 = source
+    let relatoSom0101
+    if (typeof som0101 === 'function') {
+      if (Array.isArray(source.elements)) source = { ...source, elements: [...source.elements] }
+      relatoSom0101 = await som0101(source)
+    }
     let renderId: string
     try {
       composeProviderAttempted = true
@@ -4162,6 +4180,9 @@ async function submitCompose(req: NextRequest, sendPreview?: import('@/lib/previ
       if (audioDoClique.comEscolha) trilha3112 = reciboDaTrilha3112(source, audioDoClique.trilha)
       renderId = await submitCreatomateOnce(source, submissionKey, avisoMontagem())
       aceito2912 = Date.now()
+      // Uma vez por montagem aceita, mesmo com nova tentativa após recusa do fornecedor.
+      if (relatoSom0101) void writeServerEvent({ name: 'som_de_cena_0101', userId: authenticatedUserId,
+        sessionId: generationId, path: '/api/compose', metadata: { generation_id: generationId, ...relatoSom0101 } }).catch(() => false)
       registrarTela2812()
       tempo.fim('envio_creatomate') // KINEO-FILME-RAPIDO-1710 · tempo
       void writeServerEvent({ name: COMPOSE_STAGE_TIMING_EVENT, userId: authenticatedUserId, path: '/api/compose', metadata: tempo.metadados({ generation_id: generationId, render_id: renderId, quality, family: 'classic', service: isServiceFinish, audio_do_clique: audioDoClique.relato, caption_alignment: captionSelection.alignment }) }) // KINEO-FILME-RAPIDO-1710 · tempo
@@ -4332,7 +4353,7 @@ async function submitCompose(req: NextRequest, sendPreview?: import('@/lib/previ
     await checkCreatomateQuota(composeAdmin)
 
     const preview = previewClip && (early || previewCheck) && !filmeFalado2612
-      ? firstLook(source, previewClip, watermarkApplied, early ? approved : await previewCheck) : null
+      ? firstLook(fonteDaPrevia0101, previewClip, watermarkApplied, early ? approved : await previewCheck) : null
     return NextResponse.json({
       render_id: renderId,
       ...(preview ? { first_look: preview } : {}),
