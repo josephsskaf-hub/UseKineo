@@ -22,6 +22,7 @@ import { normalizeAspect } from '@/lib/aspect'
 import { findBrandLogoUrl, withBrandLogo } from '@/lib/brandLogo' // KINEO-LOGO-DA-MARCA-2026-10-01
 import { doClaim0101, garantirSom0101, trilhaCalada0101 } from '@/lib/cinematic/filmeCalado0101'
 import { clipeComSom0101, iniciarSom0101 } from '@/lib/cinematic/somDeCena0101'
+import { nivelarMusica0101 } from '@/lib/cinematic/musicaCalada0101'
 import { falaNiveladaLigada2612, nivelarFala2612 } from '@/lib/cinematic/volumeDaFala2612' // KINEO-VOLUME-DA-FALA-2612
 import { guardarFalaNivelada2612 } from '@/lib/cinematic/volumeDaFalaGuardar2612' // KINEO-VOLUME-DA-FALA-2612
 import { withHookFirstFrame, hookNarration, semGancho1Q } from '@/lib/hookFirstFrame' // KINEO-GANCHO-1Q-2026-10-03
@@ -3413,6 +3414,7 @@ async function submitCompose(req: NextRequest, sendPreview?: import('@/lib/previ
     // at synthesis time, so reuse it (no buffer to re-measure).
     // Uma única seleção por montagem, com o texto e o tema originais.
     const escolherMusica2912 = async () => {
+      if (typeof semVoz0101 !== 'undefined' && semVoz0101 && typeof calado0101 !== 'undefined' && calado0101?.semMusica) return null
       let musicUrl: string | null = null
       tempo.inicio('musica') // KINEO-FILME-RAPIDO-1710 · tempo
       try {
@@ -4184,8 +4186,11 @@ async function submitCompose(req: NextRequest, sendPreview?: import('@/lib/previ
     let musica0101 = !!musicUrl
     if (typeof semVoz0101 !== 'undefined' && semVoz0101) {
       const clima = audioDoClique.trilha.clima
+      const nivelCena = relatoSom0101?.nivel
       const som = await garantirSom0101(source, () => getBackgroundMusicUrl(voiceoverScript,
-        clima ? catalogo3112[clima] : resolveMusicDirection({ script: voiceoverScript, rawScript: rawVoiceover, vertical, musicMood: body.music_mood }).mood))
+        clima ? catalogo3112[clima] : resolveMusicDirection({ script: voiceoverScript, rawScript: rawVoiceover, vertical, musicMood: body.music_mood }).mood),
+        (url, inicio) => nivelarMusica0101(url, inicio, authenticatedUserId, generationId + '-musica', nivelCena),
+        calado0101?.semMusica)
       if (!som) {
         // Libera só a montagem. A próxima consulta reaproveita as tomadas e o débito do filme.
         await releaseGenerationClaim()

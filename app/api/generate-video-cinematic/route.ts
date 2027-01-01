@@ -3608,7 +3608,7 @@ ${prompt}`) } catch { return null } })()
           ? 'veo'
           : 'seedance'
     const calado0101 = pedido0101 && claimQuality === 'cinematic_ai' && !desenhoInfantil.ativo
-      ? decidir0101(pedido0101, requestedDuration) : null
+      ? decidir0101(pedido0101, requestedDuration, body.original_idea || promptDoPedido) : null
     const claimFingerprint = cinematicRequestFingerprint({
       ...(typeof calado0101 !== 'undefined' && calado0101 && { filme_calado_0101: calado0101 }),
       ...(contaDaCasaNoEnsaio2412 ? { como_cliente: true } : {}),
