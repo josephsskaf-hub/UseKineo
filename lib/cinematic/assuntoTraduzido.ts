@@ -51,7 +51,7 @@ export function lerTraducao(conteudo: string): { texto: string; nomes: string[] 
   if (!parsed || typeof parsed !== 'object') return null
   const o = parsed as { english?: unknown; names?: unknown }
   const english = typeof o.english === 'string' ? o.english.trim() : ''
-  const nomes = Array.isArray(o.names) ? o.names.filter((n): n is string => typeof n === 'string' && n.trim().length > 0).map((n) => n.trim()) : []
+  const nomes = Array.isArray(o.names) ? o.names.filter((n): n is string => typeof n === 'string' && n.trim().length > 0).map((n) => n.trim()).filter(n => !/^pexels$/i.test(n)) : []
   if (!english && nomes.length === 0) return null
   return { texto: english, nomes }
 }

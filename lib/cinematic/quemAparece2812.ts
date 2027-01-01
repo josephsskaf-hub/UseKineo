@@ -1,3 +1,4 @@
+import { leitura0101 } from '@/lib/trocaLeituras0101'
 import { AI_TEXT_MODELS } from '@/lib/aiModels'
 import { usdFromUsage } from '@/lib/regua95/coherenceV2'
 import { acaoDoPlano0312, aparenciaDaFicha2912, especieNaoHumana, type PersonagemDaFicha, type RelatoFichaSoOndeCita } from './fichaSoOndeCita3011'
@@ -66,8 +67,16 @@ export async function lerQuemAparece2812(a: {
     if (!key) return fim('sem_chave')
     const cenas = a.planos.map((p, i) => ({ cena: i + 1, FALA: a.falas[i], CENA: acaoDoPlano0312(p, a.elenco) }))
     const user = JSON.stringify({ elenco: elenco.map(({ nome, papel, aparencia }) => ({ nome, papel, aparencia })), cenas })
+    const valido = (valor: unknown) => {
+      const bruto = valor as { cenas?: CenaLida[] }
+      const lista = bruto?.cenas
+      return Array.isArray(lista) && lista.length === cenas.length && Object.keys(bruto).length === 1 &&
+        lista.every((x, i) => x?.cena === i + 1 && Object.keys(x).length === 3 && typeof x.camera === 'string' && x.camera.trim()
+          && Array.isArray(x.nomes) && x.nomes.every((n) => nomes.has(n)) && new Set(x.nomes).size === x.nomes.length)
+    }
+    const doFetch = leitura0101('quem', opts.fetchImpl ?? fetch, teto, valido)
     const ler = async (ctrl: AbortController, desde: number) => {
-      const res = await (opts.fetchImpl ?? fetch)('https://api.openai.com/v1/chat/completions', {
+      const res = await doFetch('https://api.openai.com/v1/chat/completions', {
         method: 'POST', signal: ctrl.signal, headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
         body: JSON.stringify({ model: AI_TEXT_MODELS.utility, temperature: 0, max_tokens: Math.max(1200, 90 * cenas.length),
           response_format: { type: 'json_schema', json_schema: { name: 'quem_aparece_2812', strict: true, schema } },
@@ -76,12 +85,10 @@ export async function lerQuemAparece2812(a: {
       if (!res.ok) return fim('http')
       const data = await res.json(), escolha = data.choices?.[0]
       if (ctrl.signal.aborted) return fim('prazo')
-      if (data.usage) usd = (usd ?? 0) + usdFromUsage(data.usage)
+      if (data.usage) usd = (usd ?? 0) + usdFromUsage(data.usage, data.model?.startsWith('gpt-6-luna') ? { inPerM: 0.1, outPerM: 0.5 } : undefined)
       if (escolha?.message?.refusal || (escolha?.finish_reason && escolha.finish_reason !== 'stop')) return fim('invalido')
       const bruto = JSON.parse(escolha?.message?.content), lista: CenaLida[] = bruto?.cenas
-      if (!Array.isArray(lista) || lista.length !== cenas.length || Object.keys(bruto).length !== 1 ||
-        !lista.every((x, i) => x?.cena === i + 1 && Object.keys(x).length === 3 && typeof x.camera === 'string' && x.camera.trim()
-          && Array.isArray(x.nomes) && x.nomes.every((n) => nomes.has(n)) && new Set(x.nomes).size === x.nomes.length)) return fim('invalido')
+      if (!valido(bruto)) return fim('invalido')
       return Date.now() - desde >= teto ? fim('prazo') : fim('ok', lista)
     }
     const tentar = async () => {

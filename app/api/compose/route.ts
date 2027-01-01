@@ -3164,6 +3164,8 @@ async function submitCompose(req: NextRequest, sendPreview?: import('@/lib/previ
       } catch { return { ...speechRateFor({ family, speed: explicitSpeed, language }), personaSpeed: 1 } }
     })()
     // KINEO-ORDEM-DO-FIM-2612 — o filme é em blocos? Quem diz é o registro assinado, em qualquer língua; multiBlocoNaMontagem0912 só diz que a régua de PALAVRAS (inglês) valeu.
+    const tomada0101 = cinematicBirthClaim?.response?.tomada_longa_0101 as { corte: number; chaveVoz: string } | undefined
+    const corte0101 = tomada0101?.corte
     const casa2612 = contaDaCasaExata(user.email) || cinematicBirthClaim?.response?.casa_2612 === true // KINEO-FIM-CASA-2612 — a conta exata da casa, ou o filme assinado como dela (o servidor termina sem e-mail)
     const emBlocos2612 = vale2612(ORDEM_DO_FIM_2612, casa2612) && composeRate.family === 'classic' && claimEhMultiBloco0912(cinematicBirthClaim?.response)
     const pronta2912 = narracaoAtiva2912(casa2612) && cinematicBirthClaim?.response?.narracao_pronta_2912 === true
@@ -3321,6 +3323,7 @@ async function submitCompose(req: NextRequest, sendPreview?: import('@/lib/previ
           if (typeof vozDaReserva2612 !== 'undefined' && vozDaReserva2612) { voiceoverCacheKey = chaveDaReserva2212(voiceoverCacheKey); prenderNaReserva2612() } // VOZ-INGLES-TEMPO-2612 — a guardada e toda regravação deste filme
           const justa2712 = typeof tempoDaVozJusta2712 === 'function' ? tempoDaVozJusta2712(cinematicBirthClaim?.response) : null // FALA-QUE-CABE-2712 — medido com as pausas apertadas: a mesma voz, na chave dela
           if (justa2712 !== null) { voiceoverCacheKey = chaveApertada2712(voiceoverCacheKey); prenderNoTempo2712(justa2712) }
+          if (typeof tomada0101 !== 'undefined') voiceoverCacheKey = tomada0101.chaveVoz
           cachedVoiceover = await lookupCachedVoiceover(voiceoverCacheKey)
           if (!cachedVoiceover) cachedVoiceover = await audioDoClique.voz(voiceoverCacheKey) // KINEO-FILME-RAPIDO-1710 — a MESMA chave pode estar sendo feita agora pelo clique: espera um pouco por ela
           if (cachedVoiceover && rejectVoiceForReuse(cachedVoiceover.words, cachedVoiceover.audioDuration)) {
@@ -3346,6 +3349,7 @@ async function submitCompose(req: NextRequest, sendPreview?: import('@/lib/previ
       const narracaoNoFinalizador = cinematicUpstreamDebited && cinematicBirthClaim?.creditCost === creditCostForDuration(quality, true, duration) // KINEO-ESTORNO-NARRACAO-2026-10-13
       tempo.inicio('voz') // KINEO-FILME-RAPIDO-1710 · tempo
       try {
+        if (typeof tomada0101 !== 'undefined' && !cachedVoiceover) throw new Error('voz_medida_indisponivel')
         if (!cachedVoiceover && !(typeof faladoPrevisto2611 !== 'undefined' && faladoPrevisto2611)) { // KINEO-FALA-PARA-CLIENTE-2611 (4)
           if (discardedVoiceCache && portuguesePilot) audioBuffer = await recordReplacement()
           else audioBuffer = await generateTTS(scaledScript, explicitSpeed ?? 1.0, vertical, narrationTier, language, generoDoNarrador) // KINEO-FILTROS-2-3-0112 (c)
@@ -3542,6 +3546,7 @@ async function submitCompose(req: NextRequest, sendPreview?: import('@/lib/previ
     let vozAceleradaNoMultiBloco1112 = false // KINEO-FIM-INTEIRO-1112
     let chaveDaVozBoa2212: string | null = null, ritmoDaVoz2212 = 1 // VOZ-CONFERIDA-2212
     const velocidadeBase2612 = velocidadeDoAudio0912 // KINEO-ORDEM-DO-FIM-2612 — os limites de 1,15 e 1,25 contam daqui: a velocidade que a pessoa escolheu, ou a normal
+    if (typeof corte0101 === 'undefined') // a tomada longa já chega com a voz medida
     if ((multiBlocoNaMontagem0912 || emBlocos2612) && !avatarMode && !hasUserVoice) {
       const util0912 = imagemUtilDoMultiBloco0912({ segundos: duration, blocos: blocosDoClaim0912 })
       const blocos2612 = blocosDe0912({ segundos: duration, blocos: blocosDoClaim0912 })
@@ -3753,7 +3758,7 @@ async function submitCompose(req: NextRequest, sendPreview?: import('@/lib/previ
     }
 
     // VOZ-CONFERIDA-2212 — a voz embolada é regravada para TODAS as contas (a da casa segue no piloto acima). Nunca recusa o filme.
-    if (!avatarMode && !hasUserVoice && !voicePilot && !faladoPrevisto2611 && typeof conferirVoz2212 === 'function') {
+    if (typeof corte0101 === 'undefined' && !avatarMode && !hasUserVoice && !voicePilot && !faladoPrevisto2611 && typeof conferirVoz2212 === 'function') {
       try {
         const conferida2212 = await conferirVoz2212<Buffer, WhisperWord>({
           roteiro: scaledScript, palavras: whisperWords, segundos: realAudioDuration, lingua: language, restanteMs: maxDuration * 1000 - (Date.now() - inicioDaRota2212),
@@ -3782,7 +3787,7 @@ async function submitCompose(req: NextRequest, sendPreview?: import('@/lib/previ
     }
 
     // KINEO-FIM-DA-VOZ-2612 — as três últimas palavras do roteiro têm de estar na voz. Faltou a última: grava uma vez de novo; faltou de novo, o filme segue com o áudio inteiro que há. Vale para todas as contas.
-    if (!avatarMode && !hasUserVoice && !voicePilot && !faladoPrevisto2611 && typeof conferirFim2612 === 'function') {
+    if (typeof corte0101 === 'undefined' && !avatarMode && !hasUserVoice && !voicePilot && !faladoPrevisto2611 && typeof conferirFim2612 === 'function') {
       try {
         const fim2612 = await conferirFim2612<Buffer, WhisperWord>({ modo: modoPara2612(FIM_DA_VOZ_2612, casa2612), roteiro: scaledScript, palavras: whisperWords, segundos: realAudioDuration, lingua: language, restanteMs: maxDuration * 1000 - (Date.now() - inicioDaRota2212),
           curto: (t) => filmeFicariaCurto2612(cinematicBirthClaim?.response, { clipUrls, clipSeconds: signedClipPlan?.seconds ?? null, clipSpeech: signedClipPlan?.wordStarts ? { narrationWords: signedClipPlan.narrationWords, wordStarts: signedClipPlan.wordStarts } : null, voiceoverScript: scaledScript,
@@ -3980,6 +3985,7 @@ async function submitCompose(req: NextRequest, sendPreview?: import('@/lib/previ
         fimDaCasa2612: casa2612, // KINEO-FIM-CASA-2612
         narracaoPronta2912: pronta2912,
         omniMultiBloco: ehClaimOmniMultiBloco0612(cinematicBirthClaim?.response), // KINEO-OMNI-MULTIBLOCO-FIM-SEM-RECICLAR-0612 — termina no fim da filmagem útil ou da voz sem reciclar o bloco 1
+        ...(typeof corte0101 === 'number' && { corte0101 }),
         kling4TrialEngine: kling4TrialEngineFromClaim(cinematicBirthClaim?.response),
         kling4TrialClipSeconds: kling4TrialClipSecondsFromClaim(cinematicBirthClaim?.response), // KINEO-K4-GRATIS-20S-1711 — 15 quando o claim não traz o campo (todo filme de hoje)
         whisperWords: legendaWords, // KINEO-LEGENDA-GRAFIA-DO-ROTEIRO-2026-09-28 — tempo do Whisper, grafia do roteiro
