@@ -26,13 +26,14 @@ export function monthlyFilms(tier: CheckoutTier, regra: RegraDoCredito) {
 }
 
 // Calendar month from the quote, clamped to the last day of the billing month.
-export function nextMonthlyDate(nowMs: number | undefined, language: string) {
+// Billing runs on UTC. The reader sees that same instant in their own time zone.
+export function nextMonthlyDate(nowMs: number | undefined, language: string, timeZone?: string) {
   if (!nowMs || !Number.isFinite(nowMs)) return null
   const date = new Date(nowMs)
   const day = date.getUTCDate()
   date.setUTCMonth(date.getUTCMonth() + 2, 0)
   date.setUTCDate(Math.min(day, date.getUTCDate()))
-  return date.toLocaleDateString(language, { timeZone: 'UTC', month: 'short', day: 'numeric', year: 'numeric' })
+  return date.toLocaleDateString(language, { timeZone, month: 'short', day: 'numeric', year: 'numeric' })
 }
 
 export function portaTime(seconds: number) {

@@ -82,8 +82,11 @@ function check(options) {
 }
 
 for (const currency of ['usd', 'brl']) for (const regra of ['filme', 'segundo']) for (const left of [1, 0]) check({ currency, regra, left })
-assert.equal(nextMonthlyDate(Date.UTC(2028, 0, 31), 'en'), 'Feb 29, 2028')
-assert.equal(nextMonthlyDate(Date.UTC(2027, 11, 31), 'en'), 'Jan 31, 2028')
+assert.equal(nextMonthlyDate(Date.UTC(2028, 0, 31), 'en', 'UTC'), 'Feb 29, 2028')
+assert.equal(nextMonthlyDate(Date.UTC(2027, 11, 31), 'en', 'UTC'), 'Jan 31, 2028')
+// The evening before, in the Americas, the charge still falls on the local day shown.
+assert.equal(nextMonthlyDate(Date.UTC(2027, 1, 1, 1), 'en', 'America/New_York'), 'Feb 28, 2027')
+assert.equal(nextMonthlyDate(Date.UTC(2027, 1, 1, 1), 'en', 'UTC'), 'Mar 1, 2027')
 assert.equal(render({ native: true }), '')
 const film = { quality: 'cinematic_ai', seconds: STANDARD_DURATIONS[0], delivered: true }
 for (const [plan, hasPaid] of [['free', true], ['starter', false], ['basic', true], [null, false]]) {
@@ -233,6 +236,12 @@ location.pathname = '/library'
 location.search = ''
 listeners.get('pageshow')({ persisted: true })
 assert.equal(replaced.length, 1)
+const tap = (pathname, search) => listeners.get('click')({ target: { closest: () => ({ pathname, search }) } })
+returns.rememberFilmCheckout(pay)
+tap(pay.pathname, pay.search)
+assert.ok(listeners.has('pagehide'), 'second tap on the same button')
+tap('/pricing', '?door=2912&film_complete=' + intentId)
+assert.equal(listeners.has('pagehide'), false, 'leaving for another page')
 returns.rememberFilmCheckout(pay)
 listeners.get('popstate')()
 assert.equal(listeners.has('pagehide'), false)
