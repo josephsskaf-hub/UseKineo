@@ -3,14 +3,15 @@
 import Link from 'next/link'
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import { useVozNota } from './useVozNota0101'
-import { decimal, diferencas, type Dia, type Filme, type Revisao } from '@/lib/admin/notas0101'
+import { decimal, diferencas, precisaTraduzir, type Dia, type Filme, type Revisao } from '@/lib/admin/notas0101'
 import './notas0101.css'
 
 const api = '/api/admin/notas'
 const arquivo = (f: Filme) => api + '?filme=' + encodeURIComponent(f.id)
 const voltar = <Link href="/admin" prefetch={false} className="nt-voltar"><span aria-hidden="true">‹</span> Painel</Link>
 
-const etiqueta = (f: Filme) => f.tipo ? f.origem + ' · ' + f.tipo : f.origem
+const idiomas = new Intl.DisplayNames(['pt-BR'], { type: 'language' })
+const etiqueta = (f: Filme) => [f.origem, f.tipo, f.idioma && idiomas.of(f.idioma)].filter(Boolean).join(' · ')
 
 function Player({ filme, player, bloqueado }: { filme: Filme; player: RefObject<HTMLVideoElement>; bloqueado: boolean }) {
   const [rodando, tocar] = useState(false)
@@ -90,9 +91,13 @@ export function Rodada({ dia, filme, avancar, recarregar }: {
       <Player filme={filme} player={player} bloqueado={voz.bloquearFilme} />
       <section className="nt-controles" aria-label="Sua nota">
         {botoes([6, 7, 8, 9, 10])}
-        <button className="nt-menos" aria-expanded={baixas} onClick={() => abrir(!baixas)}>
-          menos de 6 <span aria-hidden="true">{baixas ? '−' : '+'}</span>
-        </button>
+        <div className="nt-alternativas">
+          <button className="nt-menos" aria-expanded={baixas} onClick={() => abrir(!baixas)}>
+            menos de 6 <span aria-hidden="true">{baixas ? '−' : '+'}</span>
+          </button>
+          {precisaTraduzir(filme) && <button className="nt-pular" disabled={salvando || voz.ocupado}
+            onClick={() => votar(null)}>Não entendi a língua</button>}
+        </div>
         {baixas && botoes([1, 2, 3, 4, 5])}
         <div className={voz.visivel ? 'nt-campo nt-com-voz' : 'nt-campo'}>
           <textarea ref={campo} placeholder="o que você mudaria?" aria-label="Comentário opcional" maxLength={400} rows={1}
@@ -117,9 +122,12 @@ export function Rodada({ dia, filme, avancar, recarregar }: {
         </div>
         <button className="nt-proximo" disabled={salvando || voz.ocupado || !nota || erro === 'Lista alterada.'}
           onClick={() => nota && votar(nota, !!salvo && salvo.nota === nota)}>Próximo <span aria-hidden="true">→</span></button>
-        <details>
+        <details open={!!filme.traducao}>
           <summary><span>o que a pessoa pediu<small>{etiqueta(filme)}</small></span><span>{filme.duracao ? filme.duracao + ' s' : 'duração indisponível'}</span></summary>
-          <p>{filme.pedido}</p>
+          <div className="nt-pedido">
+            <p dir="auto">{filme.pedido}</p>
+            {filme.traducao && <p><strong>Em português:</strong> {filme.traducao}</p>}
+          </div>
         </details>
       </section>
     </div>
