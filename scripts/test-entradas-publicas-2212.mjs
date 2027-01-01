@@ -29,8 +29,16 @@ assert.match(read('app/KineoLanding.tsx'), /Paid plans unlock the clean, waterma
 assert.match(read('app/chatgpt-to-youtube-shorts/page.tsx'), /full 35-second film uses paid credits/)
 const Guide = load('app/chatgpt/ChatgptPluginGuide').default
 const guide = html(React.createElement(Guide))
-assert.match(guide, /href="#chatgpt-paste-script"/)
-assert.match(guide, /Install Kineo AI/)
+function checkGuide(markup) {
+  assert.match(markup, /<h1[^>]*>AI Video Generator by Kineo<\/h1>/, 'plugin name')
+  const listing = load('lib/mcp/chatgptInstallGuide0612').CHATGPT_SCRIPTS_LISTING_URL
+  assert.ok(markup.includes('href="' + listing + '">Get Kineo in ChatGPT</a>'), 'plugin action')
+  assert.match(markup, /Get Kineo in ChatGPT<\/a>[^]*href="#chatgpt-paste-script">Paste my script/, 'paste shortcut')
+}
+checkGuide(guide)
+assert.throws(() => checkGuide(guide.replace('AI Video Generator by Kineo', 'Kineo AI')), /plugin name/)
+assert.throws(() => checkGuide(guide.replace('Get Kineo in ChatGPT', 'Install Kineo AI')), /plugin action/)
+assert.throws(() => checkGuide(guide.replace('#chatgpt-paste-script', '#missing')), /paste shortcut/)
 const calls = []
 const state = []
 let index = 0

@@ -42,7 +42,7 @@ import { HANDOFF_TTL_DAYS, SCRIPT_MAX_CHARS } from '@/lib/gptHandoff'
 import { MCP_SERVER_VERSION, buildTools } from '@/lib/mcp/kineoMcp'
 import { engineCatalog } from '@/lib/mcp/studioMcp'
 import { REGRA_DA_VITRINE } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
-import { CHATGPT_STUDIO_ACCESS_EN } from '@/lib/mcp/chatgptInstallGuide0612'
+import { CHATGPT_FILM_LENGTHS, CHATGPT_PLUGIN_HELP, CHATGPT_PLUGIN_NAME, CHATGPT_SCRIPTS_LISTING_URL, CHATGPT_SCRIPT_ACCESS, CHATGPT_STUDIO_ACCESS_EN } from '@/lib/mcp/chatgptInstallGuide0612'
 import { CLAUDE_MCP_SERVER_URL, CLAUDE_START_PROMPT, CLAUDE_STUDIO_CONNECT_ANCHOR, claudePromptHref } from '@/lib/claudeConnect' // KINEO-MCP-STUDIO-AJUSTE-2010: + âncora do Kineo Studio
 import ConnectPanel, { CopyField } from './ConnectPanel'
 import { TryInLink, TryItHeading } from './AiOrigin' // KINEO-PAGINAS-IA-CLARAS-2110 — quem veio do ChatGPT vê "Try it in ChatGPT" (mesmo catálogo)
@@ -165,13 +165,13 @@ const semMotorAposentado = (texto: string) => texto.split(/(?<=\.)\s+(?=[A-Z])/)
 /** Perguntas de quem ainda não ligou. Só o que o conector faz hoje. */
 function perguntas(menor: number, maior: number): readonly (readonly [string, ReactNode])[] {
   return [
-    ['Where do I watch the film?', 'In Kineo. The chat gives you a link when the film is ready, and the film stays in your Kineo Library. It does not play inside the chat.'],
-    ['What can I ask for?', <>Narrated films from {menor} to {maior} seconds, vertical or widescreen, from one idea or from <a className="kn-context-link" href="/text-to-video-shorts">your own script read word for word</a>. Ads and <a className="kn-context-link" href="/ai-kids-cartoon-videos">cartoon episodes</a> are not made from the chat yet: you get a link to Kineo and nothing is charged.</>],
-    ['Do I need a Kineo account?', 'Yes, to make a film. You sign in once when you connect. To prepare a script with Kineo AI in ChatGPT you do not need one until you open the link.'],
+    ['Where do I watch the film?', 'Play the film in supported ChatGPT conversations. Claude gives you a link. In both cases the film stays in your Kineo Library.'],
+    ['What can I ask for?', <>Narrated films of {CHATGPT_FILM_LENGTHS} seconds in ChatGPT, or {menor} to {maior} seconds in Claude. Start with an idea or use <a className="kn-context-link" href="/text-to-video-shorts">your own script read word for word</a>. Ads and <a className="kn-context-link" href="/ai-kids-cartoon-videos">cartoon episodes</a> are not made from the chat yet: you get a link to Kineo and nothing is charged.</>],
+    ['Do I need a Kineo account?', `Yes, to make or browse films. Sign in when ChatGPT asks. ${CHATGPT_SCRIPT_ACCESS}`],
     ['Does Kineo post the film for me?', 'No. You download it and post it where you want.'],
-    ['Can ChatGPT start the film by itself?', CHATGPT_STUDIO_ACCESS_EN],
+    ['Can ChatGPT start the film by itself?', <>Yes, once you confirm. Add <a className="kn-context-link" href={CHATGPT_SCRIPTS_LISTING_URL}>{CHATGPT_PLUGIN_NAME}</a> and ask for a film. {CHATGPT_STUDIO_ACCESS_EN}</>],
     ['I use Claude at work. Who adds Kineo?', 'In a Team or Enterprise workspace, an owner adds it first. Then each person connects their own Kineo account.'],
-    ['How do I disconnect?', 'Remove Kineo in the connector settings of Claude or ChatGPT, at any time.'],
+    ['How do I disconnect?', 'Remove the plugin in ChatGPT or remove Kineo in Claude’s connector settings at any time.'],
   ]
 }
 
@@ -230,7 +230,7 @@ export default function ClaudeConnectorPage() {
                   <p style={{ margin: 0, fontWeight: 600, fontSize: '1.2rem', letterSpacing: '-0.02em' }}>{pr.title}</p>
                   <p style={{ ...small, margin: 0, flex: 1 }}>{pr.line}</p>
                   <div style={{ display: 'flex', gap: 18, alignItems: 'center', flexWrap: 'wrap', marginTop: 6 }}>
-                    <TryInLink claudeHref={claudePromptHref(pr.prompt)} chatgptHref={chatgptPromptHref(pr.prompt)} preset={pr.id} title={pr.prompt} style={{ ...link, display: 'inline-flex', alignItems: 'center', minHeight: 44, fontWeight: 650 }}>
+                    <TryInLink claudeHref={claudePromptHref(pr.prompt)} chatgptHref={chatgptPromptHref(`${pr.prompt} ${CHATGPT_PLUGIN_HELP}`)} preset={pr.id} title={pr.prompt} style={{ ...link, display: 'inline-flex', alignItems: 'center', minHeight: 44, fontWeight: 650 }}>
                       Try in Claude ↗
                     </TryInLink>{/* KINEO-PAGINAS-IA-CLARAS-2110 */}
                     {linkVisivel(pr.learnMore) && <Link href={pr.learnMore} style={{ ...link, color: C.muted, display: 'inline-flex', alignItems: 'center', minHeight: 44 }}>Learn more</Link>}{/* KINEO-ESCONDE-ADS-3011 — o "Learn more" que leva ao Ads sai; o pedido pronto ao Claude fica */}

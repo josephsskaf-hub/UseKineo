@@ -14,7 +14,7 @@ function Filme({ p }: { p: PedidoDaParede }) {
   const carta = useRef<HTMLAnchorElement>(null)
   const naTela = useEmCena(carta, '-12% 0px')
   const movimento = useMovimento()
-  const texto = frase(p, assistente)
+  const texto = frase(p)
   return <li>
     <a ref={carta} className="cnx-carta" href={abreConversa(texto, assistente)} target="_blank" rel="noopener noreferrer"
       onClick={() => { void trackEvent(CLAUDE_CONNECT_EVENTS.openPrompt, { source: origem(), preset: 'film_' + p.id, assistant: assistente }) }}>
@@ -32,6 +32,6 @@ export default function Parede() {
     <ul role="list">{PAREDE.map(p => <Filme key={p.id} p={p} />)}</ul>
     <p>{assistente === 'claude'
       ? 'Opens a new chat with the request typed in. You read it and press send.'
-      : 'Opens a new chat with the request typed in. ChatGPT writes the narration and saves it, and you start the film in Kineo.'}</p>
+      : 'Opens a new chat with the request typed in. Send it to review the script, length and credits before you confirm in ChatGPT.'}</p>
   </section>
 }

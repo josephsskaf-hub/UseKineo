@@ -57,6 +57,7 @@ async function mount(response, overrides = {}, { failStorage = false, delayedAct
   const effects = []
   const load = loader({
     react: { ...React,
+      useContext: context => context._currentValue,
       useRef: init => states[next++] ??= { current: init },
       useState: init => {
         const index = next++

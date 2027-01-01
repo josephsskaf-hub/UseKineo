@@ -70,6 +70,6 @@ export const SERIES_DA_ABERTURA: Readonly<Record<NomeDaSerie, readonly EpisodioD
 export function custoDaSerie(gratis: boolean, segundos = TRIAL_FREE_FILM_SECONDS) {
   const creditos = creditCostForDuration('cinematic_ai', true, segundos)
   return gratis
-    ? `First film on the free offer, then ${creditos} credits each.`
+    ? `After your free film, each ${segundos}-second episode costs ${creditos} credits.`
     : `Each ${segundos}-second episode uses ${creditos} credits.`
 }

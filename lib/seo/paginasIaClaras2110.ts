@@ -123,9 +123,7 @@ export function vemDoChatgpt(utmSource: string | null | undefined, referrer: str
 
 /** Chat novo do ChatGPT com o pedido na caixa (mesmo catálogo de pedidos da página). */
 export const CHATGPT_NEW_CHAT_URL = 'https://chatgpt.com/?q='
-/** Fecho de cada pedido no ChatGPT: quem ainda não ligou o Kineo Studio é levado aos passos da própria página. */
-export const CHATGPT_CONNECT_SENTENCE = 'If the Kineo Studio connector is not turned on in this chat, first show me how to add it: https://www.usekineo.com/claude-connector#connect'
 
 export function chatgptPromptHref(prompt: string): string {
-  return CHATGPT_NEW_CHAT_URL + encodeURIComponent(`${prompt} ${CHATGPT_CONNECT_SENTENCE}`)
+  return CHATGPT_NEW_CHAT_URL + encodeURIComponent(prompt)
 }
