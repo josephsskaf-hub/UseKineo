@@ -135,8 +135,10 @@ export function Espera3112({ wait, surface, photos, notify }: {
   const beforeSend = wait.sent ? memory.beforeSend ?? 0 : elapsed
   const estimate = wait.normal ?? referencia3112(wait.motor, wait.duration)
   const prior = memory.clock
+  // The remaining time after a first look was measured in 15 s films only.
+  const take = (wait.duration > 15 ? undefined : wait.draft) ?? wait.checkedClip
   const clock = tick3112(prior, elapsed - beforeSend, estimate, retry, wait.motor, wait.normal == null,
-    meioAtivo3112(wait.internal) && !!wait.checkedClip && wait.checkedClip !== broken)
+    meioAtivo3112(wait.internal) && !!take && take !== broken)
   const label = tempo3112(clock)
   const late = label === 'Taking a little longer.'
   const eta = t(label).replace('#', String(minutes3112(clock)))
