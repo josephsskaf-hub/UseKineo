@@ -156,6 +156,8 @@ export function Espera3112({ wait, surface, photos, notify }: {
   const line = voice && primeiraFrase3112(voice)
   const url = wait.draft ?? wait.checkedClip
   const narracao = useRef<HTMLAudioElement>(null)
+  const [pedirSom, mostrarSom] = useState(false)
+  const bloqueado = useRef(false)
   const visto = useRef(false)
   const motion = url && url !== broken ? url : undefined
   const enabled = meioAtivo3112(wait.internal)
@@ -249,11 +251,20 @@ export function Espera3112({ wait, surface, photos, notify }: {
     if (moment === 'motion' && (playingClip !== motion)) return
     record('espera_momento_visto', moment)
   }, [hidden, moment, displayed, playingClip, motion, step?.photo]) // eslint-disable-line react-hooks/exhaustive-deps
-  function tocar(v: HTMLVideoElement) {
-    const a = narracao.current
-    if (!a) { void v.play().catch(() => pause(true)); return }
+  function ouvir(v: HTMLVideoElement, a: HTMLAudioElement) {
     a.currentTime = v.currentTime
-    void Promise.all([a.play(), v.play()]).catch(() => { a.pause(); v.pause(); pause(true) })
+    void a.play().then(() => {
+      if (a !== narracao.current) return
+      bloqueado.current = false
+      mostrarSom(false)
+    }).catch(erro => {
+      if (a !== narracao.current || erro?.name === 'AbortError') return
+      bloqueado.current = true
+      mostrarSom(true)
+    })
+  }
+  function tocar(v: HTMLVideoElement) {
+    void v.play().catch(() => pause(true))
   }
   useEffect(() => {
     const v = video.current
@@ -272,7 +283,7 @@ export function Espera3112({ wait, surface, photos, notify }: {
   const speech = moment === 'line2' ? next : moment === 'line' ? line : null
   const mensagemPrevia = wait.filming
     ? t('We spotted a mistake in this take. Filming it again.')
-    : 'Your first cut. We are finishing it in full quality.'
+    : t('The final film is sharper, with captions.')
   const heading = wait.draft && motion ? 'First look' : step ? step.moment === 'ending' ? t('How it ends') : step.moment === 'line2' ? t(stage) : scene
     : motion ? 'First look' : moment === 'scene2' ? 'Scene 2, coming up' : stage
   return <section className="ew-room" data-middle={step ? true : undefined} data-motion={motion ? true : undefined} data-premiere-layout="fluxo" aria-label={t('Your film is being made')}>
@@ -323,9 +334,9 @@ export function Espera3112({ wait, surface, photos, notify }: {
           onTimeUpdate={ev => {
             if (!wait.draft || hidden) return
             const v = ev.currentTarget, a = narracao.current
-            if (a && !v.paused && (!a.ended || v.currentTime < 1) && Math.abs(v.currentTime - a.currentTime) > 0.35) {
-              a.currentTime = v.currentTime
-              if (a.paused) void a.play().catch(() => {})
+            if (a && !bloqueado.current && !v.paused && (!a.ended || v.currentTime < 1) && Math.abs(v.currentTime - a.currentTime) > 0.35) {
+              if (a.paused) ouvir(v, a)
+              else a.currentTime = v.currentTime
             }
             if (visto.current || v.currentTime < 5) return
             visto.current = true
@@ -337,7 +348,12 @@ export function Espera3112({ wait, surface, photos, notify }: {
             void trackClosedEvent('rascunho_visto_0101', { generation: id, segundos: 5 })
           }}
           disablePictureInPicture disableRemotePlayback onContextMenu={e => e.preventDefault()}
-          onPlaying={() => { setPlayingClip(motion); pause(false); if (narracao.current?.paused && !narracao.current.ended) void narracao.current.play().catch(() => {}) }}
+          onPlaying={ev => {
+            setPlayingClip(motion)
+            pause(false)
+            const a = narracao.current
+            if (a && !bloqueado.current && !a.ended) ouvir(ev.currentTarget, a)
+          }}
           onPause={() => { narracao.current?.pause(); pause(true) }} onError={() => markBroken(motion)} />
         {wait.watermark !== false && <strong aria-hidden="true" style={{ position: 'absolute', left: '50%', top: wait.markY || '5%',
           transform: 'translate(-50%, -50%)', width: '80%', textAlign: 'center', color: 'rgba(255,255,255,0.92)',
@@ -346,6 +362,13 @@ export function Espera3112({ wait, surface, photos, notify }: {
         </strong>}
         <span aria-hidden="true">{paused ? '▶' : 'Ⅱ'}</span>
       </button>}
+      {motion && wait.draft && voice && pedirSom && <button type="button" className="ew-sound" onClick={() => {
+        const v = video.current, a = narracao.current
+        if (!v || !a) return
+        manualPause.current = false
+        if (v.paused) tocar(v)
+        ouvir(v, a)
+      }}>{t('Tap for sound')}</button>}
     </div>
   </section>
 }

@@ -671,7 +671,14 @@ mkdirSync(dir,{recursive:true})
 const css = ['app/recreate/recreate.css','components/create/create.css','components/create/caixa-nova.css',
   'components/create/estudio-cinema.css','components/fluxoA/fluxoA.css','components/fluxoA/filmeReal.css',
   'components/fluxoA/espera3112.css'].map(read).join('\n').replace(/@import[^;]+;/g,'')
-const fixture = (name) => pathToFileURL(resolve('public/'+name)).href
+const fixture = name => {
+  const path = 'public/' + name
+  if (existsSync(path)) return pathToFileURL(resolve(path)).href
+  // Checkout parcial. O mesmo arquivo do Git fica junto dos outros dados locais do teste.
+  const local = dir + '/' + name.replaceAll('/', '-')
+  writeFileSync(local,execFileSync('git',['show','HEAD:'+path],{maxBuffer:8e6}))
+  return pathToFileURL(local).href
+}
 const base = '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'+
   '<style>*{box-sizing:border-box}body{margin:0;background:#050607} @font-face{font-family:Manrope;font-weight:200 800;src:url('+fixture('fonts/manrope-v23/latin.woff2')+')}'+
   css+' *,*::after,*::before{animation:none!important;transition:none!important} .ew-play::after,.fa-carta::after{display:none!important}</style>'
@@ -705,7 +712,7 @@ function screen(voice, pics, mode) {
   const {useNormal3112,useReadyTitle3112}=M['@/components/fluxoA/Espera3112']
   M['@/lib/analytics'].trackClosedEvent=async(n,d)=>events.push({n,...d})
   const story='[Pexels: robot] Nobody had ever seen that light. [Pexels: signal] A signal came from the hills. [Pexels: sky] A small light crosses the sky. [Pexels: glass] Something stirs beneath the glass. [Pexels: door] When the door opens, the robot discovers the answer.'
-  function App({sample,scriptText,surface,duration,done,retry,before,photo,sound,second,clipAt,unchecked,motor='standard'}) {
+  function App({draft,sample,scriptText,surface,duration,done,retry,before,photo,sound,second,clipAt,unchecked,motor='standard'}) {
     useReadyTitle3112(done)
     const measured=useNormal3112(!done&&!before,motor,duration,'test-'+motor)
     const script=surface==='film'
@@ -720,7 +727,7 @@ function screen(voice, pics, mode) {
       now:now<65?{text:'Waiting for confirmation'}:null,
       footnote:now<65?'Keep this tab open until we confirm your film request.':undefined,
       wait:'3–5 min left',status:now<65?'Getting your scenes ready to film':'Filming your scenes',desfocarPrevia:surface==='film',
-      wait3112:before?undefined:{id:'test',start:base,duration,retry,motor,normal:mode==='test'?measured:320,script:scriptText||script,pending:now<65,sent:now>=8,voice:sound&&now>=43?(sample||voice):null,checkedClip:moving&&!unchecked?'#clip':undefined}})
+      wait3112:before?undefined:{id:'test',start:base,duration,retry,motor,normal:mode==='test'?measured:320,draft,script:scriptText||script,pending:now<65,sent:now>=8,voice:sound&&now>=43?(sample||voice):null,checkedClip:moving&&!unchecked?'#clip':undefined}})
     return surface==='film'?h('main',{'data-fluxo-a-filme':'filming',className:'fluxo-filme render-workspace'},
       h(TopoDoFilme,{passo:'Filming'}),h('section',{className:'gv-card render-workspace-primary'},h(SalaDoFilme,{capa:one},stage)))
       : h(M['./Palco'].Palco,{tela:'filming',dados:{'data-create-shell':'cartoon'}},
@@ -745,6 +752,27 @@ function screen(voice, pics, mode) {
   function visibility(value,sec){now=sec;hidden=value;flushSync(()=>document.dispatchEvent(new Event('visibilitychange')))}
   async function run(){
     reset()
+    const play=HTMLMediaElement.prototype.play, pause=HTMLMediaElement.prototype.pause
+    let mutedRun=false, denied=true, calls=0
+    HTMLMediaElement.prototype.play=function(){
+      if(this.tagName==='VIDEO'){mutedRun=this.muted;started=this;return Promise.resolve()}
+      calls++
+      return denied ? Promise.reject(new DOMException('gesture','NotAllowedError')) : Promise.resolve()
+    }
+    HTMLMediaElement.prototype.pause=function(){if(this.tagName==='VIDEO')mutedRun=false}
+    const placeholder=e=>{if(e.target.getAttribute?.('src')==='#draft')e.stopImmediatePropagation()}
+    document.addEventListener('error',placeholder,true)
+    show(86,{draft:'#draft'})
+    await new Promise(r=>setTimeout(r,40))
+    check(mutedRun && get('.ew-sound') && calls===1,'muted draft')
+    denied=false
+    click('Tap for sound')
+    await new Promise(r=>setTimeout(r,40))
+    check(mutedRun && !get('.ew-sound') && calls===2,'draft sound')
+    reset()
+    document.removeEventListener('error',placeholder,true)
+    HTMLMediaElement.prototype.play=play
+    HTMLMediaElement.prototype.pause=pause
     for(const surface of ['film','cartoon'])for(const duration of [15,30]){
       cuts=[]
       for(const retry of [false,true]) {

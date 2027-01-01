@@ -1,3 +1,4 @@
+import { modoRascunho, provarRascunho } from './test-support/rascunho-todos-0101.mjs'
 import crypto from 'node:crypto'
 import { syncBuiltinESMExports } from 'node:module'
 import vm from 'node:vm'
@@ -28,7 +29,7 @@ async function filmar(c, {resposta=c,extra={},source,email=cliente,perfil,oferta
   const r=await pedirFilme({email,perfil,tabelas,script:script(c),idea:'A '+c.main.split(',')[0].replace(/^The /,'')+' with a secret', segundosDaVoz:14,
     corpo:{script_mode:'verbatim',voice_mode:'narrator',dialogue_or_ask:false,dialogue_idea:null,look:'photoreal',look_source:'create_film',...extra},
     source:(f,t)=>{
-      const texto=(abertura ? source : modos0101('off','off','off',source))?.(f,t) ?? t
+      const texto=(abertura ? source : modoRascunho('internal',modos0101('off','off','off',source)))?.(f,t) ?? t
       // Complete só o registro histórico antes da assinatura. Compare inclusive o hash.
       if(f!==rota || texto.includes('tomada_0101')) return texto
       return texto.replace('response = { ...response, cena_do_roteirista: relatoRoteirista3112 }',
@@ -295,15 +296,17 @@ console.log('PASS tomada',mutacoesTomada.length,'mutantes')
   const antes=await gerar(fichaHistorica0101(modos0101('off','off','internal',naRevisao('4647776df'))))
   assert.match(antes.enviado.prompt,/SOUND: only the natural sounds/)
   // O rascunho é mais novo que as duas revisões: fica desligado deste lado.
-  const semRascunho=fonte=>(f,t)=>{const c=fonte?.(f,t)??t;return f==='lib/cinematic/rascunho0101.ts'?c.replace("Modo = 'internal'","Modo = 'off'"):c}
+  const semRascunho=fonte=>modoRascunho('off',fonte)
   comparar(antes,await gerar(semRascunho(fichaHistorica0101(modos0101('off','off','internal')))))
-  const anteriorCliente=await gerar(desligado0101,cliente)
+  const anteriorCliente=await gerar(modoRascunho('internal',desligado0101),cliente)
   comparar(await gerar(mainDesligada0101(),cliente),anteriorCliente)
   comparar(await gerar(fichaHistorica0101(modos0101('off','off','off',naRevisao('d660b6542'))),cliente),
-    await gerar(fichaHistorica0101(desligado0101),cliente))
-  comparar(anteriorCliente,await gerar(interno,cliente))
+    await gerar(modoRascunho('internal',fichaHistorica0101(desligado0101)),cliente))
+  comparar(anteriorCliente,await gerar(modoRascunho('internal',interno),cliente))
   const depois=await gerar(interno)
   const aberto=await gerar(publico,cliente)
+  const fechado=await gerar(modoRascunho('internal',publico),cliente)
+  await provarRascunho(aberto.r,aberto.enviado,fechado.enviado)
   const prefixo=foto(anteriorCliente).split('Film visual medium:')[0]
   assert.ok(prefixo.includes('clothed'))
   assert.equal(foto(aberto),prefixo+autorAtual.abrirPlano0101(foto(anteriorCliente).slice(prefixo.length)))
