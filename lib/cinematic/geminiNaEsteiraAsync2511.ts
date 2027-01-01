@@ -68,6 +68,8 @@ export async function avancarGemini2511(args: Identity, deps: DepsDoGemini = {})
   if (claim.falRequestIds.length !== 1 || !gid || marker.original_request_id !== gid) return { kind: 'pending', claim }
   const pronto = claim.authorizedCompletedUrls[0]
   if (pronto) return { kind: 'kling_done', claim, url: pronto }
+  const corte0101 = (marker.motor_2912 as { rascunho_0101?: { pronto?: number } } | undefined)?.rascunho_0101
+  if (corte0101?.pronto) return (await import('./rascunho0101')).avancar0101(args)
   const now = args.now ?? Date.now()
   const ajustarCorrida = RESERVA_VIDU_3112 !== 'off'
   const inicioFilme = Date.parse(String(marker.primeiro_envio_3112 ?? marker.submitted_at))
@@ -354,6 +356,8 @@ export async function avancarGemini2511(args: Identity, deps: DepsDoGemini = {})
   let d = decisaoDoGemini(c, idadeDoPedido)
   if (d.acao === 'entregar') {
     if (!motor) return { kind: 'kling_done', claim, url: d.url }
+    if (typeof corte0101 !== 'undefined' && corte0101 && motor.primeiro === gid && !motor.semKling && !motor.reenvio)
+      return (await import('./rascunho0101')).avancar0101(args, d.url)
     const r = await transicaoMotor2912(args, { ...motor, vencedor: 'omni' }, { url: d.url }).catch(() => null)
     if (!r?.ok) return pendente
     if (usaTeto2912(marker)) {

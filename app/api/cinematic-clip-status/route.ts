@@ -366,6 +366,8 @@ async function consultarCenas3112(req: NextRequest) {
       return NextResponse.json({ pending: true, clips: [], allDone: false, anyDone: false, done: 0,
         total: claim.falRequestIds.length, failed: 0, retry_after_ms: 3000,
         ...waitReceipt,
+        ...((reservaUnica as { motor_2912?: { rascunho_0101?: unknown } })?.motor_2912?.rascunho_0101
+          ? (await import('@/lib/cinematic/rascunho0101')).previa0101(claim) : {}),
         ...(!sameArray(requestedIds, claim.falRequestIds) ? trocouUmClipe
           ? { sceneRetryIds: claim.falRequestIds } : { replacement: semDetalheDaQueda(claim.response) } : {}),
       })

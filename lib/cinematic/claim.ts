@@ -1070,7 +1070,10 @@ type QuedaDoGemini2511 = { estado: 'iniciada' | 'feita' | 'sem_kling4' | 'fala_p
 function geminiDoClaim2511(current: CinematicClaim, geminiRequestId: string): Record<string, unknown> | null {
   const response = current.response
   const marker = response?.kling4_trial as Record<string, unknown> | undefined
-  if ((current.status !== 'done' && current.status !== 'settled') || current.quality !== 'cinematic_ai' || response?.duration !== 15 || response.aspect !== '9:16' ||
+  const horizontal0101 = response?.aspect === '16:9' && !!marker?.tentativa_0101 &&
+    !!(marker.motor_2912 as { rascunho_0101?: unknown } | undefined)?.rascunho_0101
+  if ((current.status !== 'done' && current.status !== 'settled') || current.quality !== 'cinematic_ai' || response?.duration !== 15 ||
+      (response.aspect !== '9:16' && !horizontal0101) ||
       !marker || marker.prazo_final_3112 || marker.version !== 'kling4_trial_2810' || marker.engine_used !== 'kling4' || marker.motor_do_clipe !== 'gemini_omni_flash' ||
       current.falRequestIds.length !== 1 || current.falRequestIds[0] !== geminiRequestId || marker.original_request_id !== geminiRequestId ||
       !MODELOS_GEMINI_DO_GRATIS.includes(current.falModels[0]) /* KINEO-TRIAL-OMNI-0212: era só GEMINI_OMNI_REF_MODEL */ || current.authorizedCompletedUrls.some(Boolean)) return null
