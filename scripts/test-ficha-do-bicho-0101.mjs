@@ -5,6 +5,17 @@ import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { filmar,B,VIU,PESSOA,CURTA,NADIA,lf } from './test-support/filme-com-ficha-2712.mjs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
+import { fileURLToPath } from 'node:url'
+
+// Cada processo libera os contextos da rota antes do próximo grupo.
+const parte=process.argv[2]
+const grupos=['mara','adultoKids','episodios']
+if(!parte||parte==='parecer'){
+  const partes=parte?grupos:[...grupos,'heranca','cliente','dupla','unico','sem','adulto']
+  for(const p of partes)execFileSync(process.execPath,[fileURLToPath(import.meta.url),p],{stdio:'inherit'})
+  process.exit(0)
+}
+
 const load=createOfflineLoader(), casa=load('lib/internalAccounts.ts').INTERNAL_EXACT_EMAILS[0], fora='teste@example.org'
 const cao={ideia:'A dog looking for a rose',elenco:{protagonist:null,supporting:[]},
   falas:['The brown dog picks up a rose from the basket every morning.','Then the dog takes it to the door and waits for the bell.','The bell rings and the dog puts the rose on the step.'],
@@ -165,7 +176,6 @@ function relogio(x,{par=false}={}){
     (x.de('base').length>3 && cenas?flux+ler:0)
   return {folhas,leitura,lote,juiz,inicio,fim,mil:valorFotos3112(folhas+x.de('base').length,cenas)}
 }
-const parte=process.argv[2]
 const main=versao('2c1378ec8')
 const personagem=(main,faixa)=>({...cao,ator:{main,kind:'human',gender:'woman'},faixa,
   ideia:main+' looking for a rose',falas:cao.falas.map(t=>t.replace('The brown dog',main).replace('the dog','she').replace('The dog','She')),
@@ -185,15 +195,16 @@ const esperadas={
   kidsLumi:[[9,6,16,2],[5,0,5,0]],
 }
 const medidas=x=>[x.de('folha').length+x.de('base').length,x.de('cena').length,x.leituras.length+x.leiturasJuiz.length+x.ordem.filter(i=>i==='ancora').length,x.leiturasJuiz.length]
-if(!parte||parte==='parecer'){
-  for(const [caso,h,op] of [
-    ['mara35_happy',mara,{}],['mara35_juizReject1x',mara,{ruim:'juiz'}],
-    ['adult3d',adulto,{ruim:'juiz'}],
-    ['kidsLumi',lumi,{corpo:{kids_cartoon:'lumi'},ruim:'juiz'}],
-    ['child3d',personagem('The 7-year-old girl','child'),{}],
-    ['serieVideo',mara,{corpo:{series_parent_video_id:'10000000-0000-4000-8000-000000000001'}}],
-    ['serieTexto',mara,{corpo:{series_text_parent:'10000000-0000-4000-8000-000000000002'}}],
+if(grupos.includes(parte)){
+  for(const [grupo,caso,h,op] of [
+    ['mara','mara35_happy',mara,{}],['mara','mara35_juizReject1x',mara,{ruim:'juiz'}],
+    ['adultoKids','adult3d',adulto,{ruim:'juiz'}],
+    ['adultoKids','kidsLumi',lumi,{corpo:{kids_cartoon:'lumi'},ruim:'juiz'}],
+    ['episodios','child3d',personagem('The 7-year-old girl','child'),{}],
+    ['episodios','serieVideo',mara,{corpo:{series_parent_video_id:'10000000-0000-4000-8000-000000000001'}}],
+    ['episodios','serieTexto',mara,{corpo:{series_text_parent:'10000000-0000-4000-8000-000000000002'}}],
   ]){
+    if(grupo!==parte)continue
     const x=await rodar(h,op),y=await rodar(h,{...op,source:main})
     if(esperadas[caso]){
       const z=await rodar(h,{...op,source:base})
@@ -212,7 +223,7 @@ if(!parte||parte==='parecer'){
     }else console.log(caso,'igual',igual(recibo(x),recibo(y)))
   }
 }
-if(!parte||parte==='heranca'){
+if(parte==='heranca'){
   const corpo={series_text_parent:'10000000-0000-4000-8000-000000000003'}
   const herdada={fichas:[{nome:'Mara',nucleo:'Mara',tipo:'humano',protagonista:true,origem:'autor',genero:'woman',
     canonica:'Mara, a 35-year-old woman with brown hair'}],referencias:[{nome:'Mara',url:'https://fal.media/herdada.png'}],
@@ -223,13 +234,13 @@ if(!parte||parte==='heranca'){
   console.log('herança',x.refs,igual(recibo(x),recibo(y)),'bytes')
   assert.deepEqual(x.refs,[['Mara','herdada']])
 }
-if(!parte||parte==='cliente'){
+if(parte==='cliente'){
   for(const [h,op] of [[cao,real],[CURTA,real],[NADIA,{...real,corpo:{duration:30}}]]){
     const x=await rodar(h,op),y=await rodar(h,{...op,source:base})
     console.log('OK cliente',igual(recibo(x),recibo(y)),'bytes')
   }
 }
-if(!parte||parte==='dupla'){
+if(parte==='dupla'){
   const y=await rodar(dupla,{source:base,atrasar:true}),x=await rodar(dupla,{atrasar:true})
   console.log('dupla',y.ordem,x.ordem,x.de('cena'),x.video[0].imagens)
   assert.deepEqual(x.de('cena'),['cena-1-1'])
@@ -248,7 +259,7 @@ if(!parte||parte==='dupla'){
   assert.deepEqual([antigo.folhas,novo.folhas,antigo.mil-novo.mil],[3,2,15])
   console.log('OK motor da dupla',igual(x.motor,y.motor),'bytes')
 }
-if(!parte||parte==='unico'){
+if(parte==='unico'){
   for(const op of [{...real,email:casa},{}]){
     const x=await rodar(cao,op),y=await rodar(cao,{...op,source:base,ruim:!!op.email})
     console.log('Tempos único',JSON.stringify([relogio(y),relogio(x)]))
@@ -281,7 +292,7 @@ if(!parte||parte==='unico'){
   }
 }
 
-if(!parte||parte==='sem'){
+if(parte==='sem'){
   const anterior=versao('8701dcdb5',[rota,mod,'lib/cinematic/juizDaFolha2411.ts','lib/cinematic/desenhoFichaRota0312.ts'])
   const y=await rodar(cao,{ruim:'sem',source:anterior})
   const x=await rodar(cao,{ruim:'sem'})
@@ -294,7 +305,7 @@ if(!parte||parte==='sem'){
   assert.equal(relogio(y).mil-relogio(x).mil,450)
   console.log('Sem leitura',JSON.stringify([relogio(y),relogio(x)]))
 }
-if(!parte||parte==='adulto'){
+if(parte==='adulto'){
   const ator={main:'The 44-year-old baker',kind:'human',gender:'man'}
   const pessoa={...cao,ator,ideia:'A baker looking for a rose',falas:cao.falas.map(t=>t.replace('brown dog','baker').replace('dog','baker')),
     visuais:cao.visuais.map(t=>t.replace('The brown dog',ator.main).replace('dog','baker'))}

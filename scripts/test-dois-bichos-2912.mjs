@@ -126,15 +126,15 @@ function confere(r, especies, esperada = 'segunda') {
 async function matriz() {
   // Uma VM por filme. O processo pai espera cada lote terminar antes de abrir o seguinte.
   if (!process.env.LOTE_Z) {
-    for (const lote of ['0', '1', '2']) {
-      execFileSync(process.execPath, [fileURLToPath(import.meta.url)], { stdio: 'inherit', env: { ...process.env, PARTE_Z: 'matriz', LOTE_Z: lote } })
+    for (const lote of casos.keys()) {
+      execFileSync(process.execPath, [fileURLToPath(import.meta.url)], { stdio: 'inherit', env: { ...process.env, PARTE_Z: 'matriz', LOTE_Z: String(lote) } })
       if (process.env.GRAVAR_Z) prova.push(...JSON.parse(fs.readFileSync(raiz + 'z-matriz-' + lote + '.json', 'utf8')))
     }
     if (process.env.GRAVAR_Z) { assert.equal(prova.length, 30); grava('z-antes-depois.json', prova) }
     return
   }
   for (const [n, [dupla, plano, ...falas]] of casos.entries()) for (const [i, language] of idiomas.entries()) {
-    if (Math.floor(n / 2) !== Number(process.env.LOTE_Z)) continue
+    if (n !== Number(process.env.LOTE_Z)) continue
     const caso = [language, dupla, falas[i], plano], corpo = i === 0 ? {} : ensaio
     const a = await filme(caso, { corpo, f: antes }), b = await filme(caso, { corpo })
     assert.deepEqual(b.pedidos, a.pedidos)
@@ -278,6 +278,12 @@ async function contraprovas() {
     console.log('contraprova reprovada', de)
   }
 }
+if (!process.env.PARTE_Z) {
+  for (const parte of ['regras,limites,cenaTres,preparar', 'variacoes', 'contraprovas', 'matriz']) {
+    execFileSync(process.execPath, [fileURLToPath(import.meta.url)], { stdio: 'inherit', env: { ...process.env, PARTE_Z: parte } })
+  }
+  process.exit(0)
+}
 for (const teste of [regras, limites, cenaTres, preparar, variacoes, contraprovas, matriz]) {
-  if (!process.env.PARTE_Z || process.env.PARTE_Z.split(',').includes(teste.name)) { await teste(); console.log('OK', teste.name) }
+  if (process.env.PARTE_Z.split(',').includes(teste.name)) { await teste(); console.log('OK', teste.name) }
 }

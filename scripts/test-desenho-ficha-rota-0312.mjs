@@ -188,10 +188,10 @@ async function suite(change) {
   assert.ok(iJ > route.indexOf('const folhaDe = new Map<string, string>(') && iJ < route.indexOf('if (qualitySnapshot) qualitySnapshot.characterReferences = Array.from(folhaDe'), 'D0 o juiz antes do retrato')
   const fimJ = route.indexOf('\n      }\n', iJ) + 9
   const LEITURA = (visivel) => ({ meio: 'cartoon_3d', personagens: 1, tracos: [{ traco: 'small blue fish', categoria: 'species', visivel, aparencia: 'yes' }] })
-  const julgarNaRota = async ({ email, chave = jz.JUIZ_DA_FOLHA_2411, desenho, leituras, elencoP = [FLIPPY], look = 'animated3d', qualidadeHerdada = null, ensaioPersonagemFixo = false, kling4TrialCandidate = true }) => {
+  const julgarNaRota = async ({ email, chave = jz.JUIZ_DA_FOLHA_2411, juizDaCasa0101 = false, desenho, leituras, elencoP = [FLIPPY], look = 'animated3d', qualidadeHerdada = null, ensaioPersonagemFixo = false, kling4TrialCandidate = true }) => {
     const chamadas = { ler: 0, gerar: 0 }
     const folhaDe = new Map(elencoP.map((f, i) => [f.nome, i ? URL_FOLHA_2 : URL_FOLHA]))
-    const escopo = { visualParaImagemOuReserva: t => t, epocaVisual: null, aplicarEpocaVisual: (t) => t, juizDaFolhaLigado: jz.juizDaFolhaLigado, JUIZ_DA_FOLHA_2411: chave, user: { email },
+    const escopo = { juizDaCasa0101, visualParaImagemOuReserva: t => t, epocaVisual: null, aplicarEpocaVisual: (t) => t, juizDaFolhaLigado: jz.juizDaFolhaLigado, JUIZ_DA_FOLHA_2411: chave, user: { email },
       kling4TrialCandidate, qualidadeHerdada, ensaioPersonagemFixo, folhaDe, elencoP, julgarAFolha: jz.julgarAFolha, isStylizedLook: vp.isStylizedLook, styleAnchor: { look, lookPhrase: 'stylized 3D animated film look' },
       desenhoInfantil: { ativo: false }, lerAFolha: async () => { const l = leituras[chamadas.ler++]; return { leitura: l ?? null, custoUsd: 0, erro: l ? null : 'sem' } },
       generateCinematicSceneStill: async () => { chamadas.gerar++; return URL_NOVA }, promptDaFolha: f => 'Character reference sheet: ' + f.canonica, generationSeed: 7, aspectRequested: '9:16',
@@ -206,6 +206,8 @@ async function suite(change) {
     const x = await julgarNaRota({ email, desenho, leituras: [LEITURA('no'), LEITURA('yes')] })
     igual([x.chamadas,x.folha,x.juizDaFolhaRelato2411],[{ler:0,gerar:0},URL_FOLHA,null],'O desenho não liga a segunda leitura')
   }
+  const anterior = await julgarNaRota({ email: CASA, juizDaCasa0101: true, desenho: dPub, leituras: [LEITURA('yes')] })
+  igual(anterior.chamadas, { ler: 1, gerar: 0 }, 'A casa mantém a leitura anterior fora do caminho paralelo')
   const torta = await julgarNaRota({ email: CLIENTE, chave: 'public', desenho: dPub, leituras: [LEITURA('no'), LEITURA('yes')] })
   igual([torta.chamadas, torta.folha, [...torta.folhasReprovadas2411]], [{ ler: 2, gerar: 1 }, URL_NOVA, []], 'D1 public, cliente: folha torta regerada 1 vez e a nova serve')
   assert.equal(torta.juizDaFolhaRelato2411?.[0]?.regerou, true, 'D1 o relato diz que regerou')
@@ -270,7 +272,7 @@ const MUTANTES = [
   [REF, '{ referencia: { ...r, frase: FRASE_REFERENCIA_DESENHO }, cliente: true }', '{ referencia: r, cliente: true }'],
   [REF, '{ referencia: { ...r, frase: FRASE_REFERENCIA_DESENHO }, cliente: true }', '{ referencia: { ...r, frase: FRASE_REFERENCIA_DESENHO } }'],
   [ROUTE, 'casaExata: casaExata0212, estilizado: isStylizedLook(styleAnchor) || desenhoInfantil.ativo, elenco: elencoDaFolha1311 })', 'casaExata: true, estilizado: isStylizedLook(styleAnchor) || desenhoInfantil.ativo, elenco: elencoDaFolha1311 })'],
-  [ROUTE, 'infantil: desenhoInfantil.ativo, fotoBicho:', 'infantil: false, fotoBicho:'],
+  [ROUTE, 'infantil: desenhoInfantil.ativo && !casaExata0212, fotoBicho:', 'infantil: false, fotoBicho:'],
   [MOD, 'if (s.infantil || !desenhoFichaRotaLigada0312', 'if (!desenhoFichaRotaLigada0312'],
   [ROUTE, '&& folhaDe.size > 0) {', '&& folhaDe.size > 0 || desenhoFicha0312?.admissao) {'],
   [ROUTE, '&& folhaDe.size > 0) {', '&& folhaDe.size > 0 || desenhoFicha0312?.juiz) {'],

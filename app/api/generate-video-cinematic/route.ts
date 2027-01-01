@@ -10463,6 +10463,11 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
         if (juiz) bancoProvaCriticoFlux.push(...juiz.relatos)
         if (revista.animar !== false) sceneStills[idx] = revista.url
       }
+      // A mesma admissão usada no envio. Se a folha não serve, o lote de cenas continua disponível.
+      const lida0101 = typeof bicho0101 !== 'undefined' && bicho0101 ? await comPrazo2812(folhasConferidas2612.get(bicho0101.nome) ?? Promise.resolve(null), 8_000) : null
+      const soFolha0101 = lida0101?.serve && k4GratisMaxSeconds === 15 && refazComFicha2712(0) && folhaVaiAoMotor2712({ snapshot: qualitySnapshot, elenco: snapshotCast([...elencoCurto0101], customLead),
+        folhas: [{ nome: lida0101.nome, url: lida0101.url }], email: user.email, estilizado: isStylizedLook(styleAnchor),
+        textoDoFilme: [prompt, pedidoDoCliente ?? ''].join('\n'), desenho: true })
       // DUAS-FOTOS-2812 — a segunda foto da cena começa junto com a primeira, do mesmo pedido, com outra semente. null = esta cena tem uma só
       const duasFotosDaCena2812 = (idx: number): ((primeira: string | null) => Promise<string | null>) | null => {
         if (typeof quais2812 === 'undefined' || quais2812 === 'nenhuma' || (quais2812 === 'abertura' && idx !== 0)) return null
@@ -10478,11 +10483,6 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
           return e.escolhida === 2 ? segunda : primeira
         }
       }
-      // A mesma admissão usada no envio. Se a folha não serve, o lote de cenas continua disponível.
-      const lida0101 = typeof bicho0101 !== 'undefined' && bicho0101 ? await comPrazo2812(folhasConferidas2612.get(bicho0101.nome) ?? Promise.resolve(null), 8_000) : null
-      const soFolha0101 = lida0101?.serve && k4GratisMaxSeconds === 15 && refazComFicha2712(0) && folhaVaiAoMotor2712({ snapshot: qualitySnapshot, elenco: snapshotCast([...elencoCurto0101], customLead),
-        folhas: [{ nome: lida0101.nome, url: lida0101.url }], email: user.email, estilizado: isStylizedLook(styleAnchor),
-        textoDoFilme: [prompt, pedidoDoCliente ?? ''].join('\n'), desenho: true })
       const soAAbertura2812 = typeof bancoProvaStills !== 'undefined' && !!bancoProvaStills && !!bancoProvaPedido.so_abertura // KINEO-BANCO-PROVA-2710 · DUAS-FOTOS-2812 — o ensaio que só compara as duas fotos da abertura não paga as outras cenas, nem o conferente
       for (let start = 0; start < anchorCount && Date.now() < stillDeadline; start += STILL_POOL) {
         const batch: number[] = []
@@ -10684,7 +10684,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
         unicoQueFicou2912(elencoDoAjuste, elencoDaFolha1311, semFolha2912)) {
       elencoDaFolha1311[0] = { ...elencoDaFolha1311[0], protagonista: true }
     }
-    const desenhoFicha0312 = decidirDesenhoFicha0312({ infantil: desenhoInfantil.ativo, fotoBicho: typeof bicho0101 !== 'undefined' && !!bicho0101 && fotoBicho0101, modo: typeof modoFicha0101 !== 'undefined' ? modoFicha0101 : DESENHO_FICHA_ROTA_0312, casaExata: casaExata0212, estilizado: isStylizedLook(styleAnchor) || desenhoInfantil.ativo, elenco: elencoDaFolha1311 }) // KINEO-DESENHO-FICHA-ROTA-0312
+    const desenhoFicha0312 = decidirDesenhoFicha0312({ infantil: desenhoInfantil.ativo && !casaExata0212, fotoBicho: typeof bicho0101 !== 'undefined' && !!bicho0101 && fotoBicho0101, modo: typeof modoFicha0101 !== 'undefined' ? modoFicha0101 : DESENHO_FICHA_ROTA_0312, casaExata: casaExata0212, estilizado: isStylizedLook(styleAnchor) || desenhoInfantil.ativo, elenco: elencoDaFolha1311 }) // KINEO-DESENHO-FICHA-ROTA-0312
     if (qualidadeFilme.gerarFolha && anchorActive && !estrelaAtiva && elencoDaFolha1311.length > 0) { // KINEO-META95-PERSONAGEM-2010 · KINEO-FILME15-ELENCO-2610 (era personagemElenco.elenco) // KINEO-QUALIDADE-TODOS-MOTORES-2910
       const generateCinematicSceneStill: typeof gerarStillDaCasa3011 = (pedido) => folhasAdiantadas3011.tomar(chaveDaFolha(pedido)) ?? gerarStillDaCasa3011(pedido) // KINEO-VELOCIDADE-3011 — neste bloco: o pedido idêntico ao adiantado usa a promessa em voo; qualquer outro (folha nova do juiz, sem folha) gera como sempre
       const t0Personagem = Date.now() // KINEO-META95-PERSONAGEM-2010
@@ -10713,6 +10713,9 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
       // KINEO-JUIZ-DA-FOLHA-2411 [CEO 24/11, Bolt ab9a1d7a: a folha saiu cachorro-robô e o filme seguiu a folha] — a casa, no filme grátis do Kling 4, com folha nova (herdada não): cada folha é LIDA antes de
       // qualquer imagem-chave. Reprovou: UMA folha nova com a instrução do que faltou, e ela passa a ser a folha do filme. Reprovou de novo ou sem leitura: a folha segue no caminho de hoje (imagens-chave),
       // mas a admissão da referência única não a lê. Cliente e 'off': o `if` não entra (nenhuma chamada).
+      // A casa mantém a conferência anterior nos filmes sem a leitura paralela.
+      const juizDaCasa0101 = typeof desenhoFicha0312 !== 'undefined' && desenhoFicha0312.admissao && typeof casaExata0212 !== 'undefined' && casaExata0212 &&
+        !(typeof duplaDesenho0101 !== 'undefined' && duplaDesenho0101)
       if (typeof bicho0101 !== 'undefined' && bicho0101) {
         const c = await folhasConferidas2612.get(bicho0101.nome)
         if (!c?.serve || c.lida !== folhaDe.get(bicho0101.nome)) folhasReprovadas2411.add(bicho0101.nome)
@@ -10721,7 +10724,8 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
       } else if (typeof unico0101 !== 'undefined' && unico0101?.tipo === 'animal' && !isStylizedLook(styleAnchor) && casaExata0212 && !fotoBicho0101) {
         folhasReprovadas2411.add(unico0101.nome)
       } else
-      if (juizDaFolhaLigado(JUIZ_DA_FOLHA_2411, user.email) && kling4TrialCandidate && !qualidadeHerdada && !ensaioPersonagemFixo /* [revisora, v3] o ensaio do personagem fixo fica como hoje */ && folhaDe.size > 0) {
+      if (juizDaFolhaLigado(JUIZ_DA_FOLHA_2411, user.email) && kling4TrialCandidate && !qualidadeHerdada && !ensaioPersonagemFixo /* [revisora, v3] o ensaio do personagem fixo fica como hoje */ && folhaDe.size > 0
+        || (typeof juizDaCasa0101 !== 'undefined' && juizDaCasa0101) && kling4TrialCandidate && !qualidadeHerdada && !ensaioPersonagemFixo && folhaDe.size > 0) {
         const formaDoFilme2511 = formaNoFilme(FORMA_DA_FOLHA_2511, user.email) // KINEO-FORMA-NOS-FILMES-2511: a casa com 'internal' = 'on' (o head_check vai ao leitor e decide); o resto = 'off', o de antes
         const julgadas = await Promise.all(elencoP.filter((f) => folhaDe.has(f.nome)).map((f, i) => julgarAFolha({ ficha: f, url: folhaDe.get(f.nome) as string, filmeFotorreal: !isStylizedLook(styleAnchor) && !desenhoInfantil.ativo, lookPhrase: styleAnchor.lookPhrase, forma: formaDoFilme2511 },
           { ler: (descricao, url) => lerAFolha(descricao, url, { forma: formaDoFilme2511 }), gerar: (instrucao) => generateCinematicSceneStill({ scenePrompt: visualParaImagemOuReserva(aplicarEpocaVisual(promptDaFolha(f, styleAnchor, folhaSemNome2511), epocaVisual?.ficha, true) + instrucao), styleSuffix: '', seed: (generationSeed + 7_919 * (201 + i)) % 2_147_483_647, pollWindowMs: 15_000, aspect: aspectRequested }) })))
