@@ -1,0 +1,36 @@
+{
+  "semLegenda": [
+    "A rowboat drifting by the reeds. No text.",
+    "No text, no watermark",
+    "No watermark, no text. A red umbrella opens.",
+    "Otters share a stone. No on-screen text.",
+    "Text-free film of a clay wheel turning.",
+    "Uma libélula no jardim, sem texto na tela.",
+    "Una nube sobre el faro, sin texto ni marca de agua.",
+    "Une grue au bord du lac, sans texte.",
+    "Ein Hund am Fluss, ohne Text.",
+    "Un gelato al sole, senza testo.",
+    "Кот на подоконнике, без текста.",
+    "قارب عند الشروق، بدون نص"
+  ],
+  "controle": [
+    "No watermark",
+    "A bridge in mist, no logos or watermark.",
+    "A falcon lands. Add captions.",
+    "A painter restores the text on a wooden sign.",
+    "No text on the green shirt.",
+    "A blank sign with no text stands by the road.",
+    "Uma menina lê o texto na placa da estação.",
+    "Uma caixa sem texto na tampa cai da estante.",
+    "El niño abre un libro sin texto.",
+    "He whispers “no text” into the recording booth.",
+    "A paper boat, keep the subtitles.",
+    "Une affiche sans texte dans une rue vide."
+  ],
+  "comNarrador": [
+    "Keep the narrator. No text.",
+    "No text, no watermark. A narrator describes a blue comet.",
+    "Show a winding road, no text. Use a warm male voiceover.",
+    "No text on screen, please narrate the whole film in Spanish."
+  ]
+}

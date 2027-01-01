@@ -10,7 +10,8 @@ captions wanted means the user explicitly asks to keep, add or show captions or 
 Keeping a narrator but excluding dialogue keeps the narration. A quiet mood or silence in a narrated story does not remove the narrator.
 "No narrator, keep captions" = narration none, captions wanted. "No narrator" alone = narration none. "Keep narration, no subtitles" = captions none.
 Keep both for story details, quotations, silent characters, people unable to speak, a particular speech or a quiet shot.
-Image prompt negatives (no text, no logos or watermark) and writing on objects, signs or clothes are not captions.
+Across languages, "no text", "no on-screen text", "text-free" and "no text, no watermark" mean captions none, even in a list of image negatives. Preserve the narrator if requested.
+No watermark or no logos alone, and writing restricted to objects, signs or clothes, leave captions unchanged. "No text on the shirt" = keep both.
 A silent watchmaker painting a sign = keep both. Birds landing, without dialogue = narration none. Birds landing, no subtitles = captions none.`
 const escolha = { type: 'string', enum: ['keep', 'none'] }
 const legenda = { type: 'string', enum: ['keep', 'none', 'wanted'] }

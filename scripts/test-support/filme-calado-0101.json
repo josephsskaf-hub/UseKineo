@@ -6,7 +6,7 @@
   {"grupo":"conflito","ideia":"Sin narrador, con subtítulos","narration":"keep","captions":"keep"},
   {"grupo":"conflito","ideia":"Sans voix off, conserve les sous-titres","narration":"keep","captions":"keep"},
   {"grupo":"inocente","ideia":"Keep the narrator, no dialogue","narration":"keep","captions":"keep"},
-  {"grupo":"inocente","ideia":"No text, no watermark","narration":"keep","captions":"keep"},
+  {"grupo":"inocente","ideia":"No watermark","narration":"keep","captions":"keep"},
   {"grupo":"inocente","ideia":"Quiet film","narration":"keep","captions":"keep"},
   {"grupo":"inocente","ideia":"Silent forest","narration":"keep","captions":"keep"},
   {"grupo":"inocente","ideia":"A mute girl learns to sing","narration":"keep","captions":"keep"},

@@ -7,7 +7,7 @@ const TAXA: Readonly<Record<number, readonly [number, number, number]>> = { 3: [
 const KBPS_V1 = [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320], KBPS_V2 = [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160]
 /** Os segundos de um MP3, só pelos quadros: cada um tem de começar onde o anterior acaba, todos na mesma taxa, e juntos cobrir quase o arquivo todo [GPT e Gemini 26/12: "ID3" seguido de zeros contava como 15 s,
  *  pela conta do tamanho do arquivo]. null = não é um MP3 que toque. */
-export function segundosDoMp3PorQuadros2612(b: Buffer): number | null {
+export function segundosDoMp3PorQuadros2612(b: Buffer, quadro?: (segundo: number, offset: number) => void): number | null {
   let o = b.length > 10 && b.toString('latin1', 0, 3) === 'ID3' ? 10 + ((b[6] & 0x7f) << 21 | (b[7] & 0x7f) << 14 | (b[8] & 0x7f) << 7 | (b[9] & 0x7f)) : 0, segundos = 0, quadros = 0, taxa = 0, cobertos = 0
   const inicio = o
   while (o + 4 <= b.length) {
@@ -16,6 +16,7 @@ export function segundosDoMp3PorQuadros2612(b: Buffer): number | null {
     if (!kbps || !hz || (taxa && hz !== taxa)) break
     const amostras = versao === 3 ? 1152 : 576, tamanho = Math.floor((amostras / 8 * kbps * 1000) / hz) + ((b[o + 2] >> 1) & 1)
     if (o + tamanho > b.length) break
+    quadro?.(segundos, o)
     taxa = hz; segundos += amostras / hz; quadros += 1; cobertos += tamanho; o += tamanho
   }
   return quadros >= 10 && cobertos >= (b.length - inicio) * 0.95 ? segundos : null // no fim cabem a etiqueta ID3v1 e um quadro cortado

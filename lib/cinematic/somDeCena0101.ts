@@ -18,6 +18,9 @@ const ABAIXO_DB = 10
 // Cena quieta continua quieta: nunca subir o som original mais do que isto.
 // Seis sumia debaixo da música; onze disputava com a voz (escuta de 01/01).
 const SUBIDA_MAX_DB = 9
+export const ALVO_CALADO_0101 = -18
+export const PICO_CALADO_0101 = -1
+const PISO_CALADO_0101 = -24
 
 // Calibrado na bancada em 01/01 com clipes nossos: voz de verdade ficou acima de
 // -0,46 e frase inventada pelo leitor em cima de barulho, abaixo de -0,71.
@@ -49,7 +52,7 @@ export const falaInventada0101 = (l?: Leitura) => !!l && l.trechos.length > 0 &&
   l.trechos.every(t => finito(t.no_speech) && finito(t.logprob)) && !vozDeVerdade0101(l.trechos, l.falas)
 type Leitura = { trechos: Parameters<typeof vozDeVerdade0101>[0]; falas: Parameters<typeof vozDeVerdade0101>[1] }
 type Faixa = { url: string; volume: string }
-type Resultado = { motivo: string; faixa?: Faixa }
+type Resultado = { motivo: string; faixa?: Faixa; nivel?: number }
 type Entradas = {
   principal?: boolean
   clipe: string
@@ -110,7 +113,8 @@ export function iniciarSom0101(a: Entradas) {
   const medir = async () => {
     const chave = process.env.FAL_KEY ?? process.env.FAL_API_KEY
     if (!chave) return null
-    const res = await loudnorm2612(a.clipe, chave, ALVO_LUFS_2412, TETO_DBTP_2412, signal)
+    const res = await loudnorm2612(a.clipe, chave, a.principal ? ALVO_CALADO_0101 : ALVO_LUFS_2412,
+      a.principal ? PICO_CALADO_0101 : TETO_DBTP_2412, signal)
     if (!res.ok) return null
     const d = await res.json()
     const s = d?.summary
@@ -128,25 +132,33 @@ export function iniciarSom0101(a: Entradas) {
   const conferir = async (): Promise<Resultado> => {
     const [som, n] = await Promise.all([medir(), ouvir()])
     if (n === null) return { motivo: 'transcricao' }
-    if (a.principal ? n > 0 : n >= 2 && !falaInventada0101(lida)) return { motivo: 'voz' }
+    // Sem narrador, um ruído isolado pode ser transcrito como uma palavra.
+    if (a.principal && n > 0) {
+      if (!finito(medidas?.logprob) || !finito(medidas.no_speech) ||
+          lida?.trechos.some(t => !finito(t.logprob) || !finito(t.no_speech)) ||
+          (n >= 4 && medidas.logprob > MIN_LOGPROB && medidas.no_speech < MAX_NO_SPEECH)) return { motivo: 'voz' }
+    } else if (n >= 2 && !falaInventada0101(lida)) return { motivo: 'voz' }
     if (!som || lufs === null || !finito(som.pico) || typeof som.origem !== 'string' ||
         !/^https:\/\//.test(som.origem)) return { motivo: 'sem_medida' }
     if (lufs <= -60) return { motivo: 'baixo' }
     // Cena quieta com um estalo fica abaixo do alvo: o ganho já sai do nível medido.
     if (!finito(som.nivel) || !finito(som.teto) || som.nivel > ALVO_LUFS_2412 + 2.5 || som.nivel < ALVO_LUFS_2412 - 15 ||
         som.teto > 0 || som.teto < som.nivel) return { motivo: 'nivel_invalido' }
+    const ateAlvo = ALVO_LUFS_2412 - som.nivel
+    const atePico = TETO_DBTP_2412 - som.teto
+    // O limite de subida inclui o ganho já aplicado pelo loudnorm.
+    const ganho = a.principal ? Math.min(ALVO_CALADO_0101 - som.nivel, PICO_CALADO_0101 - som.teto,
+      lufs + 14 - som.nivel, 20 * Math.log10(2))
+      : Math.min(ateAlvo - ABAIXO_DB, atePico - ABAIXO_DB, lufs + SUBIDA_MAX_DB - som.nivel)
+    const volume = Math.floor(1000 * 10 ** (ganho / 20)) / 10 + '%'
+    const nivel = som.nivel + 20 * Math.log10(parseFloat(volume) / 100)
+    if (a.principal && nivel < PISO_CALADO_0101) return { motivo: 'baixo' }
     if (signal.aborted || Date.now() >= limite) return { motivo: 'prazo' }
     const arquivo = await a.guardar({ userId: a.userId, nome: a.generationId + '-som-de-cena',
       origem: som.origem, signal })
     if (!arquivo || !/^https:\/\//.test(arquivo.url) || arquivo.url === som.origem ||
         !finito(arquivo.segundos) || Math.abs(arquivo.segundos - 15) > 0.3) return { motivo: 'arquivo' }
-    // Sem voz, a cena ocupa o nível principal e respeita o mesmo teto de pico.
-    const ateAlvo = ALVO_LUFS_2412 - som.nivel
-    const atePico = TETO_DBTP_2412 - som.teto
-    const ganho = a.principal ? Math.min(ateAlvo, atePico)
-      : Math.min(ateAlvo - ABAIXO_DB, atePico - ABAIXO_DB, lufs + SUBIDA_MAX_DB - som.nivel)
-    const volume = Math.floor(1000 * 10 ** (ganho / 20)) / 10 + '%'
-    return { motivo: 'limpo', faixa: { url: arquivo.url, volume } }
+    return { motivo: 'limpo', faixa: { url: arquivo.url, volume }, ...(a.principal && { nivel }) }
   }
 
   // Um único encerramento, inclusive se o fornecedor ignorar o cancelamento.
@@ -181,6 +193,7 @@ export function iniciarSom0101(a: Entradas) {
     const r = await leitura
     const entrou = !!r.faixa && misturar(source, a.clipe, r.faixa, a.principal)
     return { entrou, motivo: r.faixa && !entrou ? 'montagem' : r.motivo,
-      lufs: r.lufs, palavras: r.palavras, ms: r.ms, espera_ms: Date.now() - agora, ...r.medidas }
+      lufs: r.lufs, palavras: r.palavras, ms: r.ms, espera_ms: Date.now() - agora, ...r.medidas,
+      ...(entrou && a.principal && { nivel: r.nivel }) }
   }
 }
