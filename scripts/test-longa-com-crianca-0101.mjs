@@ -279,11 +279,12 @@ for(const frase of [
   'am neunten Geburtstag','17. Geburtstag','siebzehnter Geburtstag','wird neun',
   'nono compleanno','9° compleanno','diciassettesimo compleanno','ha compiuto nove anni',
 ]) assert.ok(semAparenciaPorIdade0101(frase),frase)
+for(const frase of ['At the age of ninety she dances','At the age of 29 he left','an age of iron','the stage of seven lights','hace nueve años que no vuelve','vor neun Jahren verschwand er','il y a neuf ans, il partit']) assert.equal(semAparenciaPorIdade0101(frase),false,frase)
 // A pista não transforma a leitura negativa em veto ou moderação adicional.
 const soPista=await corridaAparencia(hoje,false,{topic:leo.topic})
 assert.equal(soPista.escritas[0].cara,false)
 assert.ok(soPista.valor.script && !soPista.valor.historia.menor_ideia)
-for(const frase of ['At the age of ninety she dances','At the age of 29 he left','an age of iron','the stage of seven lights','hace nueve años que no vuelve','vor neun Jahren verschwand er','il y a neuf ans, il partit','ninth floor','nine years later','nine years ago','nove anos depois','18th birthday','twenty-ninth birthday','turns eighteen']){
+for(const frase of ['ninth floor','nine years later','nine years ago','nove anos depois','18th birthday','twenty-ninth birthday','turns eighteen']){
   const x=await corridaAparencia(hoje,false,{topic:frase+'. '+adulto.topic})
   assert.equal(x.escritas[0].cara,true,frase)
   assert.equal(x.t,9000,frase)
