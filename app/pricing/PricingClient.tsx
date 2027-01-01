@@ -431,7 +431,8 @@ function notifyPricingCookieSlot() {
   queueMicrotask(() => window.dispatchEvent(new Event('pricing-cookie-slot-ready')))
 }
 
-export default function PricingClient({ donoInicial, envio, initialBilling = 'annual', watchPreview = false, characterLimits, purchaseEntry: requestedEntry, siteNovoActive: initialSiteNovoActive = false, contaAberta = false, temporadaPara, pedidoDoFilme }: {
+export default function PricingClient({ paidPayPal, donoInicial, envio, initialBilling = 'annual', watchPreview = false, characterLimits, purchaseEntry: requestedEntry, siteNovoActive: initialSiteNovoActive = false, contaAberta = false, temporadaPara, pedidoDoFilme }: {
+  paidPayPal?: import('@/lib/billing/paypalPaidPeriod0101').PaidPayPalPlan
   donoInicial?: string
   envio?: { campanha: string | null; promo: string | null; tentativa: string }
   purchaseEntry?: 'starter' | 'basic'
@@ -1587,6 +1588,7 @@ export default function PricingClient({ donoInicial, envio, initialBilling = 'an
           const cartoes = valuePlans.map((p) => {
                     const tier = p.tier as PaidTier
                     const annual = billing === 'annual'
+                    const paidNotice = paidPayPal?.tier === tier && (pessoaNaAba === undefined || pessoaNaAba === paidPayPal.owner) ? paidPayPal.message : undefined
                     const switchLabel = planSwitchLabel(planSwitch, p.tier as SwitchableTier, p.name)
                     const ctaLabel = switching === p.tier ? 'Switching…' : (switchLabel ?? `Get ${p.name}`)
                     const buyLabel = purchasing === p.tier
@@ -1606,6 +1608,7 @@ export default function PricingClient({ donoInicial, envio, initialBilling = 'an
                     const monthly3hBrl = monthlyFirstMonthMinor(planSettlementAmountMinor(tier, 'monthly', 'brl', getTierPrice(tier, 'usd')), monthlyOfferPercent)
                     return (
                       <Cartao
+                        paidNotice={paidNotice}
                         directBuy={Boolean(purchaseEntry)}
                         key={p.tier}
                         compact={watchPricing}

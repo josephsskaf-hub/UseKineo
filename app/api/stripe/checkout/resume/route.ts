@@ -27,6 +27,7 @@ import { SEEDANCE_15S_PUBLIC } from '@/lib/engineLaunch' // revisão da E2b: a m
 import { trialUiState } from '@/lib/reverseTrial'
 import { checkoutResumeUnavailablePath } from '@/lib/growth/checkoutResumeUnavailable'
 import { FILM_COMPLETE_CAMPAIGN, filmCompletePaidTier, filmCompletePaymentMetadata } from '@/lib/growth/filmComplete'
+import { paidPayPalPlan } from '@/lib/billing/paypalPaidPeriod0101'
 import { savedPaymentChargesMore } from '@/lib/billing/pagamentoGuardado3012'
 
 export const dynamic = 'force-dynamic'
@@ -609,7 +610,7 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
 
   const { data: profile, error: profileError } = await supabase
     .from('profiles')
-    .select('is_pro, plan, stripe_customer_id, stripe_subscription_id, paypal_subscription_id, video_credits, trial_status, trial_ends_at, trial_credits_used, trial_credits_granted, has_paid')
+    .select('is_pro, plan, stripe_customer_id, stripe_subscription_id, paypal_subscription_id, video_credits, trial_status, trial_ends_at, trial_credits_used, trial_credits_granted, has_paid, plan_expires_at')
     .eq('id', user.id)
     .single()
 
@@ -617,12 +618,13 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
     return unavailableResponse(req, go, 'profile_unavailable')
   }
 
+  const paid = profile.paypal_subscription_id ? await paidPayPalPlan(profile, user.id) : null
   const normalizedPlan = String(profile.plan ?? '').trim().toLowerCase()
-  if (
+  if (!paid && (
     profile.is_pro === true ||
     PAID_PLANS.has(normalizedPlan) ||
     Boolean(profile.paypal_subscription_id)
-  ) {
+  )) {
     return unavailableResponse(req, go, 'already_subscribed', {
       clearSession: true,
       clearDismissed: true,
@@ -707,6 +709,11 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
 
   // Keep the cookie through the next refresh. Forgetting it here would
   // immediately expose the abandoned fallback while billing is catching up.
+  if (paid && typeof resolution === 'object' && resolution?.tier === paid.tier) {
+    return noStore(go
+      ? NextResponse.redirect(new URL('/pricing?checkout_error=' + encodeURIComponent(paid.message), req.url))
+      : NextResponse.json({ available: false, reason: 'already_subscribed', error: paid.message }))
+  }
   if (resolution === 'finished') return unavailableResponse(req, go, 'checkout_finished')
   if (resolution === 'blocked') return unavailableResponse(req, go, 'billing_state_unavailable')
   if (!resolution) {

@@ -33,6 +33,7 @@ import { OFFER_290_ENABLED, OFFER_290_RESGATE_ENABLED } from '@/lib/flags'
 import { offer290RescueEligibility } from '@/lib/offers/offer290Rescue' // KINEO-AVULSO-290-2CHECKOUT-0111 — a regra do resgate (a mesma da tela)
 import Stripe from 'stripe'
 import { createHash } from 'node:crypto'
+import { paidPlanMessage } from '@/lib/billing/paypalPaidPeriod0101'
 import { paypalFetch } from '@/lib/paypal'
 // KINEO-STRIPE-ATRASO-2026-09-28 — a regra ÚNICA "esta assinatura ainda dá acesso?" (active/trialing/past_due),
 // a mesma que o webhook, o reconcile-dunning e o MRR já usam. Ver o reparo de perfil abaixo.
@@ -1902,6 +1903,9 @@ async function buildAndRedirect(
 
   // Ending renewal leaves the already paid period intact, including abandoned card checkouts.
   const paidPayPalPeriod = stalePayPalSubscription && Date.parse(profile.plan_expires_at ?? '') > Date.now()
+  if (paidPayPalPeriod && profile.plan === tier && (tier === 'starter' || tier === 'basic' || tier === 'pro')) {
+    return redirectError(paidPlanMessage(tier, profile.plan_expires_at))
+  }
   const existingCustomerSubscription = Array.from(subscriptionCandidates.values())
     .sort((a, b) => subscriptionPriority(a) - subscriptionPriority(b))[0] ?? null
 

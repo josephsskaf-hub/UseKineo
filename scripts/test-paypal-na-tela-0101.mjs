@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 import { rpcDaRegra } from './test-support/regra-no-banco-2612.mjs'
+import { offlineModules } from './gpt24h-offline-support.mjs'
 import { abrir } from './test-support/tela-viva-2312.mjs'
 import React from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
@@ -39,6 +40,8 @@ for (const [file,hash] of Object.entries(baseline)) {
   let source=readFileSync(file,'utf8').replace(/\r?\n/g,file.includes('mercadopago')?'\r\n':'\n')
   // Exclude only the paid-period guard exercised below from the original checkout fingerprint.
   if(file==='app/api/stripe/checkout/route.ts')source=source
+    .replace("import { paidPlanMessage } from '@/lib/billing/paypalPaidPeriod0101'\n",'')
+    .replace(/  if \(paidPayPalPeriod && profile.plan === tier[^]*?\n  }\n/,'')
     .replace('has_paid, plan_expires_at\')',"has_paid')")
     .replace(/  \/\/ Ending renewal leaves[^\n]+\n  const paidPayPalPeriod = [^\n]+\n/,'')
     .replace(/    if \(paidPayPalPeriod && !grantsAccess\) \{\n      delete repair.plan\n      delete repair.is_pro\n    \}\n/,'')
@@ -183,7 +186,7 @@ function world(mutation) {
         return `import { paypalFetch } from '@/lib/paypal'
           import { stripeSubscriptionKeepsAccess } from '@/lib/billing/subscriptionAccess'
           export default async function audit(profile,user,supabase,status){
-            const tier='starter',isGet=true,redirectError=x=>x,stripe={subscriptions:{retrieve:async id=>({id,status})}}
+            const tier='basic',isGet=true,redirectError=x=>x,stripe={subscriptions:{retrieve:async id=>({id,status})}}
             ${block}
             return 'open'
           }`
@@ -243,7 +246,147 @@ async function expiredReceipt(language,query,mutation){
     return tab.texto(tab.um(p=>p.className==='vp-ideia','receipt guidance'))
   }finally{await tab.desmontar()}
 }
+// Reuse the signed-in checkout and webhook fixtures without running the guest scenarios.
+const stripeRoute='app/api/stripe/checkout/route.ts', resumeRoute='app/api/stripe/checkout/resume/route.ts'
+const fixtureUrl=new URL('./test-compra-sem-login-2026-10-06.mjs',import.meta.url)
+const fixture=readFileSync(fixtureUrl,'utf8').split("if (process.argv.includes('--episodio-1212'))")[0]
+  .replace('id: nodeCrypto.randomUUID(), email, created_at: createdAt',"id: '00000000-0000-4000-8000-000000000001', email, created_at: createdAt")
+  .replace('import.meta.url',JSON.stringify(fixtureUrl.href))
+  .replace('./test-support/regra-no-banco-2612.mjs',new URL('./test-support/regra-no-banco-2612.mjs',fixtureUrl).href)
+  .replace("throw new Error('PayPal fora do escopo deste guardião')","return {status:'CANCELLED'}")
+  .replace('console: quietConsole, fetch: fakeFetch','console: quietConsole, fetch: fakeFetch, Date: class extends Date { static now(){return Date.parse("2027-01-02T10:00:00Z")} }')
+  .replace("r.headerMap.set('location', String(url))","r.headers.set('location', String(url));r.headerMap.set('location', String(url))")
+  + '\nsources.clear();export {makeEnv,newBrowser,creates,deliver,checkoutGet,fakeReq,ORIGIN}'
+const stripeFixtures=await import('data:text/javascript;base64,'+Buffer.from(fixture).toString('base64'))
+function cardWorld({plan='starter',until=feb,mutation,mode='release'}={}){
+  const {makeEnv,newBrowser,creates,deliver,checkoutGet,fakeReq,ORIGIN}=stripeFixtures
+  const transforms=mutation?{[mutation[0]]:[{label:mutation[1],apply:s=>s.replace(mutation[1],mutation[2])}]}:{}
+  const env=makeEnv({checkoutPostMode:mode,transforms})
+  env.stripe.products={search:async()=>({data:[{id:'prod_1'}]}),retrieve:async id=>({id,active:true})}
+  const actor=env.db.seedUser({email:'buyer@example.invalid',createdAt:'2026-01-01T00:00:00Z',profile:{
+    plan,is_pro:true,has_paid:true,credit_rule:'segundo',video_credits:17,
+    stripe_customer_id:'cus_old',paypal_subscription_id:'I-1',plan_expires_at:until,
+  }})
+  env.stripe.customerStore.set('cus_old',{id:'cus_old',object:'customer',email:actor.email,metadata:{supabase_user_id:actor.id}})
+  const browser=newBrowser({kineo_guest_checkout:'n'.repeat(43)})
+  browser.userId=actor.id
+  env.state.browser=browser
+  const open=async (query,method='POST')=>{
+    if(method==='GET')return checkoutGet(env,browser,query)
+    const url=ORIGIN+'/api/stripe/checkout?'+query
+    const req=new Request(url,{method,headers:{origin:ORIGIN,referer:ORIGIN+'/pricing','content-type':'application/x-www-form-urlencoded','x-vercel-ip-country':'US'},body:'checkout_confirm=1'})
+    return env.checkout.POST(Object.assign(req,{nextUrl:new URL(url),cookies:fakeReq(url,{cookies:browser.cookies}).cookies}))
+  }
+  const resume=(id,go='')=>env.world.load(resumeRoute).GET(fakeReq(ORIGIN+'/api/stripe/checkout/resume'+go,{cookies:{kineo_checkout_session:id}}))
+  const send=async(type,object)=>assert.equal((await deliver(env,type,object)).res.status,200,JSON.stringify(env.logs).slice(-450))
+  return {env,open,resume,send,account:env.db.profile(actor.id),attempts:()=>creates(env).length}
+}
+const paidText=name=>'Your '+name+' plan is paid until February 2, 2027. You can subscribe again after that day.'
+const reason=r=>redirect(r) && new URL(redirect(r)).searchParams.get('checkout_error')
 const cases={
+  async v9Screen(w){
+    await w.checkout();w.sale();await w.send()
+    const read=()=>w.load('lib/billing/paypalPaidPeriod0101.ts').paidPayPalPlan(w.account,user)
+    assert.equal(await read(),null)
+    assert.equal((await w.route('cancel').POST(url(''))).status,200)
+    const paidPayPal=await read()
+    assert.equal(paidPayPal.message,paidText('Starter'))
+    const pricing='app/pricing/PricingClient.tsx'
+    const replacements=w.mutation?{[w.mutation[0]]:readFileSync(w.mutation[0],'utf8').replace(w.mutation[1],w.mutation[2])}:{}
+    const Page=offlineModules({replacements})(pricing).default
+    for(const initialBilling of ['monthly','annual']){
+      const show=paid=>renderToStaticMarkup(React.createElement(Page,{initialBilling,paidPayPal:paid,contaAberta:true}))
+      const before=show(),after=show(paidPayPal)
+      const card=(html,tier)=>html.match(new RegExp('<article [^>]*data-tier="'+tier+'"[^]*?</article>'))?.[0]
+      const starter=card(after,'starter')
+      assert.ok(starter?.includes(paidText('Starter')))
+      assert.doesNotMatch(starter,/class="pc-botao"|checkout_confirm/)
+      for(const tier of ['basic','pro']){
+        assert.match(card(after,tier),/class="pc-botao"/)
+        assert.equal(card(after,tier),card(before,tier))
+      }
+    }
+    w.state.now=feb
+    assert.equal(await read(),null)
+  },
+  async v9WithoutPayPal(){
+    const current=readFileSync(stripeRoute,'utf8').replaceAll('\r\n','\n')
+    const prior=current.replace("import { paidPlanMessage } from '@/lib/billing/paypalPaidPeriod0101'\n",'')
+      .replace(/  if \(paidPayPalPeriod && profile.plan === tier[^]*?\n  }\n/,'')
+    assert.equal(blob(prior),'8d0791c0c6f21733a4202a2ad28bb83ebaf7fd58')
+    for(const billing of ['monthly','annual']){
+      const request=async mutation=>{
+        const {open,account,env,attempts}=cardWorld({mutation})
+        Object.assign(account,{plan:'free',is_pro:false,paypal_subscription_id:null})
+        await open('tier=starter&billing='+billing+'&cr=segundo')
+        assert.equal(attempts(),1)
+        return JSON.stringify(env.stripe.calls.find(c=>c.op==='checkout.sessions.create'))
+      }
+      assert.equal(await request(),await request([stripeRoute,current,prior]))
+    }
+  },
+  async v9Same(w){
+    for(const [plan,name] of [['starter','Starter'],['basic','Creator'],['pro','Studio']]){
+      const {open,attempts,account}=cardWorld({plan,mutation:w.mutation})
+      const before=clone(account)
+      for(const billing of ['monthly','annual']){
+        const q='tier='+plan+'&billing='+billing+'&cr=segundo'
+        for(const req of [[q],[q,'GET'],[q+'&resumed=1'],[q+'&resumed=1','GET']]){
+          const r=await open(...req)
+          assert.equal(attempts(),0,'same plan created a session')
+          assert.equal(reason(r),paidText(name))
+        }
+      }
+      assert.deepEqual(account,before)
+    }
+    const direct=cardWorld({mode:'off'})
+    assert.equal(reason(await direct.open('tier=starter&cr=segundo','GET')),paidText('Starter'))
+    assert.equal(direct.attempts(),0)
+  },
+  async v9Upgrade(){
+    for(const billing of ['monthly','annual'])for(const first of [true,false]){
+      const {env,open,send,account,attempts}=cardWorld()
+      const r=await open('tier=basic&billing='+billing+'&cr=segundo')
+      assert.equal(attempts(),1,String(redirect(r))+' '+JSON.stringify(env.logs).slice(-400))
+      const [s]=env.stripe.sessionStore.values()
+      assert.equal(s.metadata.tier,'basic')
+      assert.equal(s.metadata.billing,billing)
+      assert.equal(s.customer,'cus_old')
+      const paid=env.stripe.pay(s.id,{email:'buyer@example.invalid'})
+      const update=()=>send('customer.subscription.updated',env.stripe.subscriptionStore.get(paid.subscription))
+      const complete=()=>send('checkout.session.completed',paid)
+      if(first){
+        await update()
+        assert.deepEqual([account.plan,account.stripe_subscription_id,account.video_credits],['starter',paid.subscription,17])
+      }
+      await complete()
+      assert.deepEqual([account.plan,account.video_credits],['basic',167])
+      await update();await complete()
+      assert.deepEqual([account.plan,account.video_credits,account.stripe_subscription_id],['basic',167,paid.subscription])
+    }
+  },
+  async v9Expired(){
+    for(const billing of ['monthly','annual']){
+      const {open,attempts}=cardWorld({until:jan})
+      const r=await open('tier=starter&billing='+billing+'&cr=segundo')
+      assert.equal(attempts(),1,String(redirect(r)))
+    }
+  },
+  async v9Resume(w){
+    const {env,open,account,resume}=cardWorld({until:jan,mutation:w.mutation})
+    await open('tier=starter&billing=monthly&cr=segundo')
+    const [s]=env.stripe.sessionStore.values()
+    Object.assign(s,{amount_subtotal:s.amount_total,expires_at:Date.parse(feb)/1000,created:Date.parse(jan)/1000})
+    Object.assign(account,{plan:'basic',is_pro:true,paypal_subscription_id:'I-1',plan_expires_at:feb})
+    const offer=await (await resume(s.id)).json()
+    assert.equal(offer.available,true)
+    const go=new URL(offer.resumeUrl,path).search
+    assert.equal(redirect(await resume(s.id,go)),s.url)
+    account.plan='starter'
+    assert.equal((await (await resume(s.id)).json()).error,paidText('Starter'))
+    assert.equal(reason(await resume(s.id,go)),paidText('Starter'))
+  },
+
   async v8Dodo(w){
     const dodo=w.load(dodoRoute)
     const open=method=>dodo[method]({...url('tier=starter&cr=segundo','IN'),
@@ -1098,6 +1241,10 @@ const screen='lib/payments/paypalScreen0101.ts', pp='lib/paypal.ts', webhook='ap
   lifecycle='lib/payments/paypalSubscription0101.ts', sale='lib/payments/paypal.ts'
 const conflict='lib/payments/paypalConflict0101.ts', approval='lib/payments/paypalApproval0101.ts'
 const mutants=[
+  ['v9Screen','app/pricing/PricingClient.tsx','paidPayPal?.tier === tier','false'],
+  ['v9Same',stripeRoute,'paidPayPalPeriod && profile.plan === tier','false && profile.plan === tier'],
+  ['v9Same','lib/billing/checkoutPlanQuote.ts','if (paid) return paid.message','if (false) return paid.message'],
+  ['v9Resume',resumeRoute,'resolution?.tier === paid.tier','false'],
   ['v8Dodo',dodoRoute,'await paypalConflict(data, isGet)','null'],
   ['v8Dodo',dodoRoute,"!(Date.parse(profile.plan_expires_at ?? '') > Date.now())",'true'],
   ['v8Dodo',dodoRoute,"sub.status === 'CANCELLED'","true"],
