@@ -75,11 +75,12 @@ export async function POST(req: NextRequest) {
     const raw = await req.text()
     if (raw.length > 4096) return denied()
     const b: Row = JSON.parse(raw)
-    if (req.headers.get('x-vercel-ip-country') !== 'BR') return denied()
+    const country = req.headers.get('x-vercel-ip-country')
+    if (country !== 'BR') return denied()
     if ((b.action === 'price' || b.action === 'pix') && !DODO_PRODUCT_BR.trim()) return denied()
     if (b.action === 'list' || b.action === 'choose') return partner(b).catch(failure)
     const checking = b.action === 'retry' || b.action === 'status' || b.action === 'watched'
-    const context = await access(checking || b.action === 'start')
+    const context = await access(country, checking || b.action === 'start')
     if (!context) return denied()
     const { user, internal } = context
     if (checking) return await status(b, user?.id)

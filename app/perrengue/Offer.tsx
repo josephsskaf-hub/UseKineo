@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import KineoBolt from '@/components/KineoBolt'
 import Scenes from './Scenes'
 import { DODO_PRODUCT_BR, partner, deadline, price, rules, seconds, validate } from '@/lib/perrengue/offer'
@@ -14,6 +14,18 @@ const key = (owner?: string | null) => 'prg:0101:story:' + (owner || 'visitor')
 function load(storage: string): Draft {
   try { return { ...empty, ...JSON.parse(localStorage.getItem(storage) || '{}') } }
   catch { return empty }
+}
+
+const Visibility = createContext<'hidden' | 'open' | 'closed'>('hidden')
+
+export function Brazil({ closed, children }: { closed: boolean; children: ReactNode }) {
+  return <Visibility.Provider value={closed ? 'closed' : 'open'}>{children}</Visibility.Provider>
+}
+
+export function Campaign({ children, resume, utms }: { children: ReactNode; resume: boolean; utms: string }) {
+  const visibility = useContext(Visibility)
+  if (visibility === 'hidden' || (visibility === 'closed' && !resume)) return children
+  return <Offer utms={utms} />
 }
 
 export default function Offer({ utms }: { utms: string }) {

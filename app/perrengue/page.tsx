@@ -3,8 +3,7 @@ import KineoBolt from '@/components/KineoBolt'
 import { BRAND_URL } from '@/lib/brandIdentity'
 import { perrengueSocial } from '@/lib/seo/socialCards'
 import Scenes from './Scenes'
-import { access } from '@/lib/perrengue/access'
-import { PERRENGUE_OFERTA_0101 } from '@/lib/perrengue/offer'
+import { Campaign } from './Offer'
 import './perrengue.css'
 
 export const metadata: Metadata = {
@@ -14,7 +13,7 @@ export const metadata: Metadata = {
   ...perrengueSocial,
 }
 
-export default async function PerrenguePage({ searchParams = {} }: { searchParams?: Record<string, string | string[] | undefined> }) {
+export default function PerrenguePage({ searchParams = {} }: { searchParams?: Record<string, string | string[] | undefined> }) {
   const tracking = new URLSearchParams()
   for (const key of ['utm_source', 'utm_medium', 'utm_campaign']) {
     const value = searchParams[key]
@@ -22,11 +21,7 @@ export default async function PerrenguePage({ searchParams = {} }: { searchParam
     if (first) tracking.set(key, first)
   }
   const utms = tracking.size ? '&' + tracking.toString() : ''
-  if (String(PERRENGUE_OFERTA_0101) !== 'off' && await access(typeof searchParams.pedido === 'string')) {
-    const { default: Offer } = await import('./Offer')
-    return <Offer utms={utms} />
-  }
-  return <main lang="pt-BR" className="prg">
+  const original = <main lang="pt-BR" className="prg">
     <div className="prg-inner">
       <nav aria-label="Kineo">
         <a className="prg-brand" href="/" aria-label="Kineo, início"><KineoBolt size="0.92em" style={{color: '#ffb157'}} />Kineo</a>
@@ -47,4 +42,5 @@ export default async function PerrenguePage({ searchParams = {} }: { searchParam
       </div>
     </div>
   </main>
+  return <Campaign utms={utms} resume={typeof searchParams.pedido === 'string'}>{original}</Campaign>
 }

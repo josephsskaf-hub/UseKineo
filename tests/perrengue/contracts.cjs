@@ -173,14 +173,29 @@ async function tests(){
   const prior=loader((name,src)=>name===page?oldPage:src)(page)
   const options={searchParams:{utm_campaign:'test',utm_source:'br',utm_medium:'social'}}
   const before=renderToStaticMarkup(prior.default(options))
-  for(const mode of ['off','internal']){
-    const view=loader(undefined,{'@/lib/perrengue/access':{access:async()=>{assert.notEqual(mode,'off');return null}},
-      '@/lib/perrengue/offer':{...offer,PERRENGUE_OFERTA_0101:mode}})(page)
-    assert.equal(renderToStaticMarkup(await view.default(options)),before)
+  // A página é síncrona e funciona sem uma requisição. Só o layout decide a visibilidade.
+  const standalone=loader(undefined,{'next/headers':{headers(){throw Error('unexpected headers')}}})
+  assert.equal(renderToStaticMarkup(standalone(page).default(options)),before)
+  async function view(country,founder,mode='internal',closed=false,resume=false){
+    const config={...offer,PERRENGUE_OFERTA_0101:mode,day:()=>closed?'2027-01-11':'2027-01-01'}
+    const loadView=loader(undefined,{
+      'next/headers':{headers(){assert.notEqual(mode,'off');return new Headers({'x-vercel-ip-country':country})}},
+      '@/lib/supabase/server':{createClient(){
+        assert.equal(country,'BR')
+        return {auth:{getUser:async()=>({data:{user:founder?{id:user}:null}})}}
+      }},
+      '@/lib/internalAccounts':{isConfirmedFounder:u=>!!u,isInternalEmail:()=>founder},
+      '@/lib/perrengue/offer':config,'lib/perrengue/offer.ts':config,
+    })
+    const children=loadView(page).default(resume?{searchParams:{pedido:order}}:options)
+    return renderToStaticMarkup(await loadView('app/perrengue/layout.tsx').default({children}))
   }
-  const foreign=loader(undefined,{'next/headers':{headers:()=>new Headers({'x-vercel-ip-country':'AR'})},
-    '@/lib/supabase/server':{createClient(){throw Error('unneeded login')}}})(page)
-  assert.equal(renderToStaticMarkup(await foreign.default(options)),before)
+  assert.equal(await view('BR',true,'off'),before)
+  assert.equal(await view('BR',false),before)
+  assert.equal(await view('AR',true),before)
+  assert.match(await view('BR',true),/Mandar de graça/)
+  assert.equal(await view('BR',true,'internal',true),before)
+  assert.match(await view('BR',true,'internal',true,true),/Mandar de graça/)
   console.log('OK: assinatura do webhook, aviso repetido com outro ID e HTML anterior byte a byte')
   await reset()
   let visitor={user:null,internal:false}, approved=false
@@ -253,7 +268,7 @@ async function tests(){
     "data.billing?.country === 'BR'",'cart[0]?.quantity === 1',"md.mode === 'live'",'!data.subscription_id',
     "(data.payment_method_type ?? data.payment_method) === 'pix'"]
   let killed=0
-  const deps=['@/lib/checkoutPricing','@/lib/credits/engineCost','@/lib/credits/regraDaConta2701','@/lib/credits/regraDoCredito2701',
+  const deps=['@/lib/checkoutPricing','@/lib/credits/filmeNaCompra2612','@/lib/credits/regraDaConta2701','@/lib/credits/regraDoCredito2701',
     '@/lib/payments/grant','@/lib/cronLease','@/lib/cinematic/claim']
   const mocks=Object.fromEntries(deps.map(d=>[d,load(d.slice(2)+'.ts')]))
   mocks['./fulfillment']=load('lib/perrengue/fulfillment.ts');mocks['./db']=load('lib/perrengue/db.ts');mocks['./offer']=offer
@@ -264,7 +279,7 @@ async function tests(){
     killed++
   }
 
-  for(const [a,b] of [["seconds,rule)","seconds,'filme')"],['if (!await claim())','if (false)'],["await grantOneTimePackCredits(db,{ userId: user, credits })","void 0"]]){
+  for(const [a,b] of [["menorFilme(rule)","menorFilme('filme')"],['if (!await claim())','if (false)'],["await grantOneTimePackCredits(db,{ userId: user, credits })","void 0"]]){
     const mutant=mutate(a,b)
     await reset('segundo')
     await mutant.receive(db,receipt,user,async()=>true)

@@ -1,10 +1,10 @@
 import { PERRENGUE_BRL_MINOR } from '@/lib/checkoutPricing'
-import { creditCostForDuration } from '@/lib/credits/engineCost'
+import { menorFilme } from '@/lib/credits/filmeNaCompra2612'
 import { regraDaConta } from '@/lib/credits/regraDaConta2701'
 import { grantOneTimePackCredits } from '@/lib/payments/grant'
 import { tomarVezDoCron } from '@/lib/cronLease'
 import { eid, event, read, rows, type DB, type Row } from './db'
-import { seconds, SKU } from './offer'
+import { SKU } from './offer'
 import { launch } from './fulfillment'
 
 export function validPayment(data: Row, order: Row) {
@@ -29,7 +29,7 @@ export async function receive(db: DB, data: Row, user: string, claim: () => Prom
   try {
     const rule = await regraDaConta(db,user)
     if (!rule) throw Error('unknown credit rule')
-    const credits = creditCostForDuration('cinematic_ai',true,seconds,rule)
+    const credits = menorFilme(rule)
     const reversed = await read(rows(db,'refund').eq('metadata->>payment',payment).limit(1).maybeSingle())
     // A chave de payment_success é por pagamento. Se a confirmação se perder após a escrita,
     // preservar o recibo para conferência no admin, sem repetir uma soma incerta.
