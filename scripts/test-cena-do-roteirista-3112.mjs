@@ -3,6 +3,7 @@ import { syncBuiltinESMExports } from 'node:module'
 import vm from 'node:vm'
 import assert from 'node:assert/strict'
 import { pedirFilme } from './test-support/rota-do-filme-2412.mjs'
+import { fichaNaCasa } from './test-support/filme-com-ficha-2712.mjs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 import { readFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
@@ -145,7 +146,7 @@ async function recibo(c,extra={},source) {
   syncBuiltinESMExports()
   const fixos={Date:Relogio,performance:{now:()=>0},Math:Object.assign(Object.create(Math),{random:()=>0.5})}
   vm.runInNewContext=(code,ctx,opts)=>executar(code,{...ctx,...fixos},opts)
-  try { return await filmar(c,{...comFoto,extra,source}) }
+  try { return await filmar(c,{...comFoto,extra,source:(f,t)=>fichaNaCasa(f,source?.(f,t)??t)}) }
   finally {
     vm.runInNewContext=executar
     globalThis.Date=data
@@ -461,8 +462,8 @@ for(const [c,extra] of [[espanhol,{}],[editada,{prompt:editar}],[boxeador,{durat
 const base=execFileSync('git',['show','273050859:'+rota],{encoding:'utf8',maxBuffer:5e6}).replaceAll('\r','')
 const off=codigo.replace("| 'public' = 'public'","| 'public' = 'off'")
 assert.notEqual(off,codigo)
-const antes=await filmar(boxeador,{source:(f,t)=>f===rota?base:t})
-const depois=await filmar(boxeador,{source:(f,t)=>f===lib?off:t})
+const antes=await filmar(boxeador,{source:(f,t)=>fichaNaCasa(f,f===rota?base:t)})
+const depois=await filmar(boxeador,{source:(f,t)=>fichaNaCasa(f,f===lib?off:t)})
 assert.equal(antes.r.status,200)
 assert.equal(depois.r.status,200)
 assert.ok(depois.chamadas.some(descritor) && !depois.chamadas.some(autor))
