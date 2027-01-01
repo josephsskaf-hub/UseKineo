@@ -19,15 +19,19 @@ export interface Olhada2712 { conteudo: string | null; usd: number; ms: number; 
 type Resposta = { error?: { message?: unknown } | null; choices?: Array<{ finish_reason?: unknown; message?: { content?: unknown } }>; usage?: { cost?: unknown; prompt_tokens?: unknown; completion_tokens?: unknown } }
 const numero = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : null)
 
-export async function olharPelaFal2712(p: PedidoDoOlho2712, deps: { fetchImpl?: typeof fetch; chave?: string; timeoutMs?: number; agora?: () => number } = {}): Promise<Olhada2712> {
+export async function olharPelaFal2712(p: PedidoDoOlho2712 & { tempos?: readonly number[] }, deps: { fetchImpl?: typeof fetch; chave?: string; timeoutMs?: number; agora?: () => number } = {}): Promise<Olhada2712> {
   const agora = deps.agora ?? Date.now, t0 = agora(), chave = deps.chave ?? process.env.FAL_KEY, nada = { conteudo: null, usd: 0, ms: 0, status: null, tokens: null, erro: null }
   if (!chave) return { ...nada, erro: 'sem_chave' }
+  const imagens = [p.imagem, ...(p.referencias ?? [])], tempos = p.tempos
+  if (tempos && (tempos.length !== imagens.length || imagens.some((_, i) =>
+    !Number.isFinite(tempos[i]) || tempos[i] < 0 || (i > 0 && tempos[i] <= tempos[i - 1])))) return { ...nada, erro: 'tempo_invalido' }
   const ctrl = new AbortController(), relogio = setTimeout(() => ctrl.abort(), deps.timeoutMs ?? 9_000)
-  const foto = (url: string) => ({ type: 'image_url', image_url: { url, detail: p.detalhe } }), rotulo = (n: number) => ({ type: 'text', text: `PICTURE ${n}:` })
+  const foto = (url: string) => ({ type: 'image_url', image_url: { url, detail: p.detalhe } })
+  const rotulo = (i: number) => ({ type: 'text', text: tempos ? `t=${tempos[i]}s` : `PICTURE ${i + 1}:` })
   try {
     const r = await (deps.fetchImpl ?? fetch)(ROTEADOR_DA_FAL_2512, { method: 'POST', signal: ctrl.signal, cache: 'no-store', headers: { 'content-type': 'application/json', authorization: `Key ${chave}` }, body: JSON.stringify({
       model: p.leitor, temperature: 0, max_tokens: p.maxTokens, response_format: { type: 'json_object' }, ...(p.pensa ? { reasoning: { effort: p.pensa } } : {}),
-      messages: [{ role: 'system', content: p.sistema }, { role: 'user', content: [{ type: 'text', text: p.texto }, ...(p.referencias?.length ? [rotulo(1), foto(p.imagem), ...p.referencias.flatMap((u, i) => [rotulo(i + 2), foto(u)])] : [foto(p.imagem)])] }],
+      messages: [{ role: 'system', content: p.sistema }, { role: 'user', content: [{ type: 'text', text: p.texto }, ...(tempos || imagens.length > 1 ? imagens.flatMap((url, i) => [rotulo(i), foto(url)]) : [foto(p.imagem)])] }],
     }) })
     const cru = await r.text(), c = (() => { try { return JSON.parse(cru) as Resposta } catch { return null } })(), entrada = numero(c?.usage?.prompt_tokens), saida = numero(c?.usage?.completion_tokens), preco = LEITORES_2712[p.leitor]
     const conta = { usd: numero(c?.usage?.cost) ?? (entrada !== null && saida !== null ? entrada * preco.entrada + saida * preco.saida : 0), ms: agora() - t0, status: r.status, tokens: entrada !== null && saida !== null ? { entrada, saida } : null }

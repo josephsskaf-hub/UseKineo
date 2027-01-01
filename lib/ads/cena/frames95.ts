@@ -23,6 +23,16 @@ const invalid = (): never => { throw new Error('cena95_invalid_mp4_timeline') }
  * Outros contêineres/edits retornam null: nenhuma aproximação por mdhd/sample_count ou por FPS médio.
  */
 export function probeCena95Mp4(bytes: ArrayBuffer | Uint8Array): Cena95Mp4Timeline | null {
+  return mp4Timeline(bytes, CENA95_FRAME_MAX_SECONDS, false)
+}
+
+// A bancada também precisa limitar a duração do arquivo inteiro (inclusive áudio).
+export async function readMp4Timeline60(response: Response): Promise<Cena95Mp4Timeline | null> {
+  if (response.status !== 200) return null
+  return mp4Timeline(await boundedBody(response, CENA95_FRAME_MAX_BYTES), 60, true)
+}
+
+function mp4Timeline(bytes: ArrayBuffer | Uint8Array, maxSeconds: number, checkMovieDuration: boolean): Cena95Mp4Timeline | null {
   try {
     const data = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes)
     if (data.byteLength < 32 || data.byteLength > CENA95_FRAME_MAX_BYTES) return null
@@ -63,6 +73,10 @@ export function probeCena95Mp4(bytes: ArrayBuffer | Uint8Array): Cena95Mp4Timeli
     full(mvhd, [0, 1]); need(mvhd, data[mvhd.start] === 1 ? 32 : 20)
     const movieScale = u32(mvhd.start + (data[mvhd.start] === 1 ? 20 : 12))
     if (!movieScale || movieScale > 1_000_000_000) invalid()
+    if (checkMovieDuration) {
+      const ticks = data[mvhd.start] === 1 ? u64(mvhd.start + 24) : u32(mvhd.start + 16)
+      if (!ticks || ticks / movieScale > maxSeconds) invalid()
+    }
     const videoTracks: { children: Box[]; mdia: Box[] }[] = []
     for (const track of movie.filter(b => b.type === 'trak')) {
       const children = boxes(track.start, track.end), mdiaBox = one(children, 'mdia')!
@@ -76,7 +90,7 @@ export function probeCena95Mp4(bytes: ArrayBuffer | Uint8Array): Cena95Mp4Timeli
     const version1 = data[mdhd.start] === 1
     const timescale = u32(mdhd.start + (version1 ? 20 : 12))
     const durationTicks = version1 ? u64(mdhd.start + 24) : u32(mdhd.start + 16)
-    if (!timescale || timescale > 1_000_000_000 || !durationTicks || durationTicks / timescale > CENA95_FRAME_MAX_SECONDS) invalid()
+    if (!timescale || timescale > 1_000_000_000 || !durationTicks || durationTicks / timescale > maxSeconds) invalid()
     const minf = one(mdia, 'minf')!, stbl = one(boxes(minf.start, minf.end), 'stbl')!
     const table = boxes(stbl.start, stbl.end), stts = one(table, 'stts')!, stsz = one(table, 'stsz')!
     full(stts, [0]); need(stts, 8)
@@ -131,7 +145,7 @@ export function probeCena95Mp4(bytes: ArrayBuffer | Uint8Array): Cena95Mp4Timeli
       if (s.pts < mediaStart || (n > 0 && s.pts <= samples[n - 1].pts)) invalid()
       return (s.pts - mediaStart) / timescale
     })
-    if (!Number.isFinite(duration) || duration <= 0 || duration > CENA95_FRAME_MAX_SECONDS || times.some(t => t >= duration)) invalid()
+    if (!Number.isFinite(duration) || duration <= 0 || duration > maxSeconds || times.some(t => t >= duration)) invalid()
     return { times, duration, sampleCount, timescale, timingSource: 'mp4_stts_ctts' }
   } catch { return null }
 }
