@@ -81,8 +81,6 @@ export function filmSignup(draft: GuestFilmDraft, fromHome = false): string {
 export function saveGuestFilmDraft(draft: GuestFilmDraft, storage: Storage, fromHome = false, tabOwner?: string | null): URLSearchParams {
   const id = crypto.randomUUID()
   const at = Date.now()
-  // Um cartão sugerido por uma página de entrada ainda não foi escolhido.
-  if (draft.look && draft.look_changed === undefined) draft = { ...draft, look_changed: false }
   const value = JSON.stringify({ draft, at, tabOwner, ...(fromHome ? { home: true } : {}) })
   for (const key of Object.keys(storage)) {
     if (!key.startsWith(prefix)) continue

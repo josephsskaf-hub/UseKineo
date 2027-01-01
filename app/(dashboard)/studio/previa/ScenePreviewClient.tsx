@@ -119,7 +119,7 @@ export default function ScenePreviewClient({ requestId, initialIdea, from, aPedi
   if (requestId && !local) return null
 
   const filmLook = local?.draft.look ?? initialLook
-  const changed = local?.draft.look ? local.draft.look_changed !== false : lookChanged
+  const changed = local?.draft.look ? local.draft.look_changed === true : lookChanged
   function localDraft(order: LocalRequest, approved: Preview | null): GuestFilmDraft {
     const text = approved && !order.draft.verbatim ? approved.script : idea
     return { ...order.draft, text, verbatim: Boolean(approved) || order.draft.verbatim }
@@ -137,7 +137,7 @@ export default function ScenePreviewClient({ requestId, initialIdea, from, aPedi
       ownerId, ...(parentVideoId && ownerId ? { parentVideoId } : {}),
       t: Date.now(), idea: originalScript || preview.idea || idea, script: preview.script, language: preview.language,
       ...(originalScript ? { script_mode: 'verbatim', preview_idea: preview.idea } : {}),
-      ...(filmLook ? { look: filmLook, look_changed: changed } : {}), ...(filmLook && publicLookEntry ? { look_source: 'create_film' as const } : {}), ...voiceModeFields(voiceMode), ...previaIdentityFields(preview.previewId),
+      ...(filmLook ? { look: filmLook, ...(changed && { look_changed: true }) } : {}), ...(filmLook && publicLookEntry ? { look_source: 'create_film' as const } : {}), ...voiceModeFields(voiceMode), ...previaIdentityFields(preview.previewId),
     }
     if (local && draft.previewId) {
       const { text, ...settings } = localDraft(local, preview)
@@ -192,7 +192,9 @@ export default function ScenePreviewClient({ requestId, initialIdea, from, aPedi
           window.location.assign('/studio?' + params.toString())
           return
         }
-        const fallback = originalScript ? previaResumeStudioHref(filmDraft({ idea, script: originalScript, language: scriptLanguage, scenes: [] })) : voltaParaCaixa(idea, filmLook, voiceModeFields(voiceMode).voice_mode, publicLookEntry, changed)
+        const fallback = originalScript ? previaResumeStudioHref(filmDraft({ idea, script: originalScript, language: scriptLanguage, scenes: [] })) : changed
+          ? voltaParaCaixa(idea, filmLook, voiceModeFields(voiceMode).voice_mode, publicLookEntry, true)
+          : voltaParaCaixa(idea, filmLook, voiceModeFields(voiceMode).voice_mode, publicLookEntry)
         window.location.assign(fallback ?? '/studio')
         return
       }

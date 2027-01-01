@@ -950,7 +950,7 @@ export default function StudioClient({ engineHeroes = {}, bestFilms = [], initia
         sessionStorage.setItem(CARD_ENTRY_DRAFT_KEY, serializeCardEntryDraft({
           ownerId, prompt: finalPrompt, quality: engine === 'fast' ? 'fast' : 'cinematic_ai',
           duration, mode: engine === 'fast' ? 'fast' : 'cinematic_ai', engine, aspect, language, scriptMode: filmScriptMode,
-          look: filmLook, look_changed: filmLookChanged, publicLookEntry: publicQuickstartLook || searchParams.get('look_source') === 'create_film',
+          look: filmLook, ...(filmLookChanged && { look_changed: true }), publicLookEntry: publicQuickstartLook || searchParams.get('look_source') === 'create_film',
           voiceMode, previewStyle: restoredStyle, at: Date.now(),
         }))
       } catch { /* The pricing link still works without browser storage. */ }
@@ -1116,7 +1116,7 @@ export default function StudioClient({ engineHeroes = {}, bestFilms = [], initia
     if (!l) return
     setRoteiroLongo(null)
     if (l.tipo === 'divide' && !guardarParte2(episodeActor, l.parte1, {
-      text: l.parte2, engine, duration: l.segundosDaParte2, aspect, language: linguaTocadaRef.current ? language : 'auto', verbatim: true, dialogue: null, ...(filmLook ? { look: filmLook, look_changed: filmLookChanged } : {}) })) {
+      text: l.parte2, engine, duration: l.segundosDaParte2, aspect, language: linguaTocadaRef.current ? language : 'auto', verbatim: true, dialogue: null, ...(filmLook ? { look: filmLook, ...(filmLookChanged && { look_changed: true }) } : {}) })) {
       setParte2SemGuarda(true)
       return
     }

@@ -46,10 +46,17 @@ const gravar = Function('styleChoice','entry','return ({'+caixa.match(/look: sty
 const retomar = Function('searchParams','filmReturn','restoredFilmDraft','initialFilmLook','trocaEstilo0101',
   'const estiloAtivo0101=true\n'+gerar.match(/const filmLook = .*/)[0]+'\n'+
   gerar.match(/const escolhaEstilo0101 = [\s\S]*?const cliqueEstilo0101 = .*/)[0]+
-  '\nreturn {look:filmLook,look_changed:cliqueEstilo0101}')
+  '\nreturn {look:filmLook,...(cliqueEstilo0101 && {look_changed:true})}')
+function marca(b, mudou, origem) {
+  assert.equal(Object.hasOwn(b,'look_changed'), mudou, origem)
+  if (mudou) assert.equal(b.look_changed, true, origem)
+}
+for (const b of [{look_changed:false},{look_changed:undefined},{look_changed:true}])
+  assert.throws(()=>marca(b,false,'padrão'),assert.AssertionError)
+assert.throws(()=>marca({},true,'clique'),assert.AssertionError)
 async function conferir(origem, b, mudou) {
   assert.equal(b.look, 'photoreal', origem)
-  assert.equal(b.look_changed, mudou, origem)
+  marca(b, mudou, origem)
   const l = iniciarEstilo0101(b, dono, texto)
   await l.terminou
   const { estilo_0101, leitura } = l.fechar()
@@ -57,35 +64,32 @@ async function conferir(origem, b, mudou) {
   assert.equal(leitura.style, mudou ? 'none' : 'anime', origem)
 }
 for (const mudou of [true, false, undefined]) {
-  const esperado = mudou !== false
+  const esperado = mudou === true
   const inicial = { initial: 'photoreal', chosen: 'photoreal', changed: false }
   const escolha = gravar(mudou ? escolher(inicial, 'photoreal', 'photoreal') : inicial)
-  if (mudou === undefined) delete escolha.look_changed
+  marca(escolha,esperado,'caixa')
   const draft = { ...escolha, text: texto, duration: 15, language: 'en', engine: 'seedance', aspect: '9:16', verbatim: false, dialogue: null }
   const checkout = randomUUID()
   async function editor(nome, salvo, clique = esperado) {
     assert.ok(salvo, nome)
+    marca(salvo,clique,nome)
     let cartao
     restaurar(salvo,true,x=>{ cartao=x })
     const q = new URLSearchParams(enviar(true,cartao))
     await conferir(nome, retomar(q,null,null,cartao.chosen), clique)
   }
   const body = { ...escolha, prompt: texto, duration: 15, look_source: 'create_film' }
-  const guardado = mudou === undefined ? body : pedidoEstacionavel(body)
+  const guardado = mudou === undefined ? body : pedidoEstacionavel({ ...body, look_changed: mudou })
+  marca(guardado,esperado,'fila gravada')
   await conferir('fila', corpoDaRetomada(guardado, randomUUID()), esperado)
   const fala = registroDaFala2412(body)
-  if (mudou === undefined) delete fala.look_changed
+  marca(fala,esperado,'fala')
   const registro = falaExigidaNoFilme2412({response:{fala_exigida_2412:fala}})
   const [filme] = lerFilmesSemFala({films:[{...registro,id:checkout}]})
   await editor('biblioteca com narrador',rascunhoDoFilmeSemFala(filme,true))
   const cadastro = saveGuestFilmDraft(draft, localStorage)
-  if (mudou === undefined) {
-    const k = 'kineo:guest-film:' + cadastro.get('draft')
-    const novo = JSON.parse(localStorage.getItem(k))
-    assert.equal(novo.draft.look_changed,false)
-    delete novo.draft.look_changed
-    localStorage.setItem(k,JSON.stringify(novo))
-  }
+  const novo = JSON.parse(localStorage.getItem('kineo:guest-film:' + cadastro.get('draft')))
+  marca(novo.draft,esperado,'cadastro gravado')
   await editor('cadastro', restoreFilm(cadastro.get('draft'),true,dono))
   assert.ok(leaveFilmForLibrary(dono,draft,checkout))
   await editor('checkout',peekFilmDraft(dono,checkout))
@@ -99,6 +103,7 @@ for (const mudou of [true, false, undefined]) {
   await editor('adiado',filmeAdiadoGuardado(dono).draft)
   const pagamento = { ...body, ownerId:dono, mode:'cinematic_ai', quality:'cinematic_ai', at:Date.now() }
   const raw = mudou === undefined ? JSON.stringify(pagamento) : serializeCardEntryDraft(pagamento)
+  marca(JSON.parse(raw),esperado,'cartão gravado')
   const pago = readCardEntryDraft(raw,Date.now(),dono)
   await conferir('cartão',retomar(null,null,pago,'anime'),esperado)
   const previa = new URL(previaResumeStudioHref({ ...draft, idea:texto, script:texto }),window.location)
@@ -112,6 +117,7 @@ for (const mudou of [true, false, undefined]) {
   const url = sendFilmRequest(dono,draft,'/studio/create?look=photoreal&prompt='+encodeURIComponent(texto))
   const id = new URL(url,window.location).searchParams.get('pedido')
   const q = readFilmRequest(dono,id).query
+  assert.equal(q.get('look_changed'),esperado?'1':null)
   await conferir('entrada',retomar(q,null,null,q.get('look')),esperado)
   const review = { ...escolha, kind:'review', idea:texto, script:texto, engine:'seedance', duration:15, language:'en', voice:'narrator', scriptMode:'ai' }
   saveFilmReturn(dono,id,review)
@@ -123,6 +129,22 @@ for (const mudou of [true, false, undefined]) {
   assert.equal(peekFilmDraft(dono,id).look,'animated3d')
   saveFilmReturn(dono,id,{...review,look_changed:true})
   await editor('mudança no plano',peekFilmDraft(dono,id),true)
+}
+// A ausência da marca mantém o cartão salvo e permite a técnica do texto.
+const antigo = {look:'photoreal',prompt:texto,duration:15}
+await conferir('fila sem marca',corpoDaRetomada(antigo,randomUUID()),false)
+await conferir('fila com falso antigo',corpoDaRetomada({...antigo,look_changed:false},randomUUID()),false)
+// Exercita o desvio da prévia sem roteiro, inclusive a escolha explícita do cartão inicial.
+const trecho = ler('app/(dashboard)/studio/previa/ScenePreviewClient.tsx')
+  .match(/const fallback = ([\s\S]*?)\n\s*window\.location\.assign\(fallback/)[1]
+const voltar = Function('voltaParaCaixa','voiceModeFields','idea','changed',
+  "const filmLook='photoreal', originalScript=null, voiceMode='characters', publicLookEntry=true; return "+trecho)
+for(const mudou of [true,false]){
+  const destino=voltar(load('lib/growth/ideiaDaPagina.ts').voltaParaCaixa,load('lib/cinematic/filmVoice2511.ts').voiceModeFields,texto,mudou)
+  const {pathname,searchParams:q}=new URL(destino, window.location)
+  assert.equal(pathname,'/studio')
+  assert.deepEqual(Object.fromEntries(q),{ideia:texto,look:'photoreal',look_source:'create_film',voice_mode:'characters',...(mudou&&{look_changed:'1'})})
+  await conferir('limite da prévia',retomar(q,null,null,q.get('look')),mudou)
 }
 const inicial = iniciarEstilo0101({},dono,texto)
 await inicial.terminou

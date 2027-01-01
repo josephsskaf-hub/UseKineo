@@ -56,7 +56,7 @@ export function forgetFilmOrder(owner: string, id: string) {
 function dialogueForReview(review: FilmReturn, draft?: GuestFilmDraft): GuestFilmDraft['dialogue'] {
   if (review.voice !== 'characters') return null
   const { duration, engine, language, look } = review
-  return draft?.dialogue ?? { duration, engine, language, look, look_changed: review.look_changed, aspect: '9:16' }
+  return draft?.dialogue ?? { duration, engine, language, look, ...(review.look_changed === true && { look_changed: true }), aspect: '9:16' }
 }
 
 export function saveFilmReturn(owner: string, id: string, resume: FilmReturn) {
@@ -73,7 +73,7 @@ export function saveFilmReturn(owner: string, id: string, resume: FilmReturn) {
             new URLSearchParams(window.location.search).get('pedido') !== id) return
         if (saved?.narratorChosen === true) resume = { ...resume, voice: 'narrator' }
         if (!leaveFilmForLibrary(owner, { text: resume.idea, duration: resume.duration, engine: resume.engine,
-          language: resume.language, look: resume.look, look_changed: resume.look_changed, aspect: '9:16', verbatim: resume.scriptMode === 'verbatim', dialogue: dialogueForReview(resume) }, id)) return
+          language: resume.language, look: resume.look, ...(resume.look_changed === true && { look_changed: true }), aspect: '9:16', verbatim: resume.scriptMode === 'verbatim', dialogue: dialogueForReview(resume) }, id)) return
         const query = new URLSearchParams({ studio: '1', prompt: resume.idea, voice_mode: resume.voice }).toString()
         storage.setItem(key(id), JSON.stringify({ owner, id, at: Date.now(), query, resume, narratorChosen: saved?.narratorChosen }))
         return
@@ -85,7 +85,7 @@ export function saveFilmReturn(owner: string, id: string, resume: FilmReturn) {
     try {
       const { generation, started, duration, engine, language, voice, look, scriptMode } = resume
       window.sessionStorage.setItem(pointer(id), JSON.stringify({
-        id, owner, kind: 'submitted', generation, started, duration, engine, language, voice, look, scriptMode, look_changed: resume.look_changed, reducedFrom: resume.reducedFrom,
+        id, owner, kind: 'submitted', generation, started, duration, engine, language, voice, look, scriptMode, ...(resume.look_changed === true && { look_changed: true }), reducedFrom: resume.reducedFrom,
       }))
     } catch { /* The full receipt below is also usable. */ }
   }
@@ -186,7 +186,7 @@ export function sendFilmRequest(owner: string, draft: GuestFilmDraft, destinatio
     if (!edit) return null
     const id = edit.split('checkout_return=')[1]
     const request = new URLSearchParams(destination.split('?')[1])
-    if (request.has('look') && draft.look_changed !== undefined) request.set('look_changed', draft.look_changed ? '1' : '0')
+    if (request.has('look') && draft.look_changed === true) request.set('look_changed', '1')
     const text = request.get('prompt')
     if (!text?.trim()) return null
     const routing = new URLSearchParams({ chars: String(text.trim().length) })
@@ -237,8 +237,9 @@ export function readFilmRequest(owner: string, id: string) {
     const escolha = resume?.look ? resume : draft
     if (escolha.look) {
       query.set('look', escolha.look)
-      query.set('look_changed', escolha.look_changed !== false ? '1' : '0')
-    } else if (query.has('look') && !query.has('look_changed')) query.set('look_changed', '1')
+      if (escolha.look_changed === true) query.set('look_changed', '1')
+      else query.delete('look_changed')
+    }
     // O recibo de um filme enviado descreve o que foi enviado. Uma revisão ainda é editável.
     if (resume?.kind === 'review') {
       const review = stored.narratorChosen === true ? { ...resume, voice: 'narrator' as const } : resume
