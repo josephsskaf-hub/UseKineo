@@ -442,6 +442,7 @@ export async function GET(
       quality === 'cinematic_hollywood' || quality === 'cinematic_h3' || quality === 'cinematic_h3max' || // KINEO-H3MAX-2026-10-13
       quality === 'cinematic_omni' || // KINEO-OMNI-2026-08-25
       quality === 'cinematic_s25' // KINEO-S25-2026-09-01
+    let montagem0101: string | undefined
     let prepaidCinematicClaim: CinematicClaim | null = null
     let prepaidAvatarClaim: VerifiedAvatarBirthClaim | null = null
     // KINEO-CREDIT-STUCK-2026-08-08 — era `ReturnType<typeof createAdminClient>`.
@@ -498,6 +499,7 @@ export async function GET(
         if (!saved.data?.id || saved.data.published_via === 'quarantine') return NextResponse.json({ error: 'Render not found.' }, { status: 404 })
       }
       prepaidCinematicClaim = prepaid.claim
+      montagem0101 = prepaid.composeDoneAt
     }
     if (hasServerIntent && (quality === 'avatar' || quality === 'presenter')) {
       const adminUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
@@ -1326,6 +1328,9 @@ export async function GET(
           if (cinematicAdmin && prepaidCinematicClaim?.generationId) {
             catalogarNaEntrega3112(cinematicAdmin, user.id, prepaidCinematicClaim.generationId, renderId, result)
           }
+          if (typeof montagem0101 !== 'undefined' && result.ok && !result.duplicate && cinematicAdmin && prepaidCinematicClaim &&
+              (prepaidCinematicClaim.response?.kling4_trial as { tentativa_0101?: number } | undefined)?.tentativa_0101)
+            await import('@/lib/cinematic/rascunho0101').then(m => m.medir0101(cinematicAdmin!, prepaidCinematicClaim!, montagem0101!)).catch(() => {})
           if (result.duplicate === true && prepaidCinematicClaim) {
             entregaRepetida3112 = (await import('@/lib/cinematic/terminaSemAba3112')).habilitado3112(user.email)
           }
