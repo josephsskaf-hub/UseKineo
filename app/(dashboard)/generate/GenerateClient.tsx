@@ -11339,7 +11339,10 @@ export default function GenerateClient({
     const atual0101 = () => dispatchRevision === editorRevisionRef.current && generationInFlightRef.current &&
       initialUserId === currentUserIdRef.current
     const consultar0101 = podeLer0101 && !avatarImageUrl && !pedidoComoCliente3112().como_cliente && peneira0101(original)
-    const leitura0101 = consultar0101 ? await calado0101.revisar(original, duration, atual0101) : null
+    const novaTentativa0101 = !generationAttemptRef.current ||
+      ((phase === 'failed' || phase === 'done') && !preserveGenerationAttemptRef.current)
+    const filme0101 = consultar0101 ? (novaTentativa0101 ? newGenerationAttemptId() : generationAttemptRef.current) : null
+    const leitura0101 = filme0101 ? await calado0101.revisar(original, duration, atual0101, filme0101) : null
     if (consultar0101 && !atual0101()) return
     const filmSubmission = mode === 'cinematic_ai' && !avatarImageUrl
       ? reserveFilmSubmission(currentUserIdRef.current) : undefined
@@ -11351,7 +11354,7 @@ export default function GenerateClient({
     const preserveExistingAttempt = preserveGenerationAttemptRef.current
     preserveGenerationAttemptRef.current = false
     if (!generationAttemptRef.current || ((phase === 'failed' || phase === 'done') && !preserveExistingAttempt)) {
-      generationAttemptRef.current = newGenerationAttemptId()
+      generationAttemptRef.current = filme0101 ?? newGenerationAttemptId()
     }
     const dispatchMetadata = {
       attempt_id: generationAttemptRef.current,

@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict'
-import { execFileSync } from 'node:child_process'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
-import { pedirFilme, ENV_FALSO, mp4De } from './test-support/rota-do-filme-2412.mjs'
+import { bancoFalso, pedirFilme, ENV_FALSO, mp4De } from './test-support/rota-do-filme-2412.mjs'
 
 const load = createOfflineLoader({globals:{AbortController,Response,setTimeout,clearTimeout}})
 const p = load('lib/cinematic/filmeCalado0101.ts')
@@ -51,31 +50,90 @@ for(const b of [{como_cliente:true},{voice_mode:'characters'},{own_voiceover:tru
   assert.equal(p.pedidoCalado0101(true,{engine:'seedance',filme_calado_0101:ambos,...b}),null)
 console.log('OK 10 + 10, uma leitura simulada, falha, duração e conflitos')
 
-const base = 'c65311206'
-const arquivos = ['app/api/generate-video-cinematic/route.ts','app/api/compose/route.ts','app/api/prewarm-voiceover/route.ts',
-  'lib/audioNoCliqueServer.ts','lib/cinematic/pedidoSomDeCena0101.ts','lib/cinematic/somDeCena0101.ts','lib/filaQuedaFal.ts','lib/free15Gate.ts']
-const anteriores = new Map(arquivos.map(f=>[f,execFileSync('git',['show',base+':'+f],{encoding:'utf8',maxBuffer:5e6}).replaceAll('\r','')]))
-const main = (f,t) => anteriores.get(f) ?? t
-// Compara também com a revisão em que o som ambiente foi liberado.
-const publica = '129c325c9'
-const git = (...args) => execFileSync('git',args,{encoding:'utf8',maxBuffer:5e6}).replaceAll('\r','')
-const diferencas = git('diff','--name-only',base,publica,'--','app/api','lib').trim().split('\n')
-const novos = new Map(diferencas.map(f => [f, git('show',publica+':'+f)]))
-const naPublica = (f,t) => novos.get(f) ?? main(f,t)
-function proposta(f,t) {
-  if (!novos.has(f)) return t
-  if (!anteriores.has(f)) return novos.get(f)
-  // Mudanças independentes nas mesmas duas rotas. Nenhum arquivo em disco é substituído.
-  for(const parte of git('diff','-U0',base,publica,'--',f).split(/^@@ .*@@.*\n/m).slice(1)) {
-    const linhas=parte.trimEnd().split('\n')
-    const de=linhas.filter(l=>l.startsWith('-')).map(l=>l.slice(1)).join('\n')
-    const para=linhas.filter(l=>l.startsWith('+')).map(l=>l.slice(1)).join('\n')
-    if(t.includes(para)) continue
-    assert.ok(de && t.split(de).length===2, f)
-    t=t.replace(de,()=>para)
-  }
-  return t
+const modo = valor => (f,texto) => {
+  if (f !== 'lib/cinematic/filmeCalado0101.ts') return texto
+  const alvo = "FILME_CALADO_0101: Modo = 'internal'"
+  assert.equal(texto.split(alvo).length,2)
+  return texto.replace(alvo, "FILME_CALADO_0101: Modo = '"+valor+"'")
 }
+
+// A mesma conta reenvia o filme. O banco em memória reproduz a unicidade de events.id.
+const tabelas = { events: [] }
+let custo = 0
+function montarLeitor(chave, id='conta-comum') {
+  const db = bancoFalso(tabelas, {}, { id, email:cliente })
+  const local = createOfflineLoader({source:modo(chave),env:ENV_FALSO, mocks:{
+    'next/server':{NextResponse:Response}, '@/lib/supabase/server':{createClient:()=>db},
+    '@supabase/supabase-js':{createClient:()=>db},
+  },globals:{AbortController, Response, setTimeout, clearTimeout, fetch:async (_,init)=>{
+    custo++
+    const req = JSON.parse(init.body)
+    assert.equal(req.response_format.json_schema.name,'filme_calado')
+    assert.equal(req.max_completion_tokens ?? req.max_tokens,64)
+    return Response.json({choices:[{finish_reason:'stop',message:{content:JSON.stringify(ambos)}}]})
+  }}})
+  assert.equal(local('lib/cinematic/filmeCalado0101.ts').ligado0101(false), chave==='public')
+  const {POST}=local('app/api/filme-calado/route.ts')
+  return (generationId,ideia='Sails at sunset, no voiceover or captions') =>
+    POST(new Request('https://app.example/api/filme-calado',{method:'POST',body:JSON.stringify({generationId,ideia})}))
+}
+const id='22222222-2222-4222-8222-222222222222'
+assert.equal((await montarLeitor('internal')(id)).status,404)
+const ler=montarLeitor('public')
+assert.equal((await ler('curto')).status,400)
+assert.deepEqual(await (await ler(id,'A distant ship')).json(),manter)
+assert.equal(custo,0)
+// A tela envia o mesmo id na revisão e na nova tentativa. O servidor também
+// precisa deduplicar quando uma segunda aba não tem a memória da primeira.
+const observadas = []
+const memoria = []
+let indice = 0
+const tela = createOfflineLoader({source:modo('public'),mocks:{
+  react:{
+    useRef(x){ const k=indice++; return memoria[k] ??= {current:x} },
+    useState(x){ const k=indice++; if (!(k in memoria)) memoria[k]=x; return [memoria[k],v=>{memoria[k]=v}] },
+  },
+  'react/jsx-runtime': {jsx:(type,props)=>({type,props}),jsxs:(type,props)=>({type,props})},
+},globals:{AbortController,setTimeout,clearTimeout,fetch:async(url,init)=>{
+  assert.equal(url,'/api/filme-calado')
+  const q=JSON.parse(init.body)
+  observadas.push(q.generationId)
+  return ler(q.generationId,q.ideia)
+}}})('components/FilmeCalado0101.tsx')
+const render=()=>{ indice=0; return tela.useFilmeCalado0101('en') }
+async function revisar(filmeId) {
+  const tarefa=render().revisar('Sails at sunset, no voiceover or captions',15,()=>true,filmeId)
+  await new Promise(resolve=>setImmediate(resolve))
+  const painel=render().tela
+  assert.equal(painel.props.children[0].props.children[0].props.children,'No narrator, no captions')
+  painel.props.children[1].props.onClick()
+  return JSON.parse(JSON.stringify(await tarefa))
+}
+const leituraPublica=await revisar(id)
+assert.deepEqual(await revisar(id),ambos)
+assert.deepEqual(observadas,[id])
+assert.deepEqual(leituraPublica,ambos)
+assert.deepEqual(await (await montarLeitor('public')(id)).json(),ambos)
+assert.equal(await (await ler(id,'No captions on a lake')).json(),null)
+assert.equal(custo,1)
+assert.deepEqual(await revisar('filme-002'),ambos)
+assert.deepEqual(observadas,[id,'filme-002'])
+for(let i=3;i<=20;i++)assert.deepEqual(await (await ler('filme-00'+i)).json(),ambos)
+assert.equal((await ler('filme-0021')).status,429)
+assert.deepEqual(await (await ler(id)).json(),ambos)
+assert.equal(custo,20)
+assert.deepEqual(await (await montarLeitor('public','outra-conta')(id)).json(),ambos)
+assert.equal(custo,21)
+const vencido=tabelas.events.find(e=>e.user_id==='conta-comum' && e.session_id==='filme-002')
+vencido.created_at=new Date(Date.now()-86_401_000).toISOString()
+assert.deepEqual(await (await ler('filme-0021')).json(),ambos)
+assert.equal(custo,22)
+assert.ok(!JSON.stringify(tabelas).includes('Sails at sunset'))
+tabelas.__falhaAoGravar=()=>true
+assert.equal(await (await montarLeitor('public','sem-reserva')(id)).json(),null)
+assert.equal(custo,22)
+console.log('OK public, uma leitura por filme, limite de 20 em 24 h, falha sem gasto')
+
 const clipe = 'https://fal.media/harbor.mp4', faixa = 'https://fal.media/harbor.wav'
 const wav = load('lib/audioPcm2212.ts').gravarWav2512({amostras:new Float32Array(24000*15),taxa:24000})
 const script = [
@@ -147,7 +205,7 @@ async function filme(email,valor,source,queda=false,duration=15,servico=false) {
   assert.equal(r.tabelas.credit_debits.length,1)
   const recibo=JSON.stringify([r.credito,r.saldo,r.json.credit_rule,r.json.requested_duration,r.json.duration,r.json.credits_charged,r.json.balance,r.tabelas.credit_debits.map(d=>[d.render_id,d.amount,d.cost,d.refunded_at])])
   const tts=x.registro.filter(x=>x.tipo==='voz'||/text-to-speech|speech\/generate|gemini.*tts/i.test(x.url??'')).length
-  return {motor,recibo,tts,marca:r.json.filme_calado_0101,fonte:fontes[0],eventos:r.evento('filme_calado_0101')}
+  return {motor,recibo,tts,casa:r.json.casa_2612,marca:r.json.filme_calado_0101,fonte:fontes[0],eventos:r.evento('filme_calado_0101')}
 }
 const semTexto = f => !f.fonte.elements.some(e=>e.type==='text' && [5,7,11].includes(e.track))
 const som = (f,t) => f.fonte.elements.find(e=>e.type==='audio' && e.track===t)
@@ -190,14 +248,20 @@ assert.ok(narrado.tts>0)
 assert.equal(narrado.recibo,curto.recibo)
 assert.ok(parseFloat(som(curto,8).volume)<parseFloat(som(narrado,8).volume))
 assert.ok(parseFloat(som(curto,16).volume)>parseFloat(som(narrado,16).volume))
-for(const [referencia,versao,sha] of [[main,undefined,base],[naPublica,proposta,publica]]) {
-  const antes=await filme(cliente,null,referencia)
-  const depois=await filme(cliente,ambos,versao)
-  assert.equal(depois.marca,undefined)
-  assert.equal(depois.recibo,antes.recibo)
-  assert.equal(JSON.stringify(depois.motor),JSON.stringify(antes.motor))
-  assert.equal(JSON.stringify(depois.fonte),JSON.stringify(antes.fonte))
-  assert.ok(!semTexto(depois) && som(depois,4))
-  console.log('OK cliente x main, motor, montagem, crédito e recibo',sha)
-}
+const antes=await filme(cliente,null,modo('off'))
+const depois=await filme(cliente,ambos)
+assert.equal(depois.marca,undefined)
+assert.equal(depois.recibo,antes.recibo)
+assert.ok(antes.motor)
+assert.equal(JSON.stringify(depois.motor),JSON.stringify(antes.motor))
+assert.equal(JSON.stringify(depois.fonte),JSON.stringify(antes.fonte))
+assert.ok(!semTexto(depois) && som(depois,4))
 assert.equal(reserva.recibo,curto.recibo)
+console.log('OK cliente x chave desligada, motor, montagem, crédito e recibo')
+const aberto=await filme(cliente,leituraPublica,modo('public'),false,15,true)
+assert.notEqual(aberto.casa,true)
+assert.equal(aberto.marca.publico,true)
+assert.equal(aberto.recibo,antes.recibo)
+assert.ok(semTexto(aberto) && !som(aberto,4) && som(aberto,16))
+assert.equal(aberto.tts,0)
+console.log('OK public, conta comum, montagem pelo serviço e recibo')

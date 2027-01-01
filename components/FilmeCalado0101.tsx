@@ -25,12 +25,12 @@ const texto: Record<MenuLanguage, Frases> = {
   vi: ['Không lời dẫn, không phụ đề', 'Không phụ đề', 'Không phụ đề. Thời lượng này vẫn có lời dẫn.', 'Hoàn tác', 'Tạo phim', 'Có lời dẫn và phụ đề'],
 }
 
-async function consultar(ideia: string) {
+async function consultar(ideia: string, generationId: string) {
   const controle = new AbortController()
   const timer = setTimeout(() => controle.abort(), 4_000)
   try {
     const res = await fetch('/api/filme-calado', { method: 'POST', signal: controle.signal,
-      headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ideia }) })
+      headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ideia, generationId }) })
     return res.ok ? leituraValida0101(await res.json()) : null
   } catch { return null } finally { clearTimeout(timer) }
 }
@@ -38,12 +38,13 @@ async function consultar(ideia: string) {
 type Resposta = Leitura0101 | 'desfeito' | 'falha_leitura' | null
 type Revisao = { frase: 0 | 1 | 2; concluir: (desfeito: boolean) => void }
 export function useFilmeCalado0101(idioma: MenuLanguage) {
-  const ultima = useRef<{ ideia: string; leitura: Promise<Leitura0101 | null> } | null>(null)
+  const ultima = useRef<{ generationId: string; ideia: string; leitura: Promise<Leitura0101 | null> } | null>(null)
   const [revisao, mostrar] = useState<Revisao | null>(null)
   const [desfeito, desfazer] = useState(false)
   const [, , , voltar, gerar, normal] = texto[idioma]
-  async function revisar(ideia: string, segundos: number, atual: () => boolean): Promise<Resposta> {
-    if (ultima.current?.ideia !== ideia) ultima.current = { ideia, leitura: consultar(ideia) }
+  async function revisar(ideia: string, segundos: number, atual: () => boolean, generationId: string): Promise<Resposta> {
+    if (ultima.current?.generationId !== generationId) ultima.current = { generationId, ideia, leitura: consultar(ideia, generationId) }
+    if (ultima.current.ideia !== ideia) return 'falha_leitura'
     const leitura = await ultima.current.leitura
     if (!leitura) return 'falha_leitura'
     const d = decidir0101(leitura, segundos)

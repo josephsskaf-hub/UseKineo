@@ -906,7 +906,7 @@ async function submitCompose(req: NextRequest, sendPreview?: import('@/lib/previ
     // como desde 26/09 (modo serviço + narration_source 'tts'); cliente que mandar é ignorado — filme como hoje — e o servidor grava o rastro. KINEO-SEM-LEGENDA-2026-10-06
     const calado0101 = cinematicBirthClaim?.userId === authenticatedUserId ? doClaim0101(cinematicBirthClaim.response) : null
     const semVoz0101 = calado0101?.narration === 'none'
-    const semLegenda = decidirLegenda({ captions: calado0101 ? false : body.captions, interna: !!calado0101 || isInternalEmail(user.email), studioAds: isServiceFinish && body.narration_source === 'tts' }) // KINEO-SEM-LEGENDA-2026-10-06
+    const semLegenda = decidirLegenda({ captions: calado0101 ? false : body.captions, interna: isInternalEmail(user.email), studioAds: isServiceFinish && body.narration_source === 'tts', pedidoAssinado: !!calado0101 }) // KINEO-SEM-LEGENDA-2026-10-06
     if (semLegenda.motivo === 'ignorado_cliente') { await registrarSemLegendaIgnorado({ userId: authenticatedUserId, generationId, quality }); delete body.captions } // KINEO-SEM-LEGENDA-2026-10-06
     const avisoMontagem = () => cinematicBirthClaim ? endereco3112('creatomate', authenticatedUserId, generationId, emailDaConta) : undefined
     // KINEO-FALA-PARA-CLIENTE-2611 [CEO 26/11] (4) o filme que vai sair FALADO (o claim pediu, o Gemini entregou sem queda, um clipe só) não gera nem guarda o TTS
@@ -2282,7 +2282,7 @@ async function submitCompose(req: NextRequest, sendPreview?: import('@/lib/previ
     // URLs). Behaves like avatar mode for every AUDIO decision: no scaling,
     // no TTS, no corrective pass, reuse the stored file, Whisper captions.
     const userVoiceUrlBody = (body.user_voiceover_url ?? '').trim()
-    const hasUserVoice = !semVoz0101 && !avatarMode && userVoiceUrlBody.length > 0
+    const hasUserVoice = !(typeof semVoz0101 !== 'undefined' && semVoz0101) && !avatarMode && userVoiceUrlBody.length > 0
     if (hasUserVoice) {
       const storagePrefix = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/`
       if (!userVoiceUrlBody.startsWith(storagePrefix)) {
@@ -3128,7 +3128,7 @@ async function submitCompose(req: NextRequest, sendPreview?: import('@/lib/previ
       cinematicBirthClaim?.userId === authenticatedUserId
       ? clipeComSom0101(cinematicBirthClaim, clipUrls) : null
     const som0101 = clipe0101 && generationId ? iniciarSom0101({
-      principal: semVoz0101, clipe: clipe0101, userId: authenticatedUserId, generationId,
+      principal: (typeof semVoz0101 !== 'undefined' && semVoz0101), clipe: clipe0101, userId: authenticatedUserId, generationId,
       contar: contarPalavrasDoClipe0101, guardar: guardarFalaNivelada2612,
     }) : null
 
@@ -3246,7 +3246,7 @@ async function submitCompose(req: NextRequest, sendPreview?: import('@/lib/previ
     // Check the original transcription before spelling correction, never captions.
     // Only the internal narrated 15 s pilot. A background finish must prove
     // ownership against Auth, never against an email supplied by the caller.
-    const ownPilotTts = !semVoz0101 && !avatarMode && !hasUserVoice && !faladoPrevisto2611
+    const ownPilotTts = !avatarMode && !hasUserVoice && !faladoPrevisto2611 && !(typeof semVoz0101 !== 'undefined' && semVoz0101)
     let verifiedServiceFounder = false
     const voicePilot = quality === 'cinematic_ai' && duration === 15 && ownPilotTts &&
       /^(pt|en|es)(?:-|$)/i.test(language) && contaDaCasaExata(user.email) &&
@@ -3295,7 +3295,7 @@ async function submitCompose(req: NextRequest, sendPreview?: import('@/lib/previ
           NextResponse.json({ error: 'Could not load your voiceover file. Please re-upload it.' }, { status: 502 }),
         )
       }
-    } else if (!semVoz0101) {
+    } else if (!(typeof semVoz0101 !== 'undefined' && semVoz0101)) {
       console.log(
         `[compose] voiceover generation started: user=${user.id.slice(0, 8)} script_words=${scaledScript.split(/\s+/).filter(Boolean).length} duration=${duration}s language=${language}`,
       )
@@ -3670,7 +3670,7 @@ async function submitCompose(req: NextRequest, sendPreview?: import('@/lib/previ
 
       // Pilot only: defer upload until the recording has passed the severe mismatch check.
       const uploadPromise: Promise<{ url: string } | { uploadError: unknown }> =
-        voicePilot || semVoz0101 || (typeof faladoPrevisto2611 !== 'undefined' && faladoPrevisto2611 && !audioBuffer)
+        voicePilot || (typeof semVoz0101 !== 'undefined' && semVoz0101) || (typeof faladoPrevisto2611 !== 'undefined' && faladoPrevisto2611 && !audioBuffer)
           ? Promise.resolve({ url: '' })
           : (avatarMode || hasUserVoice) // KINEO-FALA-PARA-CLIENTE-2611 (4) nada a guardar
           ? Promise.resolve({ url: externalVoiceUrl })
@@ -3761,7 +3761,7 @@ async function submitCompose(req: NextRequest, sendPreview?: import('@/lib/previ
     }
 
     // VOZ-CONFERIDA-2212 — a voz embolada é regravada para TODAS as contas (a da casa segue no piloto acima). Nunca recusa o filme.
-    if (typeof corte0101 === 'undefined' && !avatarMode && !hasUserVoice && !voicePilot && !faladoPrevisto2611 && !semVoz0101 && typeof conferirVoz2212 === 'function') {
+    if (typeof corte0101 === 'undefined' && !avatarMode && !hasUserVoice && !voicePilot && !faladoPrevisto2611 && !(typeof semVoz0101 !== 'undefined' && semVoz0101) && typeof conferirVoz2212 === 'function') {
       try {
         const conferida2212 = await conferirVoz2212<Buffer, WhisperWord>({
           roteiro: scaledScript, palavras: whisperWords, segundos: realAudioDuration, lingua: language, restanteMs: maxDuration * 1000 - (Date.now() - inicioDaRota2212),
@@ -3790,7 +3790,7 @@ async function submitCompose(req: NextRequest, sendPreview?: import('@/lib/previ
     }
 
     // KINEO-FIM-DA-VOZ-2612 — as três últimas palavras do roteiro têm de estar na voz. Faltou a última: grava uma vez de novo; faltou de novo, o filme segue com o áudio inteiro que há. Vale para todas as contas.
-    if (typeof corte0101 === 'undefined' && !avatarMode && !hasUserVoice && !voicePilot && !faladoPrevisto2611 && !semVoz0101 && typeof conferirFim2612 === 'function') {
+    if (typeof corte0101 === 'undefined' && !avatarMode && !hasUserVoice && !voicePilot && !faladoPrevisto2611 && !(typeof semVoz0101 !== 'undefined' && semVoz0101) && typeof conferirFim2612 === 'function') {
       try {
         const fim2612 = await conferirFim2612<Buffer, WhisperWord>({ modo: modoPara2612(FIM_DA_VOZ_2612, casa2612), roteiro: scaledScript, palavras: whisperWords, segundos: realAudioDuration, lingua: language, restanteMs: maxDuration * 1000 - (Date.now() - inicioDaRota2212),
           curto: (t) => filmeFicariaCurto2612(cinematicBirthClaim?.response, { clipUrls, clipSeconds: signedClipPlan?.seconds ?? null, clipSpeech: signedClipPlan?.wordStarts ? { narrationWords: signedClipPlan.narrationWords, wordStarts: signedClipPlan.wordStarts } : null, voiceoverScript: scaledScript,
@@ -3818,11 +3818,11 @@ async function submitCompose(req: NextRequest, sendPreview?: import('@/lib/previ
     // NOT a rejected film. Missing evidence stays unverified; never overwrite the ASR.
     const originalTtsWords = whisperWords?.map(({ word, start, end }) => ({ word, start, end }))
     const captionEvidenceLida2212 = assessOwnTtsCaptionEvidence({
-      quality, duration, ownTts: !semVoz0101 && !avatarMode && !hasUserVoice, // VOZ-CONFERIDA-2212 — a montagem feita pelo servidor usa a MESMA voz nossa: também confere (4d684a6e saiu com a legenda embolada)
+      quality, duration, ownTts: !(typeof semVoz0101 !== 'undefined' && semVoz0101) && !avatarMode && !hasUserVoice, // VOZ-CONFERIDA-2212 — a montagem feita pelo servidor usa a MESMA voz nossa: também confere (4d684a6e saiu com a legenda embolada)
       language, script: scaledScript, words: whisperWords,
     })
     // VOZ-CONFERIDA-2212 — a régua acima só conhece inglês, português e espanhol: voz que seguiu embolada em qualquer língua usa a legenda do roteiro.
-    const captionEvidence = !semVoz0101 && !avatarMode && !hasUserVoice && !faladoPrevisto2611 && notaDaVoz2212(scaledScript, whisperWords, language).estado === 'embolada'
+    const captionEvidence = !(typeof semVoz0101 !== 'undefined' && semVoz0101) && !avatarMode && !hasUserVoice && !faladoPrevisto2611 && notaDaVoz2212(scaledScript, whisperWords, language).estado === 'embolada'
       ? { ...captionEvidenceLida2212, status: 'mismatch' as const, reason: 'voz_embolada_2212' } : captionEvidenceLida2212
     if (captionEvidence.status !== 'not_applicable') console.log('[compose-caption-evidence]', captionEvidence)
 
@@ -4147,7 +4147,7 @@ async function submitCompose(req: NextRequest, sendPreview?: import('@/lib/previ
 
     // Use only the server's Standard claim and our final, unedited narration.
     if (quality === 'cinematic_ai' && cinematicBirthClaim && !avatarMode && !hasUserVoice &&
-        !semVoz0101 && !isServiceFinish && !composeInputs.falaDoMotor && (composeInputs.duration === 15 || composeInputs.omniMultiBloco)) {
+        !isServiceFinish && !composeInputs.falaDoMotor && !(typeof semVoz0101 !== 'undefined' && semVoz0101) && (composeInputs.duration === 15 || composeInputs.omniMultiBloco)) {
       restoreNarrationTail(source, realAudioDuration, originalTtsWords, scaledScript)
       const ending = narrationEndCheck(source, realAudioDuration, originalTtsWords, scaledScript)
       if (ending === 'missing_word') {
@@ -4170,7 +4170,7 @@ async function submitCompose(req: NextRequest, sendPreview?: import('@/lib/previ
       : await claimGenerationSubmission(intendedCost)
     if (claim.kind !== 'acquired') return claim.response
     if (linhas2812) source = anexarTelaDoFim2812(source, linhas2812, language)
-    if (semVoz0101) source = trilhaCalada0101(source)
+    if (typeof semVoz0101 !== 'undefined' && semVoz0101) source = trilhaCalada0101(source)
     const fonteDaPrevia0101 = source
     let relatoSom0101
     if (typeof som0101 === 'function') {
@@ -4185,9 +4185,9 @@ async function submitCompose(req: NextRequest, sendPreview?: import('@/lib/previ
       renderId = await submitCreatomateOnce(source, submissionKey, avisoMontagem())
       aceito2912 = Date.now()
       // Uma vez por montagem aceita, mesmo com nova tentativa após recusa do fornecedor.
-      if (calado0101) void writeServerEvent({ name: 'filme_calado_0101', userId: authenticatedUserId,
+      if (typeof calado0101 !== 'undefined' && calado0101) void writeServerEvent({ name: 'filme_calado_0101', userId: authenticatedUserId,
         sessionId: generationId, path: '/api/compose', metadata: { generation_id: generationId, render_id: renderId,
-          ...calado0101, som: relatoSom0101?.motivo ?? (semVoz0101 ? 'sem_som_autorizado' : 'narrado'),
+          ...calado0101, som: relatoSom0101?.motivo ?? ((typeof semVoz0101 !== 'undefined' && semVoz0101) ? 'sem_som_autorizado' : 'narrado'),
           musica: !!musicUrl } }).catch(() => false)
       if (relatoSom0101) void writeServerEvent({ name: 'som_de_cena_0101', userId: authenticatedUserId,
         sessionId: generationId, path: '/api/compose', metadata: { generation_id: generationId, ...relatoSom0101 } }).catch(() => false)
@@ -4313,12 +4313,12 @@ async function submitCompose(req: NextRequest, sendPreview?: import('@/lib/previ
       const { buildFree15CanonicalCaptions, FREE15_CANONICAL_CAPTION_TIMING } = await import('@/lib/free15CanonicalCaptions')
       // KINEO-FALA-DOS-PERSONAGENS-2511 — no filme falado o portão conhece a FALA escrita (e os 15 s do clipe), nunca a narração que não toca
       const textoDoPortao2511 = falaMontada2511 ? falasDoMotor2511.flat().map((l) => l.texto).join(' ') : scaledScript
-      const captionElements = calado0101 ? [] : buildFree15CanonicalCaptions({ script: textoDoPortao2511, audioSeconds: falaMontada2511 ? 15 : realAudioDuration, source, captionLanguage: language, idiomaDeSentido })
+      const captionElements = typeof calado0101 !== 'undefined' && calado0101 ? [] : buildFree15CanonicalCaptions({ script: textoDoPortao2511, audioSeconds: falaMontada2511 ? 15 : realAudioDuration, source, captionLanguage: language, idiomaDeSentido })
       const stored = await storeFree15Gate({ db: composeAdmin, secret: serviceRoleKey, userId: authenticatedUserId, renderId, state: {
         version: FREE15_GATE_VERSION, status: 'ready', source, captionElements, captionTiming: FREE15_CANONICAL_CAPTION_TIMING,
         ...(kling4TrialEngineFromClaim(cinematicBirthClaim?.response) !== null ? { minimumSeconds: 15 as const } : {}),
-        ...(calado0101 && { noCaptions: true }),
-        captionEvidence: calado0101 || typeof falaMontada2511 !== 'undefined' && falaMontada2511 ? { ...captionEvidence, status: 'not_applicable' as const } : captionEvidence /* KINEO-FALA-DOS-PERSONAGENS-2511: a TTS do falado não toca */, attempted: false, reason: 'awaiting_final_assembly', updatedAt: Date.now(),
+        captionEvidence: typeof falaMontada2511 !== 'undefined' && falaMontada2511 ? { ...captionEvidence, status: 'not_applicable' as const } : captionEvidence /* KINEO-FALA-DOS-PERSONAGENS-2511: a TTS do falado não toca */, attempted: false, reason: 'awaiting_final_assembly', updatedAt: Date.now(),
+        ...(typeof calado0101 !== 'undefined' && calado0101 && { noCaptions: true, captionEvidence: null }),
         context: { asked: String(cinematicBirthClaim?.response?.prompt ?? body.topic ?? ''), narration: textoDoPortao2511, language },
       } })
       free15ContextStored = stored

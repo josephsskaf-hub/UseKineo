@@ -1,8 +1,8 @@
 import { pedeVideoMudo } from '../growth/pedidoMudo'
 
-type Modo = 'off' | 'internal'
+type Modo = 'off' | 'internal' | 'public'
 export const FILME_CALADO_0101: Modo = 'internal'
-export const ligado0101 = (casa: boolean, modo: Modo = FILME_CALADO_0101) => modo === 'internal' && casa === true
+export const ligado0101 = (casa: boolean, modo: Modo = FILME_CALADO_0101) => modo === 'public' || (modo === 'internal' && casa === true)
 
 type Escolha = 'keep' | 'none'
 export type Leitura0101 = { narration: Escolha; captions: Escolha }
@@ -43,7 +43,8 @@ export function pedidoCalado0101(casa: boolean, corpo: object) {
 
 // A montagem só consome a resposta verificada, inclusive quando termina em segundo plano.
 export function doClaim0101(r?: Record<string, unknown> | null) {
-  if (!r || r.casa_2612 !== true || r.como_cliente || r.quality !== 'cinematic_ai') return null
+  if (!r || r.como_cliente || r.quality !== 'cinematic_ai') return null
+  if (r.casa_2612 !== true && (r.filme_calado_0101 as { publico?: unknown } | undefined)?.publico !== true) return null
   const pedido = leituraValida0101(r.filme_calado_0101)
   if (!pedido || pedido.captions !== 'none') return null
   if (pedido.narration === 'none' && (r.duration !== 15 || (r.requested_duration ?? 15) !== 15 ||
