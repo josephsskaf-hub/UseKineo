@@ -3,6 +3,7 @@ import './test-support/plain-node-3012.mjs'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { fonteGit, naCasa } from './test-support/dupla-abre-3012.mjs'
+import { desligado0101, mainDesligada0101 } from './test-support/modos-historia-0101.mjs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 import { mundoDaRota, pedirFilme } from './test-support/rota-do-filme-2412.mjs'
 import { pedeAsFalas } from './test-support/dupla-formato-3012.mjs'
@@ -173,10 +174,11 @@ for (const conta of [pago, gratis]) {
 const narrado = { ...pago, idea: bichos,
   script: 'An otter wakes on a quiet river. She finds a shell that glows. Every friend wants it. She shares the light, and the whole river shines tonight for everyone.',
   corpo: { look: 'animated3d', look_source: 'create_film', voice_mode: 'narrator', dialogue_or_ask: undefined, dialogue_idea: undefined } }
-const hoje = await pedirFilme(narrado)
+// O horário do aviso entra na URL. Manter a URL inteira e emitir no mesmo instante.
+const mesmaHora = origem => (f,t) => f === 'lib/cinematic/aviso3112.ts'
+  ? origem(f,t).replace('String(Date.now())','String(1798744000000)') : origem(f,t)
+const hoje = await pedirFilme({ ...narrado, source: mesmaHora(desligado0101) })
 assert.ok(hoje.status === 200 && hoje.envios.length > 1, diagnostico(hoje))
-if (base) {
-  const antes = await pedirFilme({ ...narrado, source: base.fonte })
-  igual([hoje.envios, caixa(hoje)], [antes.envios, caixa(antes)], 'pedidos do narrador e crédito')
-}
+const controleNarrado = await pedirFilme({ ...narrado, source: mesmaHora(mainDesligada0101()) })
+igual([hoje.envios, caixa(hoje)], [controleNarrado.envios, caixa(controleNarrado)], 'pedidos do narrador e crédito')
 console.log('PASS DUPLA-ABRE-3012')

@@ -17,7 +17,7 @@ import { motoresCandidatos } from '@/lib/create/motorOpcional'
 import { HOME_FILM_CALLBACK_COOKIE } from '@/lib/create/homeFilmSignupReceipt'
 import { filmEntry, validFilmDraftId, type FilmEntry } from '@/lib/create/publicEditor'
 import { CHECKOUT_EDITOR_RETURN_1112 } from '@/lib/growth/cardEntryResumeDraft'
-import { paisDaListaConfirmado, paisDoRequest } from '@/lib/freeFilmPolicy'
+import { paisDaListaConfirmado, paisDeContaNovaConfirmado, paisDoRequest } from '@/lib/freeFilmPolicy'
 import { watchExampleIdea, watchExampleText } from '@/lib/home/watchEntry'
 import { exampleFilm } from '@/lib/create/exampleFilm'
 import type { Metadata } from 'next'
@@ -155,7 +155,7 @@ export default async function Page({ params, searchParams = {} }: { params: { ta
     if (params.tab === 'film') {
       const trusted = !authError || authError.name === 'AuthSessionMissingError'
       const posted = !query ? postedFilm(headers()) : null
-      const entry: FilmEntry = filmEntry(posted ?? searchParams, !loggedIn, trusted && paisDaListaConfirmado(paisDoRequest(headers())) !== null)
+      const entry: FilmEntry = filmEntry(posted ?? searchParams, !loggedIn, trusted && (loggedIn ? paisDaListaConfirmado : paisDeContaNovaConfirmado)(paisDoRequest(headers())) !== null) // KINEO-PAISES-FECHO-0101 — o visitante só lê a promessa que a conta nova recebe
       if (loggedIn && user && contaDaCasaExata(user.email)) entry.episodioCasa = user.id
       if (bichoFalaLigado2412(user?.email)) entry.cartoonTalk = true // KINEO-DESENHO-FALA-PUBLICO-2412
       entry.pairTalk = doisComBicho2412(user?.email, true, 15)
@@ -189,7 +189,7 @@ export default async function Page({ params, searchParams = {} }: { params: { ta
     // KINEO-CARTOON-IGUAL-FILM-0812 [dono 08/12 23:41: "eu quero o fluxo dos cartoons igual ao fluxo dos vídeos normais"] — o MESMO editor (mesmas props,
     // mesmo pedido, mesma regra da Cora, visitante → cadastro, painel de venda para logado) na caixa nova do Film; o cabeçalho com a aba Cartoon vem dentro dela.
     const cartoonPrompt = typeof searchParams.prompt === 'string' && searchParams.prompt.trim() && searchParams.prompt.length <= KIDS_IDEA_MAX_CHARS ? searchParams.prompt : undefined
-    if (params.tab === 'cartoon') return wrapSiteNovo(user?.email, <><StudioIdeaArrival /><KidsCartoonNaCaixa espera3112={!!user && esperaAtiva3112(contaDaCasaExata(user.email))} fluxoA={fluxoAVisivel(user?.email)} showRecreate={abaRecreateVisivel(user?.email)} showClip={publicEditor('clip') || clipNaMolduraVisivel(user?.email)} planSeries coraAllowed={loggedIn && isConfirmedFounder(user)} internalWait3112={!!user && contaDaCasaExata(user.email)} falaNoDesenho={bichoFalaLigado2412(user?.email) /* VOZ-NO-DESENHO-2512 */} personagemInicial={typeof searchParams.character === 'string' ? searchParams.character : undefined} key={JSON.stringify([user?.id, searchParams.draft, searchParams.example, searchParams.character, cartoonPrompt])} prompt={cartoonPrompt} accountId={loggedIn ? user?.id : null} visitante={!loggedIn} gratisNoPais={!loggedIn && (!authError || authError.name === 'AuthSessionMissingError') && paisDaListaConfirmado(paisDoRequest(headers())) !== null} ideiaInicial={watchExampleIdea(searchParams.example, 'cartoon')} episodios={loggedIn ? <KidsVendaPanel /> : null} /></>, loggedIn ? user?.id : undefined)
+    if (params.tab === 'cartoon') return wrapSiteNovo(user?.email, <><StudioIdeaArrival /><KidsCartoonNaCaixa espera3112={!!user && esperaAtiva3112(contaDaCasaExata(user.email))} fluxoA={fluxoAVisivel(user?.email)} showRecreate={abaRecreateVisivel(user?.email)} showClip={publicEditor('clip') || clipNaMolduraVisivel(user?.email)} planSeries coraAllowed={loggedIn && isConfirmedFounder(user)} internalWait3112={!!user && contaDaCasaExata(user.email)} falaNoDesenho={bichoFalaLigado2412(user?.email) /* VOZ-NO-DESENHO-2512 */} personagemInicial={typeof searchParams.character === 'string' ? searchParams.character : undefined} key={JSON.stringify([user?.id, searchParams.draft, searchParams.example, searchParams.character, cartoonPrompt])} prompt={cartoonPrompt} accountId={loggedIn ? user?.id : null} visitante={!loggedIn} gratisNoPais={!loggedIn && (!authError || authError.name === 'AuthSessionMissingError') && paisDeContaNovaConfirmado(paisDoRequest(headers())) !== null} ideiaInicial={watchExampleIdea(searchParams.example, 'cartoon')} episodios={loggedIn ? <KidsVendaPanel /> : null} /></>, loggedIn ? user?.id : undefined)
     if (params.tab === 'ads' && !user && !searchParams.formato) return wrapSiteNovo(null, <><StudioIdeaArrival /><AdsV2Workspace searchParams={searchParams} moldura /></>)
   }
   if (decision.kind === 'signup') redirect(decision.href)

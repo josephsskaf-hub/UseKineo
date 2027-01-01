@@ -39,6 +39,8 @@ function render({ enabled, signedIn, text = '', publicFilm = true, source = comp
   }
   const modules = {
     'react/jsx-runtime': jsx, react: fakeReact,
+    '@/lib/create/useTextoPublico': { useCampoDaAba: () => [false, () => {}] },
+    '@/components/seo/ScriptEntry': { useScriptEntry: () => ({}) },
     '@/lib/siteNovoContext': { useSiteNovoActive: () => edition },
     '@/lib/create/cartoonWorld': { CARTOON_WORLDS: [] },
     '@/lib/kidsCartoon/cartoonReturnDraft': {},

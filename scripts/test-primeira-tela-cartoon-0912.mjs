@@ -48,6 +48,7 @@ async function mount(geoResponse, overrides = {}) {
   const load = loader({
     react: {
       ...React,
+      useContext: context => context._currentValue,
       useRef: init => states[idx++] ??= { current: init },
       useState: init => {
         const i = idx++
