@@ -1,0 +1,504 @@
+execucao 53201052347 · tipos success · montagem success
+
+## RESUMO
+total 1020 · verdes 716 · novos 8 · vermelhos nos dois 296 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-episodio-pronto-2912.mjs
+test-sem-inicio-automatico-0211.mts
+test-espera-honesta-3012.mjs
+test-previa-limite-filme-0611.mjs
+test-dialogo-vira-fala-2412.mjs
+test-preco-filme-2812.mjs
+test-botoes-2-2912.mjs
+test-conversa-nao-se-perde-3012.mjs
+
+## NOS_DOIS
+test-clip-recreate-juntos-1511.mjs
+test-idiomas-2410.mjs
+test-juiz-estados-3010.mjs
+test-k4-assunto-3010.mts
+test-k4-personagem-fixo-1811.mjs
+test-meta95-assunto-1910.mjs
+test-motores-d1-2026-09-01.mjs
+test-narracao-41b-2912.mjs
+test-parede-v1-2026-09-23.mjs
+test-preco-visivel-2026-09-02.mjs
+test-pricing-confianca-3011.mts
+test-quadro-real-2026-09-02.mjs
+test-recusa-botao-3110.mjs
+test-regua-unica-e-entrega-medida-2026-09-14.mjs
+test-restauracao-2026-09-09.mjs
+test-revisao-e2b-entrada-2026-09-29.mjs
+test-roteiro-curto-undo-2210.mjs
+test-seedance-15s-2026-09-29.mjs
+test-sem-enchimento-2026-09-15.mjs
+test-studio-cls-painel-1310.mjs
+test-studio-novo-3011.mts
+test-sujeito-fala-seguinte-1711.mjs
+test-topo-3-piores-0712.mjs
+test-varredura-limites-2026-09-23.mjs
+test-veo-modo-ia-2026-09-29.mjs
+test-vigia-ledger-hollywood-2026-09-11.mjs
+test-voz-nativa-hollywood-0211.mjs
+test-data-cache-no-store.mjs
+test-filme15-elenco-2610.mjs
+test-h3-turbo-abre-0511.mjs
+test-despacho-vazio-2026-09-04.mjs
+test-fala-15s-gratis-0212.mjs
+test-fluxo-leva1-3010.mts
+test-home-welcome-goal-router.mjs
+test-kineo1-fora-vitrine-2026-09-29.mjs
+test-meta95-personagem-2010.mjs
+test-multiformato-2026-09-02.mjs
+test-narracao-degrau.mjs
+test-oferta-3h-0411.mjs
+test-personagens-falam-tela-2511.mjs
+test-qualidade-classicos-2026-09-12.mjs
+test-recusa-diz-a-palavra-2812.mjs
+test-regiao-filme-199-1011.mjs
+test-resume-1dolar-fiel-2026-09-09.mjs
+test-studio-prompt-limit.mjs
+test-trial-watermark.mjs
+test-verbatim-intocavel-2010.mjs
+test-vitrine-em-alta-2026-08-31.mjs
+test-estorno-narracao-1310.mjs
+test-botao-35s-0411.mjs
+test-cobertura-15s-2026-09-30.mjs
+test-folha-pagante-0311.mjs
+test-desenho-leo-0111.mts
+test-entradas-tela-nova-1011.mjs
+test-coerencia-kineo1-2026-09-16.mjs
+test-convite-na-hora-certa-2026-08-31.mjs
+test-creditos-restantes-e-resgate-2026-09-28.mjs
+test-estreia-download-1911.mjs
+test-film-ready-reveal-notif-0912.mts
+test-k4-pago-silencio-0211.mts
+test-kling25-variedade-2026-09-28.mjs
+test-moderacao-2026-09-25.mjs
+test-mrr-followthrough-2026-10-01.mjs
+test-n3-lugar-e-acao-primeiro-0312.mjs
+test-olho-do-conferente-2712.mjs
+test-paid-upgrade-reason.mjs
+test-preco-v8-A-2026-09-28.mjs
+test-reserva-do-lugar-0412.mjs
+test-selo-filme15-0212.mjs
+test-serie-memoria-2026-09-04.mjs
+test-studio-na-moldura-1011.mjs
+test-sujeito-cadeia-2411.mjs
+test-tela-nova-1011.mjs
+test-veo-marcado-2026-09-29.mjs
+test-vigia-descritor-e-era-2026-09-11.mjs
+test-fal-saldo-alerta-2026-09-28.mjs
+test-geo-rodada3-2026-10-08.mjs
+test-fim-inteiro-1112.mjs
+test-escritor-monumento-1310.mjs
+test-duracoes-curtas-todos-motores-2026-09-29.mjs
+test-idiomas-15-2026-09-17.mjs
+test-clique-perdido.mjs
+test-caixa-presente-0511.mjs
+test-citacoes-client-boundary-2411.mjs
+test-compra-avulsa-ui-2410.mjs
+test-done-workspace.mjs
+test-escritor-teto-blocos-0912.mjs
+test-filme-recibo-motor-1811.mjs
+test-fluxo-leva2-3010.mts
+test-frente-0411.mjs
+test-juiz-plano-0111.mts
+test-kineo1-hibrido-2026-09-16.mjs
+test-meta95-personagem-ajuste-2010.mjs
+test-monumento-real-1310.mjs
+test-motores-pausados-2026-09-15.mjs
+test-muro-primeiro-filme-0311.mjs
+test-parceiro-eyebible-1410.mjs
+test-protagonista-seedance-0111.mts
+test-qualidade-comprovada-2026-09-15.mjs
+test-regiao-paga-1011.mjs
+test-remix-paginas-3110.mjs
+test-reserva-h3-0611.mjs
+test-retentar-cena-1410.mjs
+test-ritmo-por-idioma-15s-2026-09-29.mjs
+test-s25-nota95-2026-10-06.mjs
+test-seedance-blocos-e-voz-2026-09-29.mjs
+test-studio-series-review.mjs
+test-temas-iguais-1811.mjs
+test-texto-entrada-filme-0312.mjs
+test-trending-1310.mjs
+test-trilha-15s-1610.mjs
+test-velocidade-3011.mjs
+test-vitrine-filmes-2610.mjs
+test-contrato-classicos-1410.mjs
+test-banco-prova-2710.mjs
+test-alvo-fantasma-2026-08-31.mjs
+test-h3-letreiro-0611.mjs
+test-avatar-estorno-2010.mjs
+test-citacoes-elegibilidade-2411.mjs
+test-compra-sem-seedance-1111.mjs
+test-download-oferta-2810.mjs
+test-funil-volta-1-dolar-2026-09-08.mjs
+test-interface-16-linguas-2026-09-21.mjs
+test-k4-faixa-teto-0511.mjs
+test-kineo1-juiz-honesto-2026-09-21.mjs
+test-laco-viral-2026-09-17.mjs
+test-llm-fallback-2026-09-28.mjs
+test-motor-15s-1510.mjs
+test-motores-r2-r6-2026-09-09.mjs
+test-parceiro-eyebible-2-1410.mjs
+test-pessoa-falando-tela-1211.mjs
+test-primeiro-filme-1310.mjs
+test-proximo-episodio-0111.mts
+test-recarga-pagante-0111.mts
+test-regua-35-60-90-1410.mjs
+test-ritmo-por-voz-2026-09-15.mjs
+test-silencio-na-cena-2026-09-11.mjs
+test-verbatim-scene-plan.mjs
+test-workspace-spanish.mjs
+test-home-limpa-1410.mjs
+test-estilo-filme-ui-2511.mjs
+test-cinematic-timeline-2026-09-11.mjs
+test-coerencia-historia-2026-09-02.mjs
+test-bebe-que-fala-2010.mjs
+test-decisoes-preco-3110.mjs
+test-gemini-ref-natural-3011.mjs
+test-first-film-free-offer.mjs
+test-cena-com-acao-1112.mjs
+test-app-blue-layout.mjs
+test-billing-drift.mjs
+test-copy-filme-gratis-15s-2026-09-29.mjs
+test-engine-landing-intent.mjs
+test-juiz-ficha-2710.mjs
+test-k4-despacho-0211.mts
+test-leitor-seguro-1411.mjs
+test-meta95-ideia-1910.mjs
+test-motores-dia-2026-09-22.mjs
+test-n3-regua-do-verbo-e-lugar-0412.mjs
+test-omni-fora-da-oferta-1210.mjs
+test-parada-volta-ao-editor-2812.mjs
+test-parser-voice-1510.mjs
+test-planos-botao-no-topo-0712.mjs
+test-porta-episodio2-2026-09-04.mjs
+test-precos-clipes-kling25-1610.mjs
+test-qualidade-camadas-2910.mjs
+test-recusa-com-nome-2026-08-31.mjs
+test-revisor-d-1411.mjs
+test-s25-abre-2026-10-06.mjs
+test-seedance-15s-3x6-2026-09-29.mjs
+test-studio-duracao-saldo-1510.mjs
+test-trial-repeat-before-checkout.mjs
+test-veo-planos-2026-09-29.mjs
+test-visual-contract-2026-09-11.mjs
+test-cena-negacao-1510.mjs
+test-ancora-legenda-1410.mjs
+test-cinematic-speech-2026-09-11.mjs
+test-estrela-do-filme-2026-09-29.mjs
+test-filmes-f1f3-publico-2010.mjs
+test-ads-v2-servidor-2026-09-28.mjs
+test-cartoon-tela-0411.mjs
+test-clipes-nos-2-lugares-0411.mjs
+test-credito-vitrine-2612.mjs
+test-diretor-kineo-2026-09-23.mjs
+test-estreia-3110.mjs
+test-gpt-loja-2026-09-24.mjs
+test-k4-pago-cabe-0211.mts
+test-kids-venda-2010.mjs
+test-kling25-planos-5s-2026-09-28.mjs
+test-legenda-e-retomada-1012.mjs
+test-library-aba-b-0612.mjs
+test-logo-da-marca-2026-10-01.mjs
+test-menu-ugc-2010.mjs
+test-moderacao-1410.mjs
+test-motor-que-cabe-2026-08-31.mjs
+test-placar-trial-1-dolar-2026-09-08.mjs
+test-refazer-cena-2710.mjs
+test-reserva-com-imagem-2011.mjs
+test-saida-regiao-2026-10-07.mjs
+test-script-preflight.mjs
+test-serie-auto-etapa1-0111.mts
+test-trial-best-activation.mjs
+test-veo-desligado-1711.mjs
+test-caixa-nova-1511.mjs
+test-desenho-som-2110.mjs
+test-filme-rapido-1710.mjs
+test-afiliados-40-2026-10-06.mjs
+test-estrela-sobretaxa-assinada-2026-10-01.mjs
+test-filme15-rosto-2610.mjs
+test-clipes-2026-09-29.mjs
+test-h3-turbo-0511.mjs
+test-estorno-explicado-2026-09-02.mjs
+test-avulso-unico-3110.mjs
+test-ads-quadro-studio-1510.mjs
+test-business-ads-navigation-2026-09-24.mjs
+test-five-improvements.mjs
+test-gpt-handoff.mjs
+test-juiz-still-2026-10-06.mjs
+test-k4-narracao-cabe-0111.mts
+test-kids-sem-oferta-0411.mjs
+test-kling25-descricoes-2026-09-28.mjs
+test-modelos-openai-inventario-1410.mjs
+test-pacote2-precos-2026-10-05.mjs
+test-retomada-sem-rajada-2511.mts
+test-roteiro-15s-frase-inteira-2026-09-29.mjs
+test-site-novo-episodio-0712.mjs
+test-studio-hierarchy-runtime.mjs
+test-trial-balance-bridge.mjs
+test-veo-card-honesto-2026-09-29.mjs
+test-cena-classica-retentativa-2026-09-28.mjs
+test-contador-voz-2026-09-28.mjs
+test-dryrun-classico-2026-09-12.mjs
+test-h3max-motor-2026-10-13.mjs
+test-escrita-em-objeto-1112.mjs
+test-ads-fluxo-1310.mjs
+test-avatar-fora-2026-09-28.mjs
+test-caixa-unica-0411.mjs
+test-citacoes-filme-2411.mjs
+test-clip-na-moldura-1011.mjs
+test-k4-gratis-20s-1711.mjs
+test-k4-sujeito-final-0111.mts
+test-kling25-60s-ancora-2026-09-28.mjs
+test-language-navigation.mjs
+test-leva-confiabilidade-2026-08-28.mjs
+test-local-business-ad-brief.mjs
+test-mcp-studio-2010.mjs
+test-motores-saem-0511.mjs
+test-next-shorts-affordance-2026-08-31.mjs
+test-paywall-filme-primeiro-1510.mjs
+test-pontas-15s-idioma-2026-09-29.mjs
+test-seedance-sai-1111.mjs
+test-sem-porteiro-2026-09-02.mjs
+test-studio-film-more-consent-2711.mjs
+test-zero-cenas-fallback-2026-09-04.mjs
+test-e4-saida-b-cota-seedance-2026-09-29.mjs
+test-gemini-15s-publico-0212.mjs
+test-fala-para-cliente-2611.mjs
+test-contagem-fala-15s-2026-09-29.mjs
+test-enche-silencio-2026-09-13.mjs
+test-h3-verbatim-corte-2026-09-23.mjs
+test-espiral-recusa-2026-09-01.mjs
+test-abrir-35s-gemini-pagante-0612.mjs
+test-ads-moldura-1311.cjs
+test-cartoon-semente-2811.mjs
+test-desenho-fala-publico-2412.mjs
+test-editores-visitante-2611.mjs
+test-filme-gratis-por-pais-2026-09-29.mjs
+test-formulario-antigo-fora-2912.mjs
+test-juiz-still-1410.mjs
+test-k4-teto-filme-longo-1711.mjs
+test-kling25-60s-teto-2026-09-28.mjs
+test-last-setup-memory.mjs
+test-leva-rebase-2610.mjs
+test-locale-readiness.mjs
+test-mcp-studio-ajuste-2010.mjs
+test-modal-credito-continuacao-0612.mjs
+test-mrr-1-3-2026-09-16.mjs
+test-n4c-superficie-do-objeto-0412.mjs
+test-next-shorts-placement-2026-09-01.mjs
+test-parede-episodio-0712.mjs
+test-private-file-share.mjs
+test-reconexao-mesmo-filme-2026-10-13.mjs
+test-repeticao-free15-1011.mjs
+test-retomada-sem-cobranca-dupla-0111.mts
+test-romance-adulto-1310.mjs
+test-segunda-leitura-da-gente-1911.mjs
+test-sistema-de-compra-2026-09-08.mjs
+test-studio-heroi-2026-09-30.mjs
+test-veo-ancora-916-2026-09-29.mjs
+test-versao-60s-1310.mjs
+test-desenho-nota9-2110.mjs
+test-ficha-sem-nome-2511.mjs
+test-fala-no-ensaio-2611.mjs
+test-ano-inventado-0211.mts
+test-h3-palavras-2026-09-15.mjs
+test-filme15-fiel-2610.mjs
+test-duracao-que-nao-existe-2026-08-31.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+test-personagens-falam-tela-2511.mjs
+   AssertionError [ERR_ASSERTION]: writer normal e recuperação de #
+test-regiao-filme-199-1011.mjs
+   FAIL scenePreview: só os blobs exatos de transporte de estilo e voz podem mudar
+test-regiao-paga-1011.mjs
+   FAIL scenePreview: só os blobs exatos de transporte de estilo e voz podem mudar
+test-parada-volta-ao-editor-2812.mjs
+   AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+test-cena-negacao-1510.mjs
+   Error: desfaz-repeticao-free#-#: trecho ausente ou repetido em app/api/generate-video-cinematic/route.ts
+
+## AUSENTES
+nenhum
+
+## test-episodio-pronto-2912.mjs
+    language: 'auto',
+    verbatim: false,
+    origem: { episodioDe: 'd6190ff0-4a43-4fd7-9d63-6a27cd1ab457' },
+    dialogue: null
+  },
+  expected: {
+    text: 'Episode 2 of my series "The Quiet Orbit".\n' +
+      'Main character: Lina, a pilot in a white suit.\n' +
+      'Also in the story: Tess, a radio operator.\n' +
+      'Story so far: Lina has turned her ship around to find a satellite lost forty years ago.\n' +
+      'This episode: A Knock in the Dark. Lina cuts the radio. The knocking continues, this time from inside her helmet.\n' +
+      'Keep the same characters (same names, same species, same look) in the same world and tone. A new hook, new events and a fresh payoff; do not repeat what already happened.',
+    engine: 'seedance',
+    duration: 35,
+    aspect: '9:16',
+    language: 'auto',
+    verbatim: false,
+    origem: { episodioDe: 'd6190ff0-4a43-4fd7-9d63-6a27cd1ab457' },
+    dialogue: null
+  },
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-sem-inicio-automatico-0211.mts
+  ok  C11 5xx em failed: conta como aceito (o servidor pode ter debitado) — não reabre
+  ok  C12 F5 depois do filme: sem ?resume= e sem rascunho, o cartão não reabre (nenhum segundo filme pago)
+  ok  C13 controle: com ?resume= e rascunho a restauração reabriria (por isso os dois saem)
+  ok  C14 recusa explícita (HTTP 402) antes de aceitar: o cartão volta e o rascunho é refeito da memória (mesmo texto, 35 s)
+  ok  C15 falha 4xx DEPOIS de aceito (fal_polling): não reabre
+  ok  C16 guarda que leva a 'options' sem despachar (free limit): nada consumido, o pedido continua
+  ok  C17 despacho pelo botão Generate de sempre: consome (rascunho/URL) mas NÃO grava confirmed
+  ok  C27a fim da 1ª tentativa (throw → idle): a janela de reabrir fecha
+  ok  C27 throw → "Still rendering" → Generate normal → 4xx: o cartão NÃO reabre e o rascunho NÃO é regravado (1º filme no forno)
+  ok  C28 4xx de OUTRO attempt em failed: não reabre e a janela fecha
+  ok  C29 attempt preso no 1º generating: a recusa 4xx dessa mesma tentativa ainda reabre
+  ok  C18 recusaExplicitaAntesDeAceitar: só 4xx em failed, depois do clique, antes de aceitar, sem throw
+
+/home/runner/work/UseKineo/UseKineo/scripts/test-sem-inicio-automatico-0211.mts:54
+  if (b < 0) throw Error('fim ausente depois de: ' + inicio.slice(0, 80))
+                   ^
+
+Error: fim ausente depois de:   useEffect(() => {
+    try {
+      const clean = prompt.trim()
+      if (!clean
+    at trecho (/home/runner/work/UseKineo/UseKineo/scripts/test-sem-inicio-automatico-0211.mts:54:20)
+    at <anonymous> (/home/runner/work/UseKineo/UseKineo/scripts/test-sem-inicio-automatico-0211.mts:282:17)
+
+Node.js v24.24.0
+
+## test-espera-honesta-3012.mjs
+1 ok
+2 ok
+3 ok
+4 ok
+5 ok
+mutante eliminado 1
+mutante eliminado 2
+mutante eliminado 2
+mutante eliminado 3
+mutante eliminado 4
+mutante eliminado 5
+outra geração, legenda no limite, palavras, japonês e RTL ok
+
+SyntaxError: Unexpected token ':'
+    at new Function (<anonymous>)
+    at load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/recreate-loader-2912.mjs:46:28)
+    at req (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/recreate-loader-2912.mjs:54:40)
+    at eval (eval at load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/recreate-loader-2912.mjs:46:28), <anonymous>:12:42)
+    at Object.load [as m] (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/recreate-loader-2912.mjs:57:25)
+    at tela (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/pessoa-na-tela-2712.mjs:57:44)
+    at montar (/home/runner/work/UseKineo/UseKineo/scripts/test-espera-honesta-3012.mjs:67:36)
+    at abrirFilme (/home/runner/work/UseKineo/UseKineo/scripts/test-espera-honesta-3012.mjs:68:19)
+    at medir (/home/runner/work/UseKineo/UseKineo/scripts/test-espera-honesta-3012.mjs:203:25)
+    at matriz (/home/runner/work/UseKineo/UseKineo/scripts/test-espera-honesta-3012.mjs:231:27)
+
+## test-previa-limite-filme-0611.mjs
+ok  só no lado a pedido, sem prévia na tela, com limite
+  ok  os 3 limites abrem o botão
+  ok  falha de roteiro não abre o botão
+  ok  o botão só vive no clique
+  FALHA volta à caixa com a ideia, sem gerar
+  FALHA retomada preserva o estilo que a pessoa escolheu, sem disparar
+  FALHA volta do editor público conserva a origem do estilo sem disparar
+  ok  medição separa esta porta
+  ok  quem tem prévia segue pelo caminho de antes
+
+3 falha(s)
+
+## test-dialogo-vira-fala-2412.mjs
+PASS padeira na rota inteira, quatro falas, um envio e nenhum estorno
+
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: mudar a ideia mantém a fala
+    at suite (file:///home/runner/work/UseKineo/UseKineo/scripts/test-dialogo-vira-fala-2412.mjs:211:61)
+    at async file:///home/runner/work/UseKineo/UseKineo/scripts/test-dialogo-vira-fala-2412.mjs:218:1 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-preco-filme-2812.mjs
+<anonymous_script>:90
+    return CHECKOUT_EDITOR_RETURN_1112 ? { ownerId: initialUserId, look: filmLook, look_changed: escolhaEstilo0101, publicLookEntry, aspect: aspectRequested, language, hd1080: hdNoRascunho } : {};
+                                                                                                 ^
+
+ReferenceError: escolhaEstilo0101 is not defined
+    at filmDraftFields (eval at executar (file:///home/runner/work/UseKineo/UseKineo/scripts/test-preco-filme-2812.mjs:24:26), <anonymous>:90:98)
+    at eval (eval at executar (file:///home/runner/work/UseKineo/UseKineo/scripts/test-preco-filme-2812.mjs:24:26), <anonymous>:96:45)
+    at executar (file:///home/runner/work/UseKineo/UseKineo/scripts/test-preco-filme-2812.mjs:26:30)
+    at tela (file:///home/runner/work/UseKineo/UseKineo/scripts/test-preco-filme-2812.mjs:49:10)
+    at seletor (file:///home/runner/work/UseKineo/UseKineo/scripts/test-preco-filme-2812.mjs:54:13)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-preco-filme-2812.mjs:70:1
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
+
+Node.js v24.24.0
+
+## test-botoes-2-2912.mjs
+    dialogue: null,
+    look: 'anime',
+    camera: 'orbit',
+    hd1080: true,
+    linguaEscolhida: true,
+    look_changed: true
+  },
+  expected: {
+    text: 'áááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááááá end 12345',
+    duration: 35,
+    engine: 'seedance',
+    aspect: '16:9',
+    language: 'es',
+    verbatim: false,
+    dialogue: null,
+    look: 'anime',
+    camera: 'orbit',
+    hd1080: true,
+    linguaEscolhida: true
+  },
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-conversa-nao-se-perde-3012.mjs
+<anonymous_script>:24
+        ...(filmLook && { look: filmLook, look_changed: typeof escolhaEstilo0101 !== 'undefined' && escolhaEstilo0101 }) };
+            ^
+
+ReferenceError: filmLook is not defined
+    at rascunhoDaqui (eval at executar (file:///home/runner/work/UseKineo/UseKineo/scripts/test-conversa-nao-se-perde-3012.mjs:60:10), <anonymous>:24:13)
+    at voltarParaEditar (eval at executar (file:///home/runner/work/UseKineo/UseKineo/scripts/test-conversa-nao-se-perde-3012.mjs:60:10), <anonymous>:16:52)
+    at mudarIdeiaDoDialogo (eval at executar (file:///home/runner/work/UseKineo/UseKineo/scripts/test-conversa-nao-se-perde-3012.mjs:60:10), <anonymous>:10:5)
+    at eval (eval at executar (file:///home/runner/work/UseKineo/UseKineo/scripts/test-conversa-nao-se-perde-3012.mjs:60:10), <anonymous>:37:1)
+    at executar (file:///home/runner/work/UseKineo/UseKineo/scripts/test-conversa-nao-se-perde-3012.mjs:60:44)
+    at gerador (file:///home/runner/work/UseKineo/UseKineo/scripts/test-conversa-nao-se-perde-3012.mjs:103:17)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-conversa-nao-se-perde-3012.mjs:242:15
+
+Node.js v24.24.0
