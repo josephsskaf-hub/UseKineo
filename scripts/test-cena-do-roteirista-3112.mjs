@@ -188,7 +188,7 @@ const codigoK=readFileSync(kling,'utf8').replaceAll('\r','')
 provaFoto(codigo,codigoK)
 for(const [fonte,de,para] of [
   [codigo,'FOTO_MANDA_3112 !==','FOTO_MANDA_3112 ==='],
-  [codigo,'seguirAbertura(tokens[0].slice(-n))','seguirAbertura(tokens[0].slice(-n+1))'],
+  [codigo,'seguirAbertura(lugar)','seguirAbertura(lugar.slice(0,-3))'],
   [codigo,frase,'here'],[codigo,'Main subject clearly','Subject clearly'],
   [codigoK,'if (timing?.fotoManda3112)','if (i && timing?.fotoManda3112)'],
   [codigoK,'if (timing?.fotoManda3112)','if (!i && timing?.fotoManda3112)'],
@@ -201,11 +201,70 @@ for(const [fonte,de,para] of [
   assert.throws(()=>provaFoto(fonte===codigo?mutado:codigo,fonte===codigoK?mutado:codigoK),{code:'ERR_ASSERTION'},de)
 }
 console.log('PASS mutantes de abertura')
-const esperadas=(c,envio)=>envio.image_url?c.acoes.map(a=>a+', '+frase):pistas(c)
+const desligada=codigo.replace("UMA_TOMADA_3112: 'off' | 'public' = 'public'","UMA_TOMADA_3112: 'off' | 'public' = 'off'")
+assert.notEqual(desligada,codigo)
+const parte1=new Map([rota,lib].map(f=>[f,execFileSync('git',['show','6391b70b4:'+f],{encoding:'utf8',maxBuffer:5e6}).replaceAll('\r','')]))
+function conferirTomada(p,c,figura,foto){
+  const [topo,...linhas]=p.split('\n')
+  assert.match(topo,/ONE single continuous shot, with no cuts at all/)
+  assert.ok(topo.includes('There is only ONE '+figura+' in the film.'))
+  assert.match(topo,/Anything that falls or is put down stays exactly where it lands until the last frame; nothing appears twice\./)
+  assert.match(topo,/The camera never cuts and never jumps/)
+  assert.match(topo,/No dialogue, on-screen text or subtitles/)
+  assert.match(topo,/Follow the story literally.*off screen until they arrive/)
+  assert.doesNotMatch(p,/hard cut|\(shot \d|Final shot|push-in|FIXED SET|Main subject clearly visible/)
+  assert.equal(p.split(c.lugar??lugar).length-1,foto?0:1)
+  if(foto) assert.match(topo,/provided image is the first frame.*setting and light/)
+  else assert.ok(topo.includes(c.lugar??lugar))
+  assert.equal(linhas.length,3)
+  linhas.forEach((l,i)=>{
+    assert.match(l,i?/^\d+-\d+ s: still the same shot, /:/^0-\d+ s: /)
+    assert.ok(l.includes(c.acoes[i]),l)
+  })
+  assert.match(linhas[2],/walk in from the edge of the frame; everyone stays in frame until the end/)
+}
+function provaTomada(h) {
+  const cena=h.pistasDoRoteirista3112(contexto,roteiro(robo))
+  const inicio='15-second vertical 9:16 film, 3 shots with hard cuts. '
+  for (const foto of [true,false]) {
+    const cabeca=inicio+(foto?'The provided image is the first frame of shot 1.':'REFERENCES: The first reference image shows the robot.')
+    const planos=pistas(robo).map((p,i)=>['0-6','6-10','10-15'][i]+' s (shot '+(i+1)+', hard cut): Photoreal film. '+(foto?cena.fotoManda(p):p)+'.')
+    const antes=[cabeca+' Every hard cut advances the action.'.repeat(24),...planos].join('\n')
+    const mudar=p=>h.umaTomada3112(p,cena,'robot')
+    const novo=mudar(antes)
+    conferirTomada(novo,robo,'robot',foto)
+    assert.ok(novo.length<antes.length)
+    assert.deepEqual(novo.match(/\d+-\d+ s/g),['0-6 s','6-10 s','10-15 s'])
+    assert.equal(mudar(antes.replace('6-10','7-10')),antes.replace('6-10','7-10'))
+    const chega=mudar([cabeca+' Every hard cut advances the action.'.repeat(24),...planos.slice(0,2),planos[2].replace('Photoreal film. ','Photoreal film. An old rusty robot walks in. ')].join('\n'))
+    assert.match(chega,/There is only ONE main character in the film\./)
+    assert.equal(mudar(antes.replace('10-15','10-14')),antes.replace('10-15','10-14'))
+  }
+}
+const mutacoesTomada=[
+  ["UMA_TOMADA_3112 !== 'public'","UMA_TOMADA_3112 === 'public'"],
+  ['ONE single continuous shot','three shots'],['still the same shot, ',''],['There is only ONE','There is a'],
+  ['nothing appears twice','things return'],['never cuts and never jumps','moves'],['everyone stays','everyone leaves'],
+  ['Keep absent characters off screen','Keep the cast'],['No dialogue, on-screen text','No dialogue'],
+  ['const lugar = foto ?', 'const lugar = false ?'],[".replaceAll(cena.lugar, '')",''],
+  ['nucleo && !outro && palavras','nucleo && palavras'],['+m[1] !== fim','false'],['fim === 15','true']
+]
+provaTomada(autorAtual)
+for(const [de,para] of mutacoesTomada){
+  assert.ok(codigo.includes(de),de)
+  assert.throws(()=>provaTomada(carregar(codigo.replace(de,para))),{code:'ERR_ASSERTION'},de)
+}
+console.log('PASS tomada',mutacoesTomada.length,'mutantes')
 const atual=await recibo(robo)
-const original=await recibo(robo,{},naBase)
+console.log('ROBO',JSON.stringify(atual.enviado))
 assert.ok(atual.enviado.image_url)
-assert.equal(atual.enviado.prompt,original.enviado.prompt.replaceAll(robo.lugar,frase))
+conferirTomada(atual.enviado.prompt,robo,'robot',true)
+const jardineiro=await recibo(historias[1])
+console.log('FICHA',JSON.stringify(jardineiro.enviado))
+assert.ok(jardineiro.enviado.image_urls?.length)
+conferirTomada(jardineiro.enviado.prompt,historias[1],'gardener',false)
+const paraVidu=atual.r.mundo.load('lib/cinematic/reservaVidu3112.ts').traduzirVidu3112
+assert.ok(paraVidu(jardineiro.enviado).ok)
 assert.equal(assina(atual).scene_fal_inputs[0].prompt,atual.enviado.prompt)
 const reserva=assina(atual).kling4_trial.kling4_reserva.input
 assert.equal(reserva.start_image_url,atual.enviado.image_url)
@@ -216,20 +275,40 @@ const fotos=atual.r.pedidos.filter(p=>p.url.includes('/flux/'))
 assert.ok(fotos.length && JSON.stringify(fotos[0].corpo).includes(robo.lugar))
 robo.acoes.forEach((a,i)=>{
   const pista=a+', '+frase
-  assert.ok(atual.enviado.prompt.split('\n')[i+1].includes(pista))
+  assert.ok(atual.enviado.prompt.split('\n')[i+1].includes(a))
   assert.ok(reserva.multi_prompt[i].prompt.includes(pista))
 })
 assert.ok(!JSON.stringify(reserva).includes(robo.lugar))
 assert.deepEqual(assina(atual).kling4_trial.scene_plan.map(p=>p.text),robo.falas)
 console.log('PASS foto, Omni, Vidu e Kling')
-comparar(original,await recibo(robo,{},(f,t)=>f===lib?fotoOff:t))
+const load=atual.r.mundo.load
+for (const [film,c] of [[atual,robo],[jardineiro,historias[1]]]) {
+  const p=film.enviado.prompt
+  const partes=load('lib/conferenteDoPedido2712.ts').cenasDoEnvio2712([film.enviado])
+  const juiz=load('lib/juizDoPlanoV3.ts').planosDosBlocosV3([p],[],c.falas)
+  assert.equal(partes.length,3)
+  assert.equal(juiz.length,3)
+  const avaliacao=load('lib/regua95/coherenceV2.ts').sceneLinesV2([{scene:1,spoken:c.falas.join(' '),prompt:p}])
+  c.acoes.forEach((a,i)=>{
+    assert.ok(juiz[i].prompt.includes(a) && partes[i].includes(a))
+    assert.equal(juiz[i].fala,c.falas[i])
+    assert.ok(avaliacao.includes('\n'+p.split('\n')[i+1]))
+  })
+}
+console.log('PASS leitores dos três intervalos')
+const semTomada=await recibo(robo,{},(f,t)=>f===lib?desligada:t)
+comparar(semTomada,await recibo(robo,{},(f,t)=>parte1.get(f)??t))
+const anterior=semTomada.enviado.prompt
+assert.ok(atual.enviado.prompt.length<anterior.length)
+assert.deepEqual(atual.enviado.prompt.match(/\d+-\d+ s/g),anterior.match(/\d+-\d+ s/g))
+assert.deepEqual(assina(semTomada).kling4_trial.kling4_reserva.input,reserva)
+const original=await recibo(robo,{},naBase)
+assert.equal(anterior,original.enviado.prompt.replaceAll(robo.lugar,frase))
+comparar(original,await recibo(robo,{},(f,t)=>f===lib?fotoOff.replace("UMA_TOMADA_3112: 'off' | 'public' = 'public'","UMA_TOMADA_3112: 'off' | 'public' = 'off'"):t))
 console.log('PASS off contra 6b45f5718')
-for(const [c,extra] of [[espanhol,{}],[robo,{prompt:script(robo).replace('warm ceiling lights','bright sunlight')}],[historias[1],{}]]){
+for(const [c,extra] of [[espanhol,{}],[robo,{prompt:script(robo).replace('warm ceiling lights','bright sunlight')}]]){
   const novo=await recibo(c,extra)
-  if(c===historias[1]) {
-    assert.ok(novo.enviado.image_urls.length)
-    pistas(c).forEach(p=>assert.ok(novo.enviado.prompt.includes(p)))
-  } else assert.ok(!assina(novo)?.cena_do_roteirista)
+  assert.ok(!assina(novo)?.cena_do_roteirista)
   comparar(novo,await recibo(c,extra,naBase))
 }
 console.log('PASS off, espanhol, edição e ficha contra 6b45f5718')
@@ -324,10 +403,10 @@ for(const c of historias){
   assert.ok(ficha[0].protagonista && ficha[0].origem==='autor')
   assert.ok(r.json.cena_do_roteirista.leitura_ok)
   assert.equal(Object.keys(r.json.cena_do_roteirista).sort().join(','),'entrou,leitura_ok,ms')
-  const planos=enviado.prompt.split('\n').filter(t=>t.includes('(shot '))
-  esperadas(c,enviado).forEach((t,i)=>assert.ok(planos[i]?.includes(t),planos[i]??'sem plano'))
+  const planos=enviado.prompt.split('\n').slice(1)
+  c.acoes.forEach((t,i)=>assert.ok(planos[i]?.includes(t),planos[i]??'sem plano'))
   assert.ok(enviado.prompt.includes(c.main))
-  if(c===boxeador) assert.ok(enviado.prompt.includes('Identity: '+c.main) && !enviado.prompt.includes('Identity: A slim'))
+  if(c===boxeador) assert.ok(enviado.prompt.includes('There is only ONE boxer') && !enviado.prompt.includes('Identity: A slim'))
 }
 for(const resposta of [null,chegou]){
   const {r,chamadas,enviado}=await filmar(boxeador,{resposta})
@@ -336,7 +415,7 @@ for(const resposta of [null,chegou]){
   assert.equal(chamadas.filter(descritor).length,0)
   assert.equal(r.json.quality_snapshot?.characters?.length ?? 0,0)
   assert.doesNotMatch(enviado.prompt,/no people|no human/i)
-  esperadas(boxeador,enviado).forEach(p=>assert.ok(enviado.prompt.includes(p),p))
+  boxeador.acoes.forEach(p=>assert.ok(enviado.prompt.includes(p),p))
   assert.doesNotMatch(enviado.prompt,/Identity: [^.]*slim man/i)
 }
 {
@@ -347,7 +426,7 @@ for(const resposta of [null,chegou]){
   assert.ok(r.json.cena_do_roteirista?.leitura_ok)
   assert.equal(r.json.quality_snapshot.characters[0].canonica,boxeador.main)
   assert.equal(chamadas.filter(descritor).length,0)
-  esperadas(pt,enviado).forEach(p=>assert.ok(enviado.prompt.includes(p),p))
+  pt.acoes.forEach(p=>assert.ok(enviado.prompt.includes(p),p))
 }
 {
   // Famoso na pista: nunca chega ao motor.
