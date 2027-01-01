@@ -9,6 +9,15 @@ import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 import { readFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 
+// Os filmes de cada comparação compartilham um processo.
+const lotes=['casa','cliente','motor','historias','ensaio']
+const lote=process.argv.find(a=>a.startsWith('--lote='))?.slice(7)
+if(!lote){
+  for(const nome of lotes)
+    execFileSync(process.execPath,[process.argv[1],'--lote='+nome],{stdio:'inherit'})
+  process.exit(0)
+}
+assert.ok(lotes.includes(lote),lote)
 const rota = 'app/api/generate-video-cinematic/route.ts', lib = 'lib/cinematic/cenaDoRoteirista3112.ts'
 const lugar = 'a narrow flower shop with a bare brick wall behind the counter, under warm ceiling bulbs'
 const boxeador = {
@@ -27,7 +36,13 @@ async function filmar(c, {resposta=c,extra={},source,email=cliente,perfil,oferta
   const chamadas=[], fotos=new Map()
   const r=await pedirFilme({email,perfil,tabelas,script:script(c),idea:'A '+c.main.split(',')[0].replace(/^The /,'')+' with a secret', segundosDaVoz:14,
     corpo:{script_mode:'verbatim',voice_mode:'narrator',dialogue_or_ask:false,dialogue_idea:null,look:'photoreal',look_source:'create_film',...extra},
-    source:abertura ? source : modos0101('off','off','off',source),
+    source:(f,t)=>{
+      const texto=(abertura ? source : modos0101('off','off','off',source))?.(f,t) ?? t
+      // Complete só o registro histórico antes da assinatura. Compare inclusive o hash.
+      if(f!==rota || texto.includes('tomada_0101')) return texto
+      return texto.replace('response = { ...response, cena_do_roteirista: relatoRoteirista3112 }',
+        "response = { ...response, cena_do_roteirista: { ...relatoRoteirista3112, tomada_0101: response.scene_fal_inputs?.[0]?.prompt?.includes('ONE single continuous shot') ? 'uma' : 'desligada' } }")
+    },
     redeAntes:oferta ? async url=>{
       if (!url.includes('/requests/') || url.includes('/status')) return null
       if (!fotos.has(url)) fotos.set(url,'https://v3.fal.media/files/opening-'+(fotos.size+1)+'.jpg')
@@ -272,12 +287,12 @@ for(const [de,para] of mutacoesTomada){
   assert.throws(()=>provaTomada(carregar(codigo.replace(de,para))),{code:'ERR_ASSERTION'},de)
 }
 console.log('PASS tomada',mutacoesTomada.length,'mutantes')
-{
+if(lote==='casa'||lote==='cliente'){
   const casa=createOfflineLoader()('lib/internalAccounts.ts').INTERNAL_EXACT_EMAILS[0]
   const uid='11111111-1111-4111-8111-111111111111'
   const prova=(pose_0101='moving',c=robo)=>({events:[{name:'script_proof_2212',user_id:uid,
     metadata:{sha256:crypto.createHash('sha256').update(script(c)).digest('hex'),pose_0101}}]})
-  const arquivos=[rota,lib,...['falaLongaGratis2212','criticoStill','olhoDoConferente2712'].map(n=>'lib/cinematic/'+n+'.ts')]
+  const arquivos=[rota,lib,...['desenhoFichaRota0312','falaLongaGratis2212','criticoStill','olhoDoConferente2712'].map(n=>'lib/cinematic/'+n+'.ts')]
   const naRevisao=ref=>{
     const base=new Map(arquivos.map(f=>[f,execFileSync('git',['show',ref+':'+f],{encoding:'utf8',maxBuffer:5e6})]))
     return (f,t)=>base.get(f)??t
@@ -285,18 +300,12 @@ console.log('PASS tomada',mutacoesTomada.length,'mutantes')
   const interno=modos0101('internal'), publico=modos0101('public')
   const gerar=(source,email=casa,extra={},pose)=>recibo(robo,extra,source,{abertura:true,email,tabelas:prova(pose)})
   const foto=z=>z.r.pedidos.filter(x=>x.url.includes('/flux/')).map(x=>(typeof x.corpo==='string'?JSON.parse(x.corpo):x.corpo).prompt).find(t=>t.includes('Opening shot:'))
-  // Mesmo som de cena nos dois lados da comparação da abertura interna.
-  const antes=await gerar(fichaHistorica0101(modos0101('off','off','internal',naRevisao('4647776df'))))
-  assert.match(antes.enviado.prompt,/SOUND: only the natural sounds/)
-  // O rascunho é mais novo que as duas revisões: fica desligado deste lado.
-  const semRascunho=fonte=>(f,t)=>{const c=fonte?.(f,t)??t;return f==='lib/cinematic/rascunho0101.ts'?c.replace("Modo = 'internal'","Modo = 'off'"):c}
-  comparar(antes,await gerar(semRascunho(fichaHistorica0101(modos0101('off','off','internal')))))
+  if(lote==='cliente'){
   const anteriorCliente=await gerar(desligado0101,cliente)
   comparar(await gerar(mainDesligada0101(),cliente),anteriorCliente)
   comparar(await gerar(fichaHistorica0101(modos0101('off','off','off',naRevisao('d660b6542'))),cliente),
     await gerar(fichaHistorica0101(desligado0101),cliente))
   comparar(anteriorCliente,await gerar(interno,cliente))
-  const depois=await gerar(interno)
   const aberto=await gerar(publico,cliente)
   const prefixo=foto(anteriorCliente).split('Film visual medium:')[0]
   assert.ok(prefixo.includes('clothed'))
@@ -307,6 +316,29 @@ console.log('PASS tomada',mutacoesTomada.length,'mutantes')
   assert.match(aberto.enviado.prompt,/SOUND: only the natural sounds/)
   assert.ok(assina(aberto).kling4_trial.som_de_cena_0101)
   assert.match(JSON.stringify(aberto.chamadas),/Size alone is never a defect/)
+  const relojoaria={main:'The watchmaker in a green apron',kind:'human',gender:'man',
+    lugar:'in the little clock shop beside walnut shelves, where morning light falls across a long wooden counter',
+    acoes:['The watchmaker in a green apron lifts a silver pendulum with both hands above a small wooden stool',
+      'The same watchmaker leans closer and spots a tiny sparrow swinging beneath the silver pendulum',
+      'The smiling watchmaker gently hangs a second swing from the beam for the other waiting bird'],
+    falas:['The watchmaker hears a chirp each time the pendulum swings.',
+      'He bends down and finds a sparrow riding on it.',
+      'He makes another swing so its mate can ride along.']}
+  for(const resposta of [relojoaria,null]){
+    const x=await recibo(relojoaria,{},publico,{abertura:true,email:cliente,tabelas:prova('moving',relojoaria),resposta})
+    const reciboAssinado=assina(x)
+    assert.equal(reciboAssinado.cena_do_roteirista.leitura_ok,!!resposta)
+    assert.equal(reciboAssinado.cena_do_roteirista.tomada_0101,'uma')
+    const p=x.enviado.prompt
+    assert.match(p,/ONE single continuous shot/)
+    assert.doesNotMatch(p,/This shot shows only|any writing on it|hard cut/)
+    const planos=reciboAssinado.kling4_trial.kling4_reserva.input.multi_prompt
+    relojoaria.acoes.forEach((a,i)=>{
+      assert.ok(p.split('\n')[i+1].includes(a),p)
+      assert.ok(planos[i].prompt.includes(a) && Array.from(planos[i].prompt).length<=512,planos[i].prompt)
+    })
+  }
+  console.log('PASS relojoaria no envio e na reserva com e sem ficha')
   // A ficha aceita e as fotos de cena têm endereços distintos, do pedido ao recibo.
   const solo={...historias[1],acoes:['The gardener in a brown coat walks past the basket carrying a red rose',
     'The same gardener crosses the shop to the door','The gardener puts the rose on the step'],
@@ -343,6 +375,14 @@ console.log('PASS tomada',mutacoesTomada.length,'mutantes')
   const flux=bases.length+1
   assert.deepEqual(x.r.evento('custo_fotos_3112'),[{etapa:'inicio',flux,nano:0,fotos_milliusd:valorFotos3112(flux,0)}])
   console.log('PASS cliente em movimento, ficha como referência, bases descartadas',bases.length,'milliUSD',valorFotos3112(bases.length,0))
+  }else{
+  // Mesmo som de cena nos dois lados da comparação da abertura interna.
+  const antes=await gerar(fichaHistorica0101(modos0101('off','off','internal',naRevisao('4647776df'))))
+  assert.match(antes.enviado.prompt,/SOUND: only the natural sounds/)
+  // O rascunho é mais novo que as duas revisões: fica desligado deste lado.
+  const semRascunho=fonte=>(f,t)=>{const c=fonte?.(f,t)??t;return f==='lib/cinematic/rascunho0101.ts'?c.replace("Modo = 'internal'","Modo = 'off'"):c}
+  comparar(antes,await gerar(semRascunho(fichaHistorica0101(modos0101('off','off','internal')))))
+  const depois=await gerar(interno)
   assert.ok(antes.enviado.image_url && depois.enviado.image_url)
   assert.match(foto(antes),/Medium shot, subject centered/)
   const seguranca=foto(antes).split('Film visual medium:')[0]
@@ -413,8 +453,10 @@ console.log('PASS tomada',mutacoesTomada.length,'mutantes')
   assert.equal(ler({}),'PASS')
   assert.equal(ler({subject_kind_ok:false}),'FAIL')
   assert.equal(ler({anatomy_defect:true}),'FAIL')
-  console.log('PASS EM PE abertura, Cartoon, prova, crítico, cliente contra d660b6542 e off contra 4647776df')
+  }
+  console.log('PASS EM PE',lote==='cliente'?'cliente contra d660b6542':'abertura, Cartoon, prova, crítico e off contra 4647776df')
 }
+if(lote==='motor'){
 const atual=await recibo(robo)
 console.log('ROBO',JSON.stringify(atual.enviado))
 assert.ok(atual.enviado.image_url)
@@ -459,6 +501,7 @@ for (const [film,c] of [[atual,robo],[jardineiro,historias[1]]]) {
 }
 console.log('PASS leitores dos três intervalos')
 const semTomada=await recibo(robo,{},(f,t)=>f===lib?desligada:t)
+assert.equal(assina(semTomada).cena_do_roteirista.tomada_0101,'desligada')
 comparar(semTomada,await recibo(robo,{},(f,t)=>parte1.get(f)??t))
 const anterior=semTomada.enviado.prompt
 assert.ok(atual.enviado.prompt.length<anterior.length)
@@ -527,6 +570,8 @@ for(const [de,para] of falhas){
   await assert.rejects(()=>leitura(codigo.replace(de,para)),{code:'ERR_ASSERTION'},de)
 }
 console.log('Prazo, cancelamento e reserva',falhas.length,'mutantes mortos')
+}
+if(lote==='historias'){
 for (const referencia of [false,true]) {
   const forjada='https://v3.fal.media/files/forged.jpg'
   const {r,chamadas,enviado,fotos}=await filmar(historias[referencia?1:3],{perfil:pago,oferta:true,extra:{abertura_3112:{de:'texto',url:forjada}}})
@@ -564,7 +609,8 @@ for(const c of historias){
   assert.equal(ficha[0].canonica,c.main)
   assert.ok(ficha[0].protagonista && ficha[0].origem==='autor')
   assert.ok(r.json.cena_do_roteirista.leitura_ok)
-  assert.equal(Object.keys(r.json.cena_do_roteirista).sort().join(','),'entrou,leitura_ok,ms')
+  assert.equal(Object.keys(r.json.cena_do_roteirista).sort().join(','),'entrou,leitura_ok,ms,tomada_0101')
+  assert.equal(r.json.cena_do_roteirista.tomada_0101,'uma')
   const planos=enviado.prompt.split('\n').slice(1)
   c.acoes.forEach((t,i)=>assert.ok(planos[i]?.includes(t),planos[i]??'sem plano'))
   assert.ok(enviado.prompt.includes(c.main))
@@ -599,6 +645,8 @@ for(const resposta of [null,chegou]){
   assert.doesNotMatch(JSON.stringify(enviado??''),/Musk/)
 }
 console.log('OK motor, ficha, reserva, outra língua, famoso')
+}
+if(lote==='ensaio'){
 const casa=createOfflineLoader()('lib/internalAccounts.ts').INTERNAL_EXACT_EMAILS[0]
 const ensaio={email:casa,extra:{dry_run:true,como_cliente:true}}
 const dry=await filmar(boxeador,ensaio)
@@ -623,4 +671,5 @@ assert.ok(depois.chamadas.some(descritor) && !depois.chamadas.some(autor))
 assert.equal(JSON.stringify(depois.enviado),JSON.stringify(antes.enviado))
 assert.equal(JSON.stringify(depois.r.json.scene_prompts),JSON.stringify(antes.r.json.scene_prompts))
 console.log('PASS dry_run, exclusões e off contra 273050859')
+}
 process.exit(0)

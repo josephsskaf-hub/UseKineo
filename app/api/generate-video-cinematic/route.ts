@@ -543,7 +543,8 @@ import { ehIdeiaSolta } from '@/lib/meta95/ideiaNoEscritor' // KINEO-K4-SUJEITO-
 import { segundaLeituraDaGente, segundaLeituraLigada, SEGUNDA_LEITURA_DA_GENTE_1911, SEGUNDA_LEITURA_EVENTO } from '@/lib/cinematic/segundaLeituraDaGente1911' // KINEO-SEGUNDA-LEITURA-DA-GENTE-1911 — B1(c)
 import { ancorasComIdadeDoTexto, fichaIdadeLigada, FICHA_IDADE_ESCRITA_1911, nomesComIdadeEscrita, idadeEscritaDoNome } from '@/lib/cinematic/elencoTrava' // KINEO-FICHA-IDADE-ESCRITA-1911 — B1(b)
 import { pedidoSom0101 } from '@/lib/cinematic/pedidoSomDeCena0101'
-import { pistasDoRoteirista3112, iniciarAbertura3112, umaTomada3112 } from '@/lib/cinematic/cenaDoRoteirista3112'
+import { pistasDoRoteirista3112, iniciarAbertura3112, umaTomada3112, cenasInteiras0101, type Tomada0101 } from '@/lib/cinematic/cenaDoRoteirista3112'
+import { promptDaSecao } from '@/lib/kling4QuatroPlanos'
 import { lerElencoDoAutor2912 } from '@/lib/cinematic/elencoDoAutor2912'
 import { pedirElencoSemantico, CONFERENCIA_ELENCO_VERSAO_LEITOR_SEGURO, aplicarElencoSemantico, relatoDoElencoSemantico, fichaLiteralConferida, aceitaPapelDasCenas } from '@/lib/cinematic/elencoSemantico' // KINEO-PROTAGONISTA-SEEDANCE-0111 — o elenco lido pelo sentido (protagonista nomeado), falha segura = o determinístico
 import { aparenciaLigada, KINEO_APARENCIA_DO_PEDIDO_1311, APARENCIA_1311_VERSAO } from '@/lib/cinematic/aparenciaDoPedido1311' // KINEO-APARENCIA-DO-PEDIDO-1311
@@ -4301,7 +4302,7 @@ ${prompt}`) } catch { return null } })()
     const registrarJuizPlano = (v: JuizPlanoVeredito) => writeServerEvent({ name: JUIZ_PLANO_EVENT, userId: user.id, path: '/api/generate-video-cinematic', sessionId: generationId, metadata: { generation_id: generationId, dry_run: body.dry_run === true, ...v } }) // KINEO-JUIZ-PLANO-0111 — evento juiz_plano_verdict, UMA vez por filme, gravado depois da resposta (waitUntil); dry_run só no ensaio de $0 (dry_run:'stills' não chega ao juiz no clássico e no hollywood é render pago); só o veredito (citações ≤ 120 caracteres), nunca vai ao cliente
     let personagemRelatoFinal: RelatoPersonagem | null = null // KINEO-META95-PERSONAGEM-2010 — o relato da folha (contagens, vereditos, custo), preenchido no bloco da folha; null = nada entra na resposta
     let elencoTravaRelato: RelatoElencoTrava | null = null // KINEO-ELENCO-TRAVA-0311 — por cena: quem está, a referência que a cena teve (ok/retry_ok/vizinha/texto_ficha), as folhas e o prompt do still com folha — o portão do filme grátis lê do claim assinado
-    let relatoRoteirista3112: { entrou: boolean; leitura_ok: boolean; ms: number } | undefined
+    let relatoRoteirista3112: { entrou: boolean; leitura_ok: boolean; ms: number; tomada_0101?: Tomada0101 } | undefined
     const publishCinematicResponse = async (
       response: Record<string, unknown>,
       requestIds: CinematicRequestId[],
@@ -11323,7 +11324,13 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
         if (acoes2312.some(Boolean)) { parsedScript.segments.forEach((s, j) => { Object.assign(s, { acaoPronta: acoes2312[j] }) }); rastro1911.versao = `${rastro1911.versao}+${ACAO_DA_METADE_2312_VERSAO}` } // a versão vai ao claim: dá para medir
       } catch { /* prazo ou erro: as metades de hoje */ }
     }
-    if (!alteradas2912.size && kling4DescritorForte1911 && descricoesDasSecoesK4) promptsDeCenaInteira(kling4PromptsDasCenas1911, parsedScript.segments, scenes.map((s) => s.voiceover ?? '')).forEach((p, i) => { kling4Prompts[i] = p }) // KINEO-DESCRITOR-FORTE-1911 (A2): a cena de uma seção só nasce da descrição da sua seção
+    // As mesmas pistas depois da conferência de nomes de terceiro: a parte que perdeu o nome volta à fala, aqui e no texto inteiro do motor.
+    const pistasConferidas0101 = typeof pistasAutor3112 !== 'undefined' && pistasAutor3112 && cenaAutor3112 && descricoesDasSecoesK4 ? await descricoesDasSecoesK4 : null
+    if (pistasConferidas0101 && cenaAutor3112) {
+      pistasConferidas0101.forEach((descricao, i) => {
+        kling4Prompts[i] = promptDaSecao(kling4PromptsDasCenas1911[i], { ...parsedScript.segments[i], descricao }, { lugarAutor: cenaAutor3112.lugar })
+      })
+    } else if (!alteradas2912.size && kling4DescritorForte1911 && descricoesDasSecoesK4) promptsDeCenaInteira(kling4PromptsDasCenas1911, parsedScript.segments, scenes.map((s) => s.voiceover ?? '')).forEach((p, i) => { kling4Prompts[i] = p }) // KINEO-DESCRITOR-FORTE-1911 (A2): a cena de uma seção só nasce da descrição da sua seção
     // KINEO-DESCRITOR-FORTE-1911 (A2) — a revisão antes do envio, num lugar só (o envio real e o ensaio do dry_run): juiz do plano + nome próprio, reescrita só das
     // seções apontadas, pelo modelo forte, com a nota junto do Topic; a cena de uma seção só volta a nascer da sua descrição. `rejulgar` = só o ensaio.
     const julgarA2 = async (planos: string[], falas: string[], conferirCenaA2 = false) => esperarJuizDoPlano(iniciarJuizDoPlano({ fase0101: 'juizFinal', conferirCenaA2, ...planoDoEnvio({ kling4Candidato: true, kling4Input: () => ({ multi_prompt: planos.map((p) => ({ prompt: p })) }), falas, inputs: [] }), engine: 'kling4', pedido: prompt, verbatim, seconds: duration }, { tetoMs: A2_TETO_DO_JUIZ_MS }), A2_TETO_DO_JUIZ_MS)
@@ -11441,9 +11448,12 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
       const e = kling4PorSecao({ prompts: kling4Prompts, approvedStills: kling4ApprovedStills, timing: kling4Timing })
       const wire = buildKling4TrialInput(e.prompts, e.approvedStills, e.timing)
       const casa0812K4 = typeof casaExata0212 !== 'undefined' && casaExata0212 === true // KINEO-MOTORES-GUIAS-0812 (typeof: fatias dos guardiões)
-      const usarTomada3112 = (texto: string) => typeof pistasAutor3112 !== 'undefined' && pistasAutor3112 &&
+      // Nome de terceiro no lugar tira as três pistas: sem nenhuma delas, o lugar escrito também não volta ao pedido.
+      const semPistas0101 = typeof pistasConferidas0101 !== 'undefined' && !!pistasConferidas0101 && !pistasConferidas0101.some(Boolean)
+      const usarTomada3112 = (texto: string) => typeof pistasAutor3112 !== 'undefined' && pistasAutor3112 && !(typeof semPistas0101 !== 'undefined' && semPistas0101) &&
         typeof cenaAutor3112 !== 'undefined' && cenaAutor3112 && typeof umaTomada3112 === 'function'
-        ? umaTomada3112(texto, cenaAutor3112, typeof elencoDoAjuste !== 'undefined' ? elencoDoAjuste[0]?.nucleo : null, typeof andando0101 !== 'undefined' && andando0101) : texto
+        ? umaTomada3112(texto, cenaAutor3112, typeof elencoDoAjuste !== 'undefined' ? elencoDoAjuste[0]?.nucleo : null, typeof andando0101 !== 'undefined' && andando0101,
+          motivo => { if (typeof relatoRoteirista3112 !== 'undefined') relatoRoteirista3112.tomada_0101 = motivo }) : texto
       let umaSo0101 = false
       const tomada3112 = (texto: string) => {
         const novo = usarTomada3112(texto)
@@ -11527,7 +11537,18 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
       // KINEO-ACAO-INTEIRA-NO-GEMINI-2412 — o fim da ação que o teto de 512 do Kling 4 cortou volta só ao texto do Gemini, com a mesma limpeza de nomes dos planos.
       // Plano escrito à mão e personagem fixo ficam como estão; a reserva do Kling 4 (wire.input) não muda. (typeof: as fatias dos guardiões)
       const acaoInteira2412: { planos: number[] } = { planos: [] }
+      // A cena escrita pelo autor vai inteira ao motor. Os outros roteiros seguem a regra de sempre, logo abaixo.
+      const limparNomes0101 = (p: string) => {
+        const q = papel2511 ? papel2511(p) : p
+        const contexto = [...e.prompts, ...(e.timing?.voiceovers ?? []), ...(typeof classicScenePrompts === 'undefined' ? [] : classicScenePrompts)].join('\n')
+        return typeof semFamosoNoTextoDoMotor2511 === 'function' ? semFamosoNoTextoDoMotor2511(q, { contexto, ordem: [ru?.nomes?.[0], ru?.segundo?.nomes?.[0]] }) : q
+      }
+      const cenaDoAutor0101 = (texto: string) => typeof pistasAutor3112 !== 'undefined' && pistasAutor3112 &&
+        typeof cenaAutor3112 !== 'undefined' && cenaAutor3112 && typeof cenasInteiras0101 === 'function'
+        ? cenasInteiras0101(texto, { ...cenaAutor3112, pistas: (typeof pistasConferidas0101 !== 'undefined' && pistasConferidas0101) || cenaAutor3112.pistas }, limparNomes0101) : null
       const comAcaoInteira2412 = (texto: string): string => {
+        const doAutor = cenaDoAutor0101(texto)
+        if (doAutor !== null) return doAutor
         if (typeof acaoInteiraNoGemini2412 !== 'function' || typeof classicScenePrompts === 'undefined' || (e.timing?.manualShots === true && (typeof planScenes === 'undefined' || planScenes.length > 0 || body.globalStyle !== undefined) /* MARCADOR-SEM-ACAO-2712 — só a cena que a pessoa editou na tela fica como está; o roteiro com marcadores de busca não é plano escrito à mão */ && !(typeof fielAoPedido2612 !== 'undefined' && fielAoPedido2612 && elencoDoPlano2612().some((x) => x.canonica.includes(DO_PEDIDO_2612)))) || e.timing?.fixedCharacter) return texto // KINEO-FICHA-FIEL-2612: a ficha inteira ocupa mais do plano curto; a ação escrita pelo autor também volta inteira
         const contexto = [...e.prompts, ...(e.timing?.voiceovers ?? []), ...classicScenePrompts].join('\n')
         const partes2712 = typeof parsedScript === 'undefined' ? null : (e.planos ?? (parsedScript.segments.length === classicScenePrompts.length ? classicScenePrompts.map((_, i) => [i]) : null))?.flatMap((g, cena) => g.map((j) => ({ cena, pista: parsedScript.segments[j]?.pexelsQuery ?? '', pronta: (parsedScript.segments[j] as { acaoPronta?: string | null } | undefined)?.acaoPronta ?? null }))) ?? null // MARCADOR-SEM-ACAO-2712 — de que parte do roteiro é cada plano
