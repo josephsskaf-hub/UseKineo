@@ -1,0 +1,31 @@
+[
+ [
+  "test-cena-do-roteirista-3112.mjs",
+  "test-quem-chega-0101.mjs"
+ ],
+ [
+  "test-cena-para-todos-3012.mjs",
+  "test-som-de-cena-0101.mjs"
+ ],
+ [
+  "test-critico-observa-0911.mjs",
+  "test-support/sem-historia-3112.mjs"
+ ],
+ [
+  "test-escritor-do-filme-2512.mjs",
+  "test-tomada-longa-0101.mjs"
+ ],
+ [
+  "test-escritor-fiel-0101.mjs",
+  "test-trial-omni-0212.mjs"
+ ],
+ [
+  "test-ficha-rapida-3112.mjs"
+ ],
+ [
+  "test-historia-3112.mjs"
+ ],
+ [
+  "test-preparo-1-3112.mjs"
+ ]
+]
