@@ -1,3 +1,4 @@
+import { modoRascunho, provarRascunho } from './test-support/rascunho-todos-0101.mjs'
 // node tests/som-de-cena-0101.mjs — rotas reais em memória, sem rede, SDK ou banco externo.
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
@@ -44,6 +45,8 @@ async function filme({email=casa,source,extra={},queda=false,ouvido={text:'',wor
     corpo:{script_mode:'verbatim',voice_mode:'narrator',dialogue_or_ask:false,dialogue_idea:null,look:'photoreal',look_source:'create_film',...extra},
     escuta: c => c.file.type === 'video/mp4' ? ouvido : null,
     redeAntes: async (url,init) => {
+      if(url.endsWith('/trim-video'))return J({video:{url:'https://v3.fal.media/corte.mp4'}})
+      if(url.includes('/upscale?'))return J({request_id:'abcd1234'})
       const req = /queue\.fal\.run\/google\/.*requests\/([0-9a-f-]+)(\/status)?$/.exec(url)
       if (req) return req[2] ? J({request_id:req[1],status:'COMPLETED'}) : J({video:{url:clipe}})
       if (url===clipe) return new Response(Buffer.alloc(20000))
@@ -70,8 +73,9 @@ async function filme({email=casa,source,extra={},queda=false,ouvido={text:'',wor
 }
 async function montar({r,fontes}) {
   const x=r.mundo, g=r.json.generationId, host='https://www.usekineo.com/api/'
-  const st=await x.load('@/app/api/cinematic-clip-status/route.ts').GET(new x.NextRequest(host+'cinematic-clip-status?generationId='+g+'&ids='+encodeURIComponent(JSON.stringify(r.json.fal_request_ids))))
-  const sj=await st.json()
+  const consultar=()=>x.load('@/app/api/cinematic-clip-status/route.ts').GET(new x.NextRequest(host+'cinematic-clip-status?generationId='+g+'&ids='+encodeURIComponent(JSON.stringify(r.json.fal_request_ids))))
+  let sj=await (await consultar()).json()
+  if(sj.pending)sj=await (await consultar()).json()
   assert.equal(sj.clips?.[0]?.url,clipe,JSON.stringify(sj).slice(0,200))
   const body=JSON.stringify({generationId:g,clip_urls:[clipe],voiceover_script:r.json.voiceover_script,duration:15,quality:'cinematic_ai',aspect:'9:16',language:'en',title:'x',scene_captions:['']})
   const go=()=>x.load('@/'+montagem).POST(new x.NextRequest(host+'compose',{method:'POST',headers:{'content-type':'application/json'},body}))
@@ -84,7 +88,7 @@ async function montar({r,fontes}) {
 }
 if(!process.argv.includes('--rapido')) {
 // A referência histórica envia 720p. Isole o som na comparação interna e mantenha as duas chaves ativas para o cliente.
-const semRascunho=(f,t)=>f==='lib/cinematic/rascunho0101.ts'?t.replace("RASCUNHO_0101: Modo = 'internal'","RASCUNHO_0101: Modo = 'off'"):t
+const semRascunho=modoRascunho('off')
 const atual=await filme({source:semRascunho})
 assert.equal(atual.omni.resolution,'720p')
 assert.ok(atual.omni)
@@ -100,9 +104,9 @@ console.log('OK nascimento, consulta, montagem e repetição')
 
 for(const email of [casa,cliente]) {
   const anterior=await filme({source:main,email})
-  const desligado=await filme({source:(f,t)=>modo('off')(f,email===casa?semRascunho(f,t):t),email})
+  const desligado=await filme({source:modoRascunho('off',modo('off')),email})
   assert.equal(JSON.stringify(desligado.omni),JSON.stringify(anterior.omni),'off x main')
-  const ativo=email===casa?atual:await filme({email,source:modo('internal')})
+  const ativo=email===casa?atual:await filme({email,source:modoRascunho('internal',modo('internal'))})
   const marca=ativo.assinado.kling4_trial
   if(email===cliente) {
     assert.equal(JSON.stringify(ativo.omni),JSON.stringify(anterior.omni),'cliente x main')
@@ -128,6 +132,8 @@ for(const email of [casa,cliente]) {
   }
 }
 const aberto=await filme({email:cliente})
+const fechadoSom=await filme({email:cliente,source:modoRascunho('internal')})
+await provarRascunho(aberto.r,aberto.omni,fechadoSom.omni)
 assert.ok(aberto.omni.prompt.includes(P.PEDIDO_SOM_0101))
 assert.equal(aberto.assinado.kling4_trial.som_de_cena_0101,true)
 assert.equal((await montar(aberto)).faixas.length,1)

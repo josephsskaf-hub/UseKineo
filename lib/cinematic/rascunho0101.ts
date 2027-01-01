@@ -1,3 +1,4 @@
+import { temMenor } from '@/lib/safety/resgate3112'
 import type { CinematicClaim } from './claim'
 import type { Motor2912 } from './motorCaiu2912'
 import type { Kling4TrialAdvance } from '@/lib/kling4TrialAsyncStatus'
@@ -9,7 +10,7 @@ import { usaTeto2912 } from './motorCaiu2912'
 import { idDaVez } from '@/lib/cronLease'
 
 type Modo = 'off' | 'internal' | 'public'
-export const RASCUNHO_0101: Modo = 'internal'
+export const RASCUNHO_0101: Modo = 'public'
 export const REGRAVA_0101: Modo = 'internal'
 export const PRAZO_0101 = 100_000
 const AMPLIAR = 'google/gemini-omni-flash/v1.2/upscale'
@@ -35,8 +36,9 @@ function regravar(email: string | null | undefined, modo: Modo = REGRAVA_0101) {
   return modo === 'public' || (modo === 'internal' && contaDaCasaExata(email))
 }
 
-export function preparar0101(email: string | null | undefined, modo: Modo = RASCUNHO_0101, cena?: { lugar: string; pistas: string[] } | null) {
+export function preparar0101(email: string | null | undefined, modo: Modo = RASCUNHO_0101, cena?: { lugar: string; pistas: string[] } | null, texto = '', ideia = '') {
   if (modo === 'off' || (modo === 'internal' && !contaDaCasaExata(email))) return
+  if (temMenor([texto, ideia, ...(cena?.pistas ?? [])].join(' '))) return
   // A oficina Omni reserva um centavo por corte de até quinze segundos.
   const estado: Estado = { inicio: Date.now(), corteUsd: 0.01 }
   if (cena?.pistas?.length === 3 && regravar(email)) {
@@ -73,8 +75,15 @@ export async function ampliar0101(args: Args, etapa: Estado, clipe: string, limi
   const aviso = endereco3112('fal', args.userId, args.generationId, perfil.data?.email)
   if (!aviso) return
   etapa.ampliando = Date.now()
-  const job = await enviar('https://queue.fal.run/' + AMPLIAR + '?fal_webhook=' + encodeURIComponent(aviso),
-    { video_url: video, resolution: '720p' }, Math.min(10000, limite - Date.now()))
+  const fila = 'https://queue.fal.run/' + AMPLIAR + '?fal_webhook=' + encodeURIComponent(aviso)
+  const solicitar = () => enviar(fila, { video_url: video, resolution: '720p' }, Math.min(10000, limite - Date.now()))
+  const job = await solicitar().catch(async erro => {
+    // Somente uma recusa explícita da fila. Uma resposta perdida pode ocultar um pedido aceito.
+    if (!(erro instanceof FilaCheia) || erro.espera > 3000 || limite - Date.now() < erro.espera + 65000) throw erro
+    await new Promise(resolve => setTimeout(resolve, erro.espera))
+    if (limite - Date.now() < 65000) throw erro
+    return solicitar()
+  })
   if (typeof job?.request_id === 'string' && job.request_id.length <= 512) etapa.pedido = job.request_id
 }
 
@@ -87,11 +96,19 @@ export function daFal(url: unknown): url is string {
   } catch { return false }
 }
 
+class FilaCheia extends Error {
+  constructor(readonly espera: number) { super('rate limited') }
+}
+
 async function enviar(url: string, input: object, limite: number) {
   const key = process.env.FAL_KEY
   if (!key || limite <= 0) throw Error('unavailable')
   const r = await fetch(url, { method: 'POST', headers: { Authorization: 'Key ' + key, 'Content-Type': 'application/json' },
     body: JSON.stringify(input), signal: AbortSignal.timeout(limite), cache: 'no-store' })
+  if (r.status === 429) {
+    const segundos = r.headers.get('retry-after') ?? '1'
+    if (/^\d+$/.test(segundos)) throw new FilaCheia(Math.max(1, Number(segundos)) * 1000)
+  }
   if (!r.ok) throw Error('refused')
   return r.json()
 }

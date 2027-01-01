@@ -1,5 +1,7 @@
 {
   "en": {
+    "The final film is sharper, with captions.": "The final film is sharper, with captions.",
+    "Tap for sound": "Tap for sound",
     "We spotted a mistake in this take. Filming it again.": "We spotted a mistake in this take. Filming it again.",
     "Hear the first line": "Hear the first line",
     "The rest is being filmed.": "The rest is being filmed.",
@@ -33,6 +35,8 @@
     "Hear the next line": "Hear the next line"
   },
   "pt": {
+    "The final film is sharper, with captions.": "O filme final terá mais nitidez e legendas.",
+    "Tap for sound": "Toque para ouvir",
     "We spotted a mistake in this take. Filming it again.": "Vimos um erro nesta tomada. Estamos gravando de novo.",
     "Hear the first line": "Ouvir a primeira frase",
     "The rest is being filmed.": "Estamos filmando o resto.",
@@ -66,6 +70,8 @@
     "Hear the next line": "Ouvir a próxima frase"
   },
   "es": {
+    "The final film is sharper, with captions.": "La versión final será más nítida y tendrá subtítulos.",
+    "Tap for sound": "Toca para oír",
     "We spotted a mistake in this take. Filming it again.": "Detectamos un error en esta toma. La estamos grabando de nuevo.",
     "Hear the first line": "Oír la primera frase",
     "The rest is being filmed.": "Estamos filmando el resto.",
@@ -99,6 +105,8 @@
     "Hear the next line": "Escuchar la siguiente frase"
   },
   "fr": {
+    "The final film is sharper, with captions.": "Le film final sera plus net et sous-titré.",
+    "Tap for sound": "Touchez pour le son",
     "We spotted a mistake in this take. Filming it again.": "Nous avons repéré une erreur dans cette prise. Nous la tournons à nouveau.",
     "Hear the first line": "Écouter la première phrase",
     "The rest is being filmed.": "Le tournage continue.",
@@ -132,6 +140,8 @@
     "Hear the next line": "Écouter la phrase suivante"
   },
   "de": {
+    "The final film is sharper, with captions.": "Der fertige Film ist schärfer und hat Untertitel.",
+    "Tap for sound": "Für Ton tippen",
     "We spotted a mistake in this take. Filming it again.": "Wir haben einen Fehler in dieser Aufnahme entdeckt. Wir drehen sie noch einmal.",
     "Hear the first line": "Ersten Satz anhören",
     "The rest is being filmed.": "Der Rest wird gedreht.",
@@ -165,6 +175,8 @@
     "Hear the next line": "Nächsten Satz hören"
   },
   "it": {
+    "The final film is sharper, with captions.": "Il film finale sarà più nitido e avrà i sottotitoli.",
+    "Tap for sound": "Tocca per ascoltare",
     "We spotted a mistake in this take. Filming it again.": "Abbiamo notato un errore in questa ripresa. La stiamo girando di nuovo.",
     "Hear the first line": "Ascolta la prima frase",
     "The rest is being filmed.": "Stiamo girando il resto.",
@@ -198,6 +210,8 @@
     "Hear the next line": "Ascolta la frase successiva"
   },
   "nl": {
+    "The final film is sharper, with captions.": "De uiteindelijke film is scherper en heeft ondertitels.",
+    "Tap for sound": "Tik voor geluid",
     "We spotted a mistake in this take. Filming it again.": "We zagen een fout in deze opname. We nemen hem opnieuw op.",
     "Hear the first line": "Hoor de eerste zin",
     "The rest is being filmed.": "We filmen de rest.",
@@ -231,6 +245,8 @@
     "Hear the next line": "Luister naar de volgende zin"
   },
   "pl": {
+    "The final film is sharper, with captions.": "Gotowy film będzie ostrzejszy i z napisami.",
+    "Tap for sound": "Dotknij, by włączyć dźwięk",
     "We spotted a mistake in this take. Filming it again.": "Zauważyliśmy błąd w tym ujęciu. Nagrywamy je ponownie.",
     "Hear the first line": "Posłuchaj pierwszego zdania",
     "The rest is being filmed.": "Kręcimy resztę.",
@@ -264,6 +280,8 @@
     "Hear the next line": "Posłuchaj kolejnego zdania"
   },
   "tr": {
+    "The final film is sharper, with captions.": "Son film daha net ve altyazılı olacak.",
+    "Tap for sound": "Ses için dokun",
     "We spotted a mistake in this take. Filming it again.": "Bu çekimde bir hata fark ettik. Yeniden çekiyoruz.",
     "Hear the first line": "İlk cümleyi dinle",
     "The rest is being filmed.": "Gerisini çekiyoruz.",
@@ -297,6 +315,8 @@
     "Hear the next line": "Sonraki cümleyi dinle"
   },
   "ru": {
+    "The final film is sharper, with captions.": "Готовый фильм будет чётче и с субтитрами.",
+    "Tap for sound": "Нажмите для звука",
     "We spotted a mistake in this take. Filming it again.": "Мы заметили ошибку в этом дубле. Переснимаем его.",
     "Hear the first line": "Послушать первую фразу",
     "The rest is being filmed.": "Снимаем продолжение.",
@@ -330,6 +350,8 @@
     "Hear the next line": "Послушать следующую фразу"
   },
   "uk": {
+    "The final film is sharper, with captions.": "Готовий фільм буде чіткішим і з субтитрами.",
+    "Tap for sound": "Торкніться для звуку",
     "We spotted a mistake in this take. Filming it again.": "Ми помітили помилку в цьому дублі. Перезнімаємо його.",
     "Hear the first line": "Почути першу фразу",
     "The rest is being filmed.": "Знімаємо решту.",
@@ -363,6 +385,8 @@
     "Hear the next line": "Послухати наступну фразу"
   },
   "ar": {
+    "The final film is sharper, with captions.": "سيكون الفيلم النهائي أوضح مع نص على الشاشة.",
+    "Tap for sound": "اضغط للصوت",
     "We spotted a mistake in this take. Filming it again.": "لاحظنا خطأً في هذه اللقطة. نعيد تصويرها الآن.",
     "Hear the first line": "اسمع الجملة الأولى",
     "The rest is being filmed.": "نصوّر الباقي.",
@@ -396,6 +420,8 @@
     "Hear the next line": "استمع إلى الجملة التالية"
   },
   "ur": {
+    "The final film is sharper, with captions.": "حتمی فلم زیادہ واضح ہوگی اور اس میں سب ٹائٹلز ہوں گے۔",
+    "Tap for sound": "آواز کے لیے ٹیپ کریں",
     "We spotted a mistake in this take. Filming it again.": "ہمیں اس شاٹ میں ایک غلطی نظر آئی۔ ہم اسے دوبارہ فلما رہے ہیں۔",
     "Hear the first line": "پہلا جملہ سنیں",
     "The rest is being filmed.": "باقی فلم بن رہی ہے۔",
@@ -429,6 +455,8 @@
     "Hear the next line": "اگلا جملہ سنیں"
   },
   "hi": {
+    "The final film is sharper, with captions.": "अंतिम फ़िल्म ज़्यादा साफ़ होगी और उसमें सबटाइटल होंगे।",
+    "Tap for sound": "आवाज़ के लिए टैप करें",
     "We spotted a mistake in this take. Filming it again.": "हमें इस शॉट में एक गलती दिखी। हम इसे फिर से फ़िल्मा रहे हैं।",
     "Hear the first line": "पहली पंक्ति सुनें",
     "The rest is being filmed.": "बाकी की शूटिंग जारी है।",
@@ -462,6 +490,8 @@
     "Hear the next line": "अगला वाक्य सुनें"
   },
   "id": {
+    "The final film is sharper, with captions.": "Film akhir akan lebih tajam dan dilengkapi teks.",
+    "Tap for sound": "Ketuk untuk suara",
     "We spotted a mistake in this take. Filming it again.": "Kami menemukan kesalahan dalam pengambilan gambar ini. Kami merekamnya lagi.",
     "Hear the first line": "Dengar kalimat pertama",
     "The rest is being filmed.": "Sisanya sedang direkam.",
@@ -495,6 +525,8 @@
     "Hear the next line": "Dengarkan kalimat berikutnya"
   },
   "vi": {
+    "The final film is sharper, with captions.": "Phim hoàn chỉnh sẽ nét hơn và có phụ đề.",
+    "Tap for sound": "Chạm để bật âm thanh",
     "We spotted a mistake in this take. Filming it again.": "Chúng tôi phát hiện một lỗi trong cảnh quay này. Chúng tôi đang quay lại cảnh này.",
     "Hear the first line": "Nghe câu đầu tiên",
     "The rest is being filmed.": "Đang quay phần còn lại.",
@@ -528,6 +560,8 @@
     "Hear the next line": "Nghe câu tiếp theo"
   },
   "he": {
+    "The final film is sharper, with captions.": "הסרט הסופי יהיה חד יותר, עם כתוביות.",
+    "Tap for sound": "הקישו להפעלת הקול",
     "We spotted a mistake in this take. Filming it again.": "זיהינו טעות בטייק הזה. אנחנו מצלמים אותו שוב.",
     "Hear the first line": "לשמוע את המשפט הראשון",
     "The rest is being filmed.": "מצלמים את השאר.",
