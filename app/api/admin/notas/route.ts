@@ -6,6 +6,7 @@ import { deterministicEventId } from '@/lib/seo/aiFetchLog'
 import { uuid } from '@/lib/safety/report'
 import { diaDe } from '@/lib/admin/painel/contas'
 import { elegiveis, indice, route, videos } from '@/lib/admin/filmesNotas0101'
+import { lerLista, LISTA, traduzirFila, type Lista } from '@/lib/admin/traducaoNotas0101'
 import { ordenar, resumo, ultimos, type Avaliado, type Candidato, type Dia, type Evento, type Filme, type Voto } from '@/lib/admin/notas0101'
 
 export const dynamic = 'force-dynamic'
@@ -13,7 +14,7 @@ export const fetchCache = 'force-no-store'
 export const runtime = 'nodejs'
 export const maxDuration = 60
 
-const VOTO = 'nota_do_dono_0101', LISTA = 'lista_de_notas_0101'
+const VOTO = 'nota_do_dono_0101'
 const headers = { 'Cache-Control': 'private, no-store' }
 const json = (data: unknown, status = 200) => Response.json(data, { status, headers })
 const falha = (status: number) => json({ ok: false }, status)
@@ -38,12 +39,6 @@ async function votos({ db, user, lista }: Contexto, historico = false) {
   return ultimos(data!)
 }
 
-async function lerLista({ db, chave, user }: Contexto): Promise<string[] | null> {
-  const { data, error } = await db.from('events').select('metadata').eq('id', chave).eq('name', LISTA).eq('user_id', user).maybeSingle()
-  if (error) throw error
-  return data?.metadata.ids ?? null
-}
-
 // A primeira abertura fixa só a ordem. Recarregar não refaz a amostra nem libera um filme retirado.
 async function preparar(ctx: Contexto, anteriores: Map<string, Voto>) {
   const { db, agora, chave, user, lista } = ctx
@@ -60,12 +55,12 @@ async function preparar(ctx: Contexto, anteriores: Map<string, Voto>) {
   if (error) {
     const ganha = await lerLista(ctx)
     if (!ganha) throw error
-    return { ids: ganha, lidos: new Map<string, Candidato>() }
+    return { registro: ganha, lidos: new Map<string, Candidato>() }
   }
-  return { ids, lidos: new Map(recentes.map(f => [f.id, f])) }
+  return { registro: { lista, ids }, lidos: new Map(recentes.map(f => [f.id, f])) }
 }
 
-const publico = ({ id, origem, tipo, pedido, duracao }: Filme): Filme => ({ id, origem, tipo, pedido, duracao })
+const publico = ({ id, origem, tipo, idioma, pedido, duracao }: Filme): Filme => ({ id, origem, tipo, idioma, pedido, duracao })
 
 async function buscar(db: SupabaseClient, ids: string[], lidos: Map<string, Candidato>) {
   const faltam = ids.filter(id => !lidos.has(id))
@@ -76,14 +71,14 @@ async function buscar(db: SupabaseClient, ids: string[], lidos: Map<string, Cand
   })
 }
 
-async function tela(ctx: Contexto, gravada: string[] | null, mais: boolean): Promise<Dia> {
+async function tela(ctx: Contexto, gravada: Lista | null, mais: boolean): Promise<Dia> {
   const anteriores = await votos(ctx, !gravada)
   const hoje = new Map([...anteriores].filter(([, v]) => v.lista === ctx.lista))
-  const { ids, lidos } = gravada ? { ids: gravada, lidos: new Map<string, Candidato>() } : await preparar(ctx, anteriores)
+  const { registro, lidos } = gravada ? { registro: gravada, lidos: new Map<string, Candidato>() } : await preparar(ctx, anteriores)
   const placar = resumo(hoje)
   if (mais && placar.total === placar.meta) placar.meta += 5
   const faltam = placar.meta - placar.total
-  const pendentes = ids.filter(id => !hoje.has(id))
+  const pendentes = registro.ids.filter(id => !hoje.has(id))
   const fila: Filme[] = []
   const lote = faltam || 5
   for (let i = 0; i < pendentes.length && fila.length < (faltam || 1); i += lote) {
@@ -97,7 +92,9 @@ async function tela(ctx: Contexto, gravada: string[] | null, mais: boolean): Pro
       if (v.nota !== null) avaliados.push({ ...filme, nota: v.nota, comentario: v.comentario, conferente: v.conferente })
     }
   }
-  return { lista: ctx.lista, filmes: fila.slice(0, faltam), resumo: placar, avaliados, temMais: !faltam && fila.length > 0 }
+  const filmes = fila.slice(0, faltam)
+  await traduzirFila(ctx, registro, filmes, lidos)
+  return { lista: ctx.lista, filmes, resumo: placar, avaliados, temMais: !faltam && fila.length > 0 }
 }
 
 // O endereço de armazenamento contém a conta. O player recebe apenas bytes e cabeçalhos de mídia.
@@ -122,9 +119,9 @@ export async function GET(req: Request) {
     if (ctx instanceof Response) return ctx
     const params = new URL(req.url).searchParams
     if (params.has('resumo')) return json(resumo(await votos(ctx)))
-    const ids = await lerLista(ctx)
-    if (params.has('filme')) return await reproduzir(req, ctx, params.get('filme')!, ids)
-    return json(await tela(ctx, ids, params.get('mais') === '1'))
+    const lista = await lerLista(ctx)
+    if (params.has('filme')) return await reproduzir(req, ctx, params.get('filme')!, lista?.ids ?? null)
+    return json(await tela(ctx, lista, params.get('mais') === '1'))
   } catch { return falha(503) }
 }
 
@@ -138,7 +135,7 @@ export async function POST(req: Request) {
     if (!b || typeof b.id !== 'string' || !uuid.test(b.id) || typeof b.pulou !== 'boolean' ||
       (b.comentario != null && typeof b.comentario !== 'string') ||
       (b.pulou ? b.nota != null : !Number.isInteger(b.nota) || b.nota < 1 || b.nota > 10)) return falha(400)
-    if (b.lista !== ctx.lista || !(await lerLista(ctx))?.includes(b.id)) return falha(409)
+    if (b.lista !== ctx.lista || !(await lerLista(ctx))?.ids.includes(b.id)) return falha(409)
     const [f] = await elegiveis(ctx.db, await videos(ctx.db, [b.id]), false, !b.pulou)
     if (!f) return falha(409)
     const metadata: Voto = { tipo: f.tipo, nota: b.pulou ? null : b.nota, comentario: b.pulou ? '' : (b.comentario ?? '').trim().slice(0, 400),

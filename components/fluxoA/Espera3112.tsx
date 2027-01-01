@@ -15,7 +15,7 @@ export type Wait = {
   id: string; start?: number | null; duration: number; motor: string
   script: string; sent: boolean; pending: boolean; normal: number | null
   internal?: boolean
-  retry: boolean | number; voice?: Historia2912 | null; checkedClip?: string; draft?: string
+  retry: boolean | number; voice?: Historia2912 | null; checkedClip?: string; draft?: string; filming?: boolean
   watermark?: boolean; markWidth?: number; markY?: string
 }
 type Memory = { start: number; clock: Clock; seen: Moment[]; beforeSend?: number; heard?: boolean; heardNext?: boolean; shown?: number[]; away?: number; hiddenAt?: number; touched?: Moment[] }
@@ -270,6 +270,9 @@ export function Espera3112({ wait, surface, photos, notify }: {
 
   useEffect(() => { if (motion) hold(undefined) }, [motion])
   const speech = moment === 'line2' ? next : moment === 'line' ? line : null
+  const mensagemPrevia = wait.filming
+    ? t('We spotted a mistake in this take. Filming it again.')
+    : 'Your first cut. We are finishing it in full quality.'
   const heading = wait.draft && motion ? 'First look' : step ? step.moment === 'ending' ? t('How it ends') : step.moment === 'line2' ? t(stage) : scene
     : motion ? 'First look' : moment === 'scene2' ? 'Scene 2, coming up' : stage
   return <section className="ew-room" data-middle={step ? true : undefined} data-motion={motion ? true : undefined} data-premiere-layout="fluxo" aria-label={t('Your film is being made')}>
@@ -280,7 +283,7 @@ export function Espera3112({ wait, surface, photos, notify }: {
       </div>
       <h1 data-stage={!motion && (moment !== 'scene2' || !!step) || undefined} aria-live="polite" aria-atomic="true"><span key={heading}>{step ? heading : t(heading)}</span></h1>
       <div className="ew-action" aria-live="polite" aria-atomic="true">
-        {motion ? <p>{wait.draft ? 'Your first cut. We are finishing it in full quality.' : t('Voice and captions are coming.')}</p>
+        {motion ? <p>{wait.draft ? mensagemPrevia : t('Voice and captions are coming.')}</p>
           : speech && voice ? (moment === 'line2' ? heardNext : heard) ? <p>{t('The rest is being filmed.')}</p>
             : !hidden && <Voice voice={voice} line={speech} next={moment === 'line2'} release={() => hold(undefined)}
               touched={() => { if (enabled) hold(seconds); record('espera_momento_tocado', moment === 'line2' ? 'line2' : 'line') }}

@@ -14,7 +14,9 @@ const read=f=>readFileSync(f,'utf8').replaceAll('\r\n','\n')
 const simple=x=>JSON.parse(JSON.stringify(x))
 
 function mundo(opts={},mutante) {
-  let now=t0,email,entregas=0
+  let now=t0,email,entregas=0,ups=0
+  const leituras=[],filtros=[]
+  const original=opts.original??entrada
   const jobs=[],custos=[],events=[],args={secret,userId,generationId}
   const db={
     async rpc(nome,params){ custos.push([nome,params]);return {data:{code:'ok'}} },
@@ -30,6 +32,8 @@ function mundo(opts={},mutante) {
           try {
             const rows=table==='events'?events:table==='profiles'?[{email,id:userId}]:table==='credit_debits'?[{render_id:'paid',refunded_at:null}]:[]
             const hits=rows.filter(r=>filters.every(fn=>fn(r)))
+            if(opts.etapas && hits.length && patch?.metadata?.response?.kling4_trial?.motor_2912?.rascunho_0101?.revisao)
+              opts.etapas.push(structuredClone(patch.metadata))
             if(patch) hits.forEach(r=>Object.assign(r,structuredClone(patch)))
             if(remover) hits.forEach(r=>rows.splice(rows.indexOf(r),1))
             if(insert){
@@ -53,11 +57,12 @@ function mundo(opts={},mutante) {
       jobs.push([path,JSON.parse(init.body)])
       if(path.includes('trim-video') && opts.pausa) await opts.pausa
       if(path.includes('trim-video'))return Response.json({video:{url:url('trim')}},{status:opts.trim?422:200})
-      if(path.includes('/upscale'))return Response.json({request_id:'up'},{status:opts.recusa?422:200})
+      if(path.includes('/upscale'))return Response.json({request_id:++ups===1?'up':'up2'},{status:opts.recusa||ups===2&&opts.recusa2?422:200})
+      if(opts.semRecibo)throw Error('sem recibo')
       return Response.json({request_id:'g2'})
     }
-    const id=path.includes('/requests/up')?'up':'g1'
-    if(path.endsWith('/status'))return Response.json({request_id:id,status:id==='up'?opts.status??'IN_PROGRESS':'COMPLETED'})
+    const id=path.split('/requests/')[1].split('/')[0]
+    if(path.endsWith('/status'))return Response.json({request_id:id,status:opts[id]??(id==='up'?opts.status??'IN_PROGRESS':'COMPLETED')})
     if(opts.tardia) now+=2000
     return Response.json({video:{url:url(id)}})
   }
@@ -66,15 +71,29 @@ function mundo(opts={},mutante) {
     env:{FAL_KEY:'offline',CRON_SECRET:secret,SUPABASE_SERVICE_ROLE_KEY:secret,NEXT_PUBLIC_SUPABASE_URL:'https://db.invalid'},
     globals:{Date:class extends Date{static now(){return now}},fetch:fake,AbortController,AbortSignal,clearTimeout,setTimeout},
     source(f,s){
+      if(f==='lib/cinematic/regrava0101.ts' && opts.troca){assert.ok(s.includes(opts.troca[0]));return s.replace(...opts.troca)}
+      if(f===arquivo && opts.off)return s.replace("REGRAVA_0101: Modo = 'internal'","REGRAVA_0101: Modo = 'off'")
       if(f==='lib/cinematic/claim.ts') return s+'\nexport const teste={withSignature,metadataForClaim}'
       if(f===arquivo && mutante){assert.ok(s.includes(mutante[0]));return s.replace(...mutante)}
       return s
     },
     mocks:{
+      ...(opts.adiar && {'@/lib/posResposta':{waitUntilDaRequisicao:()=>opts.adiar}}),
       'next/server':{NextResponse:Response,NextRequest:Request},
       '@/lib/supabase/server':{createClient:()=>({auth:{getUser:async()=>({data:{user:{id:userId,email}}})}})},
       '@supabase/supabase-js':{createClient:()=>db},'@fal-ai/client':{fal:{}},
-      '@/lib/safety/videoNudity':{conferirNudezDoVideo:async()=>({veredito:opts.filtro??'limpo'})},
+      '@/lib/safety/videoNudity':{conferirNudezDoVideo:async u=>{filtros.push(u);return {veredito:(u===url('g2')?opts.filtro2:opts.filtro)??'limpo'}}},
+      ...(opts.cena && {'./conferente0101':{...createOfflineLoader()('lib/cinematic/conferente0101.ts'),
+        conferirClipe0101:async ({clipe,roteiro})=>{
+          leituras.push([clipe,roteiro,filtros.includes(clipe)])
+          if(opts.suspender)await opts.suspender
+          const motivo=clipe===url('g1')?opts.primeira??'defeito_grave':opts.segunda??'limpo'
+          if(motivo==='falhou')throw Error('fora')
+          return motivo==='defeito_grave'?{motivo,veredito:'regrava',ms:24000,usd:0.06,
+            correcao:' CORRECTION FROM THE LAST TAKE: The suitcase stays rigid.',
+            achados:[{tipo:'objeto_some_ou_muda',vi:'privado',quando:5}]}:
+            {motivo,veredito:'segue',ms:27000,usd:0.06,achados:[],correcao:null}
+        }}}),
       '@/lib/serverEvents':{writeServerEvent:async()=>true},'@/lib/falAlert':{},
       '@/lib/credits/refund':{refundRenderCredits:()=>assert.fail('estorno')},
       '@/lib/kling4PaidAsyncStatus':{kling4PaidMarker:()=>null},
@@ -91,11 +110,11 @@ function mundo(opts={},mutante) {
   email=load('@/lib/internalAccounts').INTERNAL_EXACT_EMAILS[0]
   const mod=load(arquivo),c=load('@/lib/cinematic/claim')
   const m={version:'kling4_trial_2810',engine_used:'kling4',som_de_cena_0101:true,motor_do_clipe:'gemini_omni_flash',cost_usd:2.355,country:'BR',
-    original_request_id:'g1',submitted_at:iso,kling4_reserva:{model:'kling/v4/text-to-video',input:entrada},motor_2912:{primeiro:'g1',conta:true}}
-  const plano=mod.preparar0101(email)
+    original_request_id:'g1',submitted_at:iso,kling4_reserva:{model:'kling/v4/text-to-video',input:entrada},motor_2912:{primeiro:'g1',conta:true,...(opts.pago?{porta:true}:{})}}
+  const plano=mod.preparar0101(email,undefined,opts.cena)
   plano.marcar(m)
   const response={generationId,casa_2612:true,quality:'cinematic_ai',duration:15,aspect:'9:16',fal_request_ids:['g1'],fal_model:gem,fal_models:[gem],
-    scene_fal_inputs:[entrada],terminal_failed_jobs:[],kling4_trial:m}
+    scene_fal_inputs:[original],terminal_failed_jobs:[],kling4_trial:m}
   const claim=c.teste.withSignature(secret,{id:c.cinematicClaimId(userId,generationId),userId,generationId,status:'settled',fingerprint:'a'.repeat(64),
     creditCost:1,quality:'cinematic_ai',engine:'seedance',falRequestIds:['g1'],falModels:[gem],authorizedCompletedUrls:[null],
     response,responseHash:c.cinematicValueHash(response),resolutionReason:'provider_submitted_and_debited',resolutionReference:'paid',
@@ -109,7 +128,7 @@ function mundo(opts={},mutante) {
     return r.json()
   }
   const andar=async original=>load('@/lib/kling4TrialAsyncStatus').advanceKling4TrialStatus({...args,claim:original??await ler()})
-  return {plano,mod,load,events,custos,args,email,jobs,consultar,andar,ler,tempo:ms=>{now+=ms},entregas:()=>entregas}
+  return {leituras,filtros,plano,mod,load,events,custos,args,email,jobs,consultar,andar,ler,tempo:ms=>{now+=ms},entregas:()=>entregas}
 }
 
 async function fluxo(mutante){
@@ -184,7 +203,7 @@ async function filtro(mutante){
   }
 }
 async function reserva(){
-  const w=mundo(),mod=w.load('@/lib/cinematic/geminiNaEsteiraAsync2511')
+  const w=mundo({cena:{lugar:'lake',pistas:['A','B','C']}}),mod=w.load('@/lib/cinematic/geminiNaEsteiraAsync2511')
   const pollGemini=async id=>id==='g1'?{status:'failed',erro:'http_503',url:null}:{status:'done',url:url(id),erro:null}
   const andar=async()=>mod.avancarGemini2511({...w.args,claim:await w.ler()},{pollGemini,cancelGemini:async()=>true})
   assert.equal((await andar()).kind,'pending')
@@ -240,12 +259,15 @@ function tela(emenda){
     }
     visit(Espera3112({wait,photos:[],surface:'film'}))
     assert.equal(tags.some(t=>t.props.download||t.props.controls),false)
-    assert.ok(tags.some(t=>t.props.children==='Your first cut. We are finishing it in full quality.'))
+    assert.ok(tags.some(t=>t.props.children===(wait.filming?'We spotted a mistake in this take. Filming it again.':'Your first cut. We are finishing it in full quality.')),'aviso de regravação')
     assert.ok(tags.some(t=>t.props.className==='ew-time'))
     assert.ok(tags.some(t=>t.type==='audio' && t.props.src===url('voice')))
     return tags.find(t=>t.type==='video').props
   }
   const v=render()
+  wait.filming=true
+  assert.equal(render().src,url('g1'))
+  wait.filming=false
   assert.equal(v.src,url('g1'))
   v.onTimeUpdate({currentTarget:{currentTime:4.99}})
   assert.equal(eventos.length,0,'cinco segundos')
@@ -271,7 +293,184 @@ async function porta(){
     {estrelaAtiva:true},{seriesParentVideoId0612:'serie'},{entrada:{...entrada,duration:30}},{hd1080_2412:true},
     {texto:'no shot'},{cenaAutor3112:null},{disputa2912:false}])assert.equal((await go(over)).resolution,'720p')
 }
+const cena={lugar:'The platform',pistas:['She walks, The platform','She turns, The platform','She leaves, The platform']}
+const original={...entrada,image_urls:[url('foto')],prompt:'15-second vertical 9:16 film in ONE single continuous shot, with no cuts at all.\n0-5 s: She walks.\n5-10 s: She turns.\n10-15 s: She leaves.'}
+const caso=(over={})=>mundo({cena,original,up:'COMPLETED',...over})
+async function tres(w){
+  const c=await w.ler()
+  await Promise.all([w.andar(c),w.andar(c),w.consultar()])
+}
+async function repeticao(troca){
+  const w=caso({troca})
+  await tres(w)
+  assert.deepEqual(w.filtros,[url('g1')],'filtro único')
+  assert.equal(w.jobs.length,3,'somente um reenvio')
+  const [fila,novo]=w.jobs[2]
+  assert.ok(new URL(fila).searchParams.get('fal_webhook'))
+  assert.equal(novo.resolution,'360p')
+  assert.ok(novo.prompt.includes('The suitcase stays rigid.'),'correção')
+  assert.deepEqual({...novo,resolution:'720p',prompt:novo.prompt.replace(' CORRECTION FROM THE LAST TAKE: The suitcase stays rigid.','')},original)
+  const pedido=w.load('@/lib/cinematic/resgate3112').pedidoAtual
+  const meio=await w.ler()
+  assert.ok(pedido(meio,'g2'))
+  assert.equal(w.mod.previa0101(meio).regrava_0101,true)
+  assert.equal(w.mod.previa0101(meio).rascunho_0101,url('g1'))
+  w.tempo(38000)
+  await tres(w)
+  assert.deepEqual(w.filtros,[url('g1'),url('g2')],'filtro da segunda')
+  const ultima=await w.ler()
+  assert.ok(pedido(ultima,'up2'),'escolha')
+  assert.equal(w.mod.estado0101(ultima).revisao.garantia,url('up'))
+  assert.equal(w.jobs.length,5,'dois cortes e duas ampliações')
+  assert.equal(w.jobs[3][1].video_url,url('g2'))
+  assert.deepEqual(w.leituras,['g1','g2'].map(id=>[url(id),'The platform\nShe walks\nShe turns\nShe leaves',true]))
+  w.tempo(49000)
+  await tres(w)
+  const fim=await w.andar()
+  assert.equal(fim.url,url('up2'),'melhor tomada')
+  assert.equal(w.custos.length,1)
+  assert.equal(w.custos[0][1].p_result,'kling4')
+  const recibos=w.events.filter(e=>e.name==='regrava_0101')
+  assert.equal(recibos.length,1)
+  assert.equal(recibos[0].metadata.custo_usd,2.20,'custo')
+  assert.equal(recibos[0].metadata.tomada,'segunda')
+  assert.deepEqual(recibos[0].metadata.primeira.tipos,['objeto_some_ou_muda'])
+  assert.doesNotMatch(JSON.stringify(recibos),/privado|suitcase|platform/,'privacidade')
+  assert.equal(w.load('@/lib/kling4TrialBudget').seloDoFilmeGratis2511(fim.claim.response.kling4_trial,{engine_used:'kling4'}).cost_usd,2.20)
+}
+await repeticao()
+console.log('OK regravação única, decisão, custo, recibo e duas ampliações')
+
+async function concluir(w){
+  for(let i=0;i<6;i++){
+    const r=await w.andar()
+    if(r.kind==='kling_done')return r.url
+  }
+  assert.fail('não terminou')
+}
+async function alternativa(over,esperado,leituras){
+  const w=caso(over)
+  assert.equal(await concluir(w),url(esperado),'contingência')
+  assert.equal(w.leituras.length,leituras,'leituras')
+  assert.equal(w.custos.length,1)
+  assert.equal(w.events.filter(e=>e.name==='regrava_0101').length,1)
+  assert.equal(w.jobs.filter(j=>j[1].resolution==='360p').length,leituras===2||over.semRecibo||over.g2||over.filtro2?1:0)
+  return w
+}
+for(const primeira of ['limpo','prazo','falhou'])await alternativa({primeira},'up',1)
+for(const segunda of ['defeito_grave','prazo','falhou'])await alternativa({segunda},'up',2)
+await alternativa({g2:'FAILED'},'up',1)
+await alternativa({semRecibo:true},'up',1)
+await alternativa({filtro2:'barrado'},'up',1)
+await alternativa({filtro2:'sem_conferir'},'up',1)
+await alternativa({recusa2:true},'g2',2)
+await alternativa({up2:'FAILED'},'g2',2)
+await alternativa({trim:true},'g2',2)
+await alternativa({filtro:'barrado'},'g1',0)
+console.log('OK erros das leituras, duas moderações, envio sem recibo, motor, corte e ampliação')
+async function limite(troca){
+  const w=caso({g2:'IN_PROGRESS',troca})
+  await w.andar()
+  w.tempo(48000)
+  const meio=await w.consultar()
+  assert.ok(meio.regrava_0101 && meio.rascunho_0101===url('g1'))
+  w.tempo(99999)
+  assert.equal((await w.andar()).kind,'pending')
+  w.tempo(1)
+  assert.equal((await w.andar()).url,url('up'),'100 segundos')
+  assert.equal(w.leituras.length,1)
+}
+await limite()
+const tarde=caso({up2:'IN_PROGRESS'})
+await tarde.andar()
+await tarde.andar()
+tarde.tempo(100000)
+assert.equal((await tarde.andar()).url,url('g2'))
+async function doze(troca){
+const teto=caso({g2:'IN_PROGRESS',troca})
+teto.tempo(660000)
+await teto.andar()
+await teto.andar()
+teto.tempo(25000)
+assert.equal((await teto.andar()).url,url('up'),'12 minutos')
+}
+await doze()
+const semAba=caso()
+await semAba.load('@/lib/cinematic/vigiaMotor2912').vigiaMotor2912(semAba.args,t0,async ms=>semAba.tempo(ms))
+assert.equal(semAba.entregas(),1)
+assert.equal((await semAba.ler()).authorizedCompletedUrls[0],url('up2'))
+console.log('OK 100 segundos extras, 12 minutos, segunda sem ampliação e aba fechada')
+async function vagas(troca){
+  const w=caso({troca})
+  const id=w.load('@/lib/cronLease').idDaVez
+  for(let i=0;i<30;i++)w.events.push({id:id('regrava:2027-01-01:'+i)})
+  assert.equal(await concluir(w),url('up'),'teto diário')
+  assert.equal(w.jobs.length,2)
+}
+await vagas()
+const pago=caso({pago:true})
+assert.equal(await concluir(pago),url('up2'))
+assert.equal(pago.custos.length,0)
+assert.ok(!pago.events.some(e=>e.name==='vaga_regrava_0101'))
+const off=caso({off:true}),antes=mundo({original,status:'COMPLETED'})
+assert.equal(JSON.stringify(await off.ler()),JSON.stringify(await antes.ler()))
+assert.equal(await concluir(off),await concluir(antes))
+assert.equal(JSON.stringify(off.jobs),JSON.stringify(antes.jobs))
+assert.deepEqual(off.leituras,[])
+assert.equal(JSON.stringify(await off.ler()),JSON.stringify(await antes.ler()))
+assert.equal(off.events.some(e=>e.name==='regrava_0101'),false)
+console.log('OK 30 vagas, off byte a byte')
+for(const [prova,de,para,motivo] of [
+  [repeticao,"if (!await salvar('conferindo')) return pendente()\n    return rodar","await salvar('conferindo')\n    return rodar",/filtro da segunda/],
+  [repeticao,"if (!await salvar('filtro')) return pendente()","await salvar('filtro')",/filtro único/],
+  [repeticao,"prompt, resolution: '360p'","prompt: pedido.prompt, resolution: '360p'",/correção/],
+  [repeticao,".qual !== 'segunda'",".qual === 'segunda'",/escolha/],
+  [repeticao,'FILMAGEM = 0.41','FILMAGEM = 0.40',/custo/],
+  [repeticao,"tipos: r.achados.map","texto: r.achados[0]?.vi, tipos: r.achados.map",/privacidade/],
+  [doze,'+ 720_000','+ 750_000',/12 minutos/],
+  [limite,'EXTRA_MS = 100_000','EXTRA_MS = 101_000',/100 segundos/],
+  [vagas,'GRATIS_0101 = 30','GRATIS_0101 = 31',/teto diário/],
+])await assert.rejects(()=>prova([de,para]),motivo)
+console.log('OK mutantes de exclusividade, correção, escolha, custo, recibo, prazo e vagas')
+// O processo some logo depois de cada gravação durável. Outra instância só recebe o registro assinado.
+const etapas=[]
+const ativo=caso({etapas})
+assert.equal(await concluir(ativo),url('up2'))
+const fases=new Set()
+for(const metadata of etapas) {
+  const e=metadata.response.kling4_trial.motor_2912.rascunho_0101
+  if(e.fim) continue
+  const fase=e.revisao.fase
+  fases.add(fase)
+  const retomado=caso()
+  retomado.events[0].metadata=metadata
+  retomado.tempo(66000)
+  const resultado=await concluir(retomado)
+  assert.ok([url('g1'),url('up'),url('up2'),url('g2')].includes(resultado))
+  assert.equal(retomado.jobs.filter(([,p])=>p.resolution==='360p').length,0,'reenvio após queda')
+  assert.ok(retomado.leituras.every(([u])=>u===url('g2') && fase==='filmando'))
+  if(fase!=='filmando')assert.equal(retomado.jobs.length,0,'etapa paga repetida')
+  if(fase==='ampliando')assert.equal(resultado,url('g2'))
+  if(fase==='aguardando')assert.equal(resultado,url('up2'))
+}
+assert.deepEqual([...fases],['filtro','lendo','enviando','filmando','conferindo','ampliando','aguardando'])
+let liberar
+const espera=[]
+const emCurso=caso({suspender:new Promise(r=>{liberar=r}),adiar:p=>espera.push(p)})
+await emCurso.andar()
+await new Promise(r=>setImmediate(r))
+assert.equal(emCurso.leituras.length,1)
+assert.equal(emCurso.jobs.length,2,'ampliação durante a leitura')
+assert.equal((await emCurso.consultar()).rascunho_0101,url('g1'))
+assert.equal(espera.length,1)
+liberar()
+await espera[0]
+assert.equal(emCurso.jobs.length,3)
+console.log('OK interrupção em cada etapa e prévia durante a leitura')
+
 tela()
+assert.throws(()=>tela(['mensagemPrevia = wait.filming','mensagemPrevia = false']),/aviso de regravação/)
+for(const d of Object.values(JSON.parse(read('lib/ui/espera3112.json'))))assert.ok(d['We spotted a mistake in this take. Filming it again.']?.length>10)
 assert.throws(()=>tela(['v.currentTime < 5','v.currentTime < 4']),/cinco segundos/)
 await porta()
 console.log('OK espera, narração, 5 segundos, recarga, tomada única e exclusões')
@@ -310,8 +509,8 @@ async function ponta(){
     ['MICRO REWARD 1','The same old boxer ducks and raises his fists in front of his face','He ducks as the shop bell rings and raises his hands to his face.'],
     ['PAYOFF','A slim gray-haired man in a red coat enters from the side, offering his cheek to the boxer','His old rival steps in and offers his cheek for a soft tap.'],
   ].map(([k,v,s])=>k+': [Pexels: '+v+', '+mesmaSala+'] '+s).join('\n\n')
-  const gravar=async email=>{
-    const r=await pedirFilme({email,script:texto,idea:'An old boxer with a secret',segundosDaVoz:14,
+  const gravar=async (email,source)=>{
+    const r=await pedirFilme({email,source,script:texto,idea:'An old boxer with a secret',segundosDaVoz:14,
       corpo:{script_mode:'verbatim',voice_mode:'narrator',dialogue_or_ask:false,dialogue_idea:null,look:'photoreal',look_source:'create_film'},
       iaAntes:(t,p)=>{
         if(p.response_format?.json_schema?.name==='abertura_3112')return JSON.stringify({main:ator,kind:'human',gender:'man'})
@@ -332,11 +531,17 @@ async function ponta(){
   assert.ok(casa.prompt.includes(mundo().load('@/lib/cinematic/pedidoSomDeCena0101').PEDIDO_SOM_0101))
   assert.equal(nascimento.scene_fal_inputs[0].prompt,casa.prompt)
   assert.equal(nascimento.scene_fal_inputs[0].resolution,'720p')
-  assert.ok(nascimento.kling4_trial.motor_2912.rascunho_0101)
+  const contexto=nascimento.kling4_trial.motor_2912.rascunho_0101.roteiro
+  assert.equal(contexto.split('\n').length,4)
+  assert.ok(contexto.includes(mesmaSala) && contexto.includes('grips stems'))
+  assert.doesNotMatch(contexto,/arranges every stem|He ducks as/)
   const [fora,pedido]=await gravar('cliente@example.org')
+  const base=new Map(['app/api/generate-video-cinematic/route.ts',arquivo].map(f=>[f,execFileSync('git',['show','f9b37cddc:'+f],{encoding:'utf8',maxBuffer:5e6})]))
+  const [clienteMain,registroMain]=await gravar('cliente@example.org',(f,s)=>base.get(f)??s)
+  assert.equal(JSON.stringify(fora),JSON.stringify(clienteMain))
+  assert.equal(JSON.stringify(pedido.scene_fal_inputs),JSON.stringify(registroMain.scene_fal_inputs))
   assert.equal(fora.resolution,'720p')
   assert.equal(pedido.kling4_trial.motor_2912?.rascunho_0101,undefined)
 }
 await ponta()
 console.log('OK rota de geração com conta interna e externa')
-
