@@ -60,6 +60,8 @@ export function semVocativoNasFalas3012(texto: string, vozes: readonly string[])
  * Um termo desconhecido, nome ou profissão não é prova de que o personagem é não humano. */
 const FIM_DO_GRUPO = /^(?:and|or|with|in|on|to|at|by|for|from|as|who|that|which|has|had|is|was|are|were|seems?|looks?|but|while|when|under|over|near|behind|beside|inside|outside|about|named|called|wearing|nodding)$/i
 const PARTE_DO_CORPO = /^(?:fur|body|feathers|wings|shell|paws|ears|tail|beak|eyes|frame|dial)$/i
+// Também são nomes de objetos no vocabulário de não humanos.
+export const objetoInfantil0101 = /^(?:puppet|toy|lollipop|doll)s?$/i
 export function semTamanhoDeBicho2812(texto: string, corpo = false): string {
   const semPredicado = semTamanhoDeAdulto3012(texto).replace(/\b([\p{L}]+)(\s+(?:looks?|seems?|is|are)\s+(?:(?:really|so|very|quite|too)\s+)?)(?:tiny|small|little)\b(?=\s*[,!.?]|$)/giu,
     (m, sujeito: string, verbo: string) => !/^\p{Lu}/u.test(sujeito) && naoHumano2412(sujeito) && !formaDeGente2512(sujeito) ? sujeito + verbo : m)
@@ -67,7 +69,7 @@ export function semTamanhoDeBicho2812(texto: string, corpo = false): string {
     let nucleo = ''
     for (const w of frente.split(/\s+/)) {
       if (FIM_DO_GRUPO.test(w) || (nucleo && /(?:s|ed|ing)$/i.test(w) && acaoDeGente2512(w))) break
-      if (formaDeGente2512(w) || /^\p{Lu}/u.test(w)) return m
+      if (objetoInfantil0101.test(w) || formaDeGente2512(w) || /^\p{Lu}/u.test(w)) return m
       if (!nucleo && (adjetivo(w) || /^(?:adult|male|female)$/i.test(w))) continue
       if (!naoHumano2412(w) && !(corpo && PARTE_DO_CORPO.test(w))) return m
       nucleo = w

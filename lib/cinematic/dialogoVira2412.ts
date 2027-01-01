@@ -7,7 +7,7 @@ import type { FichaDePersonagem } from '@/lib/cinematic/folhaDePersonagem'
 import { conhecidoNoDesenho2412, marcaNoFalante2412, semAsFalas2412 } from '@/lib/cinematic/conhecidoNoDesenho2412' // KINEO-DESENHO-FALA-PUBLICO-2412
 import { semVocativoNasFalas3012, semTamanhoDeBicho2812, fichaDoFilhote2512, formaDeGente2512, semFilhote2512 } from '@/lib/cinematic/quemFala2512' // KINEO-QUEM-FALA-2512
 import { doisComBicho2412, dizFilhote2412, soaDeCrianca2412, desenhoFamoso2412, especieDaFicha2412 } from '@/lib/cinematic/bichoFala2412'
-import { idadeNasMarcas0101, excesso3112 } from './continuidade3112'
+import { excesso3112 } from './continuidade3112'
 import { descricoesDasMarcas2611, lerFalas2511, admitirFalantes2511, temposDaConversa3112, duracoesDaFala2511, PALAVRAS_POR_SEGUNDO_2511 } from '@/lib/cinematic/falaDosPersonagens2511'
 import { textoDizMenor2511, escritaNaoLatina2511, pareceMenor2511, adultoProvado2511, figuraNaReferencia2511 } from '@/lib/cinematic/referenciaUnica2411'
 import { mentionsRealPerson } from '@/lib/hollywood/realPeople'
@@ -134,7 +134,7 @@ export function indiceLongo3112(secoes: ReadonlyArray<SecaoFalada2412>) {
 }
 
 /** Quem fala neste roteiro, com a ficha pronta para a folha; ou por que o filme não pode sair falado (a tela conta antes de gastar). */
-export function elencoDoDialogo2412(secoes: ReadonlyArray<SecaoFalada2412>, textoDoFilme: string, bicho: { estilizado: boolean } | null = null, permiteDupla = false, movimento = false): { elenco: FichaDePersonagem[] } | { motivo: MotivoDoFilmeFalado2412 } {
+export function elencoDoDialogo2412(secoes: ReadonlyArray<SecaoFalada2412>, textoDoFilme: string, bicho: { estilizado: boolean } | null = null, permiteDupla = false, movimento = false, textoDeIdade = textoDoFilme): { elenco: FichaDePersonagem[] } | { motivo: MotivoDoFilmeFalado2412 } {
   const vozes = secoes.map((s) => String(s?.voiceover ?? '').trim()), marcas = secoes.map((s) => String(s?.pexelsQuery ?? ''))
   const rotulos: string[] = []
   for (const v of vozes) for (const m of v.matchAll(ROTULO)) if (!rotulos.some((r) => r.toLowerCase() === m[1].toLowerCase())) rotulos.push(m[1])
@@ -150,7 +150,7 @@ export function elencoDoDialogo2412(secoes: ReadonlyArray<SecaoFalada2412>, text
   const dupla = permiteDupla && bicho?.estilizado && rotulos.length === 2
   if (bicho?.estilizado && rotulos.length > 1 && !dupla) return { motivo: 'muitos' }
   if (dupla && lidas.falas.some((l) => new Set(l.map((f) => f.ref)).size !== 1)) return { motivo: 'sem_falas' }
-  if (dupla && (formasDaIdeia2412(semVocativoNasFalas3012(movimento ? idadeNasMarcas0101(textoDoFilme) : textoDoFilme, vozes)).some(f => dizFilhote2412(semTamanhoDeBicho2812(f))) || lidas.falas.flat().some((l) => soaDeCrianca2412(l.texto)))) return { motivo: 'menor' }
+  if (dupla && (formasDaIdeia2412(semVocativoNasFalas3012(textoDeIdade, vozes)).some(f => dizFilhote2412(semTamanhoDeBicho2812(f))) || lidas.falas.flat().some((l) => soaDeCrianca2412(l.texto)))) return { motivo: 'menor' }
   const descritas = descricoesDasMarcas2611(marcas, rotulos)
   const elenco: FichaDePersonagem[] = []
   for (const r of rotulos) {

@@ -71,6 +71,15 @@ const boas=[
 async function ganhos(){
  for(const [t,n,solo,tipos] of boas){
    const {resultado:r}=await hoje(load,t,solo)
+   if(n==='knight dragon'){
+     assert.equal(r.relato.falantes,2,t)
+     assert.equal((await soma(S,r,t,leitura(n,tipos))).leu,0)
+     const antigo=(await hoje(site,t,solo)).resultado
+     assert.ok(antigo.relato.falantes<2,t)
+     assert.equal((await soma(S,antigo,t,leitura(n,tipos))).leu,1)
+     assert.equal(antigo.relato.falantes,2,t)
+     continue
+   }
    const antes=[r.relato.motivo,r.relato.falantes]
    const {leu}=await soma(S,r,t,leitura(n,tipos))
    assert.ok(antes[1]<2,t)
@@ -430,7 +439,7 @@ async function f52(){
     ['choristers?','xyz',tema+' chorister',leitor],
     ['smooch(?:es|ed|ing)?','xyz',tema+' smooch',leitor],
     ['if (/\\p{Cf}/u.test(t))','if (false)',tema+'\u200B',leitor],
-    ["if (oculto(unido))","if (false)",tema+' ki.ss',leitor]
+    [String.raw`if (oculto(m[0].replace(/\P{L}/gu,'')))`,"if (false)",tema+' ki.ss',leitor]
   ]) await mutar(de,para,s=>s.conferir(t,r))
   await mutar('original_idea,prompt,salva?.ideia','original_idea,salva?.ideia',s=>contorno(s,sujo))
   await mutar('pedido:{conversa_lida_3112:true,look_source}','pedido:{conversa_lida_3112:true}',s=>s.contexto({...interno,look_source:'create_film'},email).pedido.look_source)
@@ -502,7 +511,7 @@ async function mutantes(){
   for(const t of ['A mechanic talks to himself beside a car.','A fox watches a baker.','A baker smiles and waves.']) assert.equal((await soma(S,structuredClone(original),t,leitor)).leu,0,t)
   const casos=[
     ['if (!ativa(p,email)) return','if (false) return',tema,leitor,{}],
-    ['afeto.test(s)','false',tema+' They cuddle.',leitor],
+    ["['afeto',afeto]","['afeto',/never-match/]",tema+' They cuddle.',leitor],
     ['if (r.famous ||','if (false ||',tema,leitor.replace('"famous":false','"famous":true')],
     ['|| r.romance ||','|| false ||',tema,leitor.replace('"romance":false','"romance":true')],
     ['if (!r.wants_two','if (false',tema,leitor.replace('"wants_two":true','"wants_two":false')],

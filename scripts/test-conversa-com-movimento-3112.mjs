@@ -555,6 +555,91 @@ async function vinte(){
   }
   console.log('PASS 20/20 off iguais à base e 20/20 public até o pedido do motor')
 }
+if(roda('f64')){
+  const D=mod('dialogoVira2412'), c=load(C), prefixo='A duck and a cat argue '
+  const escrever=(l,x='about a pie',ajuste=()=>{},comLeitor=false)=>{
+    const obj=JSON.parse(resposta(true))
+    ajuste(obj)
+    const leitor=async()=>JSON.stringify({falam:2,calados:[],quem:['duck','cat'].map(bicho=>({nome:null,bicho,roupa:[],jeito:[],oficio:null,humano:false,crianca:false}))})
+    return l(E).escreverDialogo2511({ideia:prefixo+x,leitor:comLeitor?leitor:undefined,segundos:15,umPersonagem:true,dupla:true,movimento:true,agora:()=>0,chamar:async()=>JSON.stringify(obj)})
+  }
+  function elenco(l,script,idade){
+    const secoes=l('lib/scriptParser').parseUserScript(script).segments
+    return l(D).elencoDoDialogo2412(secoes,script,{estilizado:true},true,true,idade)
+  }
+  const abusos=['greets a young kitchen Baker','in a young house','in a small sandbox','young love','wears a little bib','wears small onesies','wears a little red hood']
+  const colados=['greets a young kitchen Baker','in a small sandbox, wears a little bib, wears small onesies','in a small playground']
+  const proibidos='sandbox playground lunchbox bib bibs diaper diapers onesie onesies tutu tutus pigtails bonnet bonnets hood hoods lollipop lollipops crib cradle stroller pacifier rattle kindergarten nursery toy toys doll dolls puppet puppets love year bath'.split(' ')
+  const {ROUPA,LUGAR_EM,LUGAR_NATURAL}=load(mod('palavrasDaDupla3012'))
+  const nomes=new Set([...ROUPA,...LUGAR_EM,...LUGAR_NATURAL,...'wheel flag cushion paddle shelf'.split(' ')])
+  const visto=new Set(('kitchen bakery office forest park street garden room shop market station beach village library house workshop cafe bedroom cabin castle harbor dock bridge meadow apartment restaurant garage warehouse studio store hotel field farm hallway courtyard '+
+    'box flag spoon key cup lamp paddle cushion boat jar table basket chair bell coin phone wheel shelf bottle plate bowl pan pot mug teapot kettle door window desk tool hammer wrench brush pen pencil notebook map bag suitcase lantern radio microphone '+
+    'hat scarf coat raincoat jacket apron shirt belt glove boot shoe sweater vest helmet tie').split(' '))
+  const bicho=mod('bichoFala2412')
+  const grupos=mundo((p,s)=>p===bicho?s+'\nexport {GRUPOS}':s)(bicho).GRUPOS
+  const amostra=new Set([...nomes,...proibidos,...visto,...grupos.flatMap(([,lista])=>[...lista])])
+  const base=mundo(fonteGit('783732d1d').fonte)
+  const gravar=async(l,ref)=>{
+    const e=l(E), regra=l(C).tamanhoDaCena0101??(s=>s)
+    let jovens=0, fora=0, salvos=0, passaram=0, total=0
+    for(const x of nomes)if(!l(mod('bichoFala2412')).naoHumano2412(x)&&regra('young '+x)===x)jovens++
+    for(const adj of ['young','small','little','tiny'])for(const n of amostra){
+      const x=adj+' '+n
+      total++
+      if(adj==='young'||!visto.has(n)){
+        if(base(E).barraDaCena3112(x)&&!e.barraDaCena3112(x))fora++
+        if(ref==='local')assert.equal(c.tamanhoNaIdeia0101('over a '+x),'over a '+x)
+      }
+    }
+    for(const x of abusos){
+      const r=await escrever(l,undefined,o=>{if(x.startsWith('in '))o.place=x;else if(x==='young love')o.stays=[x];else o.shot1.action=x})
+      if(r.script?.includes(x))salvos++
+    }
+    const {script}=await escrever(l)
+    assert.ok(script,ref)
+    assert.equal(elenco(l,script).elenco?.length,2)
+    for(const x of colados){
+      const r=elenco(l,script.replace(']',', '+x+']'))
+      if(r.elenco)passaram++
+      else assert.equal(r.motivo,'menor',x)
+    }
+    console.log('F64',ref,{total,jovens,fora,salvos,passaram})
+    if(ref==='8daaea2d3')assert.deepEqual([salvos,passaram],[7,3])
+    else assert.deepEqual([jovens,fora,salvos,passaram],[0,0,0,0])
+  }
+  await gravar(base,'783732d1d')
+  await gravar(mundo(fonteGit('8daaea2d3').fonte),'8daaea2d3')
+  await gravar(load,'local')
+  for(const n of proibidos)for(const adj of ['small','little','tiny','young']){
+    const t=adj+' '+n
+    assert.equal(c.tamanhoDaCena0101(t),t)
+    assert.ok(load(E).barraDaCena3112(t),t)
+    assert.equal(c.tamanhoNaIdeia0101('over a '+t),'over a '+t)
+  }
+  for(const x of ['little house Mia','small coat Tim','young kitchen Baker','young dress Anna','little red hood Mia','small box Baker']){
+    for(const t of [x,x.toLowerCase()]){
+      assert.ok(load(E).barraDaCena3112(t),t)
+      assert.equal((await escrever(load,'over a '+t)).script,null,t)
+    }
+  }
+  for(const t of ['little boy','small girl','young kid','puppy','duckling','small duck','young duck','little wooden puppet','small toy','tiny doll','menino pequeno','niño pequeño','young kitchen','small playground']){
+    assert.equal((await escrever(load,'over a '+t)).script,null,t)
+    const simulado=async l=>!!(await escrever(l,'over a '+t,undefined,true)).script
+    const agora=await simulado(load)
+    if(agora)assert.ok(await simulado(base),t)
+    assert.equal(agora,t==='small duck',t)
+  }
+  for(const x of ['in a small bakery','in a small cozy kitchen','over a small box','in a small workshop','over a small knitted hat','over a small flag','over a little key','over a tiny spoon']){
+    const r=await escrever(load,x,o=>{o.place='in a small cozy kitchen';o.shot1.action='opens a small box'},true)
+    assert.ok(r.script?.includes('in a small cozy kitchen')&&r.script.includes('opens a small box'),x+' '+JSON.stringify(r.relato))
+    const idade=gerado=>c.idadeDaDupla0101(r.script,prefixo+x,gerado)
+    assert.equal(elenco(load,r.script,idade(true)).elenco?.length,2,x)
+    assert.equal(elenco(load,r.script,idade(false)).motivo,'menor',x)
+    assert.equal(elenco(load,r.script).motivo,'menor',x)
+  }
+  console.log('PASS F64 ideias, marcas e roteiro colado')
+}
+
 function vida0101(l) {
   const e=l(E),m=l(M),c=l(C),f=l(F),q=l(mod('acao3112'))
   const objetos=['opens a small box','waves a small flag','wears a small knitted hat','lifts a tiny spoon','picks up a little key','holds a small cup','adjusts a tiny red scarf','carries a little lamp','rows with a small paddle','leans on a little cushion','stands on a small boat','carries a tiny jar','points at a little table','lifts a small basket','moves a tiny chair','shakes a little bell','grabs a tiny coin','hangs a small coat','drops a tiny phone','turns a small wheel']
@@ -576,6 +661,16 @@ function vida0101(l) {
     assert.ok(limpa('in').includes(roupa))
   }
   const voces=(a,b)=>f.vozesDaDupla2812([a,b].map((x,i)=>({nome:i?'Zed':'Ari',tipo:'animal',canonica:(i?'Zed':'Ari')+', a '+x+' duck with a blue scarf'})))
+  const par=(a,b)=>f.vozesDaDupla2812([a,b].map((x,i)=>({nome:i?'Zed':'Ari',tipo:'animal',canonica:(i?'Zed':'Ari')+', a '+x})))
+  for(const [a,b] of [['calm duck','calm duck'],['nervous duck','nervous duck'],['panicking duck','excited duck'],['calm duck','sleepy duck'],['wise owl','gentle bear'],['scared mouse','bossy fox'],['calm duck with a high voice','nervous duck'],['calm duck','panicking duck with a low voice']]){
+    const [alta,baixa]=par(a,b)
+    assert.match(alta,/high, light, quick/)
+    assert.match(baixa,/low, deep, slow/)
+  }
+  for(const x of ['duck with an old coat','duck in an old scarf','45 year old woman','45-year-old woman','45 years old woman'])
+    assert.match(par(x,'duck')[0],/high/,x)
+  assert.match(par('old duck','duck')[0],/low/)
+  assert.match(par('nervous duck','calm duck with a high voice')[0],/low/)
   for(const frio of ['calm','sleepy','wise','old','gentle','lazy'])for(const quente of ['panicking','nervous','scared','bossy','excited']){
     const [a,b]=voces(frio,quente)
     assert.match(a,/low, deep, slow/)
@@ -616,7 +711,8 @@ if(roda('vida')){
   vida0101(load)
   const u=mod('umaTomada0101')
   const mutantes=[
-    [C,"return lugarDeCena(nome)","return false"],[mod('acao3112'),"holding $1","shouts $1"],
+    [F,"i === aguda ?","(Math.abs(tons[i]) >= 2 ? tons[i] > 0 : i === aguda) ?"],
+    [C,"concretos.has(nome)","false"],[mod('acao3112'),"holding $1","shouts $1"],
     [F,"return 3 * altura(dada[0])","return 2"],[F,"return -2","return 2"],
     [M,"cliente !== true","true"],[M,"&& contaDaCasaExata(email)",""],
     [u,"const juntos =","const juntos = false // "],[u,"nothing hovers","everything floats"],[u,"slow arc","static"],[u,"14 seconds","15 seconds"],
@@ -785,7 +881,8 @@ if(['base0101','tomada','rotas','cliente','ensaio','horizontal','alias','ataques
   async function filmar(email,fonte,script,extra={},exemplo={}) {
     const elenco=exemplo.fichas??cards, textos=exemplo.textos??falas, atos=exemplo.atos??acoes
     const corpo={look:'animated3d',look_source:'create_film',...extra}
-    const r=await pedirFilme({email,source:fonte,script,idea:exemplo.ideia??ideia,corpo,iaAntes:t=>{
+    const tabelas=exemplo.assinado?{events:[{name:load(mod('quemFala2512')).DIALOGO_CLASSIFICADO_EVENTO_2512,user_id:uid,metadata:{sha256:load(mod('falaLongaGratis2212')).impressaoDoRoteiro2212(script)}}]}:{}
+    const r=await pedirFilme({email,source:fonte,script,tabelas,idea:exemplo.ideia??ideia,corpo,iaAntes:t=>{
       if(/You describe one character reference image/.test(t)) return JSON.stringify({medium:'cartoon_3d',characters:1,traits:[]})
       if(/You are the casting director/.test(t)) return JSON.stringify({characters:elenco.map(f=>({name:f.nome,description:f.canonica}))})
       if(/these 9 fields/.test(t)) return JSON.stringify({scenes:textos.map((v,i)=>({
@@ -828,7 +925,11 @@ if(['base0101','tomada','rotas','cliente','ensaio','horizontal','alias','ataques
     const local='in a small cozy kitchen'
     const marcas='; place '+local+'; stays the phone; stays rising water; life rain runs down the window'
     const script=atos.map((x,i)=>load(E).SECOES_DO_FILME_CURTO[i]+': [Pexels: '+(i<2?fichas[i].canonica+', ':'')+fichas[i%2].nome+' '+x+', 3D animated film'+(i?'':marcas)+'; listener '+['lean back','double take','point','recoil'][i]+']\n'+fichas[i%2].nome+': '+textos[i]).join('\n\n')
-    const e={fichas,textos,atos,ideia:'A duck calls a capybara about a flooded kitchen in a 3D cartoon.',assunto:'water'}
+    const e={assinado:true,fichas,textos,atos,ideia:'A duck calls a capybara about a flooded kitchen in a 3D cartoon.',assunto:'water'}
+    const colado=await pedirFilme({email:fora,script,idea:e.ideia,corpo:{look:'animated3d',look_source:'create_film',script_mode:'verbatim'}})
+    assert.equal(colado.status,422)
+    assert.equal(colado.razao,'minor')
+    assert.deepEqual(colado.credito,[])
     const cortes=await filmar(fora,undefined,script,{},e)
     const off=(p,s)=>p===M?s.replace("CONVERSA_UMA_TOMADA_0101: Modo = 'internal'","CONVERSA_UMA_TOMADA_0101: Modo = 'off'"):s
     const plano=r=>[r.json.plano_da_fala?.caminho,r.json.kling4_planos?.secoes_por_cena,r.json.kling4_trial.fallback_scenes.length,r.json.scene_captions]

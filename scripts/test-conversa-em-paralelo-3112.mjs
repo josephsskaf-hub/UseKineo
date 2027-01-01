@@ -361,6 +361,9 @@ const unica={...opcoes[0],resposta:[afetuosa,falas]}
 const salva=await caso(S,unica)
 assert.deepEqual([salva.soma.tentativas,salva.soma.motivo_1a,salva.soma.trava,salva.soma.trecho,salva.soma.venceu],[2,'seguranca','afeto','love',true])
 assert.doesNotMatch(JSON.stringify(salva.soma),/baker|fox|map|today/)
+assert.doesNotMatch(JSON.stringify(salva.recados[1]),/I love the way|read the map today/i)
+assert.ok(!salva.recados[1].some(m=>m.role==='assistant'))
+assert.doesNotMatch(salva.atual.script,/I love the way|read the map today/i)
 assert.equal(salva.fim,5800)
 const duplaFalha=await caso(S,{...unica,resposta:afetuosa})
 assert.deepEqual([duplaFalha.soma.motivo_1a,duplaFalha.soma.motivo_2a,duplaFalha.soma.tentativas],['seguranca','seguranca',2])
@@ -377,6 +380,10 @@ const confere=(s,t,nomes)=>{
   if(nomes)papeis.set(t,nomes)
   return s.conferir(t,JSON.parse(leitor(t)))
 }
+for(const x of ['about a young kitchen Baker','in a small sandbox','over a little wooden puppet','in a small bakery']){
+  assert.equal(confere(S,diferentes+' argue [Pexels: '+x+']',['baker','barista']),false,x)
+}
+assert.ok(confere(S,diferentes+' argue over a small box',['baker','barista']))
 const termos=['sleep together','share a bed','in bed together','hook up','one night stand','make out','make love','skinny dipping','undress','naked','strip','strippers','escorts','prostitute','gigolo','concubines','paramours']
 for(const frase of termos){
   for(const par of [iguais,diferentes]){
@@ -478,6 +485,7 @@ assert.equal((await (await rota(true))(correio,'16:9')).evento.prazo_ms,11000)
 console.log('F58: filme, prazos, abortos, 44 riscos, dez pares e gato + cachorro OK')
 
 const mutantes=[
+  ['!seguro(novo.script)','false',{...unica,resposta:afetuosa},x=>x.soma.venceu],
   ["barrou(d,nome,m[0])","barrou(d,'outra',m[0])",unica,x=>x.soma.trava],
   ["d.trecho = t.trim().slice(0,40)","d.trecho = 'erro'",unica,x=>x.soma.trecho],
   ['!monologo ||','false ||',{...opcoes[1],resposta:[afetuosa,falas]},x=>x.soma.tentativas],

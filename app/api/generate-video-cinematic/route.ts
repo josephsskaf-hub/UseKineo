@@ -79,6 +79,7 @@ import { roteiroFaladoNoPortao2511, falasDoRoteiroSemElenco2511, PALAVRAS_MIN_NO
 import { characterVoiceAvailable, drawnFilm2412 } from '@/lib/cinematic/characterVoiceAvailable'
 import { bichoFalaLigado2412, bichoNoFilme2412, doisComBicho2412 } from '@/lib/cinematic/bichoFala2412' // KINEO-BICHO-FALA-2412
 import { EMAIL_DO_ENSAIO_2412, bichoForaDoDesenho2412, ensaioComoCliente2412, modoDaFolhaFalada2412, motivoDaFolha2412, recusaDaFolha2412 } from '@/lib/cinematic/desenhoFalado2412' // KINEO-DESENHO-FALA-PUBLICO-2412
+import { idadeDaDupla0101, tamanhoNaIdeia0101 } from '@/lib/cinematic/continuidade3112'
 import { barraDaCena3112 } from '@/lib/cinematic/escritorDeDialogo2511'
 import { indiceLongo3112, elencoDoDialogo2412, elencoDoEpisodio2412, falaNoPlano2412, DIALOGO_VIRA_2412_VERSAO } from '@/lib/cinematic/dialogoVira2412' // KINEO-DIALOGO-VIRA-FALA-2412
 import { contexto as contextoDaConversa3112 } from '@/lib/cinematic/conversaQueSoma3112'
@@ -4374,15 +4375,20 @@ ${prompt}`) } catch { return null } })()
     const bichoDoFilme2412 = typeof bichoNoFilme2412 === 'function' && bichoNoFilme2412(user.email, desenhado2412)
     // KINEO-QUEM-FALA-2512 — o roteiro saiu do NOSSO escritor de diálogo, que já disse quem fala (personagem conhecido, marca, criança)? Então as travas leem só o roteiro, não o pedido
     // inteiro outra vez. Colado ou editado pela pessoa = sem prova = o roteiro e o pedido, como antes.
+    const ideiaComTamanho0101 = cenas3112 && pedidoDoCliente && tamanhoNaIdeia0101(pedidoDoCliente) !== pedidoDoCliente ? pedidoDoCliente : undefined
     const classificado2512 = typeof dialogoClassificado2512 === 'function' && desenhado2412 && bichoDoFilme2412 && typeof faladoPedido2511 !== 'undefined' && faladoPedido2511 === true
-      && await dialogoClassificado2512(cinematicAdmin, user.id, ideiaNoEscritor.usar ? ideiaNoEscritor.prompt : body.prompt)
+      && await dialogoClassificado2512(cinematicAdmin, user.id, ideiaNoEscritor.usar ? ideiaNoEscritor.prompt : body.prompt, undefined, ideiaComTamanho0101)
     const permiteDupla2812 = bichoDoFilme2412 && typeof doisComBicho2412 === 'function' && typeof faladoPedido2511 !== 'undefined' && faladoPedido2511 && doisComBicho2412(user.email, desenhado2412, duration)
       && typeof falasDoRoteiroSemElenco2511 === 'function' && falasDoRoteiroSemElenco2511(parsedScript.segments.map((s) => s.voiceover))?.falantes !== 1
     const textoDaFala2512 = !permiteDupla2812 && classificado2512 ? prompt : [prompt, pedidoDoCliente ?? ''].join('\n')
+    const gerado0101 = ideiaNoEscritor.usar ? !ideiaComTamanho0101 || ideiaComTamanho0101 === promptDoPedido : classificado2512
+    const idadeDaFala0101 = permiteDupla2812 && cenas3112
+      ? idadeDaDupla0101(ideiaNoEscritor.roteiro ?? promptDoPedido, pedidoDoCliente ?? '', classificado2512 || ideiaNoEscritor.usar, promptDoPedido)
+      : textoDaFala2512
     let elencoFalado2412 = typeof falaLonga2412 !== 'undefined' && falaLonga2412 ? { elenco: falaLonga2412.elenco } /* KINEO-FALA-LONGA-30-2412 */ : typeof elencoDoDialogo2412 === 'function' && typeof faladoPedido2511 !== 'undefined' && faladoPedido2511 === true && !qualidadeHerdada && !estrelaAtiva
-      ? elencoDoDialogo2412(parsedScript.segments, textoDaFala2512, bichoDoFilme2412 ? { estilizado: desenhado2412 } : null /* KINEO-BICHO-FALA-2412 */, permiteDupla2812, !!cenas3112) : null
+      ? elencoDoDialogo2412(parsedScript.segments, textoDaFala2512, bichoDoFilme2412 ? { estilizado: desenhado2412 } : null /* KINEO-BICHO-FALA-2412 */, permiteDupla2812, !!cenas3112, gerado0101 ? idadeDaFala0101 : textoDaFala2512) : null
     // KINEO-DESENHO-FALA-PUBLICO-2412 — a régua que barraria a folha depois da cobrança é lida agora: a pergunta vem antes, sem débito.
-    if (soma3112 && permiteDupla2812 && elencoFalado2412 && 'motivo' in elencoFalado2412 && narrationLanguage.language === 'en') elencoFalado2412 = await soma3112.filme(elencoFalado2412, cinematicAdmin, user.id, ideiaNoEscritor, parsedScript.segments, textoDaFala2512, !!cenas3112)
+    if (soma3112 && permiteDupla2812 && elencoFalado2412 && 'motivo' in elencoFalado2412 && narrationLanguage.language === 'en') elencoFalado2412 = await soma3112.filme(elencoFalado2412, cinematicAdmin, user.id, ideiaNoEscritor, parsedScript.segments, textoDaFala2512, !!cenas3112, undefined, idadeDaFala0101)
     const dupla2812 = !!(permiteDupla2812 && elencoFalado2412 && 'elenco' in elencoFalado2412 && elencoFalado2412.elenco.length === 2)
     if (dupla2812) falaExigida2412 ??= { motivo: null, parada: null }
     if (typeof recusaDaFolha2412 === 'function' && bichoDoFilme2412 && (dupla2812 || !contaDaCasaExata2511(user.email)) && elencoFalado2412 && 'elenco' in elencoFalado2412) {

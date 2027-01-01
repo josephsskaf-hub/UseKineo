@@ -218,7 +218,8 @@ export function vozesDaDupla2812(fichas: readonly FichaNoQuadro2512[]): string[]
   const tons = vozes.map((v, i) => {
     const dada = String(fichas[i]?.canonica ?? '').match(/\b(?:high|low|deep)(?:[- ]pitched)? voice\b/i)
     if (dada) return 3 * altura(dada[0])
-    const ficha = String(fichas[i]?.canonica ?? '').replace(/\b\d+-year-old\b/gi, '')
+    const ficha = String(fichas[i]?.canonica ?? '').split(/\s+(?:with|in|wearing|holding|carrying)\s+/i, 1)[0]
+      .replace(/\b\d+[\s-]+years?[\s-]+old\b/gi, '')
     if (/\b(?:panicking|nervous|scared|bossy|excited)\b/i.test(ficha)) return 2
     if (/\b(?:calm|sleepy|wise|old|gentle|lazy)\b/i.test(ficha)) return -2
     return altura(v)
@@ -230,7 +231,7 @@ export function vozesDaDupla2812(fichas: readonly FichaNoQuadro2512[]): string[]
     if (Math.abs(tons[i]) < 2 && Math.sign(tons[0]) !== Math.sign(tons[1]) && tons[i] && Math.sign(tons[i]) === altura(v)) return v
     const [cor, voz, jeito = ''] = v.slice('speaks in a '.length).split(/ ((?:older |adult |young )?cartoon(?: (?:man|woman)'s)? voice)/)
     const tracos = (cor + jeito).split(/, | and /).filter((t) => !/^(?:high|light|quick|fast|low|deep|slow|unhurried|lively)$/.test(t))
-    return 'speaks in a ' + ((Math.abs(tons[i]) >= 2 ? tons[i] > 0 : i === aguda) ? 'high, light, quick ' : 'low, deep, slow ') + [voz, ...tracos].join(', ')
+    return 'speaks in a ' + (i === aguda ? 'high, light, quick ' : 'low, deep, slow ') + [voz, ...tracos].join(', ')
   })
 }
 

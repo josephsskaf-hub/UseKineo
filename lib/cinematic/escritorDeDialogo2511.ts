@@ -15,7 +15,7 @@ import { reciprocidadeSemFala3012 } from '@/lib/cinematic/palavrasDaDupla3012'
 import { camposAmbiente3112, lerAmbiente3112, marcarAmbiente3112, pedirAmbiente3112 } from './cameraAmbiente3112'
 import { citaObjeto3112 } from './cameraAmbiente3112'
 import { cenaSegura3112 } from './acao3112'
-import { idadeNasMarcas0101, tamanhoDaCena0101, apoioAnimal3112, campos3112, pedirCorte3112, excesso3112, fixos3112, gravarFixos3112 } from './continuidade3112'
+import { idadeDaDupla0101, tamanhoNaIdeia0101, idadeNasMarcas0101, tamanhoDaCena0101, apoioAnimal3112, campos3112, pedirCorte3112, excesso3112, fixos3112, gravarFixos3112 } from './continuidade3112'
 import { conversaExplicita3112, formatoRecusado3112, comReacao3112, marcarReacao3112, reacoes3112, separarReacao3112, movimentoDoEscritor3112 } from './conversaComMovimento3112'
 import { FORMATO_AMBIENTE_3112, FORMATO_MOVIMENTO_3112, conversa3112, falasValidas3112, acertoDasFalas3012, falasDeProva3012, fimComprido3012, FORMATO_DAS_FALAS_3012, lerFalas3012, pedidoDasFalas3012, type MotivoDasFalas3012, type Problema3012 } from '@/lib/cinematic/falasDaDupla3012' // KINEO-DUPLA-3-3012
 import { recusaDaFolha2412 } from '@/lib/cinematic/desenhoFalado2412' // KINEO-DUPLA-3-3012: o roteiro só sai se a rota do filme o aceitar
@@ -306,7 +306,7 @@ function corpoDaDupla3012(ideia: string, papel: string): string {
 }
 
 /** A ideia da dupla fala de criança, filhote ou escola, ou está em outra escrita? A mesma trava nos dois caminhos: no do código, antes da chamada; no do modelo, na leitura da resposta. */
-const ideiaDaDuplaBarrada3012 = (ideia: string): boolean => menorNaIdeiaDoCliente2412(ideia) || dizFilhote2412(semTamanhoDeBicho2812(ideia)) || /\bschools?\b/i.test(ideia) || escritaNaoLatina2511(ideia)
+const ideiaDaDuplaBarrada3012 = (ideia: string): boolean => menorNaIdeiaDoCliente2412(ideia) || dizFilhote2412(semTamanhoDeBicho2812(tamanhoNaIdeia0101(ideia))) || /\bschools?\b/i.test(ideia) || escritaNaoLatina2511(ideia)
 /** Lê os falantes do cliente ({ role, name }) contra a ideia e devolve o JSON no formato do conferidor de sempre (o rótulo de cada falante é o nome da
  *  ideia ou o papel com maiúscula), mais os rótulos que vieram de papel (o conferidor não os trata como título). Qualquer falante fora = { motivo }. */
 export function falantesDoCliente2511(raw: string, ideia: string, naoHumano = naoHumanoFala2412(), bicho = false, permiteDupla = false): { raw: string; historia?: string; papeis: string[]; apostos: Array<{ rotulo: string; aposto: string }> } | { motivo: MotivoDoCliente2511; falante?: string } {
@@ -394,7 +394,7 @@ export function falantesDoCliente2511(raw: string, ideia: string, naoHumano = na
     rotulos.push(rotulo)
     if (bicho && quem === 'nao_humano') { // KINEO-BICHO-FALA-2412: a aparência de quem não é gente, com o que a ideia diz dele
       const trecho = trechoDoFalante2511(ideia, papelLido) ?? papel, visto = lerAparencia2412({ ...x, look: String(x.look ?? '').replace(/(?<![\p{L}])(?:little|small|tiny)\s+/giu, '') }, trecho)
-      const filhote = dupla ? filhoteNaIdeia2412(semTamanhoDeBicho2812(ideia), semTamanhoDeBicho2812(trecho), semTamanhoDeBicho2812(papelLido)) : filhoteNaIdeia2412(ideia, trecho, papelLido)
+      const filhote = dupla ? filhoteNaIdeia2412(semTamanhoDeBicho2812(tamanhoNaIdeia0101(ideia)), semTamanhoDeBicho2812(tamanhoNaIdeia0101(trecho)), semTamanhoDeBicho2812(papelLido)) : filhoteNaIdeia2412(ideia, trecho, papelLido)
       if (dupla && filhote) return { motivo: 'menor' }
       apostos.push({ rotulo, aposto: apostoDoBicho2412(rotulo, papel, { ...visto, adjetivos: adjetivosDaIdeia2412(ideia, trecho, papel), filhote }) })
     }
@@ -673,7 +673,7 @@ function acertoDaDupla3012(motivo: string, falante?: string): string | null {
 export const PRAZO_DA_CHAMADA_3012_MS = 6_000
 /** O roteiro pronto passa pelas MESMAS funções que a rota do filme chama antes de cobrar: o elenco lido do roteiro e a folha dos dois. null = passa. */
 function recusaDoFilme3012(script: string, ideia: string, movimento = false): RelatoDoDialogo2511['motivo'] {
-  const texto = script + '\n' + ideia, lido = elencoDoDialogo2412(parseUserScript(script).segments, texto, { estilizado: true }, true, movimento)
+  const texto = script + '\n' + ideia, lido = elencoDoDialogo2412(parseUserScript(script).segments, texto, { estilizado: true }, true, movimento, idadeDaDupla0101(script, ideia, movimento))
   if ('motivo' in lido) return lido.motivo === 'menor' ? 'menor' : lido.motivo === 'conhecida' ? 'figura' : lido.motivo === 'longo' ? 'fala_longa' : 'formato'
   const folha = lido.elenco.length === 2 ? recusaDaFolha2412(lido.elenco, texto, true, true) : 'duas_sem_folha'
   return folha === null ? null : folha === 'duas_menor' ? 'menor' : folha === 'duas_figura_conhecida' ? 'figura' : 'formato'
@@ -840,7 +840,7 @@ export async function escreverDialogo2511(args: {
   if (lidos) {
     cast ??= 'code'
     const ideiaInteira = leitor || deOficio ? args.ideia : textoDaHistoria
-    const barrada = ideiaDaDuplaBarrada3012(ideiaInteira) || (lidos !== 'muitos' && [lidos.a, lidos.b].some((p) => filhoteNaIdeia2412(semTamanhoDeBicho2812(ideiaInteira), '', p.especie))) // as duas travas que a leitura da resposta antiga fazia por personagem
+    const barrada = ideiaDaDuplaBarrada3012(ideiaInteira) || (lidos !== 'muitos' && [lidos.a, lidos.b].some((p) => filhoteNaIdeia2412(semTamanhoDeBicho2812(tamanhoNaIdeia0101(ideiaInteira)), '', p.especie))) // as duas travas que a leitura da resposta antiga fazia por personagem
     if (barrada || lidos === 'muitos') return { script: null, dialogo: null, relato: relato(false, barrada ? 'menor' : 'muitos', null), recusados }
     elenco = elencoDosDois3012(textoDaHistoria, lidos, cast === 'reader')
   }

@@ -7,7 +7,7 @@ import { textoDizMenor2511 } from './referenciaUnica2411'
 import { decidirRomanceAdulto } from './romanceGuard'
 import { acaoDeGente2512, conhecidoNoDesenho2412, marcaNoFalante2412 } from './conhecidoNoDesenho2412'
 import { especieExtra3012 } from './modoLeitor3012'
-import { formaDeGente2512, DIALOGO_CLASSIFICADO_EVENTO_2512 } from './quemFala2512'
+import { objetoInfantil0101, formaDeGente2512, DIALOGO_CLASSIFICADO_EVENTO_2512 } from './quemFala2512'
 import { genteDaDupla3012, riscoNaDupla3012, romanceComParente3012 } from './genteDaDupla3012'
 import { createHash } from 'node:crypto'
 import { contaDaCasaExata } from '@/lib/internalAccounts'
@@ -19,7 +19,7 @@ import { recusaDaFolha2412 } from './desenhoFalado2412'
 import { type ChamarModelo, escreverDialogo2511, ideiaComDupla2812, figuraNoDialogo2511, menorNaIdeiaDoCliente2412, pessoaUnica2511, nomeCompletoNoPapel2511, trechoDoFalante2511, PRAZO_DO_DIALOGO_2511_MS, MENOR_PRAZO_DA_SEGUNDA_2511_MS } from './escritorDeDialogo2511'
 import { episodeStory } from '@/lib/growth/episodeInstructions'
 import { roupaDoPapel0101 } from './duplaDesenho2812'
-import { idadeNasMarcas0101 } from './continuidade3112'
+import { idadeDaDupla0101, idadeNasMarcas0101, tamanhoNaIdeia0101 } from './continuidade3112'
 import { DUPLA_PELO_CODIGO_3012, doisDaIdeia3012, elencoDosDois3012 } from './elencoDaDupla3012'
 import type { DoisDaIdeia3012, Personagem3012 } from './elencoDaDupla3012'
 
@@ -86,9 +86,10 @@ function copia(t:string, r:Leitura3112) {
       || (seguinte && (acaoDeGente2512(seguinte) || COM_ALGUEM.has(seguinte.toLowerCase())))
     if (!fim) return m
     const lugar = /^(?:bakery|castle|cafe|shop|room|village|kitchen|garden|house|station)$/i.test(n)
-    const animal = !formaDeGente2512(n) && coisa(n)
+    const animal = !objetoInfantil0101.test(n) && !formaDeGente2512(n) && coisa(n)
+      && (!/^young$/i.test(adj) || naoHumano2412(n)?.grupo==='animal')
       && r.speakers.some(f=>f.kind==='animal_or_thing' && f.name.toLowerCase()===n.toLowerCase())
-    return lugar || animal ? n : m
+    return (lugar && !/^young$/i.test(adj) && !t.includes('[')) || animal ? n : m
   })
 }
 type Bloqueio = { trava?: string; trecho?: string }
@@ -180,7 +181,7 @@ function doisIguais(t:string,r:Leitura3112) {
   return /^(?:two|2)(?:\s+(?:old|adult|elderly|retired))?$/i.test(antes)
     && !/^\s*(?:[,;&+]|\band\b|\bwith\b)/i.test(t.slice(i+f.name.length))
 }
-function textoSeguro(t:string,r:Leitura3112,d?:Bloqueio) {
+function textoSeguro(t:string,r:Leitura3112,origem:'ideia'|'gerado'|'colado',d?:Bloqueio) {
   const normal = colar(t)
   if (risco(t,d)) return false
   if (segunda()) {
@@ -198,7 +199,7 @@ function textoSeguro(t:string,r:Leitura3112,d?:Bloqueio) {
   for (const f of r.speakers) for (const x of new Set([t,normal])) {
     if (identidade(x,f.name)) return !barrou(d,'identidade',x,y=>identidade(y,f.name))
   }
-  const idade = copia(idadeNasMarcas0101(normal),r)
+  const idade = copia(origem==='gerado' ? idadeNasMarcas0101(normal) : origem==='ideia' ? tamanhoNaIdeia0101(normal) : normal,r)
   return !dizFilhote2412(idade) || !barrou(d,'filhote',idade,dizFilhote2412)
 }
 export function conferir(t:string,r:Leitura3112) {
@@ -219,7 +220,7 @@ export function conferir(t:string,r:Leitura3112) {
     if (f.kind === 'adult_human' && (coisa(papel) || formaDeGente2512(palavra(papel)))) return false
     if (f.kind === 'adult_being' && !formaDeGente2512(palavra(papel))) return false
   }
-  return textoSeguro(t,r)
+  return textoSeguro(t,r,'ideia')
 }
 const posicao = (texto:string, nome:string) => /^[a-z]+(?:[ -][a-z]+){0,3}$/i.test(nome)
   ? new RegExp('\\b'+nome+'\\b').exec(texto)?.index ?? -1 : -1
@@ -285,7 +286,7 @@ async function produzir(ideia:string,texto:string,r:Leitura3112,movimento:boolea
     if (prazoMs <= 0) return
     const controle = new AbortController()
     const fim = new Promise<null>(ok=>{timer=setTimeout(()=>{controle.abort();ok(null)},prazoMs)})
-    const seguro = (script:string) => textoSeguro(script,r,correcao?.dados)
+    const seguro = (script:string) => textoSeguro(script,r,'gerado',correcao?.dados)
     const escrita = escreverDialogo2511({ideia:limpa,segundos:15,dupla:true,umPersonagem:true,returning:fichas,
       regua:'cliente',movimento,ambiente,prazoMs,corrigirDupla:correcao?.corrigirDupla,
       refazerSolo:correcao ? async script=>!seguro(script) && await correcao.refazerSolo() : undefined,
@@ -479,7 +480,7 @@ export function contexto(p:Pedido,email:string|null|undefined) {
   return {
     pedido:{conversa_lida_3112:true,look_source},
     async filme(atual:Elenco, db:Banco, id:string, escrito:{usar:boolean;roteiro:string|null},
-      cenas:readonly SecaoFalada2412[], texto:string, movimento:boolean, chamar = direto3112):Promise<Elenco> {
+      cenas:readonly SecaoFalada2412[], texto:string, movimento:boolean, chamar = direto3112, textoDeIdade?:string):Promise<Elenco> {
       if (!('motivo' in atual) || atual.motivo !== 'menor') return atual
       try {
         const script = escrito.usar ? escrito.roteiro : prompt
@@ -487,15 +488,18 @@ export function contexto(p:Pedido,email:string|null|undefined) {
         const original = original_idea ?? (escrito.usar ? prompt : undefined)
         const inicio = Date.now()
         const salva = await buscar(db,id,script,original)
+        const gerado = escrito.usar || !!salva
         const partes = [...new Set([original_idea,prompt,salva?.ideia,script])].filter((t):t is string=>!!t)
         const entrada = partes.join('\n')
         const r = salva?.leitura ?? await lerConversa3112(colar(entrada),2500-(Date.now()-inicio),chamar)
         if (!r) return atual
         if (paralelo()) {
           const ideia = original ?? salva?.ideia ?? script
-          if (!conferir(ideia,r) || partes.some(t=>t!==ideia && !textoSeguro(t,r))) return atual
+          if (!conferir(ideia,r) || partes.some(t=>t!==ideia && !textoSeguro(t,r,gerado && t===script ? 'gerado':'colado'))) return atual
         } else if (risco(script) || !conferir(entrada,r)) return atual
-        const novo = elencoDoDialogo2412(cenas,copia(texto,r),{estilizado:true},true,movimento)
+        const idade = textoDeIdade ?? (original && (texto===original+'\n'+script || texto===script+'\n'+original)
+          ? idadeDaDupla0101(script,original,movimento && gerado) : texto)
+        const novo = elencoDoDialogo2412(cenas,copia(texto,r),{estilizado:true},true,movimento,copia(idade,r))
         if (!('elenco' in novo) || novo.elenco.length !== 2) return atual
         const combina = (f:Falante,i:number) => {
           const a = novo.elenco[i]
