@@ -286,9 +286,9 @@ export type FolhaQueFicou2612 = { url: string; leitura: LeituraDaFolha; veredito
 /** O juiz inteiro para UMA folha: lê; reprovou → UMA folha nova com a instrução → lê de novo; a tolerância do meio só na 2ª e só para bicho e criatura
  *  em filme fotorreal. Devolve a URL que serve (a nova, se foi ela) ou null. */
 export async function julgarAFolha(args: { ficha: { nome: string; canonica: string; tipo?: unknown }; url: string; filmeFotorreal: boolean; lookPhrase: string; forma?: ModoFormaDaFolha2511 /* KINEO-FORMA-NOS-FILMES-2511: formaNoFilme; sem ele = 'off' */; aparencia?: boolean /* KINEO-FOTOS-QUE-COMBINAM-2612 */
-  esperado?: Esperado2612 | null; fechada?: boolean /* KINEO-FOTO-COM-FICHA-2612 — `fechada`: quem lê não recebe a descrição do autor, e só os campos fechados julgam */ },
+  descricaoBicho?: string; esperado?: Esperado2612 | null; fechada?: boolean /* KINEO-FOTO-COM-FICHA-2612 — `fechada`: quem lê não recebe a descrição do autor, e só os campos fechados julgam */ },
   deps: { ler: (descricao: string, url: string) => Promise<ChamadaDaFolha>; gerar: (instrucao: string) => Promise<string | null>; podeRefazer?: () => boolean /* KINEO-FOTOS-QUE-COMBINAM-2612 — false = o filme já gastou as imagens a mais dele */ }): Promise<{ url: string | null; nome: string; relato: RelatoDaFolha; ficou?: FolhaQueFicou2612; leitura?: LeituraDaFolha }> {
-  const descricao = args.fechada ? '' : descricaoParaOJuiz(args.ficha), esperado = args.esperado ?? null
+  const descricao = args.descricaoBicho ?? (args.fechada ? '' : descricaoParaOJuiz(args.ficha)), esperado = args.esperado ?? null
   const tipo: RelatoDaFolha['tipo'] = args.ficha.tipo === 'humano' || args.ficha.tipo === 'animal' || args.ficha.tipo === 'criatura' ? args.ficha.tipo : null
   const modoForma: ModoFormaDaFolha2511 = args.forma ?? 'off' // KINEO-FORMA-NOS-FILMES-2511
   const medida = args.aparencia === true && tipo === 'humano' // KINEO-FOTOS-QUE-COMBINAM-2612
@@ -303,11 +303,21 @@ export async function julgarAFolha(args: { ficha: { nome: string; canonica: stri
       ...(medida ? { aparencia: (v?.aparencia ?? []).map((x) => x.eixo), aparencia_1: (v1?.aparencia ?? []).map((x) => x.eixo) } : {}),
       ...(esperado ? { quem: v?.quem?.eixos ?? [], quem_1: v1?.quem?.eixos ?? [] } : {}) }, ...(esperado && url !== null && l ? { leitura: l } : {}), // KINEO-FOTO-COM-FICHA-2612
       ...((args.aparencia === true || esperado) && url === null && primeira ? { ficou: segunda && pesoDaFolha2612(segunda.veredito) < pesoDaFolha2612(primeira.veredito) ? segunda : primeira } : {}) }) // KINEO-FOTOS-QUE-COMBINAM-2612 — nenhuma serviu: qual das duas segue no filme
+  // Na descrição literal, cor e marcas explícitas precisam ser confirmadas na imagem.
+  const marcas = args.descricaoBicho && !temNegacao(descricao)
+    ? descricao.match(/\b(?:brown|black|white|tan|golden|gr[ae]y|red|blue|green|yellow|orange|pink|purple|cream|ginger|brindle|spotted|striped|spots?|stripes?|patch(?:es)?|scar|collar)\b/gi) ?? [] : []
+  const conferirMarcas = (v: VereditoDaFolha, l: LeituraDaFolha) => {
+    if (!marcas.length || v.tracos !== 'ok') return
+    const faltam = marcas.filter(m => !l.tracos.some(t => t.aparencia === 'yes' && t.visivel === 'yes' &&
+      tracoDoAutor(t.traco, descricao) && tracoDoAutor(m, t.traco)))
+    if (faltam.length) { v.tracos = 'traco'; v.ausentes = faltam }
+  }
   const r1 = await deps.ler(descricao, args.url)
   custo += r1.custoUsd
   if (!r1.leitura) return fim(null, null, null, null, false) // não julgada = não serve (é o furo que o juiz fecha)
   v1 = decidirDaFolha(r1.leitura, real, descricao, modoForma, tipo)
   v1 = comQuem2612(v1, r1.leitura, esperado, real) // KINEO-FOTO-COM-FICHA-2612
+  conferirMarcas(v1, r1.leitura)
   primeira = { url: args.url, leitura: r1.leitura, veredito: v1 } // KINEO-FOTOS-QUE-COMBINAM-2612
   descartados += v1.descartados
   if (folhaPassa(v1)) return fim(args.url, v1, null, 1, false, r1.leitura)
@@ -320,10 +330,12 @@ export async function julgarAFolha(args: { ficha: { nome: string; canonica: stri
   if (!r2.leitura) return fim(null, null, null, null, true)
   const v2 = decidirDaFolha(r2.leitura, real, descricao, modoForma, tipo)
   Object.assign(v2, comQuem2612(v2, r2.leitura, esperado, real)) // KINEO-FOTO-COM-FICHA-2612
+  conferirMarcas(v2, r2.leitura)
   segunda = { url: nova, leitura: r2.leitura, veredito: v2 } // KINEO-FOTOS-QUE-COMBINAM-2612
   descartados += v2.descartados
   if (folhaPassa(v2)) return fim(nova, v2, null, 2, true, r2.leitura)
   // a tolerância: traços certos, só o meio errado, bicho ou criatura, filme fotorreal (folha de animação num filme de foto). Humano e filme desenhado: nunca.
+  if (args.descricaoBicho !== undefined) return fim(null, v2, null, null, true, r2.leitura)
   if (v2.tracos === 'ok' && formaPassa(v2) /* KINEO-FORMA-DA-FOLHA-2511 */ && v2.meio === 'meio' && args.filmeFotorreal && (tipo === 'animal' || tipo === 'criatura')) return fim(nova, v2, 'meio_tolerado', 2, true, r2.leitura)
   return fim(null, v2, null, null, true, r2.leitura)
 }

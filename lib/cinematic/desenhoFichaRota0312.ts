@@ -28,7 +28,7 @@ export const DESENHO_FICHA_NADA_0312: DecisaoDesenhoFicha0312 = Object.freeze({ 
  * desenho infantil) ou o protagonista não humano. Qualquer outra forma (desligada, 0 ou 2+ protagonistas, pessoa fotorreal, elenco torto) = nada.
  */
 export function decidirDesenhoFicha0312(s: {
-  modo: ModoDesenhoFichaRota0312; casaExata: boolean; estilizado: boolean
+  modo: ModoDesenhoFichaRota0312; casaExata: boolean; estilizado: boolean; fotoBicho?: boolean
   elenco: ReadonlyArray<{ protagonista?: unknown; tipo?: unknown } | null | undefined> | null | undefined
 }): DecisaoDesenhoFicha0312 {
   if (!desenhoFichaRotaLigada0312(s.modo, s.casaExata)) return DESENHO_FICHA_NADA_0312
@@ -40,7 +40,7 @@ export function decidirDesenhoFicha0312(s: {
   if (tipo !== 'humano' && tipo !== 'animal' && tipo !== 'criatura') return DESENHO_FICHA_NADA_0312
   const naoHumano = tipo === 'animal' || tipo === 'criatura'
   if (s.estilizado !== true && !naoHumano) return DESENHO_FICHA_NADA_0312
-  // No filme realista a folha do bicho ainda sai desenhada, e o filme inteiro virava desenho: fica só na conta da casa até a folha ser uma foto.
+  if (s.fotoBicho && tipo === 'animal') return { admissao: true, juiz: true, folha: true }
   if (s.estilizado !== true && s.casaExata !== true) return DESENHO_FICHA_NADA_0312
   return { admissao: true, juiz: true, folha: true }
 }
