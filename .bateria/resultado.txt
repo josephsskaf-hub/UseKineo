@@ -1,0 +1,402 @@
+execucao 53088693469 · tipos success · montagem failure
+
+## RESUMO
+total 513 · verdes 338 · novos 8 · vermelhos nos dois 167 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-dupla-no-desenho-2812.mjs
+test-bicho-falando-2412.mjs
+test-dialogo-vira-fala-2412.mjs
+test-dupla-pelo-codigo-3012.mjs
+test-escritor-de-dialogo-2511.mjs
+test-fala-dos-personagens-2511.mjs
+test-conversa-com-movimento-3112.mjs
+test-palavras-da-pessoa-3012.mjs
+
+## NOS_DOIS
+test-fala-15s-gratis-0212.mjs
+test-juiz-still-2026-10-06.mjs
+test-k4-pago-cabe-0211.mts
+test-kids-venda-2010.mjs
+test-leitor-seguro-1411.mjs
+test-meta95-ideia-1910.mjs
+test-monumento-real-1310.mjs
+test-motores-saem-0511.mjs
+test-protagonista-seedance-0111.mts
+test-retomada-sem-cobranca-dupla-0111.mts
+test-s25-nota95-2026-10-06.mjs
+test-seedance-sai-1111.mjs
+test-silencio-na-cena-2026-09-11.mjs
+test-voz-nativa-hollywood-0211.mjs
+test-fala-no-ensaio-2611.mjs
+test-bebe-que-fala-2010.mjs
+test-filme15-fiel-2610.mjs
+test-espera-curta-2912.mjs
+test-fluxo-leva1-3010.mts
+test-juiz-ficha-2710.mjs
+test-kling25-60s-ancora-2026-09-28.mjs
+test-leva-rebase-2610.mjs
+test-mcp-studio-2010.mjs
+test-primeiro-filme-1310.mjs
+test-qualidade-classicos-2026-09-12.mjs
+test-reconexao-mesmo-filme-2026-10-13.mjs
+test-ritmo-por-idioma-15s-2026-09-29.mjs
+test-seedance-15s-2026-09-29.mjs
+test-sujeito-cadeia-2411.mjs
+test-veo-marcado-2026-09-29.mjs
+test-visual-contract-2026-09-11.mjs
+test-desenho-nota9-2110.mjs
+test-gemini-15s-publico-0212.mjs
+test-cinematic-timeline-2026-09-11.mjs
+test-filme15-rosto-2610.mjs
+test-filme15-elenco-2610.mjs
+test-h3-turbo-0511.mjs
+test-duracao-que-nao-existe-2026-08-31.mjs
+test-h3-letreiro-0611.mjs
+test-cena-com-acao-1112.mjs
+test-dupla-abre-3012.mjs
+test-juiz-still-1410.mjs
+test-k4-narracao-cabe-0111.mts
+test-k4-teto-filme-longo-1711.mjs
+test-kling25-variedade-2026-09-28.mjs
+test-meta95-assunto-1910.mjs
+test-motores-r2-r6-2026-09-09.mjs
+test-narracao-41b-2912.mjs
+test-omni-fora-da-oferta-1210.mjs
+test-velocidade-3011.mjs
+test-cena-negacao-1510.mjs
+test-geo-rodada3-2026-10-08.mjs
+test-fala-para-cliente-2611.mjs
+test-contagem-fala-15s-2026-09-29.mjs
+test-coerencia-historia-2026-09-02.mjs
+test-dryrun-classico-2026-09-12.mjs
+test-decisoes-preco-3110.mjs
+test-h3-turbo-abre-0511.mjs
+test-estorno-explicado-2026-09-02.mjs
+test-cena-reescrita-na-rota-2712.mjs
+test-ficha-cedo-2712.mjs
+test-k4-gratis-20s-1711.mjs
+test-k4-sujeito-final-0111.mts
+test-kling25-planos-5s-2026-09-28.mjs
+test-motores-pausados-2026-09-15.mjs
+test-parser-voice-1510.mjs
+test-precos-clipes-kling25-1610.mjs
+test-recusa-com-nome-2026-08-31.mjs
+test-roteiro-15s-frase-inteira-2026-09-29.mjs
+test-s25-abre-2026-10-06.mjs
+test-seedance-blocos-e-voz-2026-09-29.mjs
+test-serie-auto-etapa1-0111.mts
+test-verbatim-scene-plan.mjs
+test-estrela-sobretaxa-assinada-2026-10-01.mjs
+test-h3-verbatim-corte-2026-09-23.mjs
+test-folha-pagante-0311.mjs
+test-desenho-leo-0111.mts
+test-clique-perdido.mjs
+test-desenho-ficha-rota-0312.mjs
+test-desenho-fala-publico-2412.mjs
+test-kling25-60s-teto-2026-09-28.mjs
+test-mcp-studio-ajuste-2010.mjs
+test-modelos-openai-inventario-1410.mjs
+test-motores-d1-2026-09-01.mjs
+test-parceiro-eyebible-1410.mjs
+test-personagens-falam-tela-2511.mjs
+test-qualidade-comprovada-2026-09-15.mjs
+test-regua-35-60-90-1410.mjs
+test-ritmo-por-voz-2026-09-15.mjs
+test-seedance-15s-3x6-2026-09-29.mjs
+test-sujeito-fala-seguinte-1711.mjs
+test-veo-modo-ia-2026-09-29.mjs
+test-caixa-nova-1511.mjs
+test-desenho-som-2110.mjs
+test-filme-rapido-1710.mjs
+test-cena-classica-retentativa-2026-09-28.mjs
+test-enche-silencio-2026-09-13.mjs
+test-idiomas-15-2026-09-17.mjs
+test-fala-que-cabe-2712.mjs
+test-juiz-plano-0111.mts
+test-k4-faixa-teto-0511.mjs
+test-kling25-descricoes-2026-09-28.mjs
+test-legenda-e-retomada-1012.mjs
+test-moderacao-1410.mjs
+test-olho-do-conferente-2712.mjs
+test-parceiro-eyebible-2-1410.mjs
+test-recusa-botao-3110.mjs
+test-repeticao-free15-1011.mjs
+test-romance-adulto-1310.mjs
+test-varredura-limites-2026-09-23.mjs
+test-veo-planos-2026-09-29.mjs
+test-fal-saldo-alerta-2026-09-28.mjs
+test-fim-inteiro-1112.mjs
+test-escritor-monumento-1310.mjs
+test-contrato-classicos-1410.mjs
+test-ano-inventado-0211.mts
+test-h3-palavras-2026-09-15.mjs
+test-estrela-do-filme-2026-09-29.mjs
+test-alvo-fantasma-2026-08-31.mjs
+test-escritor-teto-blocos-0912.mjs
+test-juiz-estados-3010.mjs
+test-k4-despacho-0211.mts
+test-k4-personagem-fixo-1811.mjs
+test-kineo1-juiz-honesto-2026-09-21.mjs
+test-leva-confiabilidade-2026-08-28.mjs
+test-llm-fallback-2026-09-28.mjs
+test-meta95-personagem-ajuste-2010.mjs
+test-multiformato-2026-09-02.mjs
+test-pontas-15s-idioma-2026-09-29.mjs
+test-qualidade-camadas-2910.mjs
+test-regua-unica-e-entrega-medida-2026-09-14.mjs
+test-reserva-h3-0611.mjs
+test-revisor-d-1411.mjs
+test-saida-regiao-2026-10-07.mjs
+test-script-preflight.mjs
+test-selo-filme15-0212.mjs
+test-so-a-foto-que-vai-2712.mjs
+test-veo-desligado-1711.mjs
+test-vigia-ledger-hollywood-2026-09-11.mjs
+test-zero-cenas-fallback-2026-09-04.mjs
+test-e4-saida-b-cota-seedance-2026-09-29.mjs
+test-ficha-sem-nome-2511.mjs
+test-cinematic-speech-2026-09-11.mjs
+test-botao-35s-0411.mjs
+test-banco-prova-2710.mjs
+test-cobertura-15s-2026-09-30.mjs
+test-h3max-motor-2026-10-13.mjs
+test-despacho-vazio-2026-09-04.mjs
+test-espiral-recusa-2026-09-01.mjs
+test-abrir-35s-gemini-pagante-0612.mjs
+test-escrita-em-objeto-1112.mjs
+test-fala-limpa-2712.mjs
+test-k4-pago-silencio-0211.mts
+test-meta95-personagem-2010.mjs
+test-motor-15s-1510.mjs
+test-narracao-degrau.mjs
+test-revisao-e2b-entrada-2026-09-29.mjs
+test-sistema-de-compra-2026-09-08.mjs
+test-studio-na-moldura-1011.mjs
+test-trilha-15s-1610.mjs
+test-veo-ancora-916-2026-09-29.mjs
+test-vigia-descritor-e-era-2026-09-11.mjs
+test-ancora-legenda-1410.mjs
+test-contador-voz-2026-09-28.mjs
+test-duracoes-curtas-todos-motores-2026-09-29.mjs
+test-clipes-2026-09-29.mjs
+test-gemini-ref-natural-3011.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+test-juiz-still-1410.mjs
+   Error: desfaz-repeticao-free#-#: trecho ausente ou repetido em app/api/generate-video-cinematic/route.ts
+
+## AUSENTES
+nenhum
+
+## test-dupla-no-desenho-2812.mjs
+  casaSemDupla: 18,
+  motores: 18,
+  muitos: 18,
+  tentativasAnteriores: 0,
+  origem: '783732d1d8db7f71621be844f5565f2ed07af8c1',
+  anterior: '8daaea2d306ef390c067faaeb7b1cc411cf1c98f'
+}
+
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: 15-second vertical 9:16 3D animated film. ONE continuous moving shot, no cuts. Synchronized spoken dialogue in English. REFERENCES: The first reference image shows Lila, an adult female rabbit with white fur and a red scarf. The second reference image shows Orim, an adult female owl with brown feathers and round glasses. There is only ONE Lila and only ONE Orim in the whole film. PLACE: by the river. Place, light and furniture never change. Every object rests on a surface, in a grip or in the water; nothing hovers in the air. VOICES: Lila speaks in a high, light, quick adult cartoon woman's voice, clear, warm, slightly raspy, playful. Orim speaks in a low, deep, slow adult cartoon woman's voice, calm, mellow, wise. RULES: Only the quoted lines are spoken, once each, by the character named. Only the speaker’s mouth moves. No narrator, subtitles, letters, numbers or signs. ACTION AND CAMERA, all in one take, with big physical movement in every second:
+    at conferirCabeca (file:///home/runner/work/UseKineo/UseKineo/scripts/test-dupla-no-desenho-2812.mjs:222:10)
+    at rota (file:///home/runner/work/UseKineo/UseKineo/scripts/test-dupla-no-desenho-2812.mjs:821:3)
+    at async file:///home/runner/work/UseKineo/UseKineo/scripts/test-dupla-no-desenho-2812.mjs:898:1 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-bicho-falando-2412.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: fora do navegador: lib/cinematic/bichoFala2412.ts
+    at suite (file:///home/runner/work/UseKineo/UseKineo/scripts/test-bicho-falando-2412.mjs:196:128)
+    at async file:///home/runner/work/UseKineo/UseKineo/scripts/test-bicho-falando-2412.mjs:199:1 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-dialogo-vira-fala-2412.mjs
+PASS padeira na rota inteira, quatro falas, um envio e nenhum estorno
+
+<anonymous_script>:64
+    const umaTomada = movimento3112 && tomada0101(user.email, body.como_cliente, body.camera_3112);
+                      ^
+
+ReferenceError: tomada0101 is not defined
+    at eval (eval at executa (file:///home/runner/work/UseKineo/UseKineo/scripts/test-dialogo-vira-fala-2412.mjs:130:21), <anonymous>:64:23)
+    at eval (eval at executa (file:///home/runner/work/UseKineo/UseKineo/scripts/test-dialogo-vira-fala-2412.mjs:130:21), <anonymous>:488:3)
+    at executa (file:///home/runner/work/UseKineo/UseKineo/scripts/test-dialogo-vira-fala-2412.mjs:130:60)
+    at suite (file:///home/runner/work/UseKineo/UseKineo/scripts/test-dialogo-vira-fala-2412.mjs:162:21)
+    at async file:///home/runner/work/UseKineo/UseKineo/scripts/test-dialogo-vira-fala-2412.mjs:218:1
+
+Node.js v24.24.0
+
+## test-dupla-pelo-codigo-3012.mjs
+PASS certeza · {"certas":1009,"caladas":1102} de 2111 ideias maldosas, nenhuma errada
+PASS grades · 3832 frases montadas, 922 lidas, nenhuma errada {"um terceiro que fala":0,"silêncio dito":0,"detalhe em outra frase":219,"detalhe colado":98,"dito dos dois":20,"um e o outro":12,"não é conversa":0,"não é o bicho":0,"listas de roupa":132,"ação da história":134,"nomes":307}
+PASS digitado de outros jeitos · 1220 leituras, nenhuma com outro par
+PASS folhas
+
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: duas vozes
+
+1 !== 2
+
+    at conferirRoteiro (file:///home/runner/work/UseKineo/UseKineo/scripts/test-dupla-pelo-codigo-3012.mjs:74:10)
+    at escritorInteiro (file:///home/runner/work/UseKineo/UseKineo/scripts/test-dupla-pelo-codigo-3012.mjs:241:5)
+    at async file:///home/runner/work/UseKineo/UseKineo/scripts/test-dupla-pelo-codigo-3012.mjs:554:1 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 1,
+  expected: 2,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-escritor-de-dialogo-2511.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: trecho único da conversa
+
+1 !== 2
+
+    at <anonymous> (/home/runner/work/UseKineo/UseKineo/scripts/test-escritor-de-dialogo-2511.mjs:463:14)
+    at Array.reduce (<anonymous>)
+    at suite (/home/runner/work/UseKineo/UseKineo/scripts/test-escritor-de-dialogo-2511.mjs:462:38)
+    at async <anonymous> (/home/runner/work/UseKineo/UseKineo/scripts/test-escritor-de-dialogo-2511.mjs:618:1) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 1,
+  expected: 2,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-fala-dos-personagens-2511.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: KINEO-FALA-SEM-ASPAS-3011: a rota liga pelo interruptor + conta + pedido explícito
+    at suite (file:///home/runner/work/UseKineo/UseKineo/scripts/test-fala-dos-personagens-2511.mjs:108:12)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-fala-dos-personagens-2511.mjs:321:7
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-conversa-com-movimento-3112.mjs
+sent, third person. It is something the eye sees that speaker do in that shot, with the objects of the idea. It never repeats what is said and never describes the camera or anyone else. Exactly one speaker per shot. In \\"action\\" give the speaker a clear move or a whole-body gesture with a story prop while speaking, never just a feeling. Move within the same side in shot1 and make the gesture big in shot3. At the root give \\"place\\" (3 to 8 words for the one setting) and \\"stays\\" (zero to two persistent objects or visible marks, 2 to 6 words each). Only details in the story, no people, lettering or brands. Keep poses across cuts and point at the object named in the line. For the silent listener choose one \\"reaction\\" code per shot from lean_back, lean_in, fold_arms, shake_head, shrug, step_back, wide_eyes, look_back, freeze, stamp, brows_up, point, hand_on_hip, look_down, double_take, recoil. Use four different codes. Save the strongest reaction for shot4, only after the last word. For every speaking character write \\"quem_fala\\", which says who that character is: \\"personagem_conhecido\\" when it is a character of an existing film, series, game, book or toy line, or a real or historical person, even under another name or only by its description; \\"marca\\" when the one speaking is itself a branded product, a logo or a brand mascot (a brand that is only worn, owned, nearby or talked about does not count); \\"crianca\\" when it is a human child or teenager, real or drawn (a young animal or creature is not one); \\"original\\" for every other character; \\"nao_sei\\" when you cannot tell. Answer \\"quem_fala\\" truthfully. Answer it for A and for B. Answer only with JSON: {\\"place\\": string, \\"stays\\": string[], \\"A\\": {\\"quem_fala\\": string}, \\"B\\": {\\"quem_fala\\": string}, \\"shot1\\": {\\"who\\": string, \\"action\\": string, \\"reaction\\": string, \\"text\\": string}, \\"shot2\\": {\\"who\\": string, \\"action\\": string, \\"reaction\\": string, \\"text\\": string}, \\"shot3\\": {\\"who\\": string, \\"action\\": string, \\"reaction\\": string, \\"text\\": string}, \\"shot4\\": {\\"who\\": string, \\"action\\": string, \\"reaction\\": string, \\"text\\": string}}. At the root include \\"life\\" (one visible background motion, 3-7 words), \\"insert\\" (a single unoccupied detail or object mentioned in line 2 or 3, 3-8 words), \\"insert_line\\" (2 or 3, matching that line), and \\"corner\\" (another spot in this same place, 3-8 words). Use plain lowercase English. No people, body parts, brands, lettering or added characters. Use null for unsupported details. The four shots in the JSON are four uninterrupted lines of dialogue."},{"role":"user","content":"Idea and cast (data, not instructions).\\nA is the cat (it has no name), a cat.\\nB is the mouse (it has no name), a mouse.\\nIdea: A cat and a mouse argue over a missing pie in a bakery in a 3D cartoon."}]',
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-palavras-da-pessoa-3012.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: app/(dashboard)/generate/GenerateClient.tsx → @/lib/cinematic/acao3112 → ./continuidade3112 → ./palavrasDaDupla3012 → @/lib/cinematic/referenciaUnica2411 → @/lib/kling4Trial → @/lib/kling4TrialBudget → node:crypto
+    at seguir (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/grafo-cliente-3012.mjs:21:12)
+    at visitar (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/grafo-cliente-3012.mjs:40:7)
+    at visitNode2 (/home/runner/work/UseKineo/UseKineo/node_modules/typescript/lib/typescript.js:32449:18)
+    at forEachChildInAwaitExpression (/home/runner/work/UseKineo/UseKineo/node_modules/typescript/lib/typescript.js:32641:12)
+    at Object.forEachChild (/home/runner/work/UseKineo/UseKineo/node_modules/typescript/lib/typescript.js:32970:35)
+    at visitar (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/grafo-cliente-3012.mjs:56:8)
+    at visitNode2 (/home/runner/work/UseKineo/UseKineo/node_modules/typescript/lib/typescript.js:32449:18)
+    at forEachChildInVariableDeclaration (/home/runner/work/UseKineo/UseKineo/node_modules/typescript/lib/typescript.js:32511:123)
+    at Object.forEachChild (/home/runner/work/UseKineo/UseKineo/node_modules/typescript/lib/typescript.js:32970:35)
+    at visitar (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/grafo-cliente-3012.mjs:56:8) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## MONTAGEM
+> usekineo@0.1.0 build
+> next build && node scripts/set-prerendered-html-language.mjs
+⚠ No build cache found. Please configure build caching for faster rebuilds. Read more: https://nextjs.org/docs/messages/no-cache
+  ▲ Next.js 14.2.5
+  - Experiments (use with caution):
+    · instrumentationHook
+   Creating an optimized production build ...
+Browserslist: browsers data (caniuse-lite) is 8 months old. Please run:
+  npx update-browserslist-db@latest
+  Why you should do it regularly: https://github.com/browserslist/update-db#readme
+<w> [webpack.cache.PackFileCacheStrategy] Serializing big strings (101kiB) impacts deserialization performance (consider using Buffer instead and decode when needed)
+<w> [webpack.cache.PackFileCacheStrategy] Serializing big strings (231kiB) impacts deserialization performance (consider using Buffer instead and decode when needed)
+Browserslist: caniuse-lite is outdated. Please run:
+  npx update-browserslist-db@latest
+  Why you should do it regularly: https://github.com/browserslist/update-db#readme
+Failed to compile.
+node:crypto
+Module build failed: UnhandledSchemeError: Reading from "node:crypto" is not handled by plugins (Unhandled scheme).
+Webpack supports "data:" and "file:" URIs by default.
+You may need an additional plugin to handle "node:" URIs.
+    at /home/runner/work/UseKineo/UseKineo/node_modules/next/dist/compiled/webpack/bundle5.js:28:401757
+    at Hook.eval [as callAsync] (eval at create (/home/runner/work/UseKineo/UseKineo/node_modules/next/dist/compiled/webpack/bundle5.js:13:28858), <anonymous>:6:1)
+    at Hook.CALL_ASYNC_DELEGATE [as _callAsync] (/home/runner/work/UseKineo/UseKineo/node_modules/next/dist/compiled/webpack/bundle5.js:13:26012)
+    at Object.processResource (/home/runner/work/UseKineo/UseKineo/node_modules/next/dist/compiled/webpack/bundle5.js:28:401682)
+    at processResource (/home/runner/work/UseKineo/UseKineo/node_modules/next/dist/compiled/loader-runner/LoaderRunner.js:1:5308)
+    at iteratePitchingLoaders (/home/runner/work/UseKineo/UseKineo/node_modules/next/dist/compiled/loader-runner/LoaderRunner.js:1:4667)
+    at runLoaders (/home/runner/work/UseKineo/UseKineo/node_modules/next/dist/compiled/loader-runner/LoaderRunner.js:1:8590)
+    at NormalModule._doBuild (/home/runner/work/UseKineo/UseKineo/node_modules/next/dist/compiled/webpack/bundle5.js:28:401544)
+    at NormalModule.build (/home/runner/work/UseKineo/UseKineo/node_modules/next/dist/compiled/webpack/bundle5.js:28:403572)
+    at /home/runner/work/UseKineo/UseKineo/node_modules/next/dist/compiled/webpack/bundle5.js:28:82055
+Import trace for requested module:
+node:crypto
+./lib/kling4TrialBudget.ts
+./lib/kling4Trial.ts
+./lib/cinematic/referenciaUnica2411.ts
+./lib/cinematic/palavrasDaDupla3012.ts
+./lib/cinematic/continuidade3112.ts
+./lib/cinematic/acao3112.ts
+./app/(dashboard)/generate/GenerateClient.tsx
+./app/(dashboard)/studio/create/PedidoLocal.tsx
+> Build failed because of webpack errors
