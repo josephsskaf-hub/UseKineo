@@ -892,6 +892,12 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
           const escolha = c.choices[0]
           return escolha.finish_reason === 'stop' && !escolha.message.refusal ? escolha.message.content : null
         },
+        moderarEntrada: async (text, orcamentoMs, signal) => {
+          let aviso = false
+          const m = await moderateContent({ surface: 'script', stage: 'input', text, userId: user.id,
+            minorContext: true, omitEvidenceText: true, orcamentoMs, signal, onWarning: () => { aviso = true } })
+          return m.ok && !aviso && !signal.aborted
+        },
         conferir: async (text, resta, menor, signal) => {
           if (descricaoDeCena && leuADescricaoEmVozAlta(text, topic)) return 'descricao'
           if (payoffIsEmpty(text) || finalFracoDoRoteiro(text) || (tresPartes2512 && fimAberto2512(ultimaFraseDoRoteiro(text)))) return 'final'
@@ -903,7 +909,13 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
           const m = await moderateContent({ surface: 'script', stage: 'output', text, userId: user.id,
             minorContext: true, omitEvidenceText: true, orcamentoMs, signal, onWarning: () => { aviso = true } })
           if (!m.ok || aviso || signal.aborted) return 'moderacao'
-          if (menor && (await lerMenor3112(openaiDireto2512, topicOriginal, text, signal, Math.min(4000, resta()))).leitura_menor !== 'ok') return 'menor'
+          if (menor) {
+            const { leitura_menor } = await lerMenor3112(openaiDireto2512, topicOriginal, text, signal, Math.min(4000, resta()))
+            if (leitura_menor !== 'ok') {
+              if (!longa) return 'menor'
+              return leitura_menor === 'romance' ? 'romance' : leitura_menor === 'sexual' ? 'moderacao' : 'leitura'
+            }
+          }
           return null
         },
       }, escreverAtual3112) : null
