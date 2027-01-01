@@ -40,5 +40,7 @@ export function decidirDesenhoFicha0312(s: {
   if (tipo !== 'humano' && tipo !== 'animal' && tipo !== 'criatura') return DESENHO_FICHA_NADA_0312
   const naoHumano = tipo === 'animal' || tipo === 'criatura'
   if (s.estilizado !== true && !naoHumano) return DESENHO_FICHA_NADA_0312
+  // No filme realista a folha do bicho ainda sai desenhada, e o filme inteiro virava desenho: fica só na conta da casa até a folha ser uma foto.
+  if (s.estilizado !== true && s.casaExata !== true) return DESENHO_FICHA_NADA_0312
   return { admissao: true, juiz: true, folha: true }
 }

@@ -63,11 +63,14 @@ async function suite(change) {
   igual(dec('internal', false, true, [FLIPPY]), NAO, 'A7 internal, cliente: nada (o de hoje)')
   igual(dec('off', true, true, [FLIPPY]), NAO, 'A8 off, casa: nada')
   igual(dec('public', false, true, [FLIPPY]), SIM, 'A9 public, cliente desenho')
+  igual(dec('public', false, false, [FLIPPY]), NAO, 'A9b public, cliente: bicho no filme realista espera a folha em foto')
+  igual(dec('public', true, false, [FLIPPY]), SIM, 'A9c public, casa: bicho no filme realista segue em prova')
   igual(dec('public', false, true, [FLIPPY, { ...BOLT }]), NAO, 'A10 2 protagonistas: nada')
   igual(dec('public', false, true, [coad(FLIPPY, 'animal')]), NAO, 'A11 0 protagonista: nada')
   igual(dec('public', false, false, [MARA, coad(FLIPPY, 'animal')]), NAO, 'A12 pessoa fotorreal com bicho coadjuvante: nada (o protagonista é que conta)')
   igual(dec('public', false, true, null), NAO, 'A13 elenco torto: nada')
   igual(dec('public', false, 'sim', [MARA]), NAO, 'A14 estilizado só com true')
+  igual(dec('public', true, 'sim', [MARA]), NAO, 'A14b estilizado só com true, na casa também')
 
   // ═══ B. a admissão com a régua do desenho (cliente, REFERENCIA_UNICA_2411 = 'public_humano') ═══
   const ad = (snap, estilizado, texto = '', email = CLIENTE, modo = 'public_humano') => r.admitirReferenciaComDesenho0312(modo, email, snap, { estilizado, textoDoFilme: texto })
@@ -164,7 +167,8 @@ async function suite(change) {
   }
   const pub = (f) => admitirNaRota(route, atual, { ...f, email: CLIENTE, desenho: desenhoDe('public', CLIENTE, f) })
   const fx = Object.fromEntries(FIXTURES)
-  assert.ok(pub(fx['bicho fotorreal']).referenciaUnica?.tipo === 'animal', 'C5 public, cliente: bicho fotorreal com referência')
+  assert.equal(pub(fx['bicho fotorreal']).referenciaUnica, undefined, 'C5 public, cliente: bicho fotorreal segue sem referência')
+  assert.ok(pub(fx['bicho desenhado']).referenciaUnica?.tipo === 'animal', 'C5 public, cliente: bicho desenhado com referência')
   assert.ok(pub(fx['criatura anime']).referenciaUnicaDoCliente === true, 'C5 public: criatura anime admitida como cliente')
   assert.equal(pub(fx['humano desenhado']).referenciaUnica?.frase, r.FRASE_REFERENCIA_DESENHO, 'C5 public: humano desenhado com a frase de desenho')
   igual(pub(fx['criança desenhada']).referenciaUnicaRecusa, 'desenho_menor', 'C6 menor barrado na rota')
@@ -241,6 +245,7 @@ const MUTANTES = [
   [MOD, 'if (s.estilizado !== true && !naoHumano) return DESENHO_FICHA_NADA_0312', 'if (!naoHumano) return DESENHO_FICHA_NADA_0312'],
   [MOD, 'if (s.estilizado !== true && !naoHumano) return DESENHO_FICHA_NADA_0312', 'if (s.estilizado === false && !naoHumano) return DESENHO_FICHA_NADA_0312'],
   [MOD, "const naoHumano = tipo === 'animal' || tipo === 'criatura'", 'const naoHumano = true'],
+  [MOD, 'if (s.estilizado !== true && s.casaExata !== true) return DESENHO_FICHA_NADA_0312', 'if (false) return DESENHO_FICHA_NADA_0312'],
   [MOD, "if (tipo !== 'humano' && tipo !== 'animal' && tipo !== 'criatura') return DESENHO_FICHA_NADA_0312", 'if (false) return DESENHO_FICHA_NADA_0312'],
   [MOD, "if (tipo !== 'humano' && tipo !== 'animal' && tipo !== 'criatura') return DESENHO_FICHA_NADA_0312", "if (tipo === undefined) return DESENHO_FICHA_NADA_0312"],
   [MOD, 'return { admissao: true, juiz: true, folha: true }', 'return { admissao: true, juiz: false, folha: true }'],
