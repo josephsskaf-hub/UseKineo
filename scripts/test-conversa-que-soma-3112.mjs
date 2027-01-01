@@ -44,7 +44,9 @@ async function hoje(l,ideia,nomes,d,modo,legado=true) {
   return {resultado,pedidos}
 }
 const diferente=(s,de,para)=>{assert.ok(s.includes(de),de);return s.replace(de,para)}
-const troca=(de,para)=>mundo((p,s)=>p.endsWith('conversaQueSoma3112.ts')?diferente(s,de,para):s)(modulo)
+// A lista de jovens é dividida com a foto da oferta: a troca vale no arquivo que tem o trecho.
+const jovens=readFileSync('lib/cinematic/jovem3112.ts','utf8')
+const troca=(de,para)=>mundo((p,s)=>p.endsWith(jovens.includes(de)?'jovem3112.ts':'conversaQueSoma3112.ts')?diferente(s,de,para):s)(modulo)
 const off=troca("= 'internal'\n","= 'off'\n")
 const lote=['c','d'].flatMap(n=>JSON.parse(readFileSync('scripts/test-support/dupla-lote-'+n+'.json')))
 assert.equal(lote.length,120)

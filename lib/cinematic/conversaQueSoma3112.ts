@@ -1,3 +1,4 @@
+import { jovem3112 as jovem } from './jovem3112'
 import { pedidoDoCandidato2512 } from '@/lib/escritorDeJaneiro2512'
 import { adjetivo, naoHumano2412, dizFilhote2412 } from './bichoFala2412'
 import { mentionsMinor } from '@/lib/safety/moderationPolicy'
@@ -67,7 +68,6 @@ function ativa(p: Pedido, email?: string | null, modo: string = CONVERSA_LIDA_31
 }
 
 const afeto = /\b(?:spouses?|anniversar\w*|valentine\w*|kiss(?:es|ed|ing)?|dat(?:e[sd]?|ing)|flirt\w*|honeymoon\w*|weddings?|marr(?:y|ies|ied|ying|iages?)|cuddl\w*|roman(?:ce|tic)\w*|lov(?:e[ds]?|ers?|ing)|sweethearts?|couples?|affairs?|passion\w*|brides?|grooms?|seduc\w*|intima\w*|embrac\w*|hugs?|hugging|husbands?|wi(?:fe|ves)|fianc[ée]e?s?|newly[ -]?weds?|engaged|elop(?:e[ds]?|ing|ement)|propos(?:e[ds]?|ing|als?)|smooch(?:es|ed|ing)?|snuggl(?:e[ds]?|ing)|soul[ -]?mates?|crush(?:es|ed|ing)?|mistress(?:es)?|(?:girl|boy)[ -]?friends?)(?!\p{L})/iu
-const jovem = /\b(?:cherubs?|putt[oi]|foundlings?|campers?|cheerleaders?|prodig(?:y|ies)|(?:boy|girl|cub)scouts?|firstgraders?|schoolkids?|schoolers?|kindergart(?:en|n)\p{L}*|choristers?|choir sopranos?|ring bearers?|hall monitors?|valedictorians?|(?:summer )?camp counsell?ors?|waifs?|urchins?|tots?|tykes?|grade school|playground|school yard)\b/iu
 const colar = (s: string) => s.normalize('NFKC').replace(/(?<!\p{L})(?:\p{L}[\p{P}\p{S}\p{Z}\p{Cf}\p{M}\s]+)+\p{L}(?!\p{L})/gu,
   m => m.replace(/^a (?=\p{L}\P{L})/iu,'').replace(/\P{L}/gu,''))
 const palavra = (s:string) => s.toLowerCase().split(' ').at(-1)!
