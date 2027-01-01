@@ -271,6 +271,7 @@ assert.equal(ganhou.valor.historia.aparencia_desfeita,undefined)
 assert.deepEqual(ganhou.escritas.map(c=>[c.cara,c.t]),[[false,0],[false,0]])
 const {semAparenciaPorIdade0101}=load('lib/quemChegaLonga0101.ts')
 for(const frase of [
+  'Leo is turning nine today','At the age of nine Leo','At age 9 he','Con nueve años Leo','A los nueve años encontró','Mit neun Jahren fand er','À neuf ans, il trouve',
   'his ninth birthday','his 9th birthday','seventeenth birthday','turned nine','turns nine','nine years old','aged nine',
   'aniversário de nove anos','fez nove anos','décimo sétimo aniversário','9.º aniversário',
   'noveno cumpleaños','cumplió nueve','decimoséptimo cumpleaños','9º cumpleaños',
@@ -282,7 +283,7 @@ for(const frase of [
 const soPista=await corridaAparencia(hoje,false,{topic:leo.topic})
 assert.equal(soPista.escritas[0].cara,false)
 assert.ok(soPista.valor.script && !soPista.valor.historia.menor_ideia)
-for(const frase of ['ninth floor','nine years later','nine years ago','nove anos depois','18th birthday','twenty-ninth birthday','turns eighteen']){
+for(const frase of ['At the age of ninety she dances','At the age of 29 he left','an age of iron','the stage of seven lights','hace nueve años que no vuelve','vor neun Jahren verschwand er','il y a neuf ans, il partit','ninth floor','nine years later','nine years ago','nove anos depois','18th birthday','twenty-ninth birthday','turns eighteen']){
   const x=await corridaAparencia(hoje,false,{topic:frase+'. '+adulto.topic})
   assert.equal(x.escritas[0].cara,true,frase)
   assert.equal(x.t,9000,frase)
