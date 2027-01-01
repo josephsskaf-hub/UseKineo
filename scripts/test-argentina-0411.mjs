@@ -14,6 +14,7 @@ checa('lista sem repetidos', new Set(F.PAISES_FILME_GRATIS).size === F.PAISES_FI
 // KINEO-PAISES-FECHO-0101 [fundador 01/01/2027] — conta NOVA destes quatro não recebe mais o filme; quem já tem conta mantém tudo (as linhas acima).
 const SAIRAM = ['AR', 'TR', 'MX', 'MY']
 const fechou = (M) => SAIRAM.every((p) => !M.filmeGratisParaContaNova(p) && !M.filmeGratisParaContaNova(p.toLowerCase()) && !M.PAISES_FILME_GRATIS_CONTA_NOVA.includes(p))
+  && SAIRAM.every((p) => M.paisDeContaNovaConfirmado(p) === null) && M.paisDeContaNovaConfirmado('us') === 'US' && [null, 'XX', 'IN'].every((p) => M.paisDeContaNovaConfirmado(p) === null)
   && ['US', 'DE', 'BR', 'ZA', 'PR', null, 'XX'].every((p) => M.filmeGratisParaContaNova(p)) && !M.filmeGratisParaContaNova('IN') && M.filmeGratisParaContaNova('AR', 'todos')
 checa('conta nova da Argentina, Turquia, México e Malásia não recebe; os outros recebem', fechou(F))
 for (const p of SAIRAM) checa(`mutante que devolve ${p} à conta nova fica vermelho`, !fechou(createOfflineLoader({ source: (rel, t) => (rel === ARQ ? t.replace(/(SEM_FILME_PARA_CONTA_NOVA_0101: readonly string\[\] = \[)([^\]]+)/, (_, a, b) => a + b.split(',').filter((x) => !x.includes(p)).join(',')) : t) })(ARQ)))
@@ -21,6 +22,8 @@ for (const [arq, usa] of [['lib/reverseTrial.ts', 'if (!filmeGratisParaContaNova
   const t = fs.readFileSync(arq, 'utf8')
   checa(`${arq} pergunta pela conta nova`, t.includes(usa) && !/filmeGratisPermitido\(/.test(t.replace(/^\s*(\/\/|\*).*$/gm, '')))
 }
+const editor = fs.readFileSync('app/create/[tab]/page.tsx', 'utf8')
+checa('editor: o visitante lê a regra da conta nova nas duas abas; quem entrou segue com a de antes', editor.includes('(loggedIn ? paisDaListaConfirmado : paisDeContaNovaConfirmado)(paisDoRequest(headers()))') && editor.includes("gratisNoPais={!loggedIn &&") && (editor.match(/paisDeContaNovaConfirmado\(paisDoRequest/g) ?? []).length === 1)
 for (const arq of ['lib/free15GateServer.ts', 'lib/kling4TrialAvailability.ts', 'lib/freeWeeklyFilm.ts']) checa(`${arq} segue com a lista de quem já tem conta`, !fs.readFileSync(arq, 'utf8').includes('ContaNova'))
 const fonte = fs.readFileSync(ARQ, 'utf8')
 checa('cada país em uma linha só, reversível', ['AR', 'ZA', 'TR', 'MX', 'MY', 'PR'].every((p) => (fonte.match(new RegExp(`^\\s*'${p}',`, 'gm')) ?? []).length === 1))

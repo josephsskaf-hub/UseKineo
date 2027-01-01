@@ -86,6 +86,12 @@ export function filmeGratisParaContaNova(country: string | null | undefined, pol
   return filmeGratisPermitido(country, policy) && (policy === 'todos' || c === null || !SEM_FILME_PARA_CONTA_NOVA_0101.includes(c))
 }
 
+/** País conhecido em que um visitante pode ler "o primeiro filme é grátis". */
+export function paisDeContaNovaConfirmado(country: string | null | undefined): string | null {
+  const c = paisDaListaConfirmado(country)
+  return c !== null && filmeGratisParaContaNova(c) ? c : null
+}
+
 /**
  * KINEO-E4-CONSERTO-2026-09-29 (revisão de dinheiro, achado 4) — a régua ESTRITA da cota semanal: país CONHECIDO e na
  * lista. Diferente de filmeGratisPermitido (fail-open do cadastro, decisão da E1), aqui país desconhecido ('XX', 'T1'
