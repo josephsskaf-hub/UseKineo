@@ -1,6 +1,8 @@
-export type Filme = { id: string; origem: 'cliente' | 'nosso'; pedido: string; duracao: number | null }
+type Visual = 'filme realista' | 'cartoon 3D' | 'anime' | 'desenho'
+export type Tipo = Visual | `${Visual} · ${'narrado' | 'conversa'}`
+export type Filme = { id: string; tipo: Tipo | null; origem: 'cliente' | 'nosso'; pedido: string; duracao: number | null }
 export type Revisao = { conferente: number | null; defeitos: string[] }
-export type Voto = { nota: number | null; comentario: string; pulou: boolean; conferente: number | null; lista: string }
+export type Voto = { tipo?: Tipo | null; nota: number | null; comentario: string; pulou: boolean; conferente: number | null; lista: string }
 export type Evento = { session_id: string; metadata: Voto }
 export type Avaliado = Filme & { nota: number; comentario: string; conferente: number | null }
 
@@ -14,8 +16,13 @@ export function resumo(votos: Map<string, Voto>) {
   const pares = valores.filter(v => v.conferente !== null)
   const media = (itens: Voto[], campo: 'nota' | 'conferente') =>
     itens.length ? itens.reduce((s, v) => s + Number(v[campo]), 0) / itens.length : null
+  const tipos = [...new Set(valores.map(v => v.tipo))].flatMap(tipo => {
+    if (!tipo) return []
+    const grupo = valores.filter(v => v.tipo === tipo)
+    return grupo.length < 2 ? [] : [{ tipo, total: grupo.length, media: media(grupo, 'nota') }]
+  })
   const total = valores.length
-  return { total, meta: Math.max(10, Math.ceil(total / 5) * 5), pares: pares.length,
+  return { total, tipos, meta: Math.max(10, Math.ceil(total / 5) * 5), pares: pares.length,
     sua: media(valores, 'nota'), suaNosPares: media(pares, 'nota'), conferente: media(pares, 'conferente') }
 }
 
