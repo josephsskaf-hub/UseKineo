@@ -17,6 +17,17 @@ function returned(url: string) {
 export async function GET(req: NextRequest) {
   let db: PaymentDb | undefined
   try {
+    const country = req.headers?.get('x-vercel-ip-country')?.toUpperCase()
+    if (country) {
+      const { paypalCountryAllowed } = await import('@/lib/payments/paypalScreen0101')
+      let email: string | undefined
+      if (country === 'BR') {
+        const { createClient } = await import('@/lib/supabase/server')
+        const { data, error } = await createClient().auth.getUser()
+        if (!error) email = data.user?.email
+      }
+      if (!paypalCountryAllowed(country, email)) return returned(APP_URL + '/pricing?paypal=unconfirmed')
+    }
     const params = req.nextUrl.searchParams
     if (params.get('flow') === 'pack') {
       const orderId = params.get('token')
