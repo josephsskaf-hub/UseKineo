@@ -378,6 +378,8 @@ import { deveResgatar, deveAterrissar } from '@/lib/durationGhost'
 import { decideDurationFollowsScript, DURATION_FOLLOWED_SCRIPT_EVENT, CAPACIDADE_NATURAL_DA_VOZ_1112, recusaPorFalaMaior1112, mensagemDaRecusaPorFalaMaior1112 } from '@/lib/durationFollowsScript' // KINEO-DURACAO-SEGUE-O-ROTEIRO-2026-09-19 · KINEO-FIM-INTEIRO-1112
 import { fitCinematicPlanFloor, planSilenceReport, SILENCE_SCENE_MAX_SECONDS, SILENCE_TOTAL_MAX_SECONDS } from '@/lib/cinematic/timelineContract'
 import { openai } from '@/lib/openai'
+import { contextoLeituras0101, leitura0101 } from '@/lib/trocaLeituras0101'
+
 import { modeloDaLeitura2612, pedidoDaLeitura2612 } from '@/lib/leiturasDeJaneiro2612' // LEITURAS-DE-JANEIRO-2612 — quem escreve as cenas depois de 14/01/2027; chave desligada
 import { abrirMedidor2612, type Medidor2612 } from '@/lib/medidor2612' // LEITURAS-DE-JANEIRO-2612 — só o ensaio da casa
 // KINEO-HOLLYWOOD-2026-07-09 — Hollywood Mode 2.0: per-scene engine routing
@@ -471,7 +473,7 @@ import { forcePhotorealAnchor, lineArtBrief15 } from '@/lib/cinematic/sceneStyle
 import { derivarElenco } from '@/lib/cinematic/elencoDaHistoria' // KINEO-PARCEIRO-EYEBIBLE-2-1410
 import { pedidoDePersonagem, decidirPersonagem, elencoDeterministico, elencoComCasting, fichaDoProtagonista, elencoSecundario, cenasComPersonagem, promptDaFolha, promptDoStillComFolha, relatoDoPersonagem, ensaioDoPersonagem, PERSONAGEM_PUBLIC, PERSONAGEM_EVENTO, PERSONAGEM_MAX_STILLS, type FichaDePersonagem, type RelatoPersonagem } from '@/lib/cinematic/folhaDePersonagem' // KINEO-META95-PERSONAGEM-2010 [TRAVA 8.2 — vai do fundador 19/10 "Vai pra meta do 95"] — a folha de personagem (só conta interna, por pedido)
 import { gerarStillDaEstrela } from '@/lib/estrelaServer' // KINEO-META95-PERSONAGEM-2010 — o edit com referência da Estrela (POST único + moderação de saída), com a folha no lugar das fotos
-import { fichaLeOPedidoLigada2812, elencoDoRoteiro, elencoComCastingAjuste, cenasDoElenco, ajustarPromptsDoElenco, promptDoStillComFolhaAjuste, relatoDoAjuste, ensaioDoPersonagemAjuste, PERSONAGEM_CRITICO_TETO_CENA_MS, PERSONAGEM_REGERACAO_JANELA_MS, PERSONAGEM_REGERACAO_MIN_MS, PERSONAGEM_CRITICO_PRAZO_MS, type MotivoStillComFolha } from '@/lib/cinematic/personagemAjuste' // KINEO-META95-PERSONAGEM-AJUSTE-2010 [TRAVA 8.2 — vai do fundador 19/10 "Vai pra meta do 95"] — os 6 consertos da folha (formato, moderação, figura conhecida, fala, refação, cena sem gente)
+import { fichaLeOPedidoLigada2812, elencoDoRoteiro, elencoComCastingAjuste as castingDoFilme0101, cenasDoElenco, ajustarPromptsDoElenco, promptDoStillComFolhaAjuste, relatoDoAjuste, ensaioDoPersonagemAjuste, PERSONAGEM_CRITICO_TETO_CENA_MS, PERSONAGEM_REGERACAO_JANELA_MS, PERSONAGEM_REGERACAO_MIN_MS, PERSONAGEM_CRITICO_PRAZO_MS, type MotivoStillComFolha } from '@/lib/cinematic/personagemAjuste' // KINEO-META95-PERSONAGEM-AJUSTE-2010 [TRAVA 8.2 — vai do fundador 19/10 "Vai pra meta do 95"] — os 6 consertos da folha (formato, moderação, figura conhecida, fala, refação, cena sem gente)
 import { planosSemGenteInventada2512, marcasPorCena2512, ABERTURA_SEM_GENTE_2512_VERSAO } from '@/lib/cinematic/aberturaSemGente2512' // KINEO-ABERTURA-SEM-GENTE-2512
 import { gerarStillComFolha } from '@/lib/cinematic/personagemAjusteServer' // KINEO-META95-PERSONAGEM-AJUSTE-2010 — o still com folha: edit + formato conferido + moderação com a reconferência da criatura
 import { elencoLimpo2612, FICHA_LIMPA_2612_VERSAO } from '@/lib/cinematic/fichaLimpa2612' // KINEO-FICHA-LIMPA-2612
@@ -668,6 +670,7 @@ const FAL_MODEL = SEEDANCE_MODEL
 //
 // AGORA: o estado nasce e morre dentro da requisição.
 interface DispatchContext {
+  casaLeituras0101?: boolean
   balanceExhausted: boolean
   /** Disposicoes FINAIS, uma por cena planejada. Preenchido pelo dispatcher. */
   outcomes: SceneOutcome[]
@@ -727,6 +730,10 @@ function recusasViramDesfecho2512(c: DispatchContext): void {
 // dezenas de lugares neste arquivo). Uma variavel "contexto atual" de modulo
 // NAO resolveria — a requisicao B sobrescreveria o ponteiro da A.
 const despacho = new AsyncLocalStorage<DispatchContext>()
+contextoLeituras0101(() => despacho.getStore()?.casaLeituras0101 === true)
+const elencoComCastingAjuste: typeof castingDoFilme0101 = (script, elenco, opts) =>
+  castingDoFilme0101(script, elenco, { ...opts, leitura0101 })
+
 /** Contexto da requisicao em curso. Fora de uma request, devolve um descartavel. */
 function ctxDespacho(): DispatchContext {
   return despacho.getStore() ?? novoContextoDeDespacho()
@@ -1390,7 +1397,8 @@ ${REGRAS_DO_ESCRITOR_DE_CENAS}
 
     const raw = completion.choices[0]?.message?.content?.trim() ?? ''
     if (!raw) continue
-    const data = JSON.parse(raw) as { descriptions?: unknown }
+    const json = raw.match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i)?.[1] ?? raw
+    const data = JSON.parse(json) as { descriptions?: unknown }
     const arr = Array.isArray(data.descriptions) ? data.descriptions : []
     const got = arr.map((d) => (typeof d === 'string' ? d.trim() : ''))
     if (got.filter(Boolean).length > best.filter(Boolean).length) best = got
@@ -1955,6 +1963,7 @@ async function manipularPost(req: NextRequest): Promise<NextResponse> {
     }
     const contaDaCasaNoEnsaio2412 = ensaioComoCliente2412(body, isDryRunAccount(user.email)) ? user.email ?? null : null
     if (contaDaCasaNoEnsaio2412) user = { ...user, email: EMAIL_DO_ENSAIO_2412 }
+    ctxDespacho().casaLeituras0101 = contaDaCasaExata2511(user.email)
     // CENA-REESCRITA-2712 — no ensaio que só faz as fotos, o dono pode pedir o filme pelo número: o pedido é lido aqui, no banco, entra de novo por esta mesma porta como um ensaio comum, e daqui só saem números e códigos
     const filmeDoEnsaio2712 = ehPedidoDeStills(body.dry_run) && isConfirmedFounder(user) ? lerPedidoDoBanco((body as { banco_prova?: unknown }).banco_prova).filme ?? null : null // KINEO-BANCO-PROVA-2710
     if (filmeDoEnsaio2712) {
@@ -8426,7 +8435,7 @@ ${prompt}`, narracao: null, style: styleAnchor, semContradicao: estrelaFicha ? n
         hSubmittedPrompts.push(unsubmitted.prompt + eraSuffix)
       }
       tempos2912.aceito()
-      iniciarJuizDoPlano({ caminho: 'hollywood', engine: family, pedido: prompt, verbatim, seconds: duration, conferirCenaA2: true, cenas: plan.scenes.slice(0, hDispositions.length).map((s, i) => ({ fala: (s.type === 'dialogue' ? s.dialogueLine ?? s.voiceover : s.voiceover) ?? '', prompt: typeof hSceneFalInputs[i]?.prompt === 'string' ? String(hSceneFalInputs[i]?.prompt) : hSubmittedPrompts[i] ?? '' })) }, { aoDecidir: registrarJuizPlano }) // KINEO-JUIZ-PLANO-0111 — DEPOIS do laço que reescreve hs.prompt (celular, boca fechada, fidelidade, ação do S25, nitidez): julga o prompt EXATO que foi à fal, em paralelo, sem esperar; só as cenas despachadas (hDispositions), nunca as não enviadas
+      iniciarJuizDoPlano({ fase0101: 'juizDepois', caminho: 'hollywood', engine: family, pedido: prompt, verbatim, seconds: duration, conferirCenaA2: true, cenas: plan.scenes.slice(0, hDispositions.length).map((s, i) => ({ fala: (s.type === 'dialogue' ? s.dialogueLine ?? s.voiceover : s.voiceover) ?? '', prompt: typeof hSceneFalInputs[i]?.prompt === 'string' ? String(hSceneFalInputs[i]?.prompt) : hSubmittedPrompts[i] ?? '' })) }, { aoDecidir: registrarJuizPlano }) // KINEO-JUIZ-PLANO-0111 — DEPOIS do laço que reescreve hs.prompt (celular, boca fechada, fidelidade, ação do S25, nitidez): julga o prompt EXATO que foi à fal, em paralelo, sem esperar; só as cenas despachadas (hDispositions), nunca as não enviadas
 
       // KINEO-VIGIA-LEDGER-2026-09-11 — o finalizador único (finalizarDespacho) lê
       // ctx.outcomes/attempts; cena nunca tentada fica de fora e vira not_attempted.
@@ -9975,7 +9984,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
         const secoes = parsedScript.segments.map((x, j) => ({ voiceover: x.voiceover, pexelsQuery: x.pexelsQuery, descricao: d[j] ?? null }))
         let atual = await montar(secoes)
         const novo = atual
-        const julgar = async (planos: string[], falas: string[], conferirCenaA2 = false) => esperarJuizDoPlano(iniciarJuizDoPlano({ conferirCenaA2, ...planoDoEnvio({ kling4Candidato: true, kling4Input: () => ({ multi_prompt: planos.map((p) => ({ prompt: p })) }), falas, inputs: [] }), ensaio: true, engine: 'kling4', pedido: prompt, verbatim, seconds: duration }, { tetoMs: A2_TETO_DO_JUIZ_MS }), A2_TETO_DO_JUIZ_MS)
+        const julgar = async (planos: string[], falas: string[], conferirCenaA2 = false) => esperarJuizDoPlano(iniciarJuizDoPlano({ fase0101: 'juizFinal', conferirCenaA2, ...planoDoEnvio({ kling4Candidato: true, kling4Input: () => ({ multi_prompt: planos.map((p) => ({ prompt: p })) }), falas, inputs: [] }), ensaio: true, engine: 'kling4', pedido: prompt, verbatim, seconds: duration }, { tetoMs: A2_TETO_DO_JUIZ_MS }), A2_TETO_DO_JUIZ_MS)
         const reescrever = async (alvo: number[], nota: string) => {
           const novas = descricoesPorSecao(await generateCinematicDescriptions(secoesParaODescritor(alvo.map((j) => secoes[j])), `${topicoDoDescritorA2(body.original_idea, prompt)}\n\n${nota}`, classicVisualPolicy, { numeros: alvo.map((j) => j + 1), total: secoes.length }, desenhoInfantil.ativo ? { name: desenhoInfantil.personagem.name, sheet: desenhoInfantil.personagem.sheet } : null, true, true, MODELO_DO_DESCRITOR_FORTE, (u) => { usosDoDescritorA2.push(u) }), alvo.length)
           alvo.forEach((j, k) => { if (novas[k]) secoes[j] = { ...secoes[j], descricao: novas[k] } })
@@ -10177,7 +10186,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
         contrato_cena: contratoRelatoClassico,
         contrato_modo: classicVisualMode, contrato_palavra_inteira: true, // KINEO-CONTRATO-CLASSICOS-1410 — a régua que o gate clássico aplicou (visual_mode do claim é a do Diretor de Formato)
         fala_x_imagem: alinhamentoFalaImagem, // KINEO-FALA-X-IMAGEM — o que o supervisor reescreveu, a $0
-        juiz_plano: await esperarJuizDoPlano(iniciarJuizDoPlano({ ...planoDoEnvio({ kling4Candidato: kling4TrialCandidate, kling4Input: () => (scenes.length === 3 && scenes.every(s => [6, 7, 8].includes(s.clipSeconds ?? 6)) ? buildKling4TrialInput(classicScenePrompts.map((p, i) => promptDaCenaKling4(p, styleAnchor, i)), [], { voiceovers: scenes.map(s => s.voiceover ?? ''), wordsPerSecond: narrationRate.wordsPerSecond }).input : null), falas: scenes.map((s) => s.voiceover ?? ''), inputs: classicScenePrompts.map((p) => ({ prompt: p })) }), ...(quadros3112 ? { cenas: quadros3112 } : {}), ensaio: true, engine: quadros3112 ? 'gemini' : wantsKling ? 'kling' : wantsVeo ? 'veo' : wantsSora ? 'sora' : 'seedance', pedido: prompt, verbatim, seconds: duration, conferirCenaA2: true }, { aoDecidir: registrarJuizPlano })), // KINEO-JUIZ-PLANO-0111 — o ensaio de $0 (só contas internas) espera e mostra o veredito sobre o texto que IRIA à fal (sem os stills e sem a correção do sujeito do Kling 4, que só roda depois da reserva); é o que a camada B lê
+        juiz_plano: await esperarJuizDoPlano(iniciarJuizDoPlano({ ...planoDoEnvio({ kling4Candidato: kling4TrialCandidate, kling4Input: () => (scenes.length === 3 && scenes.every(s => [6, 7, 8].includes(s.clipSeconds ?? 6)) ? buildKling4TrialInput(classicScenePrompts.map((p, i) => promptDaCenaKling4(p, styleAnchor, i)), [], { voiceovers: scenes.map(s => s.voiceover ?? ''), wordsPerSecond: narrationRate.wordsPerSecond }).input : null), falas: scenes.map((s) => s.voiceover ?? ''), inputs: classicScenePrompts.map((p) => ({ prompt: p })) }), ...(quadros3112 ? { cenas: quadros3112 } : {}), ensaio: true, engine: quadros3112 ? 'gemini' : wantsKling ? 'kling' : wantsVeo ? 'veo' : wantsSora ? 'sora' : 'seedance', pedido: prompt, verbatim, seconds: duration, conferirCenaA2: true, fase0101: 'juizDepois' }, { aoDecidir: registrarJuizPlano })), // KINEO-JUIZ-PLANO-0111 — o ensaio de $0 (só contas internas) espera e mostra o veredito sobre o texto que IRIA à fal (sem os stills e sem a correção do sujeito do Kling 4, que só roda depois da reserva); é o que a camada B lê
         broll_plan: { aplicado: planoDeBrollAplicado, ...decisaoPlanoDeBroll }, // KINEO-TRILHA-15S — o ensaio mostra se o plano de b-roll do Studio foi usado ou ignorado, e por quê
         ...(monumentoRelato ? { monumento: monumentoRelato } : {}), // KINEO-MONUMENTO-2026-10-13
         ...(colado2812 && porta2812 ? { roteiro_colado_2812: { versao: ROTEIRO_COLADO_2812_VERSAO, entrou: !!porta2812.textos, motivo: porta2812.motivo, ms: porta2812.ms, planos: colado2812.planos, cenas: colado2812.cenas, juntos: colado2812.juntos, motor: motor1411.kling4 ? planosPorSecao({ prompts: motor1411.kling4, stills: motor1411.kling4.map(() => null), falas: scenes.map((s) => s.voiceover ?? ''), secoes: parsedScript.segments, objetoConcreto: kling4PlanoVariado })?.prompts ?? motor1411.kling4 : null } } : {}), // ROTEIRO-COLADO-2812 — o ensaio mostra o corte, se a porta abriu e o que iria ao motor
@@ -11246,7 +11255,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
     if (!alteradas2912.size && kling4DescritorForte1911 && descricoesDasSecoesK4) promptsDeCenaInteira(kling4PromptsDasCenas1911, parsedScript.segments, scenes.map((s) => s.voiceover ?? '')).forEach((p, i) => { kling4Prompts[i] = p }) // KINEO-DESCRITOR-FORTE-1911 (A2): a cena de uma seção só nasce da descrição da sua seção
     // KINEO-DESCRITOR-FORTE-1911 (A2) — a revisão antes do envio, num lugar só (o envio real e o ensaio do dry_run): juiz do plano + nome próprio, reescrita só das
     // seções apontadas, pelo modelo forte, com a nota junto do Topic; a cena de uma seção só volta a nascer da sua descrição. `rejulgar` = só o ensaio.
-    const julgarA2 = async (planos: string[], falas: string[], conferirCenaA2 = false) => esperarJuizDoPlano(iniciarJuizDoPlano({ conferirCenaA2, ...planoDoEnvio({ kling4Candidato: true, kling4Input: () => ({ multi_prompt: planos.map((p) => ({ prompt: p })) }), falas, inputs: [] }), engine: 'kling4', pedido: prompt, verbatim, seconds: duration }, { tetoMs: A2_TETO_DO_JUIZ_MS }), A2_TETO_DO_JUIZ_MS)
+    const julgarA2 = async (planos: string[], falas: string[], conferirCenaA2 = false) => esperarJuizDoPlano(iniciarJuizDoPlano({ fase0101: 'juizFinal', conferirCenaA2, ...planoDoEnvio({ kling4Candidato: true, kling4Input: () => ({ multi_prompt: planos.map((p) => ({ prompt: p })) }), falas, inputs: [] }), engine: 'kling4', pedido: prompt, verbatim, seconds: duration }, { tetoMs: A2_TETO_DO_JUIZ_MS }), A2_TETO_DO_JUIZ_MS)
     const reescreverA2 = async (alvo: number[], nota: string) => {
       const novas = descricoesPorSecao(await prazo1911.corrida(generateCinematicDescriptions(secoesParaODescritor(alvo.map((j) => parsedScript.segments[j])), `${topicoDoDescritorA2(body.original_idea, prompt)}\n\n${nota}`, classicVisualPolicy, { numeros: alvo.map((j) => j + 1), total: parsedScript.segments.length }, desenhoInfantil.ativo ? { name: desenhoInfantil.personagem.name, sheet: desenhoInfantil.personagem.sheet } : null, true, true, MODELO_DO_DESCRITOR_FORTE, (u) => { usosDoDescritorA2.push(u) }), A1A2_REESCRITA_MS), alvo.length) // [revisor 19/11, condição 1] a reescrita tem prazo (40 s, dentro do teto somado)
       if (rastro1911?.caminho === 'hoje') return // o filme já voltou ao caminho de hoje: nada mexe nas seções
@@ -11992,7 +12001,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
     const envioFinal1311 = kling4Trial?.job && vereditoAntes1311?.status === 'JUDGED' && lidoPeloJuiz1311 ? planoDoEnvio({ kling4Candidato: true, kling4Input: () => { if (!sections1412) return null; const e = sections1412; return entradaDoJuiz2411(e.timing, buildKling4TrialInput(e.prompts, e.approvedStills, e.timing)) /* KINEO-REFERENCIA-UNICA-2411: o juiz lê sem a frase */ }, falas: speech1412, inputs: classicSceneInputs }) : null // KINEO-FICHA-ANTES-DO-RENDER-1311 (C3) — o que FOI à fal, montado como a 2ª leitura monta
     const reaproveitaJuiz1311 = !cenasDoAmbiente3112 && !!envioFinal1311 && juizLeuOMesmoTexto(lidoPeloJuiz1311, envioFinal1311.cenas) // KINEO-FICHA-ANTES-DO-RENDER-1311 (C3) — só vale o veredito do MESMO texto e das MESMAS falas que foram à fal; qualquer diferença = a 2ª leitura de sempre
     if (reaproveitaJuiz1311 && vereditoAntes1311) { const pJuiz1311 = writeServerEvent({ name: JUIZ_PLANO_EVENT, userId: user.id, path: '/api/generate-video-cinematic', sessionId: generationId, metadata: { generation_id: generationId, dry_run: body.dry_run === true, ...vereditoAntes1311, rodada: 'antes_reaproveitado' } }).catch(() => false); try { waitUntilDaRequisicao()?.(pJuiz1311) } catch { /* sem contexto: a gravação já está correndo (M4) */ } } else // KINEO-FICHA-ANTES-DO-RENDER-1311 (C1)
-    iniciarJuizDoPlano({ ...planoDoEnvio({ kling4Candidato: kling4TrialCandidate, kling4Input: () => (kling4Trial?.job ? (() => { if (!sections1412) return null; const e = sections1412; return entradaDoJuiz2411(e.timing, buildKling4TrialInput(e.prompts, e.approvedStills, e.timing)) /* KINEO-REFERENCIA-UNICA-2411: o juiz lê sem a frase */ })() /* KINEO-K4-PLANO-POR-SECAO-1111 */ : null), falas: speech1412, inputs: classicSceneInputs }), ...(cenasDoAmbiente3112 ? { cenas: cenasDoAmbiente3112 } : {}), engine: cenasDoAmbiente3112 ? 'gemini' : kling4Trial?.job ? 'kling4' : wantsKling ? 'kling' : wantsVeo ? 'veo' : wantsSora ? 'sora' : 'seedance', pedido: prompt, verbatim, seconds: duration, conferirCenaA2: true }, { aoDecidir: registrarJuizPlano }) // KINEO-JUIZ-PLANO-0111 — DEPOIS do 1º POST, nunca antes: Kling 4 grátis = multi_prompt de buildKling4TrialInput (compactado e cortado em 512); fallback/clássico = o prompt de cada input enviado (cena sem input não foi à fal e fica fora); corre em paralelo, sem esperar
+    iniciarJuizDoPlano({ ...planoDoEnvio({ kling4Candidato: kling4TrialCandidate, kling4Input: () => (kling4Trial?.job ? (() => { if (!sections1412) return null; const e = sections1412; return entradaDoJuiz2411(e.timing, buildKling4TrialInput(e.prompts, e.approvedStills, e.timing)) /* KINEO-REFERENCIA-UNICA-2411: o juiz lê sem a frase */ })() /* KINEO-K4-PLANO-POR-SECAO-1111 */ : null), falas: speech1412, inputs: classicSceneInputs }), ...(cenasDoAmbiente3112 ? { cenas: cenasDoAmbiente3112 } : {}), engine: cenasDoAmbiente3112 ? 'gemini' : kling4Trial?.job ? 'kling4' : wantsKling ? 'kling' : wantsVeo ? 'veo' : wantsSora ? 'sora' : 'seedance', pedido: prompt, verbatim, seconds: duration, conferirCenaA2: true, fase0101: 'juizDepois' }, { aoDecidir: registrarJuizPlano }) // KINEO-JUIZ-PLANO-0111 — DEPOIS do 1º POST, nunca antes: Kling 4 grátis = multi_prompt de buildKling4TrialInput (compactado e cortado em 512); fallback/clássico = o prompt de cada input enviado (cena sem input não foi à fal e fica fora); corre em paralelo, sem esperar
     const falRequestIds = submittedScenes.ids
     const usedModels = submittedScenes.models
     let validIds = falRequestIds.filter((id): id is string => id !== null)
