@@ -1,0 +1,30 @@
+execucao 53208556266 · tipos success · montagem success
+
+## RESUMO
+total 73 · verdes 61 · novos 0 · vermelhos nos dois 12 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-ads-cena-retomada-2110.mjs
+test-brasil-volta-2026-10-03.mjs
+test-funil-volta-1-dolar-2026-09-08.mjs
+test-legenda-e-retomada-1012.mjs
+test-parada-volta-ao-editor-2812.mjs
+test-retomada-sem-cobranca-dupla-0111.mts
+test-ads-palco-voltar-1410.mjs
+test-cartao-recusado-1510.mjs
+test-home-3d-retomada-1911.mjs
+test-retomada-sem-rajada-2511.mts
+test-fim-nao-volta-0611.mjs
+test-precos-cartao-valor-2026-10-09.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
