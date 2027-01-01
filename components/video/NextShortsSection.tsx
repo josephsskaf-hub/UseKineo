@@ -83,6 +83,8 @@ interface Props {
    * is non-empty; never on failure (this surface fails invisibly by design).
    */
   onLoaded?: (count: number) => void
+  onFirstIdea?: (idea: string) => void
+  ideaOnly?: boolean
   onIdeas?: (list: NextShortIdea[]) => void
   /** An existing list, or null while this film's season is loading. */
   supplied?: NextShortIdea[] | null
@@ -121,9 +123,10 @@ export default function NextShortsSection(props: Props) {
           list = Array.isArray(data.ideas) ? data.ideas.slice(0, 3) : []
         }
         setIdeas(list)
+        if (list[0]?.prompt) props.onFirstIdea?.(list[0].prompt)
         if (list.length > 0) {
           loadedAtRef.current = Date.now()
-          onEvent?.('next_shorts_shown', { count: list.length })
+          if (!props.ideaOnly) onEvent?.('next_shorts_shown', { count: list.length })
           // Never let telemetry or a parent bug break the success screen.
           try { onLoaded?.(list.length) } catch { /* ignore */ }
           if (!supplied) onIdeas?.(list)
@@ -191,7 +194,7 @@ export default function NextShortsSection(props: Props) {
   }, [ideas.length])
 
   // Nothing to show and nothing to apologise for.
-  if (waitingForSeason) return null
+  if (waitingForSeason || props.ideaOnly) return null
   if (!loading && ideas.length === 0) return null
 
   return (

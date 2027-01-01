@@ -4,6 +4,8 @@ import { readFileSync } from 'node:fs'
 import { runInNewContext } from 'node:vm'
 import ts from 'typescript'
 import assert from 'node:assert/strict'
+import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
+const load = createOfflineLoader()
 const read = path => readFileSync(path, 'utf8').replace(/\r/g,'')
 const compile = code => ts.transpileModule(code, { fileName:'fixture.tsx',
   compilerOptions:{module:ts.ModuleKind.CommonJS, target:ts.ScriptTarget.ES2021, jsx:ts.JsxEmit.ReactJSX} }).outputText
@@ -67,6 +69,9 @@ async function render({ user={id:actor}, row=fixture, plan='free', paid=false, c
     '@/lib/internalAccounts':{contaDaCasaExata:()=>false}, '@/lib/growth/ofertaMesmoFilme0712':{sameFilmReleased:()=>release},
     '@/lib/supabase/server':{createClient:()=>db}, '@/lib/growth/emailFilmePronto':{videoIdValido:v=>v===filmId,emailFilmeOrigemValida:()=>null},
     '@/lib/growth/ofertaDaRevelacao0912':{ofertaDaRevelacao:()=> 'full_version'},
+    '@/lib/growth/segundoFilme0101':load('lib/growth/segundoFilme0101'),
+    '@/lib/credits/regraDaConta2701':load('lib/credits/regraDaConta2701'),
+    '@/lib/nextEpisodeMemoria':load('lib/nextEpisodeMemoria'),
     '@/lib/growth/filmeProntoAviso0912':{REVELACAO_PATH:'/studio/film-ready'}, './FilmReadyReveal':{default:'ready'}
   }))
   runInNewContext(compile(page), {exports, URLSearchParams,require:id=>{assert.ok(libraries.has(id),id);return libraries.get(id)}})
@@ -92,7 +97,7 @@ const reveal = read('app/(dashboard)/studio/film-ready/FilmReadyReveal.tsx')
 function delivery(source, props, busy) {
   const exports = {}
   const mocks = {
-    react: {useEffect(){}, useRef:current=>({current})},
+    react: {useEffect(){}, useRef:current=>({current}), useState:initial=>[initial,()=>{}]},
     'react/jsx-runtime':{jsx,jsxs:jsx},
     '@/components/Maestro2912':{useMensagem:(kind, active)=>active && (!busy || kind==='dinheiro')},
     '@/components/InterfaceLanguage':{useInterfaceLanguage:()=> 'en'},

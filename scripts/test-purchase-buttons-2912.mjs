@@ -291,8 +291,8 @@ test('1 + 2 reject an unowned row, invalid timestamp, explicit expiry and delive
   const original = structuredClone(row)
   for(const invalidate of [
     r=>r.user_id=OTHER, r=>r.metadata.state='completed', r=>r.metadata.state='processing',
-    r=>r.metadata.created_at='bad',r=>r.metadata.created_at=new Date(Date.now()+86400000).toISOString(),
-    r=>r.metadata.expires_at=new Date(Date.now()-1).toISOString(),r=>r.metadata.paid_at=new Date().toISOString(),
+    r=>r.metadata.created_at='bad',r=>r.metadata.created_at=new Date(ctx.now+86400000).toISOString(),
+    r=>r.metadata.expires_at=new Date(ctx.now-1).toISOString(),r=>r.metadata.paid_at=new Date().toISOString(),
   ]) {
     Object.assign(row,structuredClone(original))
     const {get,session} = resume(data)

@@ -133,7 +133,7 @@ async function PlanosDoFilme({ userId, pedido, pagina, entry = 'starter' }: {
   } catch { order = null }
   if (!order) return redirect(`/film-complete?intent=${pedido}&cancelled=1`)
   if (!canCheckoutFilm(order, userId)) return redirect(`/film-complete?intent=${pedido}`)
-  return cloneElement(pagina, { key: pedido, pedidoDoFilme: order.id, sourceFilmId: order.sourceVideoId, purchaseEntry: entry })
+  return cloneElement(pagina, { key: pedido, pedidoDoFilme: order.id, sourceFilmId: order.metadata?.surface === 'second_film' ? undefined : order.sourceVideoId, purchaseEntry: entry })
 }
 
 async function pricingPaidPeriod(db: ReturnType<typeof import('@/lib/supabase/server').createClient>, owner: string) {

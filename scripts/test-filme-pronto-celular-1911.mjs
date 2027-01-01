@@ -13,6 +13,10 @@ function problems(code) {
   const exits = code.indexOf('<FilmReadyExits ', heading)
   const offer = code.indexOf('<div className="done-ready-offer"', heading)
   const player = code.indexOf('<div className="done-result-preview">', heading)
+  const hero = code.indexOf('<CinemaHero ', heading)
+  const actions = code.slice(hero, code.indexOf('followUp={', hero))
+  check(hero > heading && /actions=\{<>\s*<a\s+href=\{finalVideoUrl\}[\s\S]*?void handleDownload\(e\)[\s\S]*?data-testid="done-download-top"[\s\S]*?<\/a>\s*<\/>\}/.test(actions),
+    'O MP4 fica nas ações do filme e baixa sem abrir a oferta')
 
   const mais = code.indexOf('<details className="ff-mais"', player)
   check(heading >= 0 && download > heading && offer > download && player > offer && mais > player && exits > mais, 'O download vem antes dos atalhos e da oferta, todos antes do player no HTML')
@@ -21,15 +25,20 @@ function problems(code) {
   const saved = code.indexOf('const saved = serverActiveRender.delivery')
   const main = code.indexOf('<main data-um-quadro=', saved)
   const recovery = code.slice(saved, main)
+  const slot = code.slice(code.indexOf('followUp={<>{readyOfferForFilm(', download), player)
+  const exclusive = /readyOfferForFilm\(nextBox && publicVideoId \?\s*<SecondFilm [^>]+>\s*\{fullVersionOfferEligible \? link => <FilmReadyFullVersionUpsell [^>]+differentFilm=\{link\} \/> : undefined\}\s*<\/SecondFilm> : <>/.test(slot)
   check(saved > 0 && main > saved && recovery.includes('saved.owner === initialUserId && episodeActor === initialUserId &&') &&
     recovery.includes('return naLingua(<main') && recovery.includes('{showFull && <FilmReadyFullVersionUpsell videoId={saved.video} actor={saved.owner}') &&
-    recovery.split('<FilmReadyFullVersionUpsell ').length === 2 && code.split('<FilmReadyFullVersionUpsell ').length === 3 && code.split(': firstFilmContinuation}').length === 2, 'Cada oferta tem uma só posição')
+    recovery.split('<FilmReadyFullVersionUpsell ').length === 2 && exclusive && slot.split('<FilmReadyFullVersionUpsell ').length === 3 &&
+    code.split('<FilmReadyFullVersionUpsell ').length === 4 && code.split(': firstFilmContinuation}').length === 2, 'Cada oferta tem uma só posição')
   check(/\{fullVersionOfferEligible\s*\? <FilmReadyFullVersionUpsell videoId=\{publicVideoId\} actor=\{initialUserId\} umaOferta=\{umQuadro\} freeFilmSeconds=\{finalVideoSeconds \?\? duration\} \/>\s*: deliveryOfferSlot === 'next_film'\s*\? <FilmDeliveryPlanOffer [^<>]+\/>\s*: firstFilmContinuation\}/.test(code), 'A oferta corresponde à conta e ao filme')
   return errors
 }
 
 assert.deepEqual(problems(source), [])
 const mutants = [
+  ['actions={<>\n                <a\n                  href={finalVideoUrl}', 'actions={<>\n                <a\n                  href="/pricing"', 'O MP4 fica nas ações do filme e baixa sem abrir a oferta'],
+  ['</SecondFilm> : <>', '</SecondFilm> : null)}{<>', 'Cada oferta tem uma só posição'],
   ['saved.owner === initialUserId && episodeActor === initialUserId &&', '', 'Cada oferta tem uma só posição'],
   ['<FilmReadyExits videoId={publicVideoId} plan={commercialPlan} showPurchaseLinks={!useUnifiedDeliveryOffer && !sameFilmRequested} showPlanLink={!isPaidAccount && !sameFilmRequested} />', '', 'O download vem antes dos atalhos e da oferta, todos antes do player no HTML'],
   ['<div className="done-ready-offer" ref={fullVersionOfferEligible ? fullVersionOfferRef : undefined}>', '<div className="done-ready-offer" ref={fullVersionOfferEligible ? fullVersionOfferRef : undefined}><FilmReadyFullVersionUpsell videoId={publicVideoId} actor={initialUserId} umaOferta={umQuadro} />', 'Cada oferta tem uma só posição'],
@@ -40,4 +49,4 @@ for (const [original, replacement, expected] of mutants) {
   assert.equal(source.split(original).length, 2, `Âncora única para ${expected}`)
   assert.ok(problems(source.replace(original, replacement)).includes(expected), expected)
 }
-console.log('Filme pronto: 4 contratos, 5 mutações rejeitadas.')
+console.log('Filme pronto: 5 contratos, ' + mutants.length + ' mutações rejeitadas.')

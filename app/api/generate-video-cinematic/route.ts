@@ -75,7 +75,7 @@ import { PRAZO_DAS_FOTOS_NA_QUEDA_MS, contaDasFotos2712, fazFotosNaQueda2712, fo
 import { fotosNaQuedaDeVerdade2712 } from '@/lib/cinematic/soAFotoQueVaiServer2712' // SO-A-FOTO-QUE-VAI-2712
 import { continuacaoCedoAtiva } from '@/lib/growth/continuacaoRelease2412'
 import { isLikelyBot } from '@/lib/requestIdentity'
-import { loadFilmCompleteQuality } from '@/lib/filmComplete/server'
+import { loadFilmCompleteQuality, verifiedPaidLaunch } from '@/lib/filmComplete/server'
 import type { FilmQualitySnapshot } from '@/lib/filmComplete/qualityInheritance'
 import { readFilmQualitySnapshot } from '@/lib/filmComplete/qualityInheritance' // KINEO-QUALIDADE-TODOS-MOTORES-2910
 import { KLING4_TRIAL_LIVE, kling4TrialEligible } from '@/lib/kling4TrialPolicy'
@@ -511,6 +511,7 @@ import { lerPedido2412, medidaDaRecusa2712 } from '@/lib/cinematic/pedidoFechado
 import { validFilmDraftId } from '@/lib/create/homeFilmSignupReceipt'
 import {
   acquireCinematicClaim,
+  pausePaidPreflight,
   cinematicClaimId,
   cinematicRequestFingerprint,
   completeCinematicClaim,
@@ -3692,6 +3693,9 @@ ${prompt}`) } catch { return null } })()
     // anchors) into an unlimited free endpoint. Two signed/refunded failures
     // inside 15 minutes trigger a short cooling-off window. Query failure is
     // fail-open so an analytics outage never blocks legitimate generation.
+    let paidCheck: Promise<boolean> | undefined
+    const paidDispatch = () => isPaidUser && generationId.startsWith('filmcomplete-') &&
+      (paidCheck ??= verifiedPaidLaunch(cinematicAdmin, user.id, generationId, req.headers.get(CABECALHO_DA_CASA_2912)))
     const cooldownCutoff = new Date(now - 15 * 60 * 1000).toISOString()
     tempos2912.fim('perfil')
     const { data: recentClaims, error: cooldownError } = await cinematicAdmin
@@ -3726,7 +3730,7 @@ ${prompt}`) } catch { return null } })()
       // das cenas já foram pagas nesse ponto, então ela tem um limite próprio: 4 em 15 min e, depois de 10 no dia, uma a cada 15 min.
       const falaLonga2212 = await falaLongaTrancada2212(cinematicAdmin, user.id, recentClaims, now)
       if (recentRefundedFailures >= 2 || falaLonga2212) {
-        return NextResponse.json(
+        if (!await paidDispatch()) return NextResponse.json(
           {
             error: recentRefundedFailures >= 2
               ? 'Two AI attempts were just refunded. Please wait a few minutes before starting another one.'
@@ -3915,6 +3919,7 @@ ${prompt}`) } catch { return null } })()
     }
 
     const acquired = await acquireCinematicClaim({
+      resumePaidPreflight: pedido2412?.resolutionReason === 'paid_preflight_wait' && await paidDispatch(),
       ...(validFilmDraftId(body.studio_order) ? { studioOrder: {
         id: body.studio_order, duration, language: narrationLanguage.language,
         ...(explicitFilmLook ? { look: explicitFilmLook } : {}),
@@ -3953,6 +3958,9 @@ ${prompt}`) } catch { return null } })()
       return settleDebitAndRespond(acquired.claim, acquired.response)
     }
     if (acquired.kind === 'pending') {
+      if (acquired.claim.resolutionReason === 'paid_preflight_wait') {
+        return NextResponse.json({ pending: true, retry_after_ms: 60_000 }, { status: 503 })
+      }
       const cached = cinematicSubmissionCache.get(cacheKey)
       if (
         cached && cached.expiresAt > Date.now() &&
@@ -4054,6 +4062,12 @@ ${prompt}`) } catch { return null } })()
     const releaseBirthClaim = async (reason: string, freeFilmDraft?: { idea: string; script: string }): Promise<boolean> => {
       if (!activeBirthClaim) return true
       const current = activeBirthClaim
+      if (!current.debitConfirmed && ['hold_audit_failed', 'balance_lookup_failed', 'global_daily_ai_cap', 'upfront_debit_unconfirmed'].includes(reason) &&
+          await paidDispatch()) {
+        const paused = await pausePaidPreflight(current.db, current.secret, acquired.claim)
+        if (paused) activeBirthClaim = null
+        return paused
+      }
       let releaseReason = reason
       let reference: string | undefined
       if (current.debitConfirmed) {
@@ -4788,10 +4802,12 @@ ${prompt}`) } catch { return null } })()
       await releaseBirthClaim('film_engine_unavailable')
       // A prior free-film check (account, device or admission) has already
       // refused this request. Changing aspect ratio cannot clear that gate.
-      // Never disclose the specific check, promise an unlock time or retry.
       if (duration === 15 && prior0212.barrado && !kling4TrialCandidate && !isPaidUser) {
+        const deviceFilm = await import('@/lib/kling4GratisTravaServer').then(m =>
+          m.deviceFilmSignal(cinematicAdmin, user.id, user.email)).catch(() => undefined)
         return NextResponse.json({
           ...unavailableFilm, freeAttemptUnavailable: true,
+          deviceFilm,
           error: 'A free film is unavailable right now. No credits were used for this attempt. If your first film never arrived, contact Kineo support.',
         }, { status: 422 })
       }
@@ -4838,7 +4854,8 @@ ${prompt}`) } catch { return null } })()
     const upfrontDebit = await ensureCinematicDebit(cost)
     if (!upfrontDebit.ok) {
       console.error('[cinematic] upfront debit failed:', upfrontDebit.error)
-      await releaseBirthClaim('upfront_debit_rejected')
+      if (!upfrontDebit.insufficient && await paidDispatch()) await releaseBirthClaim('upfront_debit_unconfirmed')
+      else await releaseBirthClaim('upfront_debit_rejected')
       return NextResponse.json(
         {
           error: upfrontDebit.insufficient
