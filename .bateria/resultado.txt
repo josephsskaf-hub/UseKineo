@@ -1,0 +1,30 @@
+execucao 53145352159 · tipos success · montagem success
+
+## RESUMO
+total 107 · verdes 95 · novos 0 · vermelhos nos dois 12 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-cena-com-acao-1112.mjs
+test-fala-no-ensaio-2611.mjs
+test-reserva-do-lugar-0412.mjs
+test-sujeito-fala-seguinte-1711.mjs
+test-h3-turbo-abre-0511.mjs
+test-k4-personagem-fixo-1811.mjs
+test-gemini-15s-publico-0212.mjs
+test-fala-que-cabe-2712.mjs
+test-k4-teto-filme-longo-1711.mjs
+test-olho-do-conferente-2712.mjs
+test-n4c-superficie-do-objeto-0412.mjs
+test-gemini-ref-natural-3011.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
