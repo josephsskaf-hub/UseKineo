@@ -1,7 +1,5 @@
-// Os pedidos e os endereços da página Claude & ChatGPT. Só entra o que o conector faz hoje: filme narrado.
-// No Claude, o Kineo Studio faz o filme na conta da pessoa. No ChatGPT, o Kineo AI escreve e salva o roteiro, e o filme começa na Kineo.
 import { CLAUDE_ADD_CONNECTOR_URL, CLAUDE_NEW_CHAT_URL, CLAUDE_STUDIO_MCP_SERVER_URL } from '@/lib/claudeConnect'
-import { CHATGPT_SCRIPTS_LISTING_URL } from '@/lib/mcp/chatgptInstallGuide0612'
+import { CHATGPT_PLUGIN_HELP, CHATGPT_PLUGIN_REVIEW, CHATGPT_SCRIPTS_LISTING_URL } from '@/lib/mcp/chatgptInstallGuide0612'
 import { CHATGPT_NEW_CHAT_URL } from '@/lib/seo/paginasIaClaras2110'
 
 export type Assistente = 'claude' | 'chatgpt'
@@ -33,9 +31,7 @@ export const PAREDE = [
 export type PedidoDaParede = (typeof PAREDE)[number]
 
 /** A frase que aparece no cartão é o começo exato do que vai para a caixa do assistente. */
-export const frase = (p: PedidoDaParede, a: Assistente) => a === 'claude'
-  ? `Make a ${p.segundos}-second film about ${p.tema}.`
-  : `Write a ${p.segundos}-second film about ${p.tema}, then save it to Kineo.`
+export const frase = (p: PedidoDaParede) => `Make a ${p.segundos}-second film about ${p.tema}.`
 
 /** Rotinas do próprio Claude. `vezes` é o número de filmes por semana, para a conta de créditos. */
 export const ROTINAS = [
@@ -45,12 +41,11 @@ export const ROTINAS = [
 ] as const
 
 const FALTA_CLAUDE = `If Kineo Studio is not connected, ask me to [connect Kineo Studio](${ADICIONA_NO_CLAUDE}) before continuing.`
-const FALTA_CHATGPT = `If Kineo AI is not on in this chat, first show me how to add it: ${CHATGPT_SCRIPTS_LISTING_URL}`
 
 /** Conversa nova com o pedido na caixa. Nada é enviado sem a pessoa apertar. */
 export const abreConversa = (texto: string, a: Assistente) => a === 'claude'
   ? CLAUDE_NEW_CHAT_URL + encodeURIComponent(`${texto} Use Kineo Studio, and tell me the credits it costs before you start. ${FALTA_CLAUDE}`)
-  : CHATGPT_NEW_CHAT_URL + encodeURIComponent(`${texto} Use Kineo AI, and show me the narration before you save it. ${FALTA_CHATGPT}`)
+  : CHATGPT_NEW_CHAT_URL + encodeURIComponent(`${texto} ${CHATGPT_PLUGIN_REVIEW} ${CHATGPT_PLUGIN_HELP}`)
 
 export const abreRotina = (texto: string) =>
   CLAUDE_NEW_CHAT_URL + encodeURIComponent(`${texto} Set this up as a scheduled task that uses Kineo Studio. Tell me the credits each film costs before you create it. ${FALTA_CLAUDE}`)

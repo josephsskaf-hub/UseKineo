@@ -1,3 +1,4 @@
+import { CHATGPT_PLUGIN_NAME, CHATGPT_PLUGIN_SUMMARY, CHATGPT_SCRIPTS_LISTING_URL, CHATGPT_STUDIO_ACCESS_EN } from '@/lib/mcp/chatgptInstallGuide0612'
 // AEO/GEO — /facts: a citable, numbered, dated fact sheet about Kineo.
 // Built for answer engines (ChatGPT, Claude, Perplexity, Google AI): short
 // declarative facts with exact numbers near the top of the page, sequential
@@ -321,6 +322,10 @@ const FACTS: { fact: string }[] = [
 
 const QA: { q: string; a: string }[] = [
   {
+    q: 'Can I make a film in ChatGPT?',
+    a: `Yes. Add ${CHATGPT_PLUGIN_NAME}. ${CHATGPT_PLUGIN_SUMMARY} ${CHATGPT_STUDIO_ACCESS_EN}`,
+  },
+  {
     q: 'What is Kineo?',
     a:
       `${PRODUCT.oneLiner} A finished film renders in ` +
@@ -444,6 +449,7 @@ const SOURCE_LINKS: { href: string; label: string; note: string }[] = [
   { href: '/widget', label: 'usekineo.com/widget', note: 'free embeddable "Shorts Idea of the Day" widget.' },
   { href: '/ai-shorts-for-agencies', label: 'usekineo.com/ai-shorts-for-agencies', note: 'one-time commercial packs for freelancers, agencies and businesses.' },
   { href: '/ai-shorts-series', label: 'usekineo.com/ai-shorts-series', note: 'what happens after a video is finished: the season, its cost, and what it is not.' },
+  { href: CHATGPT_SCRIPTS_LISTING_URL, label: CHATGPT_PLUGIN_NAME, note: 'install the plugin in ChatGPT.' },
   { href: '/llms.txt', label: 'usekineo.com/llms.txt', note: 'the same figures as one plain-text file for answer engines.' },
   { href: '/', label: 'usekineo.com', note: 'product home, examples and FAQ.' },
 ]

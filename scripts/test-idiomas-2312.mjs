@@ -247,7 +247,8 @@ async function check(overrides = {}) {
   // No Portuguese in sight on the pages everybody opens. The Portuguese pages stay where they are.
   const Link = p => React.createElement('a', { href: p.href, className: p.className }, p.children)
   const studio = renderToStaticMarkup(React.createElement(loader({ 'next/link': Link, './ConnectPanel': { CopyField: () => null } }, overrides)(F.studio).default))
-  assert.ok(studio.includes('Kineo Studio: your Kineo account inside Claude and ChatGPT'))
+  assert.ok(studio.includes('Make films with Kineo Studio in Claude'), 'Claude heading')
+  assert.match(studio, /In ChatGPT <a [^>]*>AI Video Generator by Kineo ↗<\/a>[^]*choose Install plugin\./, 'English ChatGPT instructions')
   assert.doesNotMatch(studio, /Em português|conector|roteiros|Personalizar/, 'Portuguese on the connector page')
   for (const page of ['kids', 'baby']) assert.doesNotMatch(src(page), /'Português'|>Português</, 'Portuguese link: ' + page)
 
@@ -332,6 +333,8 @@ const broken = [
   [F.opening, '{t(SHOWCASE_FREE_FILM_LINE)}', '{SHOWCASE_FREE_FILM_LINE}', /free line/],
   [F.consent, "  he: {\n    title:", "  iw: {\n    title:", /cookie notice in he/],
   ['lib/renderWaitCopy.ts', '  he: ', '  iw: ', /notice without he/],
+  [F.studio, 'Make films with Kineo Studio in Claude', '', /Claude heading/],
+  [F.studio, 'steps(CHATGPT_STUDIO_STEPS_EN)', 'steps(CHATGPT_STUDIO_STEPS_PT)', /English ChatGPT instructions/],
   [F.studio, 'PORTUGUES_A_VISTA: boolean = false', 'PORTUGUES_A_VISTA: boolean = true', /Portuguese on the connector page/],
   [F.kids, '>English</Link>', '>Português</Link>', /Portuguese link: kids/],
   [F.baby, '>English</Link>', '>Português</Link>', /Portuguese link: baby/],
