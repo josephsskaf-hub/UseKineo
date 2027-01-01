@@ -9,6 +9,7 @@ import { FLUXO_A_RELEASE } from '@/lib/create/release' // a roupa do fluxo em te
 import '@/components/fluxoA/planos.css'
 import { SiteNovoProvider } from '@/lib/siteNovoContext'
 import PublicSiteHeader from '@/components/PublicSiteHeader'
+import { PayPalButton, PayPalNotice, usePayPalScreen } from '@/components/billing/PayPalButton0101'
 import PlanoEmCartas, { PlanoPorEscrito } from '@/components/pricing/PlanoEmCartas'
 import {
   PricingJourneyProof, OneTimeItemOffer, Bf2026PricingBadge, AnnualEarlyOfferBadge,
@@ -93,7 +94,6 @@ import { AnnualOfferCountdown, useWelcomeOffers } from '@/components/pricing/Ann
 import { monthlyFirstMonthCoversTier, monthlyFirstMonthEndedNotice, monthlyFirstMonthMinor } from '@/lib/billing/monthlyFirstMonthOffer' // KINEO-MENSAL-3H-0911
 import { useAccountActor } from '@/components/AccountActorContext'
 import { episodeCheckoutHref } from '@/lib/growth/episodeCheckout1212'
-import { comAContaDaPagina } from '@/lib/growth/checkoutSubmit1012' // KINEO-CREDITO-POR-SEGUNDO-2612
 import { editorCheckoutLink } from '@/lib/create/editorAttemptClient'
 import { portaPlanCheckout, portaPlanNotice } from '@/lib/growth/portaCheckout2912'
 import EpisodeReviewReturn from '@/components/studio/EpisodeReviewReturn'
@@ -218,11 +218,6 @@ import { UiLabel, useInterfaceLanguage, useUiCopy } from '@/components/Interface
 import { affiliateOfferCopy, affiliateOfferScopeCopy } from '@/lib/affiliateOfferCopy'
 import LiveStatsBadge from '@/components/LiveStatsBadge'
 
-// PAYPAL-DISABLED-2026-07-06 — PayPal checkout is hidden on pricing until it's
-// verified working end-to-end (business account still needs verification). All
-// "pay with PayPal" buttons are gated behind this flag. Flip to `true` to
-// re-enable everywhere at once. Stripe checkout is unaffected.
-const PAYPAL_ENABLED = false
 const PRICING_EXIT_INTENT_1012 = false
 // KINEO-TRIAL-1DOLAR-LIGADO-2026-09-07 — ordem do fundador: "liga o trial de 1
 // dolar". O servidor (app/api/stripe/checkout, CARD_TRIAL_ENABLED) ja aceita
@@ -452,6 +447,7 @@ export default function PricingClient({ donoInicial, envio, initialBilling = 'an
   temporadaPara?: string
 } = {}) {
   const purchaseEntry = CAMINHO_DA_COMPRA_0312 === 'on' ? requestedEntry : undefined
+  const paypal = usePayPalScreen()
   const regra = useRegraDaCompra(), TIER_CREDITS = useCreditosDosPlanos() // KINEO-CREDITO-POR-SEGUNDO-2612
   const watchPricing = WATCH_PRICING_PUBLIC || watchPreview
   const studioPerks = studioIncludedPerks(characterLimits?.pro)
@@ -1649,6 +1645,11 @@ export default function PricingClient({ donoInicial, envio, initialBilling = 'an
                         atual={planSwitch.subscribed && planSwitch.tier === p.tier}
                         destaque={destaque === p.tier}
                         onBuy={() => handleBuy(tier)}
+                        paypal={paypal && displayCurrency && settlementCurrency !== 'brl' && !arrivedWithPromo && !planSwitch.subscribed ?
+                          <PayPalButton audience={paypal} tier={tier} billing={billing} rule={regra} disabled={!!purchasing || !!switching}
+                            film={portaPlanCheckout(pedidoDoFilme, tier, billing, menuLanguage) ? pedidoDoFilme : undefined}
+                            first={annual ? annualMinorFor(tier) : welcome ?? monthly3h ?? getTierPrice(tier, resolvedCurrency, resolvedRegion)}
+                            full={annual ? annualMinorFor(tier) : getTierPrice(tier, resolvedCurrency, resolvedRegion)} /> : null}
                         save={annual && displayCurrency && annualSaving.perYearMinor > 0
                           ? <span data-testid={`annual-saving-${tier}`}>{savingWords.save} <b>{formatCheckoutMoney(resolvedCurrency, annualSaving.perMonthMinor)}{savingWords.month}</b> · <b>{formatCheckoutMoney(resolvedCurrency, annualSaving.perYearMinor)}{savingWords.year}</b> {savingWords.vs}</span>
                           : welcome !== null
@@ -1954,11 +1955,6 @@ export default function PricingClient({ donoInicial, envio, initialBilling = 'an
                     Pay monthly with UPI / RuPay →
                   </a>
                 )}
-                {/* PAYPAL-2026-07-06 — alternate rail for international buyers
-                    (US audit 06/07: USD abandoners want a no-card option).
-                    Same GET-redirect pattern as handleBuy, zero Stripe changes.
-                    USD-only — PayPal converts for the buyer.
-                    Hidden until verified working (PAYPAL_ENABLED). */}
                 {CARD_TRIAL_LINK_ENABLED && billing === 'monthly' && p.tier === 'basic' && (
                   <button
                     type="button"
@@ -1972,20 +1968,6 @@ export default function PricingClient({ donoInicial, envio, initialBilling = 'an
                     className="mt-2 block w-full rounded-xl border border-[var(--border2)] bg-[var(--accent-soft)] px-4 py-2.5 text-center text-[13px] font-bold text-[var(--accent)] transition hover:bg-[var(--accent-soft)]"
                   >
                     {CARD_TRIAL_SECONDARY_LABEL}
-                  </button>
-                )}
-                {PAYPAL_ENABLED && isPaid && (
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      trackPricingEvent(`${p.tier}_paypal_checkout_clicked`)
-                      const billingParam = billing === 'annual' ? '&billing=annual' : ''
-                      window.location.href = comAContaDaPagina(`/api/paypal/checkout?tier=${p.tier}${billingParam}`) // KINEO-CREDITO-POR-SEGUNDO-2612
-                    }}
-                    className="mt-2 block w-full rounded-xl border border-[var(--border)] px-4 py-2 text-center text-[12.5px] font-bold text-[var(--text)] transition hover:bg-[var(--card2)] hover:border-[var(--border2)]"
-                  >
-                    or pay with <span style={{ color: '#009cde', fontWeight: 900 }}>Pay</span><span style={{ color: 'var(--accent)', fontWeight: 900 }}>Pal</span> (USD)
                   </button>
                 )}
                 {isPaid && (
@@ -2270,7 +2252,7 @@ export default function PricingClient({ donoInicial, envio, initialBilling = 'an
       }) && ofertaUnica0112.welcomeModal ? <WelcomeOfferModal delayMs={20000} surface="pricing" /> : null}{/* KINEO-FILTROS-2-3-0112 */}
   </>
   const compraGuardada = pedidoDoFilme
-    ? <p data-kineo="film15-plans" dir="auto" style={{ color: 'var(--text)', textAlign: 'center', margin: '8px auto 14px', fontSize: 14, lineHeight: 1.5 }}>{portaPlanNotice(menuLanguage)}</p>
+    ? <p data-kineo="film15-plans" dir="auto" style={{ color: 'var(--text)', textAlign: 'center', margin: '8px auto 14px', fontSize: 14, lineHeight: 1.5 }}>{paypal ? 'Monthly Starter and Creator plans automatically finish this film.' : portaPlanNotice(menuLanguage)}</p>
     : !changedSelection && billing === initialBilling && audience === 'individual' && !planSwitch.subscribed
     ? <PricingSavedCheckout film={deliveredFilm} /> : null
   const provaDaJornada = signedIn === true && (watchPricing || audience === 'individual')
@@ -2389,6 +2371,7 @@ export default function PricingClient({ donoInicial, envio, initialBilling = 'an
               choosePlan(tier)
               void trackEvent('pricing_plan_selected', { tier, billing, placement: 'plan_entry' })
             }} />}
+          <PayPalNotice />
           {gradeDePlanos}
           {avisosDoCheckout}
           <div data-pricing-after-plans className="pricing-after-plans"><PricingIncludes0511 condensed /></div>
@@ -2484,6 +2467,7 @@ export default function PricingClient({ donoInicial, envio, initialBilling = 'an
           {fimDoBoasVindas}
           {ofertasPessoais}
         </div>
+        <PayPalNotice />
         {gradeDePlanos}
         <EmTodoPlano />
         {avisosDoCheckout}

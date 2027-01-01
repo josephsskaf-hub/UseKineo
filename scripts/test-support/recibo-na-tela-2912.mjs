@@ -63,6 +63,7 @@ export async function checkout(page, query, replies, saved = [], offer = {}, opt
   window.clearTimeout = clearTimeout
   window.fetch = globalThis.fetch = async url => {
     requests.push(url)
+    if (url.startsWith('/api/paypal/receipt?')) return { ok: true, status: 200, json: async () => ({ paid: options.paypalReceipt === true }) }
     const data = replies.length > 1 ? replies.shift() : replies[0]
     if (page === 'success' && url !== '/api/credits') {
       const response = await verify(url, data)

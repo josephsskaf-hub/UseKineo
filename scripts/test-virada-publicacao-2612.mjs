@@ -188,11 +188,11 @@ parte('boasvindas', async (troca) => {
 parte('recuperacao', (troca) => {
   const link = (quando, montada, tier) => carrega({ quando, montada, troca, expoe: { [RECUPERA]: 'paypalLink' }, mocks: { 'next/server': { NextResponse: {} } } })(RECUPERA).paypalLink(tier)
   for (const tier of ['starter', 'basic', 'pro']) {
-    for (const [quando, montada] of [[VIRADA - DIA, VIRADA - 2 * DIA], [VIRADA + DIA, VIRADA - 2 * DIA]]) assert.equal(link(quando, montada, tier), 'https://www.usekineo.com/api/paypal/checkout?tier=' + tier)
-    assert.equal(link(VIRADA + DIA, VIRADA, tier), `https://www.usekineo.com/api/paypal/checkout?tier=${tier}&cr=segundo`)
+    for (const [quando, montada] of [[VIRADA - DIA, VIRADA - 2 * DIA], [VIRADA + DIA, VIRADA - 2 * DIA]]) assert.equal(link(quando, montada, tier), 'https://www.usekineo.com/api/paypal/checkout?tier=' + tier + '&from=card_recovery')
+    assert.equal(link(VIRADA + DIA, VIRADA, tier), `https://www.usekineo.com/api/paypal/checkout?tier=${tier}&cr=segundo&from=card_recovery`)
   }
   assert.equal(link(VIRADA + DIA, VIRADA, 'business'), 'https://www.usekineo.com/pricing')
-}, [['a carta esquece a conta que mostrou', RECUPERA, "?tier=${tier}${conta}`", '?tier=${tier}`']])
+}, [['a carta esquece a conta que mostrou', RECUPERA, "?tier=${tier}${conta}&from=card_recovery", '?tier=${tier}&from=card_recovery']])
 
 // ── um site pequeno, montado de verdade ───────────────────────────────────────────────────────────────────────────────
 /** O Next monta e serve um site de três arquivos que usa a regra e a vitrine de verdade, com o next.config.js de verdade e o relógio adiantado. */

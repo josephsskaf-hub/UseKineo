@@ -51,8 +51,25 @@ export function mundoDosTrilhos({ loadCom }, { agora, perfil = {}, semConta = fa
     const s = /billing\/subscriptions\/([\w-]+)$/.exec(u); if (s) return json(assinaturas.get(s[1])); const v = /payments\/sale\/([\w-]+)$/.exec(u); if (v) return json(assinaturas.get(v[1]))
     throw new Error('rede não prevista ' + u)
   }
-  const NextResponse = { json: (body, i) => ({ body, status: i?.status ?? 200 }), redirect: (url, i) => ({ url: String(url), status: typeof i === 'number' ? i : i?.status ?? 307 }) }
-  const carrega = (quando) => loadCom(muda, { env: { ...ENV, ...ambiente, ...(quando ? { KINEO_MONTADA_EM_MS: String(quando) } : {}) }, globals: { Date: Relogio, Response, Headers, AbortSignal, fetch: rede }, mocks: { ...APPLE_LIB, 'next/server': { NextResponse }, '@supabase/supabase-js': { createClient: () => db }, '@/lib/supabase/server': { createClient: () => db } } })
+  const NextResponse = { json: (body, i) => ({ body, status: i?.status ?? 200 }), redirect: (url, i) => ({ cookies:{set(){}}, url: String(url), status: typeof i === 'number' ? i : i?.status ?? 307 }) }
+  // Replay pre-0101 subscriptions, including already subscribed owners.
+  // The current price and approval gates are exercised by test-paypal-na-tela-0101.
+  const legacyPayPal = {
+    '@/lib/payments/paypalScreen0101': {
+      screenTerms: async (_req,_db,_user,tier) => ({first:PRECO[tier],full:PRECO[tier],credits:40,film:null}),
+      checkPlan: async () => {}, paypalMetric: async () => {},
+    },
+    '@/lib/payments/paypalApproval0101': { approval: async (_db,_user,order,create) => {
+      const result = await create('fixture')
+      const sent = enviados.at(-1)
+      assert.ok(sent.custom_id.endsWith('|0101'))
+      sent.custom_id = sent.custom_id.slice(0,-5)
+      const tier = Object.keys(PRECO).find(k => PRECO[k] === order.full)
+      t.paypal_config.find(r => r.value === sent.plan_id).key = L('lib/paypalCatalog.ts').paypalPlanConfigKey(tier, 'monthly')
+      return result.links[0].href
+    } },
+  }
+  const carrega = (quando) => loadCom(muda, { env: { ...ENV, ...ambiente, ...(quando ? { KINEO_MONTADA_EM_MS: String(quando) } : {}) }, globals: { Date: Relogio, Response, Headers, AbortSignal, fetch: rede }, mocks: { ...APPLE_LIB, ...legacyPayPal, 'next/server': { NextResponse }, '@supabase/supabase-js': { createClient: () => db }, '@/lib/supabase/server': { createClient: () => db } } })
   let L = carrega(montada)
   const pedido = (url, corpo = '', cabecalhos = {}) => ({ url, nextUrl: new URL(url), headers: new Headers({ 'x-vercel-ip-country': 'US', ...cabecalhos }), cookies: { get: () => undefined }, text: async () => corpo, json: async () => JSON.parse(corpo) })
   let aviso = 0
@@ -67,7 +84,7 @@ export function mundoDosTrilhos({ loadCom }, { agora, perfil = {}, semConta = fa
     publica: (quando) => { L = m.L = carrega(quando) },
     /** Outra compra, em outro caixa, leva a conta para a regra nova. */
     outraCompra: () => rpc.set_credit_rule_2612({ p_user: U, p_rule: 'segundo', p_meta: { source: 'stripe', reference: 'cs' } }),
-    abre: (caixa, resto) => L(`app/api/${caixa}/checkout/route.ts`).GET(pedido(`https://x.test/api/${caixa}/checkout?${resto}`)), assinaturas, avisaDodo, avisaPaypal, avisaApple, noticiaApple, transacao, conta: () => t.profiles[0], estado: () => [t.profiles[0].video_credits, t.profiles[0].credit_rule],
+    abre: (caixa, resto) => L(`app/api/${caixa}/checkout/route.ts`).GET(pedido(`https://x.test/api/${caixa}/checkout?${caixa === 'paypal' ? 'from=card_recovery&' : ''}${resto}`)), assinaturas, avisaDodo, avisaPaypal, avisaApple, noticiaApple, transacao, conta: () => t.profiles[0], estado: () => [t.profiles[0].video_credits, t.profiles[0].credit_rule],
     trocas: () => t.events.filter((e) => e.name === 'credit_rule_changed').map(({ metadata: x }) => [x.from, x.to, x.before, x.after, x.source, x.reference]), concedido: () => t.events.filter((e) => e.name === 'payment_success').at(-1)?.metadata.credits_granted,
     /** As próximas `vezes` leituras da regra (ou confirmações da troca, ou concessões da Apple) respondem isto. */
     falha: (resposta, vezes = 1, onde = 'leitura') => { let falta = vezes; const funcao = { troca: 'set_credit_rule_2612', apple: 'grant_apple_purchase_2612' }[onde]; if (funcao) { const r = rpc[funcao]; rpc[funcao] = (a) => (falta-- > 0 ? resposta : r(a)); return } const from = db.from; db.from = (tab) => { const q = from(tab); return tab !== 'profiles' ? q : new Proxy(q, { get: (o, k) => (k === 'select' ? (c, op) => (/credit_rule/.test(c) && falta-- > 0 ? { eq: () => ({ maybeSingle: async () => resposta }) } : o.select(c, op)) : o[k]) }) } },
@@ -82,7 +99,7 @@ export function mundoDosTrilhos({ loadCom }, { agora, perfil = {}, semConta = fa
       const s = await faz(); return { status: s, repete: faz, renova: async (quando) => { hora.agora = quando; return (await avisaDodo('subscription.renewed', data)).status }, md }
     },
     paypal: async (tier, { abre = hora.agora, paga = abre + MIN, cr = daPagina(abre), entre = async () => {} } = {}) => {
-      hora.agora = abre; const n = enviados.length, r = await L('app/api/paypal/checkout/route.ts').GET(pedido(`https://x.test/api/paypal/checkout?tier=${tier}&billing=monthly${noEndereco(cr)}`)); assert.equal(enviados.length, n + 1, 'o PayPal abriu: ' + JSON.stringify(r)); const s = enviados.at(-1)
+      hora.agora = abre; const n = enviados.length, r = await L('app/api/paypal/checkout/route.ts').GET(pedido(`https://x.test/api/paypal/checkout?from=card_recovery&tier=${tier}&billing=monthly${noEndereco(cr)}`)); assert.equal(enviados.length, n + 1, 'o PayPal abriu: ' + JSON.stringify(r)); const s = enviados.at(-1)
       await entre(); hora.agora = paga; assinaturas.set('SUB', { id: 'SUB', status: 'ACTIVE', custom_id: s.custom_id, plan_id: s.plan_id }); const venda = (id) => { assinaturas.set(id, { id, state: 'completed', billing_agreement_id: 'SUB', amount: { total: (PRECO[tier] / 100).toFixed(2), currency: 'USD' } }); return id }
       const faz = async () => [(await avisaPaypal(venda('SALE1'))).status], st = await faz(); return { status: st, repete: faz, renova: async (quando) => { hora.agora = quando; return (await avisaPaypal(venda('SALE2'))).status }, custom: s.custom_id }
     },

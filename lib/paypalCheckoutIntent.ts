@@ -39,6 +39,19 @@ export function resolvePaypalCheckoutIntent(
   const rawTier = params.get('tier')
   if (!PAYPAL_TIERS.has(rawTier as PayPalTier)) return null
 
+  const screen = params.get('screen')
+  const first = params.get('first'), full = params.get('full')
+  let extra = params.get('from') === 'card_recovery' ? '&from=card_recovery' : ''
+  if (screen !== null) {
+    if (screen !== '0101' || !first || !full || !/^\d{1,7}$/.test(first) || !/^\d{1,7}$/.test(full)) return null
+    extra = `&screen=0101&first=${first}&full=${full}`
+    for (const field of ['film_complete', 'video']) {
+      const id = params.get(field)
+      if (id === null) continue
+      if (!/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(id)) return null
+      extra += `&${field}=${id}`
+    }
+  }
   const tier = rawTier as PayPalTier
   const billing: PayPalBilling = params.get('billing') === 'annual' ? 'annual' : 'monthly'
   const mostrada = params.get('cr'), conta = mostrada === 'segundo' || mostrada === 'filme' ? `&cr=${mostrada}` : '' // KINEO-CREDITO-POR-SEGUNDO-2612 — a conta de créditos que a página mostrou atravessa o login
@@ -47,7 +60,7 @@ export function resolvePaypalCheckoutIntent(
     tier,
     billing,
     resumed,
-    resumePath: `/api/paypal/checkout?tier=${tier}&billing=${billing}${conta}&resumed=1`,
+    resumePath: `/api/paypal/checkout?tier=${tier}&billing=${billing}${conta}&resumed=1` + extra,
   }
 }
 
