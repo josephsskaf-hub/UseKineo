@@ -581,7 +581,7 @@ export async function POST(req: NextRequest) {
     // These names are authoritative locks/payment facts written only by their
     // server routes. Letting the generic browser sink mint them would corrupt
     // billing recovery and funnel truth.
-    if (SERVER_ONLY_EVENTS.has(name)) {
+    if (name.startsWith('prg_') || SERVER_ONLY_EVENTS.has(name)) {
       return NextResponse.json({ ok: true, ignored: true, stored: false })
     }
 

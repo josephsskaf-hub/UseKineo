@@ -675,6 +675,14 @@ export async function GET(req: NextRequest) { // KINEO-FILME-RAPIDO-1710 — a t
   } // KINEO-FILME-RAPIDO-1710
   let resposta3011: NextResponse // KINEO-VELOCIDADE-3011
   try { // KINEO-FILME-RAPIDO-1710
+    if ((await import('@/lib/perrengue/offer')).DODO_PRODUCT_BR) {
+      const retry = async () => {
+        try { await (await import('@/lib/perrengue/fulfillment')).recover(trava) }
+        catch { console.warn('[br-film] pending recovery') }
+      }
+      const { depoisDaResposta } = await import('@/lib/posResposta')
+      if (!depoisDaResposta('br-film', retry)) await retry()
+    }
     // An acknowledged paid intent can predate its first cinematic claim. Retry it even when the buyer closed the tab.
     // Bounded to one leased launch; its frozen screenplay/generation id prevent another film or another scene charge.
     try { await retryPaidFilmCompleteIntents(trava, req.nextUrl.origin) }

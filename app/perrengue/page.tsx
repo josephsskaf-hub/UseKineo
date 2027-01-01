@@ -3,6 +3,8 @@ import KineoBolt from '@/components/KineoBolt'
 import { BRAND_URL } from '@/lib/brandIdentity'
 import { perrengueSocial } from '@/lib/seo/socialCards'
 import Scenes from './Scenes'
+import { access } from '@/lib/perrengue/access'
+import { PERRENGUE_OFERTA_0101 } from '@/lib/perrengue/offer'
 import './perrengue.css'
 
 export const metadata: Metadata = {
@@ -12,7 +14,7 @@ export const metadata: Metadata = {
   ...perrengueSocial,
 }
 
-export default function PerrenguePage({ searchParams = {} }: { searchParams?: Record<string, string | string[] | undefined> }) {
+export default async function PerrenguePage({ searchParams = {} }: { searchParams?: Record<string, string | string[] | undefined> }) {
   const tracking = new URLSearchParams()
   for (const key of ['utm_source', 'utm_medium', 'utm_campaign']) {
     const value = searchParams[key]
@@ -20,6 +22,10 @@ export default function PerrenguePage({ searchParams = {} }: { searchParams?: Re
     if (first) tracking.set(key, first)
   }
   const utms = tracking.size ? '&' + tracking.toString() : ''
+  if (String(PERRENGUE_OFERTA_0101) !== 'off' && await access(typeof searchParams.pedido === 'string')) {
+    const { default: Offer } = await import('./Offer')
+    return <Offer utms={utms} />
+  }
   return <main lang="pt-BR" className="prg">
     <div className="prg-inner">
       <nav aria-label="Kineo">
