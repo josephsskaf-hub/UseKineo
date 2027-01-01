@@ -44,10 +44,10 @@ function Visitante({ v, em }: { v: VisitanteAgora; em: number }) {
 
 const POUCOS = 20
 /** De cada 100 que chegam sem cadastro, quantos criam a conta: hoje contra os 7 dias antes. */
-function fraseDoCadastro(dias: Publico['dias']) {
-  const hoje = dias.slice(-1), antes = taxaDeCadastro(dias.slice(-8, -1)), agora = taxaDeCadastro(hoje)
-  if (agora === null || hoje[0].sem + hoje[0].criaram < POUCOS) return antes === null ? null : <>Nos últimos 7 dias, <b>{antes} de cada 100</b> pessoas que chegaram sem cadastro criaram a conta. Hoje ainda chegou pouca gente para comparar.</>
-  return <>Hoje, <b className={antes !== null && agora - antes >= 3 ? 'pn-sobe' : antes !== null && antes - agora >= 3 ? 'pn-desce' : undefined}>{agora} de cada 100</b> pessoas que chegaram sem cadastro criaram a conta{antes === null ? '.' : <>. Nos 7 dias antes foram {antes}.</>}</>
+function fraseDoCadastro({ dias, taxaAnterior: antes }: Publico) {
+  const hoje = dias.slice(-1), agora = taxaDeCadastro(hoje)
+  if (agora === null || hoje[0].sem + hoje[0].com < POUCOS) return antes === null ? null : <>Nos últimos 7 dias, <b>{antes} de cada 100</b> pessoas no site criaram conta. Hoje ainda chegou pouca gente para comparar.</>
+  return <>Hoje, <b className={antes !== null && agora - antes >= 3 ? 'pn-sobe' : antes !== null && antes - agora >= 3 ? 'pn-desce' : undefined}>{agora} de cada 100</b> pessoas no site criaram conta{antes === null ? '.' : <>. Nos 7 dias antes foram {antes}.</>}</>
 }
 
 function PorDia({ p, altura }: { p: Publico; altura: number }) {
@@ -55,7 +55,7 @@ function PorDia({ p, altura }: { p: Publico; altura: number }) {
   return <div className="pn-publico">
     <h3>Pessoas por dia</h3>
     <GraficoPublico dias={p.dias} altura={altura} />
-    <p className="pn-nota">{fraseDoCadastro(p.dias)}</p>
+    <p className="pn-nota">{fraseDoCadastro(p)}</p>
   </div>
 }
 

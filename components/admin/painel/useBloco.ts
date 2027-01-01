@@ -7,7 +7,7 @@ import type { Leitura } from '@/lib/admin/painel/ultimoBom'
 
 const PRAZO_MS = 32_000 // um pouco acima do teto da rota
 const GUARDA_MS = 3 * 86_400_000
-const chave = (nome: string) => 'kineo:painel:1:' + nome
+const chave = (nome: string) => (['visitas', 'semanas', 'publico', 'antigas'].includes(nome) ? 'kineo:painel:2:' : 'kineo:painel:1:') + nome
 export const SESSAO_ENCERRADA = 'kineo:painel-sessao'
 
 // Só somas ficam no navegador. Lista de pessoas não é guardada.

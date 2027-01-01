@@ -2,11 +2,10 @@
 // Pedido do Joseph em 25/12/2026. Módulo puro: recebe linhas, devolve o quadro. Quem lê o banco é leitura.ts.
 // Presença é sinal do navegador (is_bot=false). A página do cartão é da Stripe, fora do site: lá só se sabe que a pessoa
 // abriu o pagamento, e a tela diz isso.
-import { ehPousoFrioCadastro } from '@/lib/pousoFrioCadastro'
+import { rede, visitasDeGente } from './visitaDeGente0101'
 import { visitPage } from '@/lib/visitPage'
 import { landingSessionSourceClass } from '@/lib/acquisitionSource'
 import { ehOferta, ehPagamentoAberto, nomeDaOrigem, nomeDoPais } from './contas'
-import { visitaSuspeita } from './paisQueCompra'
 
 const MIN = 60_000
 export const ONLINE_MS = 5 * MIN
@@ -14,6 +13,7 @@ export const RECENTE_MS = 30 * MIN
 
 export type Sinal = {
   user_id: string | null; session_id: string | null; name: string; path: string | null; created_at: string
+  is_bot?: string | null; ip?: string | null; clicked?: unknown; scrolled?: unknown; seconds?: unknown
   doc?: string | null; country?: string | null; source?: string | null; referrer_host?: string | null; utm_source?: string | null; device?: string | null
 }
 export type AvisoDePagamento = {
@@ -112,16 +112,17 @@ function telaDe(sinais: Sinal[]): string | null {
 }
 
 export function montarAgora(agora: number, dados: {
-  sinais: Sinal[]; avisos: AvisoDePagamento[]; perfis: PerfilAgora[]; filmes: Map<string, FilmeAndando> | null
+  sinais: Sinal[]; eventos?: Sinal[]; avisos: AvisoDePagamento[]; perfis: PerfilAgora[]; filmes: Map<string, FilmeAndando> | null
 }): Agora {
   const perfis = new Map(dados.perfis.map(p => [p.id, p]))
   const noPrazo = (l: { created_at: string }) => { const t = ms(l.created_at); return t <= agora && t >= agora - RECENTE_MS }
+  const { sessoes } = visitasDeGente(dados.sinais.filter(noPrazo), agora, dados.eventos ?? dados.sinais)
   const sinais = dados.sinais.filter(s => s.session_id && s.path && !FORA.test(s.path) && noPrazo(s)).sort(maisNovo)
   const avisos = dados.avisos.filter(noPrazo).sort(maisNovo)
   // Conta da casa, ou sem perfil: some junto com a navegação dela sem login.
   const deFora = new Set([...sinais, ...avisos].flatMap(l => (l.user_id && !perfis.has(l.user_id) && l.session_id ? [l.session_id] : [])))
   const comConta = new Set(sinais.flatMap(s => (s.user_id ? [s.session_id] : [])))
-  const daConta = porChave(sinais, s => s.user_id), telas = new Map<string, number>()
+  const daConta = porChave(sinais.filter(s => sessoes.has(s.session_id!)), s => s.user_id), telas = new Map<string, number>()
   const soma = (nome: string | null) => { if (nome) telas.set(nome, (telas.get(nome) ?? 0) + 1) }
 
   // ── pagamento: a abertura mais nova de cada pessoa e o que veio depois dela ──
@@ -152,11 +153,19 @@ export function montarAgora(agora: number, dados: {
   })
   const peso = (p: PessoaAgora) => (p.pagamento && p.pagamento.estado !== 'voltou' ? 4 : 0) + (p.filme ? 2 : 0) + (p.online ? 1 : 0)
   pessoas.sort((a, b) => peso(b) - peso(a) || (b.sinal ?? 0) - (a.sinal ?? 0))
-  for (const p of pessoas) if (p.online) soma(p.tela)
+  const contadas = new Set<string>()
+  for (const pessoa of pessoas) {
+    if (!pessoa.online) continue
+    const ultimo = daConta.get(pessoa.id)?.[0], pouso = ultimo?.session_id && sessoes.get(ultimo.session_id)
+    if (!pouso || contadas.has(rede(pouso))) continue
+    contadas.add(rede(pouso))
+    soma(pessoa.tela)
+  }
+  const contas = contadas.size
 
   // De onde é, de onde veio e com que aparelho: o que se sabe de quem não tem cadastro.
   const quemE = (seus: Sinal[]) => {
-    const pouso = seus.find(s => s.name === 'landing_session_started')
+    const pouso = sessoes.get(seus[0]?.session_id ?? '')
     return { pais: nomeDoPais(seus.find(s => s.country)?.country), origem: pouso ? nomeDaOrigem(landingSessionSourceClass(pouso, pouso.path)) : null, aparelho: aparelhoDe(seus) }
   }
   const noPagamento = new Set([...pagamentos].flatMap(([chave, p]) => (perfis.has(chave) || !p.sessao ? [] : [p.sessao])))
@@ -164,9 +173,9 @@ export function montarAgora(agora: number, dados: {
   const semCadastro: VisitanteAgora[] = []
   for (const [sessao, seus] of porChave(sinais.filter(s => !s.user_id), s => s.session_id)) {
     if (comConta.has(sessao) || deFora.has(sessao) || ms(seus[0].created_at) < agora - ONLINE_MS) continue
-    // Robô que cai direto no cadastro sem origem: a mesma regra das visitas do painel.
-    if (seus.some(s => s.name === 'landing_session_started' && ehPousoFrioCadastro(s.path, { source: s.source, referrer_host: s.referrer_host, utm_source: s.utm_source }))) continue
-    if (visitaSuspeita(seus.find(s => s.country)?.country)) continue // visita automática: a mesma regra das visitas do painel
+    const pouso = sessoes.get(sessao)
+    if (!pouso || contadas.has(rede(pouso))) continue
+    contadas.add(rede(pouso))
     const tela = telaDe(seus)
     visitantes++
     if (!noPagamento.has(sessao)) semCadastro.push({ ...quemE(seus), tela, sinal: ms(seus[0].created_at) })
@@ -180,7 +189,7 @@ export function montarAgora(agora: number, dados: {
   })
     .sort((a, b) => b.em - a.em)
   return {
-    em: agora, contas: pessoas.filter(p => p.online).length, visitantes, semConta, semCadastro: semCadastro.slice(0, 8), pessoas,
+    em: agora, contas, visitantes, semConta, semCadastro: semCadastro.slice(0, 8), pessoas,
     pagando: [...pagamentos.values()].filter(p => p.estado === 'aberto').length,
     filmes: dados.filmes ? pessoas.filter(p => p.filme).length : null,
     telas: [...telas].map(([nome, n]) => ({ nome, n })).sort((a, b) => b.n - a.n || a.nome.localeCompare(b.nome, 'pt-BR')),

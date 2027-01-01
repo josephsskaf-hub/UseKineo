@@ -21,8 +21,8 @@ const run = (over = {}) => {
   const day = C.caminhoDas24h(NOW, [...accounts, night, morning], [...films, film('night', 1, 20.1), film('morning', 1, 8.1)], [...events, ev('pricing_view', 'night', 1, 21), ev('checkout_started', 'night', 1, 22), ev('pricing_view', 'morning', 1, 9), ev('checkout_started', 'morning', 1, 11)], [])
   assert.deepEqual([day.contas, day.filme, day.quis, day.pagamento], [2, 2, 2, 1])
   assert.deepEqual(plain(C.notasDas24h(NOW, [{ link: 'a', quando: at(1, 20), nota: '9' }, { link: 'b', quando: at(0, 3), nota: 8 }, { link: 'c', quando: at(1, 8), nota: 2 }, { link: 'd', quando: at(0, 13), nota: 1 }])), { soma: 17, notas: 2 })
-  const seen = C.visitasDeQuemCompra([[1, 20, 'US'], [0, 2, 'DE'], [1, 8, 'US'], [0, 2, 'IN'], [5, 2, 'GB']].map(([d, h, country]) => ({ created_at: at(d, h), path: '/', country, source: 'direct' })), NOW)
-  assert.deepEqual([seen.total, seen.ultimas24h], [4, 2])
+  const seen = C.visitasPorOrigem([[1, 20, 'US'], [0, 2, 'DE'], [1, 8, 'US'], [0, 2, 'CA'], [5, 2, 'GB']].map(([d, h, country]) => ({ created_at: at(d, h), path: '/', country, source: 'direct' })), 1, 3)
+  assert.deepEqual([seen.total, seen.ultimas24h, seen.semToque], [5, 3, 1])
   // since the first film started: asking for another one during the wait counts; the click of the first film itself does not
   { const m = min => 2 + min / 60, wait = [acc('waiting', 3), acc('own', 3), acc('later', 3)], made = [film('waiting', 3, m(4)), film('own', 3, m(4)), film('later', 3, m(4))], started = ['waiting', 'own'].map(u => ev('cinematic_submission_claim', u, 3, 2))
     const w = C.semanasDeCrescimento(NOW, wait, made, [...started, ev('wall_before_script', 'waiting', 3, m(1)), ev('studio_simple_generate_clicked', 'own', 3, m(-1)), ev('studio_simple_generate_clicked', 'own', 3, m(.3)), ev('wall_before_script', 'later', 3, m(1))], []).at(-1)
@@ -34,10 +34,10 @@ const run = (over = {}) => {
   const week = (de, ate, x) => ({ de, ate, contas: 0, filme: 0, segundo: 0, quis: 0, oferta: 0, pagamento: 0, vendas: 0, ...x }), all = (de, ate, x) => ({ de, ate, visitas: null, contas: 0, filmes: 0, notas: 0, soma: 0, boas: 0, entrou: 0, ...x })
   const f = (pessoas, assinaram) => ({ pessoas, assinaram }), W = [['2026-12-13', '2026-12-19'], ['2026-12-20', '2026-12-26']]
   const caminho = { semanas: [week(...W[0], { contas: 100, filme: 80, quis: 40, pagamento: 10 }), week(...W[1], { contas: 105, filme: 70, quis: 21, pagamento: 14 })], ultimas24h: { contas: 20, filme: 18, quis: 4, pagamento: 0 }, forcas: { contas: f(1000, 30), quis: f(200, 12), naoQuis: f(400, 0), pagamento: f(100, 25) } }
-  const gerais = [all(...W[0], { visitas: 1000, notas: 100, soma: 700, boas: 40 }), all(...W[1], { visitas: 1050, notas: 50, soma: 360, boas: 30 })], visitas24h = 160, notas24h = { notas: 10, soma: 85 }
+  const gerais = [all(...W[0], { visitas: 1000, contas: 250, notas: 100, soma: 700, boas: 40 }), all(...W[1], { visitas: 1050, contas: 300, notas: 50, soma: 360, boas: 30 })], visitas24h = 160, notas24h = { notas: 10, soma: 85 }
   const cards = S.montarSinais({ caminho, gerais, visitas24h, notas24h }), show = s => [s.id, s.nome, s.valor === null ? null : Math.round(s.valor * 10) / 10, s.dif, s.forte, s.frase, s.ultimas24h, s.melhor]
   assert.deepEqual(plain(cards.map(show)), [
-    ['visitas', 'Visitas', 1050, 50, false, '10% criam conta, há 7 dias 10%', 'últimas 24 h: 160, média 150 por dia', false],
+    ['visitas', 'Pessoas de país que compra', 1050, 50, false, '10% criam conta, há 7 dias 10%', 'últimas 24 h: 160, média 150 por dia', false],
     ['contas', 'Contas novas', 105, 5, false, '3% assinam', 'últimas 24 h: 20, média 15 por dia', false],
     ['filme', 'Filme no 1º dia', 70, -10, false, '67% das contas, há 7 dias 80%', 'últimas 24 h: 18, média 10 por dia', false],
     ['nota', 'Nota dos filmes', 7.2, .2, false, '60% com 8 ou mais, há 7 dias 40%', 'últimas 24 h: 8,5 em 10 filmes', true],
@@ -69,7 +69,7 @@ const run = (over = {}) => {
 run()
 const lf = f => fs.readFileSync(f, 'utf8').replaceAll('\r\n', '\n')
 const mutants = [[CONTAS, "|| e.name === 'pricing_view' ||", '||'], [CONTAS, "  'next_episode_button_clicked', 'next_episode_generate_clicked', 'library_ep2_hero_clicked'] as const", '  ] as const'], [CONTAS, ' ms(e.created_at) > desde(e.user_id)) quis.set', ' true) quis.set'], [CONTAS, 'comeco < pronto ? comeco + DEPOIS_DE_COMECAR_MS', 'false ? 0'], [CONTAS, 'DEPOIS_DE_COMECAR_MS = 25_000', 'DEPOIS_DE_COMECAR_MS = 0'],
-  [CONTAS, 'caminhoEm([{ de: agora - DIA_MS, ate: agora + 1 }]', 'caminhoEm([{ de: inicioDoDia(agora), ate: agora + 1 }]'], [CONTAS, 'if (ms(p.created_at) >= fim - DIA_MS) ultimas24h++', 'ultimas24h++'], [CONTAS, 'ms(n.quando) >= agora - DIA_MS && ms(n.quando) <= agora', 'ms(n.quando) >= inicioDoDia(agora)'],
+  [CONTAS, 'caminhoEm([{ de: agora - DIA_MS, ate: agora + 1 }]', 'caminhoEm([{ de: inicioDoDia(agora), ate: agora + 1 }]'], [CONTAS, 'total, semToque, ultimas24h, origens:', 'total, semToque, ultimas24h: total, origens:'], [CONTAS, 'ms(n.quando) >= agora - DIA_MS && ms(n.quando) <= agora', 'ms(n.quando) >= inicioDoDia(agora)'],
   [SINAIS, "(mudou(nota24h, agora ? nota(agora) : null, 'nota') ?? 0) > 0", '(nota24h ?? 0) > (nota(agora!) ?? 0)'], [SINAIS, "media % 1 !== 0 ? 1 : 0)} por dia`", "media % 1 !== 0 ? 1 : 0)}`"], [CONTAS, 'sinal(id) <= (pagou.m.get(id) ?? Infinity))', 'true)'], [CONTAS, 'filter(id => !quisAntes(id))', 'filter(() => true)'],
   [SINAIS, 's.valor > s.antes * 1.1', 's.valor > s.antes'], [SINAIS, 's.valor < s.antes * 0.9', 's.valor < 0'], [SINAIS, 'f.pessoas < minimo', 'false'], [SINAIS, "s && s.notas > 0 ? s.soma / s.notas : null", '7.5'], [SINAIS, "if (q === null || p === null) return null", ''],
   [SINAIS, 'visitas(de) ?? 0) : null', 'contas(de) ?? 0) : null']]

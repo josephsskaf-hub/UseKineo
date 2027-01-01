@@ -133,7 +133,7 @@ function suite(over = {}) {
 
   const live = load(LIVE)
   const rows = landings.map((l) => ({ ...l, name: POUSO, metadata: { source: l.source, referrer_host: l.referrer_host, utm_source: l.utm_source } }))
-  const chegadas = live.liveSessionStarts(rows, t0 + 3_600_000)
+  const chegadas = live.liveSessionStarts([...rows, ...rows.filter(l => l.session_id.startsWith('gente-')).map(l => ({ ...l, name: 'visit_stay', metadata: { clicked: true } }))], t0 + 3_600_000)
   const total = chegadas instanceof Map ? chegadas.size : Array.isArray(chegadas) ? chegadas.length : Object.keys(chegadas).length
   assert.equal(total, GENTE.length, `painel ao vivo contou ${total} chegadas e devia contar ${GENTE.length}`)
 
@@ -162,7 +162,7 @@ const mutantes = [
   ['sink por cima do UA de robô', { [ID]: idSrc.replace('  if (name !== EVENTO_POUSO_ROBO) return null\n  if (metadata.is_bot === true) return null\n  return ehPousoFrioCadastro', '  if (name !== EVENTO_POUSO_ROBO) return null\n  return ehPousoFrioCadastro') }],
   ['sink em qualquer evento', { [ID]: idSrc.replace("  if (name !== EVENTO_POUSO_ROBO) return null\n  if (metadata.is_bot === true) return null\n  return ehPousoFrioCadastro", "  if (metadata.is_bot === true) return null\n  return ehPousoFrioCadastro").replace("    if (name !== EVENTO_POUSO_ROBO) return\n    delete metadata.bot_reason", "    delete metadata.bot_reason") }],
   ['fluxo por país sem a regra', { [COMPRADOR]: read(COMPRADOR).replace(" || pousoEhRobo(landing) || ", ' || ') }],
-  ['ao vivo sem a regra', { [LIVE]: read(LIVE).replace('    if (ehPousoFrioCadastro(row.path, row.metadata as Record<string, unknown> | null | undefined)) continue\n', '') }],
+  ['ao vivo sem a regra', { [LIVE]: read(LIVE).replace('visitasDeGente(rows, now).pessoas.values()', 'rows.filter(row => row.name === "landing_session_started")') }],
 ]
 let mortos = 0
 for (const [nome, over] of mutantes) {

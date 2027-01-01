@@ -2,7 +2,7 @@
 // Dia é sempre o de Brasília, e "30 dias" é hoje mais os 29 anteriores.
 import { landingSessionSourceClass, acquisitionSource, AI_ASSISTANT_LIKELY_SOURCE } from '@/lib/acquisitionSource'
 import nomes from '@/lib/admin/countryNames.pt-BR.json'
-import { paisQueCompra, visitaSuspeita } from './paisQueCompra'
+import { paisQueCompra } from './paisQueCompra'
 import type { Mudanca } from './mudancas'
 
 export const META_VENDAS_SEMANA = 10
@@ -189,8 +189,8 @@ export function forcaDosSinais(contas: Conta[], filmes: Filme[], eventos: Evento
   }
 }
 
-/** O resto dos números da mesma semana, de todos os clientes. `visitas` é de país que compra; null é semana sem leitura. */
-export type SemanaGeral = { de: string; ate: string; visitas: number | null; contas: number; filmes: number; notas: number; soma: number; boas: number; entrou: number }
+/** O resto dos números da mesma semana, de todos os clientes. `visitas` conta pessoas de país que compra; null é semana sem leitura. */
+export type SemanaGeral = { de: string; ate: string; visitas: number | null; semToque?: number; contas: number; filmes: number; notas: number; soma: number; boas: number; entrou: number }
 
 /** O país da visita só é gravado desde 04/12/2026. A semana que começa antes disso não tem número: traço, nunca zero. */
 export const visitaTemPais = (de: number): boolean => de >= Date.parse('2026-12-04T03:00:00Z')
@@ -222,7 +222,7 @@ export function quadroDasSemanas(caminho: Semana[] | undefined, gerais: SemanaGe
   const doCaminho = (nome: string, le: (s: Semana) => number | null | undefined, tipo: LinhaDaSemana['tipo'] = 'conta') => ({ nome, tipo, valores: semanas.map(({ de }) => { const s = c.get(de); return s ? numero(le(s)) : null }) })
   const geral = (nome: string, le: (s: SemanaGeral) => number | null | undefined, tipo: LinhaDaSemana['tipo'] = 'conta') => ({ nome, tipo, valores: semanas.map(({ de }) => { const s = g.get(de); return s ? numero(le(s)) : null }) })
   return { semanas, linhas: [
-    geral('Visitas de país que compra', s => s.visitas), geral('Contas novas', s => s.contas), doCaminho('Podem comprar', s => s.contas),
+    geral('Pessoas de país que compra', s => s.visitas), geral('Contas novas', s => s.contas), doCaminho('Podem comprar', s => s.contas),
     doCaminho('Filme no 1º dia', s => s.filme), doCaminho('Parte que faz filme no 1º dia', s => parte(s.filme, s.contas), 'parte'),
     geral('Filmes prontos', s => s.filmes), geral('Nota dos filmes', s => (s.notas ? s.soma / s.notas : null), 'nota'), geral(`Filmes com nota ${META_NOTA} ou mais`, s => parte(s.boas, s.notas), 'parte'),
     doCaminho('Tentaram o 2º filme', s => s.segundo), doCaminho('Quiseram continuar', s => s.quis), doCaminho('Viram uma oferta', s => s.oferta), doCaminho('Abriram o pagamento', s => s.pagamento), doCaminho('Vendas novas', s => s.vendas), geral('Dinheiro que entrou', s => s.entrou, 'dinheiro'),
@@ -435,28 +435,20 @@ export function nomeDaOrigem(origem: string): string {
 }
 
 export type Barra = { nome: string; n: number }
-export type Visitas = { total: number; ultimas24h?: number; origens: Barra[]; paises: Barra[]; robos: Barra | null }
+export type Visitas = { total: number; semToque: number; ultimas24h: number; origens: Barra[]; paises: Barra[] }
 
-/** Recebe só o primeiro pouso humano de cada visita (firstHumanLandings). `fim` é o fim da janela lida: as últimas 24 horas se contam dele para trás. */
-export function visitasDeQuemCompra(pousos: Pouso[], fim: number, quantos = 6): Visitas {
-  const origens = new Map<string, number>(), paises = new Map<string, number>(), suspeitas = new Map<string, { n: number; semOrigem: number }>()
+/** Uma origem por pessoa, a da primeira sessão confirmada no período. */
+export function visitasPorOrigem(pessoas: Iterable<Pouso>, semToque: number, ultimas24h: number, quantos = 6): Visitas {
+  const origens = new Map<string, number>(), paises = new Map<string, number>()
   const soma = (m: Map<string, number>, k: string) => m.set(k, (m.get(k) ?? 0) + 1)
-  let total = 0, ultimas24h = 0
-  for (const p of pousos) {
-    const origem = nomeDaOrigem(landingSessionSourceClass(p, p.path))
-    if (visitaSuspeita(p.country)) {
-      const nome = nomeDoPais(p.country), s = suspeitas.get(nome) ?? { n: 0, semOrigem: 0 }
-      s.n++; if (origem === 'Direto') s.semOrigem++
-      suspeitas.set(nome, s)
-      continue
-    }
-    if (!paisQueCompra(p.country)) continue
-    total++; soma(origens, origem); soma(paises, nomeDoPais(p.country))
-    if (ms(p.created_at) >= fim - DIA_MS) ultimas24h++
+  let total = 0
+  for (const p of pessoas) {
+    soma(origens, nomeDaOrigem(landingSessionSourceClass(p, p.path)))
+    soma(paises, nomeDoPais(p.country))
+    total++
   }
   const maiores = (m: Map<string, number>) => [...m].map(([nome, n]) => ({ nome, n })).sort((a, b) => b.n - a.n || a.nome.localeCompare(b.nome)).slice(0, quantos)
-  const robo = [...suspeitas].filter(([, s]) => s.n >= 50 && s.semOrigem >= s.n * 0.8).sort((a, b) => b[1].n - a[1].n)[0]
-  return { total, ultimas24h, origens: maiores(origens), paises: maiores(paises), robos: robo ? { nome: robo[0], n: robo[1].n } : null }
+  return { total, semToque, ultimas24h, origens: maiores(origens), paises: maiores(paises) }
 }
 
 // ── De onde vêm as contas novas ───────────────────────────────────────────────
@@ -545,7 +537,7 @@ export function lerMudancas(agora: number, mudancas: readonly Mudanca[], notas: 
 export type Aviso = { grave: boolean; titulo: string; detalhe: string }
 
 /** Cada aviso nasce de uma conta sobre os dados lidos e some quando a conta deixa de valer. Bloco não lido não gera aviso. */
-export function precisaDeAtencao({ caminho, dias, visitas, temporadas }: { caminho?: Caminho | null; dias?: Dia[] | null; visitas?: Visitas | null; /** Temporadas pagas que pararam e esperam gente. */ temporadas?: { conta: string; pedido: string; motivo: string; prontos: number; total: number }[] | null }): Aviso[] {
+export function precisaDeAtencao({ caminho, dias, temporadas }: { caminho?: Caminho | null; dias?: Dia[] | null; /** Temporadas pagas que pararam e esperam gente. */ temporadas?: { conta: string; pedido: string; motivo: string; prontos: number; total: number }[] | null }): Aviso[] {
   const avisos: Aviso[] = []
   const n = (v: number) => v.toLocaleString('pt-BR')
   // Alguém pagou e está esperando: vem antes de qualquer média.
@@ -566,7 +558,5 @@ export function precisaDeAtencao({ caminho, dias, visitas, temporadas }: { camin
     if (media !== null && semana.reduce((t, d) => t + d.notas, 0) >= 5 && Math.round(media * 10) / 10 < META_NOTA)
       avisos.push({ grave: false, titulo: `Nota dos filmes em ${media.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}`, detalhe: `Média dos últimos 7 dias. A meta é ${META_NOTA}` })
   }
-  if (visitas?.robos)
-    avisos.push({ grave: false, titulo: `${n(visitas.robos.n)} visitas de ${visitas.robos.nome} em 7 dias`, detalhe: 'Parecem robôs. Ficam fora das contas daqui' })
   return avisos.sort((a, b) => Number(b.grave) - Number(a.grave))
 }

@@ -1,33 +1,26 @@
-// QUEM-E-2612 — quantas pessoas passaram pelo site com cadastro e quantas sem, por dia.
-// Pedido do Joseph em 26/12/2026: "existem pessoas no site que tem cadastro e pessoas no site que não tem cadastro. A gente consegue monitorar esse número?"
-// Com cadastro: conta que apareceu no dia, uma vez por conta. Sem cadastro: pessoa que chegou e saiu sem conta, uma vez por rede no dia: quem volta ou abre
-// outra aba não conta de novo, e quem já apareceu com conta naquele dia não vira visitante. Robô, país de visita automática e as nossas contas ficam fora.
-// Módulo puro: quem lê o banco é leitura.ts.
-import { firstHumanLandings, type Landing } from '../fluxoPaisComprador'
-import { visitaSuspeita } from './paisQueCompra'
+import type { Landing } from '../fluxoPaisComprador'
+import { rede, visitasDeGente } from './visitaDeGente0101'
+import type { Sinal } from './agora'
 
-export type PousoDoDia = Landing & { ip?: string | null }
-export type VisitaComConta = { user_id: string; session_id: string | null; ip?: string | null }
+export type PousoDoDia = Landing & { name: string; ip?: string | null }
 export type DiaDoPublico = { dia: string; sem: number; com: number; criaram: number }
-export type Publico = { dias: DiaDoPublico[] }
+export type Publico = { dias: DiaDoPublico[]; taxaAnterior: number | null }
 
-export function contarDia(dia: string, fim: number, dados: { pousos: PousoDoDia[]; comConta: VisitaComConta[]; casa: ReadonlySet<string>; novas: readonly string[] }): DiaDoPublico {
-  const contas = new Set(dados.novas), sessoes = new Set<string>(), redes = new Set<string>()
-  for (const v of dados.comConta) {
-    if (!dados.casa.has(v.user_id)) contas.add(v.user_id)
-    if (v.session_id) sessoes.add(v.session_id)
-    if (v.ip) redes.add(v.ip)
+// As chaves ficam somente no servidor para não somar a mesma rede em dois dias.
+export function contarDia(dia: string, fim: number, dados: { pousos: PousoDoDia[]; eventos: Sinal[]; casa: ReadonlySet<string>; novas: readonly string[] }) {
+  const internas = new Set<string>(), logadas = new Set<string>()
+  for (const v of dados.eventos) {
+    if (!v.session_id || !v.user_id) continue
+    if (dados.casa.has(v.user_id)) internas.add(v.session_id)
+    else logadas.add(v.session_id)
   }
-  const sem = new Set<string>()
-  for (const [sessao, p] of firstHumanLandings(fim, dados.pousos, sessoes)) {
-    if (p.user_id || visitaSuspeita(p.country) || (p.ip && redes.has(p.ip))) continue
-    sem.add(p.ip || 's:' + sessao)
-  }
-  return { dia, sem: sem.size, com: contas.size, criaram: dados.novas.length }
+  const { sessoes, pessoas } = visitasDeGente(dados.pousos, fim, dados.eventos, internas)
+  const redes = new Set<string>()
+  for (const [id, p] of sessoes) if (p.user_id || logadas.has(id)) redes.add(rede(p))
+  return { resumo: { dia, sem: pessoas.size - redes.size, com: redes.size, criaram: dados.novas.length }, chaves: [...pessoas.keys()] }
 }
 
-/** De cada 100 pessoas que chegaram sem cadastro, quantas criaram a conta. Sem ninguém para contar, sem número. */
-export function taxaDeCadastro(dias: Pick<DiaDoPublico, 'sem' | 'criaram'>[]): number | null {
-  const criaram = dias.reduce((t, d) => t + d.criaram, 0), chegaram = criaram + dias.reduce((t, d) => t + d.sem, 0)
-  return chegaram ? Math.round(100 * criaram / chegaram) : null
+export function taxaDeCadastro(dias: DiaDoPublico[], pessoas = dias.reduce((n, d) => n + d.com + d.sem, 0)): number | null {
+  const criaram = dias.reduce((n, d) => n + d.criaram, 0)
+  return pessoas ? Math.round(100 * criaram / pessoas) : null
 }
