@@ -3,6 +3,7 @@ import KineoBolt from '@/components/KineoBolt'
 import { BRAND_URL } from '@/lib/brandIdentity'
 import { perrengueSocial } from '@/lib/seo/socialCards'
 import Scenes from './Scenes'
+import { Campaign } from './Offer'
 import './perrengue.css'
 
 export const metadata: Metadata = {
@@ -20,7 +21,7 @@ export default function PerrenguePage({ searchParams = {} }: { searchParams?: Re
     if (first) tracking.set(key, first)
   }
   const utms = tracking.size ? '&' + tracking.toString() : ''
-  return <main lang="pt-BR" className="prg">
+  const original = <main lang="pt-BR" className="prg">
     <div className="prg-inner">
       <nav aria-label="Kineo">
         <a className="prg-brand" href="/" aria-label="Kineo, início"><KineoBolt size="0.92em" style={{color: '#ffb157'}} />Kineo</a>
@@ -41,4 +42,5 @@ export default function PerrenguePage({ searchParams = {} }: { searchParams?: Re
       </div>
     </div>
   </main>
+  return <Campaign utms={utms} resume={typeof searchParams.pedido === 'string'}>{original}</Campaign>
 }
