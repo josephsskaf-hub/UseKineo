@@ -386,6 +386,8 @@ const token=external.bearer
 const profile=w.profile(outside)
 const {testShortOption}=await import('./test-support/plugin-cabe-0101.mjs')
 await testShortOption({open,profile,token,ask,w,player,rpc,post,digest,changes,route,film})
+const {testFilmInHand}=await import('./test-support/plugin-encontra-0101.mjs')
+await testFilmInHand({profile,outside,token,w,tool,result,changes,route,film,flags,mode})
 const render=async text=>ask(open,token,approve(await ask(open,token,{idea:text})))
 profile.video_credits=0
 const zero=await ask(open,token)

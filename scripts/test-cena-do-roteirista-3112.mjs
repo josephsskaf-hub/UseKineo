@@ -10,6 +10,15 @@ import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 import { readFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 
+// Os filmes de cada comparação compartilham um processo.
+const lotes=['casa','cliente','motor','historias','ensaio']
+const lote=process.argv.find(a=>a.startsWith('--lote='))?.slice(7)
+if(!lote){
+  for(const nome of lotes)
+    execFileSync(process.execPath,[process.argv[1],'--lote='+nome],{stdio:'inherit'})
+  process.exit(0)
+}
+assert.ok(lotes.includes(lote),lote)
 const rota = 'app/api/generate-video-cinematic/route.ts', lib = 'lib/cinematic/cenaDoRoteirista3112.ts'
 const lugar = 'a narrow flower shop with a bare brick wall behind the counter, under warm ceiling bulbs'
 const boxeador = {
@@ -279,12 +288,12 @@ for(const [de,para] of mutacoesTomada){
   assert.throws(()=>provaTomada(carregar(codigo.replace(de,para))),{code:'ERR_ASSERTION'},de)
 }
 console.log('PASS tomada',mutacoesTomada.length,'mutantes')
-{
+if(lote==='casa'||lote==='cliente'){
   const casa=createOfflineLoader()('lib/internalAccounts.ts').INTERNAL_EXACT_EMAILS[0]
   const uid='11111111-1111-4111-8111-111111111111'
   const prova=(pose_0101='moving',c=robo)=>({events:[{name:'script_proof_2212',user_id:uid,
     metadata:{sha256:crypto.createHash('sha256').update(script(c)).digest('hex'),pose_0101}}]})
-  const arquivos=[rota,lib,...['falaLongaGratis2212','criticoStill','olhoDoConferente2712'].map(n=>'lib/cinematic/'+n+'.ts')]
+  const arquivos=[rota,lib,...['desenhoFichaRota0312','falaLongaGratis2212','criticoStill','olhoDoConferente2712'].map(n=>'lib/cinematic/'+n+'.ts')]
   const naRevisao=ref=>{
     const base=new Map(arquivos.map(f=>[f,execFileSync('git',['show',ref+':'+f],{encoding:'utf8',maxBuffer:5e6})]))
     return (f,t)=>base.get(f)??t
@@ -292,18 +301,12 @@ console.log('PASS tomada',mutacoesTomada.length,'mutantes')
   const interno=modos0101('internal'), publico=modos0101('public')
   const gerar=(source,email=casa,extra={},pose)=>recibo(robo,extra,source,{abertura:true,email,tabelas:prova(pose)})
   const foto=z=>z.r.pedidos.filter(x=>x.url.includes('/flux/')).map(x=>(typeof x.corpo==='string'?JSON.parse(x.corpo):x.corpo).prompt).find(t=>t.includes('Opening shot:'))
-  // Mesmo som de cena nos dois lados da comparação da abertura interna.
-  const antes=await gerar(fichaHistorica0101(modos0101('off','off','internal',naRevisao('4647776df'))))
-  assert.match(antes.enviado.prompt,/SOUND: only the natural sounds/)
-  // O rascunho é mais novo que as duas revisões: fica desligado deste lado.
-  const semRascunho=fonte=>modoRascunho('off',fonte)
-  comparar(antes,await gerar(semRascunho(fichaHistorica0101(modos0101('off','off','internal')))))
+  if(lote==='cliente'){
   const anteriorCliente=await gerar(modoRascunho('internal',desligado0101),cliente)
   comparar(await gerar(mainDesligada0101(),cliente),anteriorCliente)
   comparar(await gerar(fichaHistorica0101(modos0101('off','off','off',naRevisao('d660b6542'))),cliente),
     await gerar(modoRascunho('internal',fichaHistorica0101(desligado0101)),cliente))
   comparar(anteriorCliente,await gerar(modoRascunho('internal',interno),cliente))
-  const depois=await gerar(interno)
   const aberto=await gerar(publico,cliente)
   const fechado=await gerar(modoRascunho('internal',publico),cliente)
   await provarRascunho(aberto.r,aberto.enviado,fechado.enviado)
@@ -375,6 +378,14 @@ console.log('PASS tomada',mutacoesTomada.length,'mutantes')
   const flux=bases.length+1
   assert.deepEqual(x.r.evento('custo_fotos_3112'),[{etapa:'inicio',flux,nano:0,fotos_milliusd:valorFotos3112(flux,0)}])
   console.log('PASS cliente em movimento, ficha como referência, bases descartadas',bases.length,'milliUSD',valorFotos3112(bases.length,0))
+  }else{
+  // Mesmo som de cena nos dois lados da comparação da abertura interna.
+  const antes=await gerar(fichaHistorica0101(modos0101('off','off','internal',naRevisao('4647776df'))))
+  assert.match(antes.enviado.prompt,/SOUND: only the natural sounds/)
+  // O rascunho é mais novo que as duas revisões: fica desligado deste lado.
+  const semRascunho=fonte=>modoRascunho('off',fonte)
+  comparar(antes,await gerar(semRascunho(fichaHistorica0101(modos0101('off','off','internal')))))
+  const depois=await gerar(interno)
   assert.ok(antes.enviado.image_url && depois.enviado.image_url)
   assert.match(foto(antes),/Medium shot, subject centered/)
   const seguranca=foto(antes).split('Film visual medium:')[0]
@@ -445,8 +456,10 @@ console.log('PASS tomada',mutacoesTomada.length,'mutantes')
   assert.equal(ler({}),'PASS')
   assert.equal(ler({subject_kind_ok:false}),'FAIL')
   assert.equal(ler({anatomy_defect:true}),'FAIL')
-  console.log('PASS EM PE abertura, Cartoon, prova, crítico, cliente contra d660b6542 e off contra 4647776df')
+  }
+  console.log('PASS EM PE',lote==='cliente'?'cliente contra d660b6542':'abertura, Cartoon, prova, crítico e off contra 4647776df')
 }
+if(lote==='motor'){
 const atual=await recibo(robo)
 console.log('ROBO',JSON.stringify(atual.enviado))
 assert.ok(atual.enviado.image_url)
@@ -560,6 +573,8 @@ for(const [de,para] of falhas){
   await assert.rejects(()=>leitura(codigo.replace(de,para)),{code:'ERR_ASSERTION'},de)
 }
 console.log('Prazo, cancelamento e reserva',falhas.length,'mutantes mortos')
+}
+if(lote==='historias'){
 for (const referencia of [false,true]) {
   const forjada='https://v3.fal.media/files/forged.jpg'
   const {r,chamadas,enviado,fotos}=await filmar(historias[referencia?1:3],{perfil:pago,oferta:true,extra:{abertura_3112:{de:'texto',url:forjada}}})
@@ -633,6 +648,8 @@ for(const resposta of [null,chegou]){
   assert.doesNotMatch(JSON.stringify(enviado??''),/Musk/)
 }
 console.log('OK motor, ficha, reserva, outra língua, famoso')
+}
+if(lote==='ensaio'){
 const casa=createOfflineLoader()('lib/internalAccounts.ts').INTERNAL_EXACT_EMAILS[0]
 const ensaio={email:casa,extra:{dry_run:true,como_cliente:true}}
 const dry=await filmar(boxeador,ensaio)
@@ -657,4 +674,5 @@ assert.ok(depois.chamadas.some(descritor) && !depois.chamadas.some(autor))
 assert.equal(JSON.stringify(depois.enviado),JSON.stringify(antes.enviado))
 assert.equal(JSON.stringify(depois.r.json.scene_prompts),JSON.stringify(antes.r.json.scene_prompts))
 console.log('PASS dry_run, exclusões e off contra 273050859')
+}
 process.exit(0)
