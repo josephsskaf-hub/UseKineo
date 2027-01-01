@@ -8,7 +8,7 @@
 import { cancelarReservaUmaVez3112, encerrarNoPrazo3112, prazoVidu3112 } from './prazoVidu3112'
 import { consultarOmniVidu3112, enviarVidu3112, consultarReserva3112, medirVidu3112 } from './envioVidu3112'
 import { falhaCorridaVidu3112, complementoVidu3112, fecharVidu3112, ultimoKling3112 } from './acompanharVidu3112'
-import { RESERVA_VIDU_3112, cabeEnvio3112, custoVidu3112, type MarcaVidu } from './reservaVidu3112'
+import { entradaVidu0101, RESERVA_VIDU_3112, cabeEnvio3112, custoVidu3112, type MarcaVidu } from './reservaVidu3112'
 import { loadVerifiedCinematicClaim, transicaoMotor2912, vincularVidu3112 } from './claim'
 import { comMotivoDaRecusa2812, recusaDeConteudo, textoRecusado3112 } from './recusaDoMotor2812'
 import type { Kling4TrialAdvance } from '@/lib/kling4TrialAsyncStatus'
@@ -355,7 +355,7 @@ export async function avancarGemini2511(args: Identity, deps: DepsDoGemini = {})
   let d = decisaoDoGemini(c, idadeDoPedido)
   if (d.acao === 'entregar') {
     if (!motor) return { kind: 'kling_done', claim, url: d.url }
-    if (typeof corte0101 !== 'undefined' && corte0101 && motor.primeiro === gid && !motor.reenvio && !motor.semKling)
+    if (typeof corte0101 !== 'undefined' && corte0101 && motor.primeiro === gid && !motor.semKling && !motor.reenvio)
       return (await import('./rascunho0101')).avancar0101(args, d.url)
     const r = await transicaoMotor2912(args, { ...motor, vencedor: 'omni' }, { url: d.url }).catch(() => null)
     if (!r?.ok) return pendente
@@ -474,7 +474,7 @@ export async function avancarGemini2511(args: Identity, deps: DepsDoGemini = {})
       if (corrida) return semCorrida('teto', ini.claim)
       return semKling4('teto')
     }
-    const envio = await enviarVidu3112(args, original, caminho, omni)
+    const envio = await enviarVidu3112(args, entradaVidu0101(original, marker), caminho, omni)
     vidu = envio.marca
     if (limiteMilliusd !== undefined) vidu.limiteMilliusd = limiteMilliusd
     if (vidu.kling && !cabeEnvio3112(vidu, 'kling'))

@@ -45,6 +45,10 @@ function mundo(opts={},mutante) {
   }
   args.db=db
   const fake=async (path,init)=>{
+    if(path.endsWith('/loudnorm')){
+      assert.equal(JSON.parse(init.body).audio_url,url('up'))
+      return Response.json({audio:{url:url('nivel')},summary:{input_integrated:-32,input_true_peak:-10,output_integrated:-15,output_true_peak:-2}})
+    }
     if(init.method==='POST'){
       jobs.push([path,JSON.parse(init.body)])
       if(path.includes('trim-video') && opts.pausa) await opts.pausa
@@ -60,7 +64,7 @@ function mundo(opts={},mutante) {
   const load=createOfflineLoader({
     evaluationTimeoutMs:60000,
     env:{FAL_KEY:'offline',CRON_SECRET:secret,SUPABASE_SERVICE_ROLE_KEY:secret,NEXT_PUBLIC_SUPABASE_URL:'https://db.invalid'},
-    globals:{Date:class extends Date{static now(){return now}},fetch:fake,AbortSignal,clearTimeout,setTimeout},
+    globals:{Date:class extends Date{static now(){return now}},fetch:fake,AbortController,AbortSignal,clearTimeout,setTimeout},
     source(f,s){
       if(f==='lib/cinematic/claim.ts') return s+'\nexport const teste={withSignature,metadataForClaim}'
       if(f===arquivo && mutante){assert.ok(s.includes(mutante[0]));return s.replace(...mutante)}
@@ -86,11 +90,11 @@ function mundo(opts={},mutante) {
   })
   email=load('@/lib/internalAccounts').INTERNAL_EXACT_EMAILS[0]
   const mod=load(arquivo),c=load('@/lib/cinematic/claim')
-  const m={version:'kling4_trial_2810',engine_used:'kling4',motor_do_clipe:'gemini_omni_flash',cost_usd:2.355,country:'BR',
+  const m={version:'kling4_trial_2810',engine_used:'kling4',som_de_cena_0101:true,motor_do_clipe:'gemini_omni_flash',cost_usd:2.355,country:'BR',
     original_request_id:'g1',submitted_at:iso,kling4_reserva:{model:'kling/v4/text-to-video',input:entrada},motor_2912:{primeiro:'g1',conta:true}}
   const plano=mod.preparar0101(email)
   plano.marcar(m)
-  const response={generationId,quality:'cinematic_ai',duration:15,aspect:'9:16',fal_request_ids:['g1'],fal_model:gem,fal_models:[gem],
+  const response={generationId,casa_2612:true,quality:'cinematic_ai',duration:15,aspect:'9:16',fal_request_ids:['g1'],fal_model:gem,fal_models:[gem],
     scene_fal_inputs:[entrada],terminal_failed_jobs:[],kling4_trial:m}
   const claim=c.teste.withSignature(secret,{id:c.cinematicClaimId(userId,generationId),userId,generationId,status:'settled',fingerprint:'a'.repeat(64),
     creditCost:1,quality:'cinematic_ai',engine:'seedance',falRequestIds:['g1'],falModels:[gem],authorizedCompletedUrls:[null],
@@ -132,6 +136,22 @@ async function fluxo(mutante){
   w.tempo(47500)
   const final=await w.andar()
   assert.equal(final.url,url('up'))
+  assert.match(w.jobs[1][0],/google\/gemini-omni-flash\/v1\.2\/upscale\?/)
+  const assinado=await w.ler()
+  assert.equal(assinado.falModels[0],gem)
+  const {clipeComSom0101,iniciarSom0101}=w.load('@/lib/cinematic/somDeCena0101')
+  const clipe=clipeComSom0101(assinado,[url('up')])
+  assert.equal(clipe,url('up'))
+  assert.equal(clipeComSom0101(assinado,[url('g1')]),null)
+  for(const segundos of [14.95,14.6]){
+    const incluir=iniciarSom0101({clipe,userId,generationId,
+      contar:async origem=>{assert.equal(origem,url('up'));return 0},
+      guardar:async ({origem})=>{assert.equal(origem,url('nivel'));return {url:url('som'),segundos}}})
+    const fonte={elements:[{type:'video',source:clipe,time:0,duration:15,volume:'0%'},{type:'audio',track:4,source:url('voz')}]}
+    const resultado=await incluir(fonte)
+    assert.equal(resultado.motivo,segundos===14.95?'limpo':'arquivo')
+    assert.equal(fonte.elements.find(e=>e.track===16)?.source,segundos===14.95?url('som'):undefined)
+  }
   assert.equal((await w.ler()).authorizedCompletedUrls[0],url('up'))
   assert.equal(w.custos.length,1)
   assert.equal(w.custos[0][1].p_result,'omni_0101')
@@ -308,6 +328,9 @@ async function ponta(){
   }
   const [casa,nascimento]=await gravar(mundo().email)
   assert.equal(casa.resolution,'360p')
+  assert.equal(nascimento.kling4_trial.som_de_cena_0101,true)
+  assert.ok(casa.prompt.includes(mundo().load('@/lib/cinematic/pedidoSomDeCena0101').PEDIDO_SOM_0101))
+  assert.equal(nascimento.scene_fal_inputs[0].prompt,casa.prompt)
   assert.equal(nascimento.scene_fal_inputs[0].resolution,'720p')
   assert.ok(nascimento.kling4_trial.motor_2912.rascunho_0101)
   const [fora,pedido]=await gravar('cliente@example.org')

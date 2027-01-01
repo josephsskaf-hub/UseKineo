@@ -13,6 +13,12 @@ export function acessoVidu3112(casa: boolean, corpo: unknown, chave: Chave = RES
   return { ativo, forcado: ativo && casa && b.reserva_forcada_3112 === true }
 }
 
+// O /status precisa tanto do pedido real para repetir o Omni quanto do texto anterior para o Vidu.
+export function entradaVidu0101(entrada: unknown, marca: Record<string, unknown>) {
+  return marca.som_de_cena_0101 === true && typeof marca.prompt_vidu_0101 === 'string' && entrada && typeof entrada === 'object'
+    ? { ...entrada, prompt: marca.prompt_vidu_0101 } : entrada
+}
+
 export type PedidoVidu = { model: string; input: Record<string, unknown> }
 type Traducao = { ok: true; pedido: PedidoVidu } | { ok: false; motivo: string }
 function https(u: unknown) {

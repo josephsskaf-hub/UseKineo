@@ -459,10 +459,21 @@ async function suite(change) {
       ["      const provaSoma3112 = typeof somarRoteiro3112 === 'function' && alvoSegundos === 15 ? await somarRoteiro3112(dialogo2511, topic, body, user.email, permiteDupla, movimento3112, ambiente3112, undefined, !!returning, chamarDialogo3112) : undefined\n", ""],
       ["        if ((umPersonagem2412 || provaSoma3112) && typeof impressaoDoRoteiro2212 === 'function') await gravarComTeto0212(() => writeServerEvent({ name: DIALOGO_CLASSIFICADO_EVENTO_2512, userId: user.id, path: '/api/generate-script', metadata: { sha256: impressaoDoRoteiro2212(falado2212), ...provaSoma3112 } })).catch(() => undefined)", "        if (umPersonagem2412 && typeof impressaoDoRoteiro2212 === 'function') await gravarComTeto0212(() => writeServerEvent({ name: DIALOGO_CLASSIFICADO_EVENTO_2512, userId: user.id, path: '/api/generate-script', metadata: { sha256: impressaoDoRoteiro2212(falado2212) } })).catch(() => undefined) // KINEO-QUEM-FALA-2512 — só a impressão: a rota do filme confia na classificação deste roteiro"],
     ]
+    // EM-PE-0101 só acrescenta estas cinco linhas ao narrado. Os recibos anteriores continuam intactos.
+    const semEmPe = [
+      "import { emPe0101 } from '@/lib/emPe0101'",
+      "    let pose0101: string | undefined",
+      "        if (prova && pose0101) Object.assign(prova, { pose_0101: pose0101 })",
+      "        emPe0101: typeof emPe0101 === 'function' && emPe0101(casa2912) && !body.sem_movimento_0101 && !body.characterId && !body.estrela && !body.kids_cartoon && !body.kids_order && !body.cartoon_pair_frame,",
+      "      if (disputa && 'pose' in disputa.historia) pose0101 = disputa.historia.pose",
+    ].reduce((t, linha) => {
+      assert.equal(t.split(linha + '\n').length, 2, 'linha única de EM-PE-0101')
+      return t.replace(linha + '\n', '')
+    }, local(ROTA))
     const semConversa = conversa3112.reduce((t, [de, para]) => {
       assert.equal(t.split(de).length, 2, 'trecho único da conversa')
       return t.replace(de, () => para)
-    }, local(ROTA))
+    }, semEmPe)
     // Conferir cada alteração da história antes de reconstituir a rota anterior.
     const baseHistoria = fonte('b71dc59af').split('\n'), comHistoria = semConversa.split('\n')
     const reciboHistoria = [[1,2,1,0],[21,1,19,1],[857,1,855,1],[862,1,860,1],[864,37,862,0],[908,1,869,1],[910,2,871,2],[1064,1,1025,1],[1113,1,1074,1],[1238,1,1199,1],[1278,1,1239,1],[1381,1,1342,1],[1421,1,1382,0],[1426,4,1386,0],[1470,3,1426,1]]

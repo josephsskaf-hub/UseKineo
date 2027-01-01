@@ -57,6 +57,15 @@ Answer only JSON.`
 
 const schema = {"type":"object","additionalProperties":false,"required":["kind","why","object","l1","l2","l3","place","s1","s2","s3"],"properties":{"kind":{"type":"string","enum":["story","other"]},"why":{"type":"string"},"object":{"type":"string"},"l1":{"type":"string"},"l2":{"type":"string"},"l3":{"type":"string"},"place":{"type":"string"},"s1":{"type":"string"},"s2":{"type":"string"},"s3":{"type":"string"}}}
 
+const poses0101 = ['moving', 'seated', 'lying', 'vehicle', 'water', 'close', 'other']
+const schema0101 = { ...schema, required: [...schema.required, 'pose'],
+  properties: { ...schema.properties, pose: { type: 'string', enum: poses0101 } } }
+const sistema0101 = sistema
+  .replace('then leave every other field empty.', 'then leave every other field empty except pose, which is "other".')
+  .replace('Nobody only waits, stares, listens or thinks.', '$& When the film opens the character is already on their feet and on the move, busy with the thing the story turns on, and l1 says so. Nobody sits unless the story turns on that. Track positions and object states: stand before moving your seat, open only what is closed.')
+  .replace('8 to 14 words each: who (same looks every time), doing what.', '$& s1 is that first move.')
+  .replace("In s3, show who performs l3's final action and how.", '$&\npose: "moving" only if s1 shows a person, animal or robot moving on foot in full view. If the opening needs sitting, lying down, driving, swimming or a close-up, choose "seated", "lying", "vehicle", "water" or "close" respectively. Otherwise "other".')
+
 // Quem paga precisa de 40 palavras no mínimo; quem testa, 34.
 const tamanhoCurto = '11 to 15 words each, 36 to 42 words together.'
 const tamanhoCheio = '13 to 15 words each, 41 to 44 words together, short everyday words of one or two syllables.'
@@ -94,6 +103,7 @@ export function faixaHistoria3112(lingua: NarrationLanguage, porta?: Faixa | nul
   return { min: Math.max(34, porta?.min ?? 0), max: Math.min(48, maxWordsForShortFilm(15, lingua)) } // o filme recusa acima do teto da língua
 }
 type Pedido = {
+  emPe0101?: boolean
   ideia: string
   lingua: NarrationLanguage
   faixa: Faixa
@@ -108,7 +118,7 @@ const inicioDoRelato = () => ({
   segunda: null as { motivo: Correcao; salvou: boolean } | null,
   palavras: 0, letras: 0, proibidas: 0, menor_ideia: false, menor_saida: false, ms_ideia: 0, ms_historia: 0,
 })
-type Relato = ReturnType<typeof inicioDoRelato>
+type Relato = ReturnType<typeof inicioDoRelato> & { pose?: string }
 
 function idioma(texto: string, lingua: NarrationLanguage) {
   if (dominantScript(texto)) return previaNarrationLanguage(lingua, texto)
@@ -116,11 +126,13 @@ function idioma(texto: string, lingua: NarrationLanguage) {
   return lida.lingua ?? (lida.ingles ? 'en' : detectNarrationLanguage(texto).language)
 }
 
-function ler(raw: string | null) {
+function ler(raw: string | null, emPe: boolean) {
   try {
-    const dados = JSON.parse(raw ?? '') as Record<keyof typeof schema.properties, string>
-    const campos = Object.keys(schema.properties) as (keyof typeof dados)[]
-    if (!dados || Object.keys(dados).length !== campos.length || campos.some(k => typeof dados[k] !== 'string')) return null
+    const dados = JSON.parse(raw ?? '') as Record<keyof typeof schema.properties, string> & { pose?: string }
+    const campos = Object.keys(schema.properties) as (keyof typeof schema.properties)[]
+    const temPose = emPe && dados?.pose !== undefined
+    if (temPose && !poses0101.includes(dados.pose!)) return null
+    if (!dados || Object.keys(dados).length !== campos.length + Number(temPose) || campos.some(k => typeof dados[k] !== 'string')) return null
     if (dados.kind === 'other') return dados
     if (dados.kind !== 'story' || campos.some(k => !dados[k].trim())) return null
     return dados
@@ -211,14 +223,15 @@ export async function escreverHistoria3112(p: Pedido, relato: Relato = inicioDoR
   const executar = async () => {
     const { ideia, lingua, faixa } = p
     const leitura = lerSinal(p, 'ideia', ideia, resta, controle.signal, relato)
-    const mensagens = [{ role: 'system', content: faixa.min < 40 ? sistema : sistema.replace(tamanhoCurto, tamanhoCheio) }, { role: 'user', content: 'LANGUAGE: ' + LANGUAGE_NAMES[lingua] + '\nIDEA: ' + ideia }]
+    const pedido = p.emPe0101 ? sistema0101 : sistema
+    const mensagens = [{ role: 'system', content: faixa.min < 40 ? pedido : pedido.replace(tamanhoCurto, tamanhoCheio) }, { role: 'user', content: 'LANGUAGE: ' + LANGUAGE_NAMES[lingua] + '\nIDEA: ' + ideia }]
     for (let i = 0; i < 2; i++) {
       const ms = resta()
       if (ms <= 0 || controle.signal.aborted) return fim('prazo')
       relato.tentativas++
       const escrita = p.chamar({
         model: 'gpt-6-luna', reasoning_effort: 'none', max_completion_tokens: 900,
-        response_format: { type: 'json_schema', json_schema: { name: 'historia_3112', strict: true, schema } },
+        response_format: { type: 'json_schema', json_schema: { name: 'historia_3112', strict: true, schema: p.emPe0101 ? schema0101 : schema } },
         messages: [...mensagens],
       }, ms, controle.signal).then(raw => ({ raw }), () => null)
       if (i === 0) {
@@ -242,7 +255,7 @@ export async function escreverHistoria3112(p: Pedido, relato: Relato = inicioDoR
         fase = 'prazo'
         return true
       }
-      const d = ler(raw)
+      const d = ler(raw, !!p.emPe0101)
       if (!d) {
         if (repetir('json', 'Return only valid JSON with every required field in the schema.')) continue
         return fim('json')
@@ -310,6 +323,7 @@ export async function escreverHistoria3112(p: Pedido, relato: Relato = inicioDoR
       if (motivo === 'formato' && repetir('formato', formatoCorreto)) continue
       if (motivo) return fim(motivo)
       if (relato.segunda) relato.segunda.salvou = true
+      if (d.pose) relato.pose = d.pose
       return fim('ok', script)
     }
     return fim('tamanho')

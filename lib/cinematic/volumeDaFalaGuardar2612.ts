@@ -35,12 +35,12 @@ export function segundosDoSom2612(b: Buffer): { segundos: number; tipo: 'wav' | 
   const segundos = segundosDoMp3PorQuadros2612(b)
   return segundos === null ? null : { segundos, tipo: 'mp3' }
 }
-export const guardarFalaNivelada2612: GuardarAudio2612 = async ({ userId, nome, origem }) => {
+export const guardarFalaNivelada2612: GuardarAudio2612 = async ({ userId, nome, origem, signal }) => {
   try {
-    const res = await fetch(origem, { signal: AbortSignal.timeout(20_000), cache: 'no-store' })
+    const res = await fetch(origem, { signal: signal ?? AbortSignal.timeout(20_000), cache: 'no-store' })
     if (!res.ok) return null
     const bytes = Buffer.from(await res.arrayBuffer()), lido = bytes.length <= MAX_BYTES ? segundosDoSom2612(bytes) : null
-    if (!lido) return null
+    if (!lido || signal?.aborted) return null
     const admin = footageAdminClient(), caminho = `${userId}/${nome}.${lido.tipo}`
     const { error } = await admin.storage.from(BUCKET).upload(caminho, bytes, { contentType: lido.tipo === 'wav' ? 'audio/wav' : 'audio/mpeg', upsert: true })
     const url = error ? null : admin.storage.from(BUCKET).getPublicUrl(caminho).data?.publicUrl
