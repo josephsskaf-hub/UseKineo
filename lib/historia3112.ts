@@ -102,7 +102,12 @@ type Pedido = {
   conferir?: (script: string, resta: () => number, menor: boolean, signal: AbortSignal) => Promise<string | null>
   signal?: AbortSignal
 }
-const inicioDoRelato = () => ({ ok: false, motivo: 'atual_primeiro', ms: 0, tentativas: 0, palavras: 0, letras: 0, proibidas: 0, menor_ideia: false, menor_saida: false, ms_ideia: 0, ms_historia: 0 })
+type Correcao = 'menor' | 'tamanho' | 'json' | 'formato' | 'linha'
+const inicioDoRelato = () => ({
+  ok: false, motivo: 'atual_primeiro', ms: 0, tentativas: 0,
+  segunda: null as { motivo: Correcao; salvou: boolean } | null,
+  palavras: 0, letras: 0, proibidas: 0, menor_ideia: false, menor_saida: false, ms_ideia: 0, ms_historia: 0,
+})
 type Relato = ReturnType<typeof inicioDoRelato>
 
 function idioma(texto: string, lingua: NarrationLanguage) {
@@ -184,6 +189,16 @@ async function lerSinal(p: Pedido, etapa: 'ideia' | 'historia', texto: string, r
 }
 
 const tetoLetras = 250 // voz de 15 s medida em 31/12, contando espaços e pontuação
+const soAdultos = 'Someone under 18 appeared. Retell the same story with adults only. Keep the same secret. Include animals only if already in the idea.'
+const formatoCorreto = 'Keep the same story. Use one line per field, no brackets, and keep each shot plus place under 200 characters.'
+
+function ajustarTamanho({ palavras, letras }: Relato, { min, max }: Faixa) {
+  const ate = Math.min(max, Math.max(min, min >= 40 ? 44 : 42))
+  const de = Math.min(ate, Math.max(min, min >= 40 ? 41 : 36))
+  const acao = palavras < min ? 'Lengthen' : 'Shorten'
+  return `You wrote ${palavras} words (${letras} characters). ${acao} the narration using short words. Aim for ${de} to ${ate} words total, at most ${tetoLetras} characters including spaces.`
+}
+
 export async function escreverHistoria3112(p: Pedido, relato: Relato = inicioDoRelato()) {
   const inicio = Date.now(), resta = () => p.prazoMs - (Date.now() - inicio)
   const controle = new AbortController()
@@ -217,18 +232,30 @@ export async function escreverHistoria3112(p: Pedido, relato: Relato = inicioDoR
       if (!resposta) return fim('erro')
       const raw = resposta.raw
       if (resta() <= 0 || controle.signal.aborted) return fim('prazo')
+      const repetir = (motivo: Correcao, instrucao: string) => {
+        // Preserve o orçamento anterior de tamanho. Nas novas correções reserve mais 1 s para conferir.
+        if (i || controle.signal.aborted || resta() < (motivo === 'tamanho' ? 1500 : 2500)) return false
+        if (motivo !== 'tamanho' && relato.menor_ideia) return false
+        if (!raw || (motivo === 'json' && looksLikeModelRefusal(raw))) return false
+        mensagens.push({ role: 'assistant', content: raw }, { role: 'user', content: instrucao })
+        relato.segunda = { motivo, salvou: false }
+        fase = 'prazo'
+        return true
+      }
       const d = ler(raw)
-      if (!d) return fim('json')
+      if (!d) {
+        if (repetir('json', 'Return only valid JSON with every required field in the schema.')) continue
+        return fim('json')
+      }
       if (d.kind === 'other') return fim('other')
       const linhas = [d.l1, d.l2, d.l3].map(t => t.trim())
       let lugar = semPonto(d.place).replace(/^./u, letra => letra.toLowerCase())
       const acoes = [d.s1, d.s2, d.s3].map(semPonto)
-      if (!lugar || acoes.some(t => !t) || [...linhas, ...acoes, lugar].some(t => /[\r\n\[\]]/.test(t))) return fim('formato')
+      const invalido = !lugar || acoes.some(t => !t) || [...linhas, ...acoes, lugar].some(t => /[\r\n\[\]]/.test(t))
       // Pista comprida: sai o meio da descrição; o lugar e a luz ficam, iguais nas três cenas.
       const partes = lugar.split(', ')
       if (partes.length > 2 && acoes.some(acao => Array.from(acao + ', ' + lugar).length > 200)) lugar = partes[0] + ', ' + partes[partes.length - 1]
       const cenas = acoes.map(acao => acao + ', ' + lugar)
-      if (cenas.some(t => Array.from(t).length > 200)) return fim('formato')
       const fala = linhas.join(' ')
       relato.menor_saida = menorCerto(fala, lingua) || menorCerto(cenas.join(' '), 'en')
       relato.palavras = narrationWordCount(fala, lingua)
@@ -236,7 +263,7 @@ export async function escreverHistoria3112(p: Pedido, relato: Relato = inicioDoR
       relato.proibidas = (fala.match(/\b(?:symbol|honor|legacy|memory|tradition|eternal|hope|reminder|history|past|silence|echo|forgotten|timeless|love)\b/gi) ?? []).length
       const script = ['HOOK', 'MICRO REWARD 1', 'PAYOFF'].map((r, j) => r + ': [Pexels: ' + cenas[j] + '] ' + linhas[j]).join('\n')
       const menor = relato.menor_ideia
-      if ((!menor && relato.menor_saida) || (menor && (!seguroComMenor(script, lingua) || !seguroComMenor(ideia, lingua)))) return fim('menor')
+      if (menor && (!seguroComMenor(script, lingua) || !seguroComMenor(ideia, lingua))) return fim('menor')
       if ([...linhas, ...acoes, d.place.trim(), ...cenas, script].some(looksLikeModelRefusal)) return fim('recusa')
       if (decideSexualContentRefusal(script).refuse) return fim('sexual')
       // Um beijo que a pessoa não pediu põe um casal em todas as cenas do filme.
@@ -246,27 +273,44 @@ export async function escreverHistoria3112(p: Pedido, relato: Relato = inicioDoR
         const l = idioma(t, lingua)
         return l && l !== lingua
       })) return fim('lingua')
+      if (!menor && relato.menor_saida) {
+        if (repetir('menor', soAdultos)) continue
+        return fim('menor')
+      }
+      if (invalido || cenas.some(t => Array.from(t).length > 200)) {
+        if (repetir('formato', formatoCorreto)) continue
+        return fim('formato')
+      }
       const compacto = ['zh', 'yue', 'ja', 'th'].includes(lingua)
       const tamanhos = linhas.map(t => compacto ? contarLetras3112(t) : narrationWordCount(t, lingua))
       if (relato.palavras < faixa.min || relato.palavras > faixa.max || relato.letras > tetoLetras) {
-        if (i || resta() < 1500) return fim('tamanho')
-        mensagens.push({ role: 'assistant', content: raw! }, { role: 'user', content:
-          'You wrote ' + relato.palavras + ' words (' + relato.letras + ' characters). Rewrite with ' +
-          faixa.min + ' to ' + faixa.max + ' words total, at most 250 characters including spaces.' })
-        continue
+        if (repetir('tamanho', ajustarTamanho(relato, faixa))) continue
+        return fim('tamanho')
       }
-      if (tamanhos.some(n => n < 8 || n > 19)) return fim('linha')
+      if (tamanhos.some(n => n < 8 || n > 19)) {
+        if (repetir('linha', 'Keep the same story. Balance the three lines, 8 to 19 words each.')) continue
+        return fim('linha')
+      }
       if (controle.signal.aborted || resta() <= 0) return fim('prazo')
       fase = 'menor'
       const leituraFinal = lerSinal(p, 'historia', fala + '\nShots: ' + cenas.join(' / '), resta, controle.signal, relato)
-      const revisao = p.conferir?.(script, resta, menor, controle.signal).catch(() => 'erro')
+      // A leitura pode vetar esta versão enquanto a moderação ainda está em curso.
+      const rodada = new AbortController()
+      const revisao = p.conferir?.(script, resta, menor, AbortSignal.any([controle.signal, rodada.signal])).catch(() => 'erro')
       const saida = await leituraFinal
       relato.menor_saida ||= saida?.minor === true
-      if (!menor && (!saida || relato.menor_saida)) return fim('menor')
+      if (!menor && (!saida || relato.menor_saida)) {
+        rodada.abort()
+        if (saida && repetir('menor', soAdultos)) continue
+        return fim('menor')
+      }
       fase = 'prazo'
       const motivo = await revisao
       if (controle.signal.aborted || resta() <= 0) return fim('prazo')
-      return motivo ? fim(motivo) : fim('ok', script)
+      if (motivo === 'formato' && repetir('formato', formatoCorreto)) continue
+      if (motivo) return fim(motivo)
+      if (relato.segunda) relato.segunda.salvou = true
+      return fim('ok', script)
     }
     return fim('tamanho')
   }
