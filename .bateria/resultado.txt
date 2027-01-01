@@ -1,0 +1,290 @@
+execucao 53100497485 · tipos success · montagem success
+
+## RESUMO
+total 417 · verdes 268 · novos 6 · vermelhos nos dois 143 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-credito-por-segundo-2612.mjs
+test-dialogo-vira-fala-2412.mjs
+test-portas-devolucao-2712.mjs
+test-descritor-forte-1911.mjs
+test-credito-vitrine-2612.mjs
+test-limite-campanha-3012.mjs
+
+## NOS_DOIS
+test-autopilot-lite-2026-09-16.mjs
+test-caminho-da-compra-0312.mjs
+test-citacoes-compradores-2111.mjs
+test-gpt-loja-2026-09-24.mjs
+test-motores-pausados-2026-09-15.mjs
+test-paginas-citadas-ponte-2026-09-23.mjs
+test-paid-upgrade-reason.mjs
+test-parede-episodio-0712.mjs
+test-precos-clipes-kling25-1610.mjs
+test-pricing-confianca-3011.mts
+test-qualidade-classicos-2026-09-12.mjs
+test-trafego-index-2310.mjs
+test-video-ready-footer.mjs
+test-afiliados-40-2026-10-06.mjs
+test-clique-perdido.mjs
+test-ads-3-variacoes-2026-09-30.mjs
+test-ads-cena-95-plan-failed-2110.mjs
+test-ads-fiel-1510.mjs
+test-ads-v2-servidor-2026-09-28.mjs
+test-afiliado-por-post-1610.mjs
+test-ataque-checkout-3011.mts
+test-b2b-margin-calculator.mjs
+test-caixa-presente-0511.mjs
+test-close-real-1910.mjs
+test-emails-regiao-1310.mjs
+test-home-clips-first-2026-10-05.mjs
+test-kit-bf-venda-2010.mjs
+test-modal-credito-continuacao-0612.mjs
+test-paid-engine-proof-2026-09-27.mjs
+test-pais-sem-gratis-1310.mjs
+test-precos-cartao-valor-2026-10-09.mjs
+test-primeira-compra-regiao.mjs
+test-regiao-filme-199-1011.mjs
+test-reserva-com-imagem-2011.mjs
+test-restauracao-2026-09-09.mjs
+test-veo-card-honesto-2026-09-29.mjs
+test-vs-rivais-0311.mjs
+test-avatar-preso-2010.mjs
+test-estrela-do-filme-2026-09-29.mjs
+test-atores-ia-1310.mjs
+test-abandono-rapido-1610.mjs
+test-ads-amostra-2026-10-09.mjs
+test-ads-cena-texto-2310.mjs
+test-ads-fundacao-2026-09-25.mjs
+test-anuncio-motor-copia-2026-10-07.mjs
+test-b2b-auth-context.mjs
+test-bf-so-starter-2311.mjs
+test-brasil-volta-2026-10-03.mjs
+test-citacoes-paginas-2311.mjs
+test-clipe-gratis-regiao-2026-10-05.mjs
+test-kids-venda-2010.mjs
+test-mcp-studio-ajuste-2010.mjs
+test-mrr-1-3-2026-09-16.mjs
+test-next-shorts-placement-2026-09-01.mjs
+test-paginas-citaveis-1011.mjs
+test-parede-mensal-1111.mjs
+test-precos-dois-produtos-2026-10-05.mjs
+test-remix-paginas-3110.mjs
+test-s25-abre-2026-10-06.mjs
+test-segunda-leitura-da-gente-1911.mjs
+test-tela-nova-1011.mjs
+test-trafego-pages-2310.mjs
+test-video-ready-studio-ads-2026-09-27.mjs
+test-caixa-nova-1511.mjs
+test-cena-recovery-3010.mjs
+test-cena-classica-retentativa-2026-09-28.mjs
+test-geo-rodada2-2026-10-08.mjs
+test-em-alta-2610.mjs
+test-compra-sem-login-2026-10-06.mjs
+test-avulso-unico-3110.mjs
+test-ads-amostra-data-2410.mjs
+test-ads-lote-1310.mjs
+test-ads-servidor-2026-09-25.mjs
+test-b2b-bulk-page.mjs
+test-business-84-2026-10-09.mjs
+test-citacoes-rotina-1711.mjs
+test-compra-sem-seedance-1111.mjs
+test-exit-intent-diz-a-verdade-2026-09-27.mjs
+test-h3-turbo-public-page-0711.mjs
+test-kineo1-fora-vitrine-2026-09-29.mjs
+test-leva-confiabilidade-2026-08-28.mjs
+test-llm-fallback-2026-09-28.mjs
+test-pacote2-precos-2026-10-05.mjs
+test-paginas-motor-1610.mjs
+test-preco-v8-A-2026-09-28.mjs
+test-recarga-pagante-0111.mts
+test-trafego-undo-2310.mjs
+test-varredura-limites-2026-09-23.mjs
+test-voz-conferida-2212.mts
+test-e4-saida-b-cota-seedance-2026-09-29.mjs
+test-data-cache-no-store.mjs
+test-clipes-2026-09-29.mjs
+test-decisoes-preco-3110.mjs
+test-ads-cena-segue-2110.mjs
+test-ads-parede-2026-10-06.mjs
+test-aeo-business-offer.mjs
+test-anual-recarga-mensal-2026-09-24.mjs
+test-citacoes-comprador-2011.mjs
+test-dupla-abre-3012.mjs
+test-events-identity-stamp.mjs
+test-gpt-handoff.mjs
+test-home-textos-1210.mjs
+test-kling25-planos-5s-2026-09-28.mjs
+test-motores-geo-2026-10-06.mjs
+test-paginas-citadas-0511.mjs
+test-paid-seedance-bridge-2026-09-28.mjs
+test-ph-kit-2026-09-09.mjs
+test-regiao-paga-1011.mjs
+test-site-novo-episodio-0712.mjs
+test-stranded-ready-footer.mjs
+test-tres-jogadas-servidor-2026-09-23.mjs
+test-versao-60s-1310.mjs
+test-video-ready-cron-ads-2026-09-27.mjs
+test-watch-precos-1311.mjs
+test-filme-rapido-1710.mjs
+test-clipes-tres-2026-10-06.mjs
+test-equipe-business-2026-10-10.mjs
+test-ads-cena-95-2110.mjs
+test-ads-escolha-publico-2410.mjs
+test-ads-modo-simples-2026-09-29.mjs
+test-afiliado-destino-1610.mjs
+test-bing-seo-1510.mjs
+test-clipe360-amostra-1410.mjs
+test-credit-minutes-ui.mjs
+test-dominios-descartaveis-2026-09-27.mjs
+test-filme-gratis-por-pais-2026-09-29.mjs
+test-kit-bf-contract-2810.mjs
+test-llms-commercial-truth.mjs
+test-motor-capacidade-35s-2026-09-27.mjs
+test-mrr-followthrough-2026-10-01.mjs
+test-oferta-3h-0411.mjs
+test-paginas-ugc-2010.mjs
+test-pais-na-visita-0312.mjs
+test-paypal-canonical-catalog.mjs
+test-planos-botao-no-topo-0712.mjs
+test-precos-limpeza-1510.mjs
+test-saida-regiao-2026-10-07.mjs
+test-velocidade-3011.mjs
+test-vitrine-filmes-undo-2610.mjs
+test-geo-rodada3-2026-10-08.mjs
+test-checkout-clareza-1610.mjs
+test-imagem-para-video-2026-09-25.mjs
+test-black-friday-2026.mts
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+test-dupla-abre-3012.mjs
+   AssertionError [ERR_ASSERTION]: preços vs origin/main
+test-events-identity-stamp.mjs
+   ✗ a trava de nomes so-servidor continua de pe
+
+## AUSENTES
+nenhum
+
+## test-credito-por-segundo-2612.mjs
+ok regra (13 contraprovas)
+ok custo (5 contraprovas)
+ok caixa (0 contraprovas)
+FALHOU leitura: AssertionError [ERR_ASSERTION]: lugar novo que lê a regra: diga aqui se ele cobra ou só mostra | + actual - expected | ... Skipped lines |  |   [ |     'app/api/cron/annual-credit-refill/route.ts',
+ok trilhos (0 contraprovas)
+ok assinatura (13 contraprovas)
+ok banco (0 contraprovas)
+ok pedido (0 contraprovas)
+ok chamadores (9 contraprovas)
+ok gratis (10 contraprovas)
+ok telas (15 contraprovas)
+1 problema(s)
+
+Warning: React.jsx: type is invalid -- expected a string (for built-in components) or a class/function (for composite components) but got: <Fragment />. Did you accidentally export a JSX literal instead of a component?
+Warning: React.jsx: type is invalid -- expected a string (for built-in components) or a class/function (for composite components) but got: <Fragment />. Did you accidentally export a JSX literal instead of a component?
+Warning: React.jsx: type is invalid -- expected a string (for built-in components) or a class/function (for composite components) but got: <Fragment />. Did you accidentally export a JSX literal instead of a component?
+Warning: React.jsx: type is invalid -- expected a string (for built-in components) or a class/function (for composite components) but got: <Fragment />. Did you accidentally export a JSX literal instead of a component?
+Warning: React.jsx: type is invalid -- expected a string (for built-in components) or a class/function (for composite components) but got: <Fragment />. Did you accidentally export a JSX literal instead of a component?
+Warning: React.jsx: type is invalid -- expected a string (for built-in components) or a class/function (for composite components) but got: <Fragment />. Did you accidentally export a JSX literal instead of a component?
+
+## test-dialogo-vira-fala-2412.mjs
+PASS padeira na rota inteira, quatro falas, um envio e nenhum estorno
+
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: o navegador não grava este evento
+    at suite (file:///home/runner/work/UseKineo/UseKineo/scripts/test-dialogo-vira-fala-2412.mjs:206:10)
+    at async file:///home/runner/work/UseKineo/UseKineo/scripts/test-dialogo-vira-fala-2412.mjs:218:1 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-portas-devolucao-2712.mjs
+    '  // não pode cunhar nenhum dos dois (um carimbo forjado tiraria a pessoa da coorte para sempre).\n' +
+    "  'winback_film_60s_claimed',\n" +
+    "  'winback_film_60s_emailed',\n" +
+    '  // KINEO-VOLTA-1211 — envio e reserva da carta de volta: só o servidor grava.\n' +
+    "  'volta_1211_emailed',\n" +
+    "  'volta_1211_claimed',\n" +
+    '  // KINEO-BF-BASE-2311 — o selo da carta da Black Friday para a base (admin/send-bf-base-2311): só o servidor grava.\n' +
+    "  'bf_base_2311_sent',\n" +
+    "  'subscriber_welcome_sent', 'subscriber_idle_sent', 'subscriber_episode_sent', // ASSINANTE-VOLTA-3012 — os carimbos das mensagens a quem assina: forjados pelo navegador, calariam a carta\n" +
+    "  'subscriber_episode_clicked', 'subscriber_episode_read', // o clique no e-mail do proximo episodio e a leitura do texto dele: quem grava e o servidor\n" +
+    "  'season_written', 'next_episode_written', 'film_gifted_2612', // o texto que entra num e-mail assinado pela casa so o servidor escreve\n" +
+    "  // KINEO-EMAILS-REGIAO-2026-10-13 — reserva e carimbo da carta do 1º filme das contas 'region_paid_only'\n" +
+    '  // (admin/send-region-first-film): um carimbo forjado tiraria a pessoa da coorte para sempre.\n' +
+    "  'region_first_film_claimed',\n" +
+    "  'region_first_film_emailed',\n" +
+    "  'video_published_v1',\n" +
+    "  'video_unpublished_v1',\n" +
+    "  'remix_signup', // KINEO-REMIX-PAGINAS-3110 — conta nova nascida de um filme compartilhado; só o /auth/callback grava\n" +
+    "  'remix_reward_granted', // KINEO-PUBLICAR-GANHAR-3110 — o crédito do Publish & earn: só o cron /api/cron/remix-reward grava ("... 49920 more characters,
+  expected: /if \(SERVER_ONLY_EVENTS\.has\(name\)\) \{\s*return NextResponse\.json\(\{ ok: true, ignored: true, stored: false \}\)/,
+  operator: 'match',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-descritor-forte-1911.mjs
+FAIL test-descritor-forte-1911:
+  D10 o evento do A2 é só do servidor (linha viva na lista SERVER_ONLY_EVENTS)
+
+## test-credito-vitrine-2612.mjs
+   247 de 693 páginas mudam em 01/01/2027 00:00:00
+✓ paginas 0/4 · 0 contraprova(s) · 11.3 s · 826 MB
+   comparação com a base: pulada (a entrega não está na história)
+   50 de 66 páginas mudam em 01/01/2027 00:00:00
+✓ paginas 2/4 · 0 contraprova(s) · 8.8 s · 786 MB
+✓ datas · 15 contraprova(s) · 8.4 s · 658 MB
+✓ linha · 0 contraprova(s) · 0.0 s · 226 MB
+   560 endereços; 342 levam 1º de janeiro, 218 ficam com a data deles
+✓ mapa · 4 contraprova(s) · 6.0 s · 725 MB
+✓ comparacao · 2 contraprova(s) · 0.4 s · 218 MB
+   comparação com a base: pulada (a entrega não está na história)
+   66 de 85 páginas mudam em 01/01/2027 00:00:00
+✓ paginas 3/4 · 0 contraprova(s) · 11.9 s · 896 MB
+   a entrega não está na história: pulado
+✓ modulos · 0 contraprova(s) · 0.1 s · 219 MB
+✓ assistentes · 10 contraprova(s) · 3.9 s · 505 MB
+✓ telas · 5 contraprova(s) · 1.8 s · 474 MB
+✓ frases · 10 contraprova(s) · 6.2 s · 654 MB
+✓ emails · 16 contraprova(s) · 1.6 s · 445 MB
+✓ presente · 5 contraprova(s) · 0.9 s · 363 MB
+✓ cartas · 8 contraprova(s) · 2.4 s · 560 MB
+   a entrega não está na história: pulado
+✓ volta · 0 contraprova(s) · 0.1 s · 218 MB
+✓ rotas · 4 contraprova(s) · 0.8 s · 370 MB
+19 partes · 1 com erro · 33 s
+
+## test-limite-campanha-3012.mjs
+OK policy, UTC query, both reservations, speech, single refund, replay, exemptions
+OK sheet in 9 menu languages + pt-BR, clicks, next day, account isolation
+
+[cinematic] refusing to release claim before refund is confirmed: free_films_full_today
+/home/runner/work/UseKineo/UseKineo/node_modules/next/dist/client/components/request-async-storage.external.js:28
+    throw new Error("`" + callingExpression + "` was called outside a request scope. Read more: https://nextjs.org/docs/messages/next-dynamic-api-wrong-context");
+          ^
+
+Error: `headers` was called outside a request scope. Read more: https://nextjs.org/docs/messages/next-dynamic-api-wrong-context
+    at getExpectedRequestStore (/home/runner/work/UseKineo/UseKineo/node_modules/next/src/client/components/request-async-storage.external.ts:28:9)
+    at headers (/home/runner/work/UseKineo/UseKineo/node_modules/next/src/client/components/headers.ts:36:33)
+    at access (eval at load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/recreate-loader-2912.mjs:46:28), <anonymous>:11:43)
+    at Object.PerrenguePage [as type] (eval at load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/recreate-loader-2912.mjs:46:28), <anonymous>:66:86)
+    at expandir (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/tela-viva-2312.mjs:43:177)
+    at desenhar (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/tela-viva-2312.mjs:46:132)
+    at Object.montar (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/tela-viva-2312.mjs:53:35)
+    at arrival (file:///home/runner/work/UseKineo/UseKineo/scripts/test-limite-campanha-3012.mjs:313:14)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-limite-campanha-3012.mjs:335:7
+
+Node.js v24.24.0
