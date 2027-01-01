@@ -1,6 +1,7 @@
 import { lerLingua2612 } from '../linguaDoTexto2612'
 import { detectNarrationLanguage } from '../textLanguage'
 import { openaiDireto2512 } from '../openaiDireto2512'
+import { figuraNoDialogo2511 } from './escritorDeDialogo2511'
 import type { FichaDePersonagem } from './folhaDePersonagem'
 
 export const CENA_DO_ROTEIRISTA_3112: 'off' | 'casa' | 'public' = 'public'
@@ -18,12 +19,13 @@ function ingles(t: string) {
 }
 
 // Somente as pistas recebidas, inclusive depois de uma edição no navegador.
+// Pessoa real ou figura conhecida na pista: o filme segue pelo caminho de sempre, que já as troca.
 export function pistasDoRoteirista3112(c: Contexto, roteiro: { hasMarkers: boolean; segments: Parte[] }, modo = CENA_DO_ROTEIRISTA_3112) {
   if (modo === 'off' || (modo === 'casa' && !c.casa) || c.segundos !== 15 || !c.classico || !c.narrado ||
       c.estrela || c.foto || c.serie || c.infantil || c.romance || c.broll || c.hollywood) return null
   if (!roteiro.hasMarkers || roteiro.segments.length !== 3) return null
   const pistas = roteiro.segments.map(s => s.pexelsQuery.trim())
-  if (pistas.some(t => palavras(t).length < 12 || !ingles(t))) return null
+  if (pistas.some(t => palavras(t).length < 12 || Array.from(t).length > 260 || !ingles(t)) || figuraNoDialogo2511('', pistas.join('\n'))) return null
   const tokens = pistas.map(t => t.split(/\s+/))
   let n = 0
   while (n < tokens[0].length && tokens.every(t => t[t.length - n - 1] === tokens[0][tokens[0].length - n - 1])) n++
@@ -31,6 +33,8 @@ export function pistasDoRoteirista3112(c: Contexto, roteiro: { hasMarkers: boole
   pistas[0] = pistas[0].replace(/^The same\s+/i, 'The ')
   const corte = Array.from(pistas[0].matchAll(/\S+/g)).slice(-n)[0]?.index
   const inicio = pistas[0].slice(0, corte).trimEnd().replace(/,$/, '')
+  // Três pistas iguais não têm ninguém antes do lugar.
+  if (palavras(inicio).length < 3) return null
   return { pistas, inicio, fala: roteiro.segments[0].voiceover }
 }
 
@@ -50,11 +54,13 @@ export function fichaDaAbertura3112(c: Cena, raw: string): FichaDePersonagem | n
     // palavra inteira na fala, sem dicionário de profissões ou espécies.
     const nome = main.split(/,|\s+(?:in|with|wearing|dressed|from|of)\s+/i)[0].trim()
     const nucleo = palavras(nome.replace(/^(?:the|an?)\b\s*/i, '')).pop()
-    if (!nucleo || !palavras(c.fala).includes(nucleo)) return null
+    // A pista é sempre em inglês. A fala só serve de conferência quando também é.
+    const mesmaLingua = ingles(c.fala)
+    if (!nucleo || (mesmaLingua && !palavras(c.fala).includes(nucleo))) return null
     // Uma ficha cortada em "The old" não pode tomar o adjetivo pelo papel
     // quando a pista e a fala continuam com o mesmo substantivo.
     const seguinte = /^\s+([\p{L}-]+),/u.exec(c.inicio.slice(main.length))?.[1]
-    if (nome === main && seguinte && palavras(c.fala).join(' ').includes(nucleo + ' ' + seguinte.toLowerCase())) return null
+    if (nome === main && seguinte && (!mesmaLingua || palavras(c.fala).join(' ').includes(nucleo + ' ' + seguinte.toLowerCase()))) return null
     return { nome, nucleo, canonica: main, protagonista: true, origem: 'autor',
       tipo: tipos[kind as keyof typeof tipos], genero: gender === 'unknown' ? null : gender }
   } catch { return null }
@@ -84,13 +90,11 @@ export function iniciarAbertura3112(c: Cena) {
     finally { clearTimeout(timer); ms = Date.now() - inicio }
   }
   void ler()
-  return (elenco: FichaDePersonagem[]) => {
+  // Sem a ficha lida da pista, nenhuma: a antiga pode ser a de quem só chega depois, e a pista já diz quem é.
+  return (_elenco?: FichaDePersonagem[]) => {
     clearTimeout(timer)
     controle.abort()
-    const abertura = new Set(palavras(c.inicio + ' ' + c.fala))
-    const citado = ficha ?? elenco.find(f => abertura.has(f.nucleo.toLowerCase()) &&
-      palavras(f.nome).every(p => /^(the|a|an)$/.test(p) || abertura.has(p)))
-    return { elenco: citado ? [{ ...citado, protagonista: true }] : [],
+    return { elenco: ficha ? [ficha] : [],
       relato: { entrou: true, leitura_ok: !!ficha, ms: ms ?? Date.now() - inicio } }
   }
 }
