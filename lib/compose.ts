@@ -1223,14 +1223,15 @@ function trechosWhisper0101(segments: unknown): TrechoWhisper0101[] {
   return trechos
 }
 
-export async function contarPalavrasDoClipe0101(clipUrl: string, signal: AbortSignal, medir?: (m: MedidasWhisper0101) => void): Promise<number | null> {
+export async function contarPalavrasDoClipe0101(clipUrl: string, signal: AbortSignal, medir?: (m: MedidasWhisper0101 & { trechos: TrechoWhisper0101[]; falas: { palavra: string; de: number; ate: number }[] }) => void): Promise<number | null> {
   const leitura = await lerClipeWhisper(clipUrl, undefined, signal)
   if (medir && leitura) {
     let menor: TrechoWhisper0101 | undefined
     for (const t of leitura.trechos) {
       if (t.no_speech !== null && t.no_speech < (menor?.no_speech ?? Infinity)) menor = t
     }
-    medir({ no_speech: menor?.no_speech ?? null, logprob: menor?.logprob ?? null, compressao: menor?.compressao ?? null })
+    medir({ no_speech: menor?.no_speech ?? null, logprob: menor?.logprob ?? null, compressao: menor?.compressao ?? null,
+      trechos: leitura.trechos, falas: leitura.words.map(w => ({ palavra: w.word, de: w.start, ate: w.end })) })
   }
   if (!leitura || !leitura.inteira) return null
   return Math.max(leitura.palavrasNoTexto, leitura.words.reduce((n, w) => n + w.word.trim().split(/\s+/u).length, 0))
