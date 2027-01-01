@@ -18,7 +18,9 @@ export const pessoa = (saldo) => { const m = mundo({ conta: { plan: 'basic', vid
 /** Uma tela inteira no endereço dela, com a pessoa dentro (`quem` = a conta; null = visita). `casa(caminho, corpo, endereco)` = o que o servidor devolve além da troca e do saldo; o que ela não conhece é 404. */
 export async function tela(m, arquivo, props, url, casa, troca, sessaoDeAntes = [], { quem = 'u1' } = {}) {
   let olha = null
-  const fontes = troca ? { [troca[1]]: le(troca[1], troca) } : {}, pedidos = [], idas = [], ouvintes = {}
+  const trocas = Array.isArray(troca?.[0]) ? troca : troca ? [troca] : []
+  const fontes = Object.fromEntries(trocas.map(t => [t[1], le(t[1], t)])), pedidos = [], idas = [], ouvintes = {}
+  assert.equal(Object.keys(fontes).length, trocas.length, 'uma alteração por arquivo')
   const elemento = (tipo) => { const el = { tipo, open: false, showModal() { el.open = true }, close() { el.open = false }, focus() {}, blur() {}, scrollTo() {}, scrollIntoView() {}, addEventListener() {}, removeEventListener() {}, play: async () => {}, pause() {}, contains: () => false, querySelector: () => null, querySelectorAll: () => [], getBoundingClientRect: () => ({ top: 0, bottom: 0, left: 0, right: 0, width: 0, height: 0 }), style: {}, isConnected: true }; return el }
   const aba = abrir({ fontes, elemento, caminho: url.split('?')[0], conta: () => quem, soQuandoMuda: true, comoNoNavegador: true, aoDesenhar: () => olha?.() }), G = globalThis, W = G.window
   // o que o simulador de tela ainda não tinha: estes hooks, os outros eventos, a aba com endereço vivo e o armazenamento que se deixa percorrer
@@ -63,4 +65,10 @@ export const gerador = async (m, { texto = IDEIA, modo = 'ai', segundos = 60, ma
   return tela(m, GERADOR, { initialViralPrompt: '', initialUserId: 'u1', initialChipSeed: .5, refusalNotice: null, kineo1Visible: null, fluxoA: true, seedance15: true }, url, responde, troca, sessaoDeAntes)
 }
 export const FILMES = '/api/generate-video-cinematic', ESCRITOR = '/api/generate-script', ANALISE = '/api/analyze-idea', CLIQUE = 'kineo:studio:go:v1'
+
+export function roteiros0101(t, leituras = []) {
+  const pedidos = t.de(ESCRITOR)
+  assert.deepEqual(pedidos.filter(p => p.estilo_apenas_0101 === true), leituras, 'leituras avulsas de estilo')
+  return pedidos.filter(p => p.estilo_apenas_0101 !== true)
+}
 

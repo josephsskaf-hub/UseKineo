@@ -1,6 +1,6 @@
 // A tela usa respostas locais. Nenhum pedido sai do simulador.
 import assert from 'node:assert/strict'
-import { gerador, pessoa, tela, GERADOR, ESCRITOR, ANALISE, FILMES } from './test-support/pessoa-na-tela-2712.mjs'
+import { roteiros0101, gerador, pessoa, tela, GERADOR, ESCRITOR, ANALISE, FILMES } from './test-support/pessoa-na-tela-2712.mjs'
 
 const id = '11111111-2222-4333-8444-555555555555'
 const roteiro = 'The keeper follows the sound and discovers a second lighthouse under the sea.'
@@ -69,11 +69,11 @@ async function avisos() {
     assert.ok(aviso, 'aviso de saldo visível após HTTP ' + erro)
     assert.match(t.texto(aviso), /couldn't check your credits/)
     assert.equal(t.classe('ff-cortina'), aviso); assert.equal(t.acha(p=>p.className==='ff-giro').length, 0)
-    assert.deepEqual([t.de(ESCRITOR), t.de(ANALISE), t.de(FILMES)], [[], [], []])
+    assert.deepEqual([roteiros0101(t), t.de(ANALISE), t.de(FILMES)], [[], [], []])
     erro = proximo
     await t.clica(t.botao(/^Try again$/))
   }
-  assert.equal(t.de(ESCRITOR).length, 1)
+  assert.equal(roteiros0101(t).length, 1)
   assert.equal(t.de(FILMES).length, 0)
   t.fala()
   console.log('20 OK')
