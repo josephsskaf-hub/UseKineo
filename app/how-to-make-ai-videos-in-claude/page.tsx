@@ -1,3 +1,4 @@
+import { CHATGPT_PLUGIN_NAME, CHATGPT_PLUGIN_SUMMARY, CHATGPT_SCRIPTS_LISTING_URL } from '@/lib/mcp/chatgptInstallGuide0612'
 import type { Metadata } from 'next'
 import Footer from '@/components/Footer'
 import Topo from '@/components/conector/Topo'
@@ -35,8 +36,8 @@ const PERGUNTAS: readonly (readonly [string, string])[] = [
   ['Can Claude make videos by itself?', 'Not realistic ones. Claude Motion makes short animations from code on Team and Enterprise plans. For scenes with people and places, you connect a video tool.'],
   ['Which Claude plans work?', 'All of them. Custom connectors work on every plan, and the Free plan allows one. On Team and Enterprise, an owner adds it first.'],
   ['Is Kineo in Claude’s official directory?', 'No. You add it by its address. Anthropic has not reviewed it, so add it only if you trust us. Our privacy policy says what we keep.'],
-  ['Does the film play inside the chat?', 'Not today. Claude gives you a link when the film is ready, and the film stays in your Kineo Library.'],
-  ['Does it work in ChatGPT?', 'Kineo AI is in ChatGPT’s store. Today it prepares the script and opens it in Kineo, where you start the film.'],
+  ['Does the film play inside Claude?', 'Not today. Claude gives you a link when the film is ready, and the film stays in your Kineo Library.'],
+  ['Does it work in ChatGPT?', `Yes. Add ${CHATGPT_PLUGIN_NAME} and sign in to Kineo when prompted. ${CHATGPT_PLUGIN_SUMMARY}`],
   ['Can Claude post the film for me?', 'No. You download it and post it where you want.'],
   ['Who owns the film?', 'You do. Films made with free credits carry a small watermark. Every paid plan downloads without it.'],
 ]
@@ -67,7 +68,7 @@ export default function GuiaClaude() {
         <Escolha />
         <NaoServe />
         <Dobra titulo="Questions" linha="Plans, ChatGPT, where the film opens and who owns it">
-          <dl className="cnx-perguntas">{PERGUNTAS.map(([q, a]) => <div key={q}><dt>{q}</dt><dd>{a}</dd></div>)}</dl>
+          <dl className="cnx-perguntas">{PERGUNTAS.map(([q, a]) => <div key={q}><dt>{q}</dt><dd>{a}{q === 'Does it work in ChatGPT?' && <> <a className="kn-context-link" href={CHATGPT_SCRIPTS_LISTING_URL}>Install plugin ↗</a></>}</dd></div>)}</dl>
         </Dobra>
       </div>
       <Footer homeCompact />

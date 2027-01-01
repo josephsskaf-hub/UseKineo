@@ -73,7 +73,7 @@ assert.throws(() => assertNeutralSubmit(render(frMutant, localized, { lang: 'fr'
 for (const language of ['ur', 'hi', 'it', 'nl', 'pl']) {
   assert.ok(!render(load, localized, { lang: language }).includes('data-citation-film-facts='))
 }
-assert.match(storyHtml.slice(0,storyHtml.indexOf('data-shared-cards')), /<form[^>]*>[\s\S]*?Story idea[\s\S]*?Exact script[\s\S]*?<textarea[^>]*id="arrival-film-idea"[^>]*>A fox carries a lantern[\s\S]*?<button type="submit"[^>]*>Open in the Film editor<\/button>/)
+assert.match(storyHtml.slice(0,storyHtml.indexOf('data-shared-cards')), /<form[^>]*>[\s\S]*?What should your film be about\?[\s\S]*?<textarea[^>]*id="arrival-film-idea"[^>]*>A fox carries a lantern[\s\S]*?<button type="submit"[^>]*>Open in the Film editor<\/button>[\s\S]*?>Use my script<\/button>/)
 for (const [html, cta] of [[storyHtml, 'Open in the Film editor'], [horrorHtml, 'data-first-film="push63_niche_horror"']]) {
   assert.ok(html.indexOf(cta) >= 0 && html.indexOf(cta) < html.indexOf('data-shared-cards'))
 }

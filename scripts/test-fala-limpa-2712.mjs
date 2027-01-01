@@ -4,8 +4,10 @@
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import { createHash } from 'node:crypto'
+import { execFileSync } from 'node:child_process'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 import { pedirFilme } from './test-support/rota-do-filme-2412.mjs'
+import { desligado0101, mainDesligada0101 } from './test-support/modos-historia-0101.mjs'
 
 const lf = (t) => t.replace(/\r\n/g, '\n'), LEI = 'lib/scriptParser.ts', PARSER = lf(fs.readFileSync(LEI, 'utf8')), SO = process.env.SO ?? ''
 const DESLIGA = [`export const FALA_LIMPA_2712: 'off' | 'public' = 'public'`, `export const FALA_LIMPA_2712: 'off' | 'public' = 'off'`]
@@ -138,7 +140,11 @@ function suite(texto) {
 const ia = (t) => (/\\"descriptions\\"/.test(t) ? JSON.stringify({ descriptions: ['Wide shot. A small paper boat rests in a street puddle at dusk.', 'Medium shot. The paper boat drifts along the wet kerb in the rain.', 'Wide shot. The paper boat reaches the river as the clouds open.'] }) : /casting/i.test(t) && /characters/.test(t) ? JSON.stringify({ characters: [] }) : null)
 // a voz longa que se ajeita sozinha (FALA-QUE-CABE-2712) tem guardião próprio e fica desligada aqui: os retratos da base são de antes dela
 const sozinha = (source) => (r, t) => { const x = source ? source(r, t) : t; return r === 'lib/cinematic/falaQueCabe2712.ts' ? troca("FALA_QUE_CABE_2712: 'off' | 'public' = 'public'", "FALA_QUE_CABE_2712: 'off' | 'public' = 'off'", x) : r === 'lib/cinematic/duasFotos2812.ts' ? troca("DUAS_FOTOS_2812: ModoDuasFotos2812 = 'public'", "DUAS_FOTOS_2812: ModoDuasFotos2812 = 'off'", x) /* a segunda foto da abertura tem teste próprio: test-duas-fotos-2812 */ : x }
-const filme = (falas, { source, lingua = 'en', modo = 'verbatim', cru = null } = {}) => pedirFilme({ email: 'a@example.org', source: sozinha(source), iaAntes: ia, idea: 'a paper boat goes on a trip', script: cru ?? falas.map((f, i) => `${['HOOK (0-2s)', 'MICRO REWARD 1', 'MICRO REWARD 2', 'PAYOFF'][i]}: [Pexels: paper boat ${i + 1}] ${f}`).join('\n\n'),
+const comparavel = source => (f,t) => {
+  const s = desligado0101(f,source?.(f,t) ?? t)
+  return f === 'lib/cinematic/aviso3112.ts' ? troca('String(Date.now())','String(1798744000000)',s) : s
+}
+const filme = (falas, { source, lingua = 'en', modo = 'verbatim', cru = null, original } = {}) => pedirFilme({ email: 'a@example.org', source: original ?? sozinha(comparavel(source)), iaAntes: ia, idea: 'a paper boat goes on a trip', script: cru ?? falas.map((f, i) => `${['HOOK (0-2s)', 'MICRO REWARD 1', 'MICRO REWARD 2', 'PAYOFF'][i]}: [Pexels: paper boat ${i + 1}] ${f}`).join('\n\n'),
   corpo: { voice_mode: 'narrator', dialogue_or_ask: undefined, dialogue_idea: undefined, language: lingua, script_mode: modo } })
 const vozes = (r) => r.mundo.registro.filter((x) => x.tipo === 'voz').map((x) => [x.corpo.input, x.corpo.voice, x.corpo.speed]), tudo = (r) => [r.status, vozes(r), r.envios, r.json.voiceover_script ?? null, r.json.speed ?? null, r.json.scenes ?? null, r.json.scene_captions ?? null, r.credito]
 /** A montagem limpa o voiceover_script e dele tira a voz e a legenda: tem de ser, palavra por palavra, o texto que a voz medida já falou. */
@@ -176,9 +182,26 @@ const COM_RECADO = [ // [partes, o que a voz não diz, o que ela diz, opções]
 const DA_BASE = ['b94b29b6387ceeb6', '3452870f923421b1', 'a2bccb44f274c303', 'e673c202bf7904e3', '2f05c7904209643e', '6984e1d5dd488603', '0758a7693655bfc4', 'ccd555bc8ae9cb20', '4272069087bf9b2e', '79f7d09d9cfeba21', 'cc3e0362f50d15a0', '77f8a8beea5af039']
 const desligada = (r, t) => (r === LEI ? troca(...DESLIGA, t) : t)
 async function rota(de = 0, ate = CONTOS.length + COM_RECADO.length) {
+  const main = mainDesligada0101()
+  const referencia = (f,t) => desligada(f,main(f,t))
+  // Reproduzir os retratos na própria revisão e comparar a rota atual à main em separado.
+  const git = (...args) => execFileSync('git',args,{encoding:'utf8',maxBuffer:8e6}).replaceAll('\r','')
+  const ref = '36273d3c1'
+  const arquivos = new Set(git('diff','--no-renames','--name-only','--diff-filter=MD',ref,'--','lib','app/api').trim().split('\n'))
+  const cache = new Map()
+  const original = (f,t) => {
+    if (!arquivos.has(f)) return t
+    if (!cache.has(f)) cache.set(f,git('show',ref+':'+f))
+    return cache.get(f)
+  }
+  original.gitFiles = arquivos
   for (let i = de; i < Math.min(ate, CONTOS.length); i++) {
     const [falas, o] = CONTOS[i], liga = await filme(falas, o), desl = await filme(falas, { ...o, source: desligada })
-    assert.equal(liga.status, 200, JSON.stringify(liga.json).slice(0, 300)); assert.ok(vozes(liga).length > 0, 'a voz foi gravada'); assert.deepEqual(tudo(liga), tudo(desl), `conto ${i + 1}: com a regra o filme mudou`); assert.equal(retrato(desl), DA_BASE[i], `conto ${i + 1}: não é o filme da base`)
+    assert.deepEqual(tudo(desl),tudo(await filme(falas,{...o,source:referencia})))
+    assert.equal(liga.status, 200, JSON.stringify(liga.json).slice(0, 300)); assert.ok(vozes(liga).length > 0, 'a voz foi gravada'); assert.deepEqual(tudo(liga), tudo(desl), `conto ${i + 1}: com a regra o filme mudou`)
+    const antigo = await filme(falas,{...o,original})
+    assert.deepEqual(vozes(desl),vozes(antigo))
+    assert.equal(retrato(antigo), DA_BASE[i], `conto ${i + 1}: não é o filme da base`)
     legendaIgualAVoz(liga); assert.deepEqual(liga.evento('spoken_note_removed_2712'), []); console.log(`ok: conto ${i + 1} igual ao da base`)
   }
   for (let i = Math.max(de, CONTOS.length); i < ate; i++) {
@@ -189,7 +212,11 @@ async function rota(de = 0, ate = CONTOS.length + COM_RECADO.length) {
       for (const re of fora) for (const d of dito) assert.ok(!re.test(d), 'a voz ou a legenda leria ' + re + ': ' + d); for (const x of dentro) assert.ok(vozes(r)[0][0].includes(x), 'a fala perdeu: ' + x)
       const [e] = r.evento('spoken_note_removed_2712'); assert.ok(e && e.estilo + e.cena + e.som > 0); assert.deepEqual(Object.keys(e).sort(), ['cena', 'estilo', 'generation_id', 'language', 'literal', 'som'], 'o evento só leva números')
     }
-    assert.equal(retrato(await filme(partes, { ...o, source: desligada })), DA_BASE[i], 'desligada, a voz lê como na base'); console.log(`ok: roteiro com recado ${i - CONTOS.length + 1}`)
+    const desl = await filme(partes, { ...o, source: desligada })
+    assert.deepEqual(tudo(desl),tudo(await filme(partes,{...o,source:referencia})))
+    const antigo = await filme(partes,{...o,original})
+    assert.deepEqual(vozes(desl),vozes(antigo))
+    assert.equal(retrato(antigo), DA_BASE[i], 'desligada, a voz lê como na base'); console.log(`ok: roteiro com recado ${i - CONTOS.length + 1}`)
   }
 }
 export { CONTOS, COM_RECADO, filme, retrato, vozes }

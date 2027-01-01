@@ -9877,7 +9877,7 @@ export default function GenerateClient({
               (opts?.scriptModeOverride ?? scriptMode) === 'ai' && modoDoTextoNoCurto === null &&
               !opts?.completionApproved ? { align_short_plan: true } : {}),
             ...(mode === 'cinematic_ai' ? writerVoiceFields(duracaoPedida, rawSource) : {}),
-            ...(typeof emPe0101 === 'function' && emPe0101(casa3112) && (kidsCartoonId || estrelaRef.current || avatarImageUrl) ? { sem_movimento_0101: true } : {}),
+            ...(typeof emPe0101 === 'function' && emPe0101(casa3112) && (kidsCartoonId || estrelaRef.current || avatarImageUrl || (searchParams && filmeDeOrigemDoLink(searchParams))) ? { sem_movimento_0101: true } : {}),
             ...pedidoComoCliente3112(),
           }),
         }), 75_000)
