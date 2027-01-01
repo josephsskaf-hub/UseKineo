@@ -1,0 +1,73 @@
+execucao 53120334702 · tipos success · montagem success
+
+## RESUMO
+total 127 · verdes 72 · novos 0 · vermelhos nos dois 55 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-ads-pos-entrega-1510.mjs
+test-galeria-home-2710.mjs
+test-entradas-tela-nova-1011.mjs
+test-recusa-diz-a-palavra-2812.mjs
+test-desenho-nota9-2110.mjs
+test-desenho-som-2110.mjs
+test-checkout-clareza-1610.mjs
+test-geo-rodada2-2026-10-08.mjs
+test-ads-lista-1510.mjs
+test-admin-jornada-1510.mjs
+test-library-aba-b-0612.mjs
+test-modelos-openai-inventario-1410.mjs
+test-saida-regiao-2026-10-07.mjs
+test-fal-saldo-alerta-2026-09-28.mjs
+test-data-cache-no-store.mjs
+test-home-cards-claros-2010.mjs
+test-ads-reteste-1510.mjs
+test-compra-sem-login-2026-10-06.mjs
+test-consentimento-1610.mjs
+test-llm-fallback-2026-09-28.mjs
+test-paywall-filme-primeiro-1510.mjs
+test-rodape-planos-2812.mjs
+test-seedance-sai-1111.mjs
+test-support/seal-leva-rebase-2610.mjs
+test-veo-desligado-1711.mjs
+test-voz-nativa-hollywood-0211.mjs
+test-home-limpa-1410.mjs
+test-afiliados-40-2026-10-06.mjs
+test-imagem-para-video-2026-09-25.mjs
+test-avatar-preso-2010.mjs
+test-ads-marcas-1510.mjs
+test-ads-consertos-1410.mjs
+test-equipe-business-2026-10-10.mjs
+test-indice-video-ia-2026-10-06.mjs
+test-admin-painel-2312.mjs
+test-kids-sem-oferta-0411.mjs
+test-sem-porteiro-2026-09-02.mjs
+test-versao-60s-1310.mjs
+test-hidratacao-style-1911.mjs
+test-clipes-2026-09-29.mjs
+test-filme15-perfeito-undo-2610.mjs
+test-atores-ia-1310.mjs
+test-avulso-unico-3110.mjs
+test-citacoes-client-boundary-2411.mjs
+test-conta-trancada-2212.mjs
+test-imports-servidor-2912.mjs
+test-moderacao-2026-09-25.mjs
+test-pais-sem-gratis-1310.mjs
+test-restauracao-2026-09-09.mjs
+test-shopify-app-1310.mjs
+test-support/seal-leva-integration-2410.mjs
+test-home-mosaico-2910.mjs
+test-ads-nota9-2110.mjs
+test-clipes-tres-2026-10-06.mjs
+test-em-alta-2610.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
