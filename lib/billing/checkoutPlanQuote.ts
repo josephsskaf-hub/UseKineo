@@ -17,7 +17,9 @@ export async function checkoutPlanQuote(req: NextRequest, priorFailure: (id: str
   return quote?.label
 }
 
-export async function checkoutPlanAmounts(req: NextRequest, priorFailure: (id: string) => Promise<boolean>, expectedOwner?: string) {
+type QuoteRequest = Pick<NextRequest, 'headers' | 'cookies'> & { nextUrl: { searchParams: URLSearchParams } }
+
+export async function checkoutPlanAmounts(req: QuoteRequest, priorFailure: (id: string) => Promise<boolean>, expectedOwner?: string) {
   try {
     const q = req.nextUrl.searchParams
     const tier = q.get('tier') ?? planoSemNome(q)

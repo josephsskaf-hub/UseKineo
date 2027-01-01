@@ -159,7 +159,7 @@ export async function POST(req: Request) {
   if (error || !data) return NextResponse.json({ error: 'not pending' }, { status: 409 })
   const saved = await db.from('events').update({ metadata: { ...data.metadata, state: 'resolved',
     resolved_by: user.id, resolved_at: new Date().toISOString() } })
-    .eq('id', id).eq('name', 'paypal_review').eq('metadata->>state', 'pending').select('id').maybeSingle()
+    .eq('id', id).eq('name', 'paypal_review').eq('metadata->>reason', data.metadata.reason).eq('metadata->>state', 'pending').select('id').maybeSingle()
   if (saved.error || !saved.data) return NextResponse.json({ error: 'not saved' }, { status: 409 })
   return NextResponse.redirect(new URL('/admin/paying', req.url), 303)
 }

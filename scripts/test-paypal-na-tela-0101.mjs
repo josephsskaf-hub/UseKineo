@@ -119,7 +119,11 @@ function world(mutation) {
       return state.sub
     }
     if(p.includes('/transactions?'))return {transactions:state.sales.filter(s=>Date.parse(s.create_time)<=Date.parse(new URL(path+p).searchParams.get('end_time'))).map(s=>({id:s.id,status:s.state==='partially_refunded'?'PARTIALLY_REFUNDED':'COMPLETED',time:s.create_time})).reverse()}
-    if(p.includes('/payments/sale/'))return state.sales.find(s=>p.endsWith('/'+s.id))
+    if(p.includes('/payments/sale/')){
+      state.atLookup?.(clone(tables.events.filter(e=>e.name==='paypal_review')))
+      if(state.failSale)throw Error('sale unavailable')
+      return state.sales.find(s=>p.endsWith('/'+s.id))
+    }
     if(p.includes('/subscriptions/') && state.grantAttempts && state.timeoutAfterGrant){
       state.timeoutAfterGrant=false
       throw Error('post-grant timeout')
@@ -159,11 +163,17 @@ function world(mutation) {
         export default ${s.slice(s.indexOf('async function PayPalReviews'),s.indexOf('export default async function AdminPayingPage'))}`
       // Render the billing actions from AccountClient with the real server props.
       if(file.endsWith('/account/AccountClient.tsx')){
-        const start=s.indexOf("{paypalCancel === 'done' &&")
-        return `export default function Actions({paypalSubscription,stripeSubscription,hasPaid,hasStripeCustomer,planTier:tier}){
+        const start=s.indexOf("{(paypalOff || paypalCancel === 'done') &&")
+        return `import { PayPalRefundTerms } from '@/components/billing/PayPalButton0101'
+        export default function Actions({paypalSubscription,paypalOff,stripeSubscription,hasPaid,hasStripeCustomer,planTier:tier}){
           const paypalCancel='idle', portalLoading=false, portalError=null, cancelSaveOpen=false, c=x=>x, handlePortal=()=>{}, cancelPayPal=()=>{}
           return <>${s.slice(start,s.indexOf('</section>',start))}</>
         }`
+      }
+      if(file==='app/checkout/success/page.tsx'){
+        const start=s.indexOf('{current?.paypalMonthly &&')
+        return `import { PayPalRefundTerms } from '@/components/billing/PayPalButton0101'
+          export default function Receipt({current}){const Link='a';return <>${s.slice(start,s.indexOf('{destination ? <Link',start))}</>}`
       }
       return s
     },
@@ -186,6 +196,157 @@ function world(mutation) {
 }
 const approve='https://test.invalid/approve'
 const cases={
+  async v6aConsulta(w){
+    await w.checkout();w.sale()
+    let first
+    w.state.atLookup=rows=>{first??=rows}
+    w.state.failSale=true
+    assert.equal(await w.send(),500)
+    assert.equal(first?.length,1)
+    assert.equal(first[0].user_id,null)
+    assert.deepEqual(first[0].metadata,{payment_id:'sale:A',reason:'verify_sale',state:'pending',provider:'paypal',source:'paypal_webhook'})
+    assert.equal(await w.send('A','retry'),500)
+    assert.equal(w.named('paypal_review').length,1)
+    const queue=w.load('lib/payments/paypalConflict0101.ts')
+    await queue.reminders(w.db)
+    assert.equal(w.state.alerts.length,0)
+    for(const day of [3,4]){
+      w.state.now='2027-01-0'+day+'T10:00:00Z'
+      await queue.reminders(w.db);await queue.reminders(w.db)
+      assert.equal(w.state.alerts.length,day-2)
+    }
+    assert.match(w.state.alerts[0].text,/sale:A/)
+    w.state.failSale=false
+    assert.equal(await w.send(),200)
+    assert.equal(w.state.grantAttempts,1)
+    assert.equal(w.named('paypal_review')[0].metadata.state,'resolved')
+    w.state.now=feb;await queue.reminders(w.db)
+    assert.equal(w.state.alerts.length,2)
+  },
+  async v6a2Anual(w){
+    for(const extra of ['','&screen=0101','&from=card_recovery','&resumed=1']){
+      for(const method of ['GET','POST']){
+        const result=await w.route('checkout')[method](url('tier=starter&billing=annual&cr=segundo'+extra))
+        const back=new URL(redirect(result))
+        assert.equal(back.pathname,'/pricing')
+        assert.match(back.searchParams.get('checkout_error')??'',/monthly plans only/)
+      }
+    }
+    assert.equal(w.state.requests.length,0)
+    assert.equal(w.state.plans.length,0)
+  },
+  async v6bDodo(w){
+    await w.checkout();w.sale();await w.send()
+    Object.assign(w.account,{dodo_subscription_id:'dodo_live',is_pro:true,plan:'pro',video_credits:82})
+    const before=clone(w.account)
+    const queue=w.load('lib/payments/paypalConflict0101.ts')
+    await queue.scanPairs(w.db);await queue.scanPairs(w.db)
+    assert.equal(w.named('paypal_dodo_duplicado_0101').length,1)
+    assert.equal(w.named('paypal_review').length,1)
+    const [row]=w.named('paypal_review')
+    assert.equal(row.metadata.reason,'two_subscriptions')
+    assert.equal(row.metadata.state,'pending')
+    assert.equal(row.metadata.other,'dodo_live')
+    assert.equal(row.metadata.delivered,true)
+    assert.equal(await w.send('A','retry'),200)
+    assert.equal(w.state.alerts.length,1)
+    assert.deepEqual(w.account,before)
+    assert.equal(w.state.sub.status,'ACTIVE')
+    w.sale('B','9.00','USD',feb)
+    assert.equal(await w.send('B'),200)
+    assert.equal(w.named('paypal_review')[1].metadata.other,'dodo_live')
+    assert.equal(w.state.grantAttempts,1)
+    assert.deepEqual(w.account,before)
+  },
+  async v6bDodoPrimeiro(w){
+    await w.checkout();w.sale();w.account.dodo_subscription_id='dodo_live'
+    assert.equal(await w.hook('BILLING.SUBSCRIPTION.ACTIVATED',w.state.sub),200)
+    assert.equal(w.state.alerts.length,1)
+    assert.equal(await w.send(),200)
+    assert.equal(w.state.alerts.length,1)
+    assert.equal(w.state.grantAttempts,0)
+    assert.equal(w.state.sub.status,'ACTIVE')
+  },
+  ...Object.fromEntries(['stripe','dodo','apple','race'].map(rail=>['v6e_'+rail,async w=>{
+    await w.checkout();w.sale();await w.send()
+    assert.equal((await w.route('cancel').POST(url(''))).status,200)
+    assert.equal(w.state.alerts.length,0)
+    Object.assign(w.account,{is_pro:true,plan:'pro',video_credits:123,cinematic_tokens:7})
+    if(rail==='apple')w.tables.apple_subscriptions.push({user_id:user,status:'active',expires_at:'2027-03-01T00:00:00Z'})
+    else if(rail==='race')w.state.beforeUpdate=()=>{w.account.dodo_subscription_id='new'}
+    else w.account[rail+'_subscription_id']='new'
+    w.state.now=feb
+    const sweep=()=>w.load('lib/payments/paypalConflict0101.ts').scanPairs(w.db)
+    if(rail==='race')await assert.rejects(sweep(),/queue_incomplete/)
+    await sweep()
+    assert.equal(w.account.paypal_subscription_id,null)
+    assert.equal(w.account.plan,'pro')
+    assert.equal(w.account.is_pro,true)
+    assert.equal(w.account.video_credits,123)
+    assert.equal(w.account.cinematic_tokens,7)
+    assert.equal(w.state.alerts.length,0)
+  }])),
+  async v6Brasil(w){
+    const screen=async()=> (await w.route('screen').GET(url('','BR'))).json()
+    const buy=()=>w.checkout(450,900,'starter','BR','&currency=usd')
+    for(const [mode,house] of [['off',true],['public',true],['public',false],['internal',false]]){
+      w.screen.PAYPAL_NA_TELA_0101=mode
+      w.state.actor=house?w.actor:{...w.actor,email:'outside@example.invalid'}
+      assert.equal((await screen()).enabled,false)
+      assert.notEqual(await buy(),approve)
+    }
+    w.state.actor=w.actor
+    w.screen.PAYPAL_NA_TELA_0101='internal'
+    w.tables.events.push({user_id:user,name:'checkout_payment_failed',metadata:{currency:'usd',card_country:'BR'}})
+    const audience=await screen()
+    assert.equal(audience.enabled,true)
+    assert.equal(audience.usdFirst?.starter,450)
+    assert.equal(audience.prices.starter.monthly,900)
+    const {PayPalButton}=w.load('components/billing/PayPalButton0101.tsx')
+    const render=billing=>renderToStaticMarkup(React.createElement(PayPalButton,{audience,tier:'starter',billing,first:2495,full:4990}))
+    assert.match(render('monthly'),/USD 4.50 today, then USD 9.00\/month/)
+    assert.equal(render('annual'),'')
+    assert.notEqual(await w.checkout(2495,4990,'starter','BR'),approve)
+    assert.notEqual(await w.checkout(900,900,'starter','BR'),approve)
+    assert.notEqual(redirect(await w.route('checkout').GET(url('tier=starter&billing=monthly&cr=segundo','BR'))),approve)
+    assert.equal(await buy(),approve)
+    const amounts=w.state.plans[0].billing_cycles.map(c=>c.pricing_scheme.fixed_price)
+    assert.deepEqual(amounts.map(x=>[x.currency_code,x.value]),[['USD','4.50'],['USD','9.00']])
+    w.sale();assert.equal(await w.send(),200)
+    assert.equal(w.account.video_credits,60)
+    assert.equal((await screen()).enabled,false)
+    const ref=new URL(await w.back()).searchParams.get('pp')
+    const receipt=async()=> (await w.route('receipt').GET(url('ref='+ref+'&currency=brl&amount=1','BR'))).json()
+    assert.deepEqual(await receipt(),{paid:true,paypalMonthly:{first:450,full:900}})
+    const paid=w.named('payment_success')[0].metadata
+    paid.currency='brl'
+    assert.equal((await receipt()).paid,false)
+    paid.currency='usd';paid.amount_total=900
+    assert.equal((await receipt()).paid,false)
+  },
+  async v6Texto(w){
+    await w.checkout();w.sale();await w.send()
+    const account=async()=>renderToStaticMarkup(await w.load('app/(dashboard)/account/page.tsx').default({}))
+    const terms=/support@usekineo.com.*within 7 days of your first monthly payment/
+    assert.match(await account(),/PayPal renews monthly until you cancel/)
+    assert.match(await account(),terms)
+    const q=new URL(await w.back()).searchParams
+    const current=await new Promise((resolve,reject)=>{
+      const timer=setTimeout(()=>{stop();reject(Error('receipt timeout'))},1000)
+      const stop=w.load('lib/growth/confirmaPelaConta2912.ts').confirmaPelaConta({q,actor:user,
+        fetch:async p=>p==='/api/credits'?Response.json({credits:60,entitlementsResolved:true,hasPaid:true,plan:'starter'}):
+          w.route('receipt').GET(url(p.split('?')[1])),
+        onReceipt:r=>{clearTimeout(timer);stop();resolve(r)}})
+    })
+    const Receipt=w.load('app/checkout/success/page.tsx').default
+    const html=renderToStaticMarkup(React.createElement(Receipt,{current}))
+    assert.match(html,/Paid USD 4.50 with PayPal.*USD 9.00\/month.*account\?tab=billing/)
+    assert.match(html,terms)
+    assert.equal((await w.route('cancel').POST(url(''))).status,200)
+    assert.match(await account(),/renewal is off.*paid period/)
+    assert.doesNotMatch(await account(),/renews monthly|account-cancel-paypal/)
+    assert.match(await account(),terms)
+  },
   async january(w){
     assert.equal(await w.checkout(),approve)
     assert.deepEqual(w.state.plans[0].billing_cycles.map(c=>[c.tenure_type,c.sequence,c.total_cycles,c.frequency.interval_unit,c.pricing_scheme.fixed_price.value]),
@@ -218,7 +379,9 @@ const cases={
     assert.equal(await lookup('internal','US',{email:'outside@example.invalid'}),null)
     assert.ok(await lookup('public','US',null))
     assert.equal(await lookup('public','BR'),null)
+    w.state.actor={...w.actor,email:'outside@example.invalid'}
     assert.notEqual(await w.checkout(450,900,'starter','BR'),approve)
+    w.state.actor=w.actor
     assert.notEqual(await w.checkout(450,900,'business'),approve)
     for(const k of ['stripe','paypal','dodo','paddle']){
       w.account[k+'_subscription_id']='X'
@@ -316,6 +479,7 @@ const cases={
     await w.checkout();w.sale()
     w.state.signature=false
     assert.equal(await w.send(),401)
+    assert.equal(w.named('paypal_review').length,0)
     w.state.signature=true
     const a=w.state.sales[0].amount
     a.currency='EUR'
@@ -449,21 +613,34 @@ const cases={
     const audience={enabled:true,prices:{starter:{annual:900}}}
     assert.equal(renderToStaticMarkup(React.createElement(PayPalButton,{audience,tier:'starter',billing:'annual',first:900,full:900})),'')
   },
+  async v6Capture(w){
+    w.account.video_credits=90
+    const amount={value:'4.99',currency_code:'USD'}
+    assert.equal(await w.hook('PAYMENT.CAPTURE.REFUNDED',{id:'R',amount,supplementary_data:{related_ids:{capture_id:'C'}}}),200)
+    assert.equal(await w.hook('PAYMENT.CAPTURE.REVERSED',{id:'C',amount}),200)
+    assert.equal(w.named('paypal_review').length,1)
+    assert.equal(w.named('paypal_review')[0].metadata.payment_id,'capture:C')
+    assert.equal(w.state.alerts.length,1)
+    assert.equal(w.account.video_credits,90)
+  },
   async ponto1estorno7(w){
     await w.checkout();w.sale();await w.send()
-    w.account.video_credits=60
-    w.tables.credit_debits.push({user_id:user,amount:60,created_at:jan})
-    w.state.beforeUpdate=()=>{w.account.video_credits=85} // Gift posted before its event.
+    w.account.video_credits=85
+    const original=clone(w.account)
+    w.state.beforeUpdate=()=>assert.fail('refund changed profile')
     assert.equal(await w.hook('PAYMENT.SALE.REFUNDED',{sale_id:'A'}),200)
     assert.equal(await w.hook('PAYMENT.SALE.REFUNDED',{sale_id:'A'},'again'),200)
     assert.equal(w.account.video_credits,85)
-    assert.equal(w.account.is_pro,false)
-    assert.equal(w.state.sub.status,'CANCELLED')
+    assert.deepEqual(w.account,original)
+    assert.equal(w.state.sub.status,'ACTIVE')
+    assert.ok(!w.state.requests.some(p=>p.endsWith('/cancel')))
+    assert.equal(w.named('paypal_review').length,1)
+    assert.equal(w.named('paypal_review')[0].metadata.state,'pending')
     const [e]=w.named('paypal_refund')
     assert.equal(e.metadata.payment_id,'sale:A')
     assert.equal(e.metadata.amount.total,'4.50')
     assert.equal(e.metadata.credits_granted,60)
-    assert.equal(e.metadata.balance,60)
+    assert.equal(e.metadata.balance,85)
     assert.equal(w.named('paypal_refund').length,1)
     assert.equal(w.state.alerts.length,1)
   },
@@ -476,7 +653,11 @@ const cases={
       assert.equal(await w.hook('CUSTOMER.DISPUTE.'+type,{disputed_transactions:[{seller_transaction_id:'A'}],
         dispute_outcome:{outcome_code:'RESOLVED_BUYER_FAVOUR'}}),200)
     }
-    assert.equal(w.state.alerts.length,3)
+    assert.equal(w.state.alerts.length,1)
+    assert.equal(w.named('paypal_review').length,1)
+    assert.equal(w.named('paypal_review')[0].metadata.reason,'dispute_resolved')
+    assert.equal(w.named('paypal_review')[0].metadata.outcome,'RESOLVED_BUYER_FAVOUR')
+    assert.ok(w.named('paypal_review')[0].metadata.reasons.includes('partial'))
     assert.equal(w.state.sub.status,'ACTIVE')
     assert.equal(w.account.video_credits,60)
     assert.equal(w.named('alternative_payment_reversed').length,0)
@@ -527,7 +708,7 @@ const cases={
     assert.equal(w.account.plan,'pro')
     assert.equal(w.account.stripe_subscription_id,'sub_keep')
     assert.equal(w.state.sub.status,'ACTIVE')
-    assert.equal(w.named('paypal_review')[0]?.metadata.payment_id,'sale:B')
+    assert.equal(w.named('paypal_review').find(e=>e.metadata.state==='pending')?.metadata.payment_id,'sale:B')
   },
   async ponto3cancelou10(w){
     await w.checkout();w.sale()
@@ -593,13 +774,13 @@ const cases={
     assert.equal(w.state.plans[0].billing_cycles[0].pricing_scheme.fixed_price.value,'4.50')
   },
   async ponto6legado(w){
-    const link='tier=starter&cr=segundo&billing=annual'
+    const link='tier=starter&cr=segundo&billing=monthly'
     w.state.actor=null
     const saved=new URL(redirect(await w.route('checkout').GET(url(link)))).searchParams.get('redirect')
     w.state.actor=w.actor
     assert.equal(redirect(await w.route('checkout').GET(url(saved.split('?')[1]))),approve)
     assert.ok(!w.state.sub.custom_id.endsWith('|0101'))
-    assert.equal(w.state.plans[0].billing_cycles[0].frequency.interval_unit,'YEAR')
+    assert.equal(w.state.plans[0].billing_cycles[0].frequency.interval_unit,'MONTH')
   },
   async ponto7aviso(w){
     await w.checkout();w.sale();w.account.paypal_subscription_id='OTHER'
@@ -663,14 +844,33 @@ const screen='lib/payments/paypalScreen0101.ts', pp='lib/paypal.ts', webhook='ap
   lifecycle='lib/payments/paypalSubscription0101.ts', sale='lib/payments/paypal.ts'
 const conflict='lib/payments/paypalConflict0101.ts', approval='lib/payments/paypalApproval0101.ts'
 const mutants=[
+  ['v6Capture',webhook,".reviewSale(db, payment, eventId, 'refund', resource)",".reviewSale(db, 'lost', eventId, 'refund', resource)"],
+  ['v6aConsulta',sale,"'paypal_review', null","'lost', null"],
+  ['v6aConsulta',sale,"if (outcome === 'granted')","if (false)"],
+  ['v6a2Anual','app/api/paypal/checkout/route.ts',"value => value !== 'monthly'","() => false"],
+  ['v6bDodo',conflict,"|| row.dodo_subscription_id?.trim()",""],
+  ['v6bDodo',sale,"pair.data.dodo_subscription_id ||",""],
+  ['v6bDodoPrimeiro',webhook,"link.data?.dodo_subscription_id ||",""],
+  ['v6e_apple',sale,"other = apple.data.some","other = false && apple.data.some"],
+  ['v6e_stripe',sale,"!!(stripe || dodo)","!!dodo"],
+  ['v6e_dodo',sale,"!!(stripe || dodo)","!!stripe"],
+  ['v6e_race',sale,"query.is('dodo_subscription_id', null)","query"],
+  ['v6Brasil',screen,"country === 'BR' && internal","country === 'BR'"],
+  ['v6Brasil',screen,"searchParams.set('currency', 'usd')",""],
+  ['v6Brasil','app/api/paypal/receipt/route.ts',"payment.currency !== 'usd'","false"],
+  ['v6Brasil','app/api/paypal/receipt/route.ts',"payment.amount_total !== first","false"],
+  ['v6Texto','components/billing/PayPalButton0101.tsx','{MONTHLY_REFUND_DAYS} days','14 days'],
+  ['v6Texto','app/checkout/success/page.tsx','current.paypalMonthly.full','current.paypalMonthly.first'],
+  ['v6Texto','app/(dashboard)/account/page.tsx',"sub.status === 'CANCELLED'","false"],
   ['ponto2ativacao',webhook,"case 'BILLING.SUBSCRIPTION.ACTIVATED':","case 'IGNORED':"],
   ['ponto3queda10',conflict,"'applying', 'granted'","'granted'"],
-  ['ponto1estorno7',sale,"plan_expires_at: null, cinematic_tokens: 0","plan_expires_at: null, video_credits: 0"],
-  ['ponto1estorno7',lifecycle,"await paypalFetch(path + '/cancel'","false && await paypalFetch(path + '/cancel'"],
+  ['ponto1estorno7',lifecycle,"await reviewSale(db, id, eventId, 'refund', sale)","await paypalFetch('/v1/billing/subscriptions/'+sale.billing_agreement_id+'/cancel')"],
+  ['ponto1estorno7',lifecycle,"await reviewSale(db, id, eventId, 'refund', sale)","await db.from('profiles').update({video_credits:0})"],
+  ['ponto1estorno7',lifecycle,"await reviewSale(db, id, eventId, 'refund', sale)",""],
   ['ponto1parcial6disputa8',webhook,"case 'CUSTOMER.DISPUTE.RESOLVED':","case 'IGNORED':"],
   ['ponto1parcial6disputa8',lifecycle,"sale.state === 'partially_refunded'","false"],
   ['ponto2corrida4',sale,"if (other) {","if (false) {"],
-  ['ponto2corrida4',sale,"?.metadata.reason === 'two_subscriptions'","?.metadata.reason === 'ignored'"],
+  ['ponto2corrida4',sale,"if (prior?.metadata.reason === 'two_subscriptions' ||","if (false &&"],
   ['ponto2semVinculo',sale,"'unlinked_sale'","'ignored'"],
   ['ponto2stripe',sale,"const other = pair.data.stripe_subscription_id ||","const other ="],
   ['ponto3cancelou10',sale,"'ACTIVE', 'CANCELLED', 'EXPIRED'","'ACTIVE', 'EXPIRED'"],
@@ -684,7 +884,7 @@ const mutants=[
   ['contaMista11','app/(dashboard)/account/page.tsx',"sub.status === 'ACTIVE' && readPaypalCustomId(sub.custom_id).userId === user","true"],
   ['contaMista11','app/(dashboard)/account/AccountClient.tsx','stripeSubscription === false ? null','paypalSubscription ? null'],
   ['audience',screen,"mode === 'internal' && contaDaCasaExata(user?.email)","mode === 'internal'"],
-  ['audience',screen,"country === 'BR'","false",'ipCountry: country',"ipCountry: 'US'"],
+  ['audience',screen,"country === 'BR' && !internalUsd","false",'ipCountry: country',"ipCountry: 'US'"],
   ...['stripe','dodo','paypal'].map(rail=>['audience',screen,'p.'+rail+'_subscription_id ||','']),
   ['audience',screen,'if (applePurchaseEnabled())','if (false)'],
   ['paid',screen,'history.data.length > 0','false'],

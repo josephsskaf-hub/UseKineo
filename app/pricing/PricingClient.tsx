@@ -1624,7 +1624,7 @@ export default function PricingClient({ donoInicial, envio, initialBilling = 'an
                         was={(annual || welcome !== null || monthly3h !== null) && displayCurrency ? (annual && ofertaNoPlano(tier) ? formatCheckoutMoney(resolvedCurrency, getAnnualPrice(tier, resolvedCurrency, resolvedRegion) / 12) : p.price) : undefined}
                         per={annual ? `/month, ${displayCurrency ? annualPrices[tier].total : '—'} billed yearly` : welcome !== null || monthly3h !== null ? `first month, then ${p.price}/month` : '/month'}
                         note={settlementCurrency === 'brl'
-                          ? !annual && monthly3h !== null
+                          ? (paypal?.usdFirst && !annual ? 'Card: ' : '') + (!annual && monthly3h !== null
                             // KINEO-MENSAL-3H-0911 — em reais, o mesmo cupom sobre o mensal da tabela, depois o mensal cheio.
                             ? `Charged in BRL: ${formatSettlementMoney('brl', monthly3hBrl)} first month, then ${formatSettlementMoney('brl', planSettlementAmountMinor(tier, 'monthly', 'brl', getTierPrice(tier, 'usd')))}/mo`
                             : welcome !== null
@@ -1634,7 +1634,7 @@ export default function PricingClient({ donoInicial, envio, initialBilling = 'an
                             planSettlementAmountMinor(tier, billing === 'annual' ? 'annual' : 'monthly', 'brl', billing === 'annual' ? getAnnualPrice(tier, 'usd') : getTierPrice(tier, 'usd'), ofertaNoPlano(tier) ? 'welcome' : 'regular'),
                             'brl',
                             billing === 'annual' ? 'yr' : 'mo',
-                          )}${annual && brlSaving.perYearMinor > 0 ? ` · ${savingWords.save} ${formatSettlementMoney('brl', Math.round(brlSaving.perMonthMinor))}${savingWords.month} · ${formatSettlementMoney('brl', brlSaving.perYearMinor)}${savingWords.year}` : ''}`
+                          )}${annual && brlSaving.perYearMinor > 0 ? ` · ${savingWords.save} ${formatSettlementMoney('brl', Math.round(brlSaving.perMonthMinor))}${savingWords.month} · ${formatSettlementMoney('brl', brlSaving.perYearMinor)}${savingWords.year}` : ''}`)
                           : indiaPlanNote0912(tier)}
                         renewal={!annual && (welcome !== null || monthly3h !== null) ? p.price : undefined}
                         filmCost={pedidoDoFilme && portaPlanCheckout(pedidoDoFilme, tier, billing, menuLanguage) ? filmCompleteStarterNumbers(regra).cost : undefined}
@@ -1645,7 +1645,7 @@ export default function PricingClient({ donoInicial, envio, initialBilling = 'an
                         atual={planSwitch.subscribed && planSwitch.tier === p.tier}
                         destaque={destaque === p.tier}
                         onBuy={() => handleBuy(tier)}
-                        paypal={paypal && displayCurrency && settlementCurrency !== 'brl' && !arrivedWithPromo && !planSwitch.subscribed ?
+                        paypal={paypal && displayCurrency && (settlementCurrency !== 'brl' || paypal.usdFirst) && !arrivedWithPromo && !planSwitch.subscribed ?
                           <PayPalButton audience={paypal} tier={tier} billing={billing} rule={regra} disabled={!!purchasing || !!switching}
                             film={portaPlanCheckout(pedidoDoFilme, tier, billing, menuLanguage) ? pedidoDoFilme : undefined}
                             first={annual ? annualMinorFor(tier) : welcome ?? monthly3h ?? getTierPrice(tier, resolvedCurrency, resolvedRegion)}
@@ -2482,7 +2482,7 @@ export default function PricingClient({ donoInicial, envio, initialBilling = 'an
           <div className="pc-miudo">
             <p>{textoZero('Standard films, using the credits of each month. Cancel anytime.')}</p>
             {renovacao}
-            <p data-testid="pricing-currency-note" data-moeda={settlementCurrency}>{linhaDeCobranca(settlementCurrency, billing === 'annual' ? 'annual' : 'monthly') /* o real só para o Brasil do servidor; os outros, a linha da cobrança em USD */}</p>
+            <p data-testid="pricing-currency-note" data-moeda={settlementCurrency}>{paypal?.usdFirst && billing === 'monthly' && 'Card: '}{linhaDeCobranca(settlementCurrency, billing === 'annual' ? 'annual' : 'monthly') /* o real só para o Brasil do servidor; os outros, a linha da cobrança em USD */}</p>
             <Kling4PaidNotice surface="pricing" availability={kling4Availability} />
             {signedIn !== true && <Kling4TrialNotice surface="pricing" />}
             {contagem}

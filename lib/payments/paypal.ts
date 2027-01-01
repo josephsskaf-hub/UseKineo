@@ -61,23 +61,32 @@ function paidThrough(time: number, annual: boolean) {
 
 export async function fulfillPaypalSale(db: PaymentDb, saleId: string, eventId: string) {
   if (!saleId) throw paymentError('paypal_sale_id_missing')
+  const paymentId = 'sale:' + saleId
+  const key = 'review:' + paymentId
+  // The webhook signature is verified before this reservation. A provider outage
+  // must not lose the only reference to an undelivered payment.
+  await insertEvent(db, 'paypal', key, 'paypal_review', null,
+    { payment_id: paymentId, reason: 'verify_sale', state: 'pending' })
   const sale = await fetchPaypalResource('/v1/payments/sale/' + encodeURIComponent(saleId))
   if (sale.id !== saleId) throw paymentError('paypal_sale_identity_mismatch')
-  const paymentId = 'sale:' + saleId
+  let outcome
   if (['refunded', 'reversed'].includes(sale.state)) {
     await (await import('./paypalSubscription0101')).reverseSale(db, paymentId, eventId)
-    return 'reversed'
+    outcome = 'reversed'
+  } else {
+    if (!['completed', 'partially_refunded'].includes(sale.state)) throw paymentError('paypal_sale_not_settled')
+    outcome = await paymentWasReversed(db, 'paypal', paymentId) ? 'reversed'
+      : await deliverSale(db, sale, String(sale.billing_agreement_id ?? ''), paymentId, eventId)
   }
-  if (!['completed', 'partially_refunded'].includes(sale.state)) throw paymentError('paypal_sale_not_settled')
-  if (await paymentWasReversed(db, 'paypal', paymentId)) return 'reversed'
-  const subId = String(sale.billing_agreement_id ?? '')
-  try {
-    return await deliverSale(db, sale, subId, paymentId, eventId)
-  } catch (error) {
-    await (await import('./paypalConflict0101')).review(db, paymentId, 'check_delivery', null,
-      { payment_id: paymentId, subscription: subId, event_id: eventId, amount: sale.amount })
-    throw error
+  if (outcome === 'granted') {
+    const row = await readEvent(db, 'paypal', key)
+    if (row?.metadata.reason === 'verify_sale' && row.metadata.state === 'pending') {
+      const result = await db.from('events').update({ metadata: { ...row.metadata, state: 'resolved', outcome } })
+        .eq('id', row.id).eq('metadata->>state', 'pending').eq('metadata->>reason', 'verify_sale')
+      if (result.error) throw paymentError('paypal_check_close_failed')
+    }
   }
+  return outcome
 }
 
 async function deliverSale(db: PaymentDb, sale: Record<string, any>, subId: string, paymentId: string, eventId: string) {
@@ -99,12 +108,13 @@ async function deliverSale(db: PaymentDb, sale: Record<string, any>, subId: stri
   const valorPagoUsdMinor = Math.round(Number(sale.amount?.total) * 100) // KINEO-STUDIO39-OMNI16-0812 — USD conferido acima; a cobrança do Studio de US$ 59 segue com 470
   const screen = String(sub.custom_id).endsWith('|0101')
   if (screen !== Boolean(mapped.screen)) throw paymentError('paypal_plan_source_mismatch')
-  if ((await readEvent(db, 'paypal', 'review:' + paymentId))?.metadata.reason === 'two_subscriptions') return 'duplicate'
+  const prior = await readEvent(db, 'paypal', 'review:' + paymentId)
+  if (prior?.metadata.reason === 'two_subscriptions' || (prior?.metadata.reasons as string[] | undefined)?.includes('two_subscriptions')) return 'duplicate'
   const profile = await requirePaymentProfile(db, userId)
   if (screen || profile.paypal_subscription_id) {
-    const pair = await db.from('profiles').select('stripe_subscription_id').eq('id', userId).maybeSingle()
+    const pair = await db.from('profiles').select('stripe_subscription_id,dodo_subscription_id').eq('id', userId).maybeSingle()
     if (pair.error || !pair.data) throw paymentError('paypal_pair_lookup_failed')
-    const other = pair.data.stripe_subscription_id || (profile.paypal_subscription_id !== subId &&
+    const other = pair.data.stripe_subscription_id || pair.data.dodo_subscription_id || (profile.paypal_subscription_id !== subId &&
       (profile.paypal_subscription_id || (profile.is_pro && 'active_plan')))
     if (other) {
       await (await import('./paypalConflict0101')).review(db, paymentId, 'two_subscriptions', userId,
@@ -143,23 +153,30 @@ async function deliverSale(db: PaymentDb, sale: Record<string, any>, subId: stri
   })
   if (outcome === 'granted') {
     if (cycle && handler) await handler.afterSale(db, userId, paymentId, cycle)
-    if (await paymentWasReversed(db, 'paypal', paymentId)) await endPlan(db, subId, userId)
-    else if (sub.status !== 'ACTIVE' || cycle) await revokePaypalSubscription(db, subId, eventId)
+    if (sub.status !== 'ACTIVE' || cycle) await revokePaypalSubscription(db, subId, eventId)
   }
   return outcome
 }
 
 // Restrict plan changes to the original subscription. Never write a balance.
 export async function endPlan(db: PaymentDb, subId: string, userId: string, expectedEnd?: string, suspended = false) {
-  const { data, error } = await db.from('profiles').select('id,stripe_subscription_id').eq('id', userId).eq('paypal_subscription_id', subId).maybeSingle()
+  const { data, error } = await db.from('profiles').select('id,stripe_subscription_id,dodo_subscription_id').eq('id', userId).eq('paypal_subscription_id', subId).maybeSingle()
   if (error) throw paymentError('paypal_link_lookup')
   if (!data) return
-  const stripe = data.stripe_subscription_id
+  const stripe = data.stripe_subscription_id, dodo = data.dodo_subscription_id
+  let other = !!(stripe || dodo)
+  if (!other && expectedEnd) {
+    const { appleSubAlive } = await import('./apple/viva')
+    const apple = await db.from('apple_subscriptions').select('status,expires_at,grace_until').eq('user_id', userId)
+    if (apple.error || !apple.data) throw paymentError('paypal_apple_lookup')
+    other = apple.data.some(row => appleSubAlive(row, Date.now()))
+  }
   const paypal_subscription_id = suspended ? subId : null
-  let query = db.from('profiles').update(stripe ? { paypal_subscription_id } :
+  let query = db.from('profiles').update(other ? { paypal_subscription_id } :
     { paypal_subscription_id, is_pro: false, plan: 'free', plan_expires_at: null, cinematic_tokens: 0 })
     .eq('id', data.id).eq('paypal_subscription_id', subId)
   if (expectedEnd) query = query.eq('plan_expires_at', expectedEnd)
+  query = dodo ? query.eq('dodo_subscription_id', dodo) : query.is('dodo_subscription_id', null)
   const result = await (stripe ? query.eq('stripe_subscription_id', stripe) : query.is('stripe_subscription_id', null))
     .select('id').maybeSingle()
   if (result.error || !result.data) throw paymentError('paypal_plan_change_retry')

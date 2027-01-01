@@ -15,10 +15,12 @@ export const PAYPAL_NA_TELA_0101: Mode = 'internal'
 
 export async function paypalAudience(req: NextRequest, db: PaymentDb, user: User | null, mode: Mode = PAYPAL_NA_TELA_0101) {
   const country = req.headers.get('x-vercel-ip-country')?.toUpperCase() ?? ''
-  if (!isPaypalEnabled() || !/^[A-Z]{2}$/.test(country) || country === 'BR' ||
-      !(mode === 'public' || (mode === 'internal' && contaDaCasaExata(user?.email)))) return null
-  if (resolveSettlementCurrency({ ipCountry: country, acceptLanguage: req.headers.get('accept-language') }).currency !== 'usd') return null
-  if (!user) return { country, paid: false }
+  const internal = mode === 'internal' && contaDaCasaExata(user?.email)
+  const internalUsd = country === 'BR' && internal
+  if (!isPaypalEnabled() || !/^[A-Z]{2}$/.test(country) || (country === 'BR' && !internalUsd) ||
+      !(mode === 'public' || internal)) return null
+  if (!internalUsd && resolveSettlementCurrency({ ipCountry: country, acceptLanguage: req.headers.get('accept-language') }).currency !== 'usd') return null
+  if (!user) return { country, internalUsd, paid: false }
   const { data: p, error } = await db.from('profiles')
     .select('has_paid,plan,is_pro,stripe_subscription_id,paypal_subscription_id,dodo_subscription_id,paddle_subscription_id')
     .eq('id', user.id).maybeSingle()
@@ -30,11 +32,19 @@ export async function paypalAudience(req: NextRequest, db: PaymentDb, user: User
   }
   const failed = await db.from('events').select('id').eq('user_id', user.id).eq('name', 'checkout_payment_failed')
     .eq('metadata->>card_country', 'BR').eq('metadata->>currency', 'usd').limit(1)
-  if (failed.error || failed.data?.length) return null
+  if (failed.error || (!internalUsd && failed.data?.length)) return null
   const history = await db.from('events').select('id').eq('user_id', user.id)
     .in('name', ['payment_success', 'subscription_invoice_paid']).limit(1)
   if (history.error || !history.data) return null
-  return { country, paid: p.has_paid || history.data.length > 0 }
+  return { country, internalUsd, paid: p.has_paid || history.data.length > 0 }
+}
+
+export function paypalQuote(req: NextRequest, owner: string, tier: PayPalTier, internalUsd: boolean) {
+  if (!internalUsd) return checkoutPlanAmounts(req, async () => false, owner)
+  const searchParams = new URLSearchParams(req.nextUrl.searchParams)
+  searchParams.set('currency', 'usd')
+  searchParams.set('tier', tier)
+  return checkoutPlanAmounts({ headers: req.headers, cookies: req.cookies, nextUrl: { searchParams } }, async () => false, owner)
 }
 
 export async function screenTerms(req: NextRequest, db: PaymentDb, user: User, tier: PayPalTier, billing: PayPalBilling, rule: RegraDoCredito) {
@@ -53,7 +63,7 @@ export async function screenTerms(req: NextRequest, db: PaymentDb, user: User, t
   }
   const audience = await paypalAudience(req, db, user, PAYPAL_NA_TELA_0101)
   if (!audience) return null
-  const price = await checkoutPlanAmounts(req, async () => false, user.id)
+  const price = await paypalQuote(req, user.id, tier, audience.internalUsd)
   if (!price || price.settlement !== 'usd' || ((!recovery || q.has('first') || q.has('full')) &&
       (price.first !== Number(q.get('first')) || price.full !== Number(q.get('full')))) || price.full !== paypalPlanMinor(tier, billing) ||
       (audience.paid && price.first !== price.full) || price.first <= 0 || price.first > price.full) return null

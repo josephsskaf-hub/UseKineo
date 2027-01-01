@@ -1,5 +1,6 @@
 'use client'
 
+import { PayPalRefundTerms } from '@/components/billing/PayPalButton0101'
 import { useInterfaceLanguage } from '@/components/InterfaceLanguage'
 import { KineoBrandIcon } from '@/components/KineoBolt'
 import { depoisDePagar } from '@/lib/ui/interface/depoisDePagar'
@@ -274,6 +275,10 @@ export default function CheckoutSuccessPage() {
           {checkoutReady ? <>
             {!packPurchase && <h2>{renewalNoticePlanLabel(accountPlan)}</h2>}
             <p className="vp-preco"><strong>{credits?.toLocaleString()}</strong> <span>{c.credits}</span></p>
+            {current?.paypalMonthly && <>
+              <p lang="en">Paid USD {(current.paypalMonthly.first / 100).toFixed(2)} with PayPal. Renews at USD {(current.paypalMonthly.full / 100).toFixed(2)}/month unless canceled in <Link href="/account?tab=billing">Account</Link>.</p>
+              <PayPalRefundTerms />
+            </>}
             {destination ? <Link href={destination} replace className="vp-botao" data-kineo={resume ? 'checkout-success-resume-wall-v1' : 'checkout-continue'}
               onClick={() => {
                 if (isAutopilot) void trackEvent('autopilot_checkout_handoff_clicked', {

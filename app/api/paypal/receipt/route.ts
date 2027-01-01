@@ -6,7 +6,7 @@ import { paymentWasReversed } from '@/lib/payments/alternative'
 export const dynamic = 'force-dynamic'
 
 export async function GET(req: NextRequest) {
-  const reply = (paid: boolean, status = 200) => NextResponse.json({ paid },
+  const reply = (paid: boolean, status = 200, paypalMonthly?: { first: number; full: number }) => NextResponse.json({ paid, paypalMonthly },
     { status, headers: { 'Cache-Control': 'private, no-store' } })
   const ref = req.nextUrl.searchParams.get('ref')
   if (!ref || !/^[a-f0-9-]{36}$/.test(ref)) return reply(false, 403)
@@ -24,5 +24,12 @@ export async function GET(req: NextRequest) {
     payment = sale.data.metadata
   } else if (row.data.name !== 'payment_success' || !payment.paypal_capture_id) return reply(false, 403)
   if (payment.provider !== 'paypal' || !payment.payment_id) return reply(false)
-  return reply(!await paymentWasReversed(db, 'paypal', payment.payment_id))
+  if (await paymentWasReversed(db, 'paypal', payment.payment_id)) return reply(false)
+  if (row.data.name === 'paypal_subscription_terms') {
+    const { first, full, billing } = row.data.metadata
+    if (billing !== 'monthly' || payment.currency !== 'usd' || payment.amount_total !== first ||
+        !Number.isSafeInteger(first) || !Number.isSafeInteger(full) || first <= 0 || first > full) return reply(false)
+    return reply(true, 200, { first, full })
+  }
+  return reply(true)
 }

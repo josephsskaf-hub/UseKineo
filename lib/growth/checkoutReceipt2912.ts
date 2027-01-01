@@ -8,6 +8,7 @@ import { editorAttemptId } from '@/lib/create/editorAttempt'
 import { attemptParam, attemptPattern, one } from './episodeAttempt1212'
 
 export type CheckoutReceipt = {
+  paypalMonthly?: { first: number; full: number }
   sessionId: string
   actor: string
   mode: 'subscription' | 'payment'
