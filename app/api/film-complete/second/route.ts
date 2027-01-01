@@ -45,10 +45,12 @@ export async function POST(req: NextRequest) {
       ? await deviceFilmSignal(db, user.id, user.email) : undefined
     if (!secondEligible(p.plan, p.has_paid, p.video_credits, !!films.data.length, !!device, rule)) return reply({}, 409)
     const language = resolveNarrationLanguage(narrationLanguage(body.language) ?? 'en', idea).language
-    const order = await prepareSecond(db, user.id, idea, language, device, ioDaContinuacao(user.id, Date.now()))
+    // Leave a few seconds after the writers for the last content check, the save and the lease.
+    const order = await prepareSecond(db, user.id, idea, language, device, ioDaContinuacao(user.id, Date.now() - 7_000))
     if (order === 'writing') return reply({ writing: true }, 202)
     if (order === 'daily') return reply({ reason: 'daily_previews' }, 429)
     if (order === 'limit') return reply({}, 429)
+    if (order === 'unsafe') return reply({ reason: 'unsafe' }, 422)
     if (!order) return reply({}, 422)
     if (!canCheckoutFilm(order, user.id)) return reply({ paid: order.id })
     return reply({ order: secondSummary(order), photo })

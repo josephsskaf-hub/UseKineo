@@ -193,7 +193,7 @@ await deviceRoute()
 
 async function audience(raw) {
   const w = world()
-  let delivered = false, writes = 0, shots = 0
+  let delivered = false, writes = 0, shots = 0, safe = true
   const files = new Set()
   w.db.storage = {
     getBucket: async () => ({ data: { public: false } }),
@@ -212,7 +212,7 @@ async function audience(raw) {
     '@/lib/freeWeeklyFilmGrant': { hasMatureFreeDelivery: async (_, owner) => owner === OTHER && delivered },
     './fotoDeCena2912': { fotoDeCena: async (_, shot) => { shots++; assert.equal(shot.query, 'lantern'); return { ext: 'jpg' } } },
     '@/lib/filmComplete/continuacaoIo2912': { ioDaContinuacao: () => ({
-      now: Date.now, allowed: async () => true, write: async () => { writes++; return raw },
+      now: Date.now, allowed: async () => safe, write: async () => { writes++; return raw },
     }) },
   } })
   const { POST } = local(route)
@@ -266,6 +266,12 @@ async function audience(raw) {
   const photo = { photo: preview.order.id }
   assert.equal((await call(photo)).status, 403)
   assert.equal(shots, 0)
+  safe = false
+  const refused = await call({ idea: 'Another story' })
+  assert.equal(refused.status, 422)
+  assert.equal((await refused.json()).reason, 'unsafe')
+  assert.equal(writes, 2)
+  safe = true
   const { utcDay, uuidFrom } = w.load('lib/freeRedo/core.ts')
   const day = utcDay(Date.now())
   const ids = new Set(w.tables.events.map(e => e.id))
@@ -487,7 +493,7 @@ async function writing(raw, overrides = {}) {
     })
     assert.equal(n, replies.length)
     if (ok) assert.ok(order?.id)
-    else assert.equal(order, null)
+    else assert.equal(order, reasons.every(r => r === 'unsafe') ? 'unsafe' : null)
     const events = test.tables.events
     assert.equal(events.filter(e => e.name === 'film15_full_intent').length, Number(ok))
     assert.equal(events.filter(e => e.name === 'second_film_writing').length, 0)
@@ -640,6 +646,7 @@ async function waitScreen(original = false) {
       calls++
       if (!status) throw Error()
       if (status === 202) return new Promise(() => {})
+      if (status === 'unsafe') return Response.json({ reason: status }, { status: 422 })
       return Response.json({}, { status })
     }
     await t.montar(React.createElement(t.m(box).default, { actor: USER, suggestion: idea, immediate: true }))
@@ -654,7 +661,7 @@ async function waitScreen(original = false) {
     Date.now = () => now
     globalThis.setTimeout = (fn, ms) => { timers.set(fn, now + ms); return fn }
     globalThis.clearTimeout = fn => timers.delete(fn)
-    for (const code of [422,503,0,429,409,400,401,403,500,200]) {
+    for (const code of [422,503,0,429,409,400,401,403,500,200,'unsafe']) {
       const { t, calls, submissions } = await tab(code)
       await advance(t, 999)
       assert.equal(calls(), 1)

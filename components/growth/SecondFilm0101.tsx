@@ -182,8 +182,10 @@ function Composer({ actor, suggestion, video, children, language, immediate, dev
         received = true
         if (signal.aborted) return
         if (!result.ok) {
-          if ((result.status === 422 || result.status === 503) && retry()) return
-          const daily = result.status === 429 && (await result.json().catch(() => null))?.reason === 'daily_previews'
+          const reason = (await result.json().catch(() => null))?.reason
+          if (signal.aborted) return
+          if ((result.status === 422 || result.status === 503) && reason !== 'unsafe' && retry()) return
+          const daily = result.status === 429 && reason === 'daily_previews'
           if (signal.aborted) return
           clear()
           fail(daily ? 'All scene previews for today are taken. Please try again tomorrow.' :
