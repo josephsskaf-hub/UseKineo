@@ -16617,11 +16617,6 @@ export default function GenerateClient({
     ? savedIdeas.list
     : episodiosDoPronto?.map(ep => ({ title: ep.title, prompt: ep.seed, angle: ep.rotulo ?? '' })) ?? null
   const episodeVoice = voiceMode === 'characters' ? voiceMode : undefined
-  const nextBox = secondLive && destaque && publicVideoId && notPaidProven && !playerFailed &&
-    secondEligible(commercialPlan, hasPaid || isStarter || isCreator || isStudio, credits, true, false, regraDaConta)
-  const nextIdea = (suggestedFilm && suggestedFilm.video === publicVideoId && suggestedFilm.text) ||
-    filmIdeas?.[0]?.prompt || episodiosDoPronto?.[0]?.seed || (nextEpisode?.parentId === publicVideoId && nextEpisode?.title) ||
-    `What happens next in “${analysis?.title || prompt.slice(0, 120)}”?`
   const ideiaCurta = duration === 15 ? episodiosDoPronto?.[0] : undefined
   const continuacao = mostrarEpisodio && telaDoFluxo === 'ready' && !showFilmNextSteps && publicVideoId ? {
     aguardando: !ideiaCurta && nextEpisodeLoading && !editionNextStory,
@@ -16642,6 +16637,11 @@ export default function GenerateClient({
   } : undefined
   const capaDaSerie = recentVideos?.find(video => video.id === publicVideoId)?.thumbnail_url ||
     premiereItems.find(i => i.posterLimpo && i.posterUrl)?.posterUrl
+  const nextBox = secondLive && destaque && publicVideoId && notPaidProven && !playerFailed &&
+    secondEligible(commercialPlan, hasPaid || isStarter || isCreator || isStudio, credits, true, false, regraDaConta)
+  const nextIdea = (suggestedFilm && suggestedFilm.video === publicVideoId && suggestedFilm.text) ||
+    filmIdeas?.[0]?.prompt || episodiosDoPronto?.[0]?.seed || (nextEpisode?.parentId === publicVideoId && nextEpisode?.title) ||
+    `What happens next in “${analysis?.title || prompt.slice(0, 120)}”?`
 
   return naLingua(
     // KINEO-CONTENT-REDESIGN-2026-07-10 (Joseph) — the "miolo": wider canvas
@@ -19140,10 +19140,10 @@ export default function GenerateClient({
                   <span aria-hidden="true">⬇</span> {readyLabels?.download ?? 'Download'} MP4
                 </a>
               </>}
-              followUp={<>{nextBox && publicVideoId ?
+              followUp={<>{readyOfferForFilm(nextBox && publicVideoId ?
                 <SecondFilm actor={initialUserId} video={publicVideoId} language={language} suggestion={nextIdea}>
                   {fullVersionOfferEligible ? link => <FilmReadyFullVersionUpsell videoId={publicVideoId} actor={initialUserId} umaOferta freeFilmSeconds={finalVideoSeconds ?? duration} differentFilm={link} /> : undefined}
-                </SecondFilm> : readyOfferForFilm(<>
+                </SecondFilm> : <>
                 {renderDownloadUpsell('top')}
                 {/* KINEO-FUNIL2-0112 — com o cartão do download limpo na tela, o "Make another film" sai: uma oferta só. */}
                 {showReadyOffer && !sameFilmRequested && !readyPlansBelowPlayer && (

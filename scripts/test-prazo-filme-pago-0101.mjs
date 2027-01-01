@@ -9,7 +9,7 @@ const origin = 'https://local.invalid', minute = 60000, secret = 'offline-fixtur
 const waiting = "Your film is next. We'll start it in a moment."
 const refunded = "We couldn't start your film. Your credits are back in your account: start it again from here."
 
-async function setup({ second = true, code = 503, overrides = {}, delay = 0 } = {}) {
+async function setup({ second = true, code = 503, overrides = {}, delay = 0, failures = 0, adjusted = false } = {}) {
   const w = world(overrides), s = w.service, db = w.db
   const claims = w.load('lib/cinematic/claim.ts')
   const initial = await s.createFilmCompleteIntent(db, USER, VIDEO, 'film_ready')
@@ -28,11 +28,16 @@ async function setup({ second = true, code = 503, overrides = {}, delay = 0 } = 
       return claims.sealPaidPreflight(db, secret, USER, intent.generationId, s.filmCompleteReserveCredits(intent))
     },
     reserve: async (_, { billingReference, userId, cost }) => {
-      if (!ledger.some(d => d.render_id === billingReference)) ledger.push({ render_id: billingReference, user_id: userId, amount: cost })
+      if (!ledger.some(d => d.render_id === billingReference)) ledger.push({ render_id: billingReference, user_id: userId, amount: cost,
+        kind: 'video', created_at: new Date(w.now).toISOString(), refunded_at: null })
       return 'reserved'
     },
     release: async ref => {
       refunds.push(ref)
+      if (refunds.length <= failures) {
+        if (refunds.length === 1) throw new Error('refund unavailable')
+        return 0
+      }
       const debit = ledger.find(d => d.render_id === ref)
       if (!debit || debit.refunded_at) return 0
       debit.refunded_at = new Date(w.now).toISOString()
@@ -44,6 +49,18 @@ async function setup({ second = true, code = 503, overrides = {}, delay = 0 } = 
       if (url.endsWith('/generate-script')) return original(url, init)
       const body = JSON.parse(init.body)
       attempts.push(body)
+      if (w.responseStatus === 422) {
+        const args = { db, secret, userId: USER, generationId: body.generationId, creditCost: ledger[0].amount,
+          quality: 'cinematic_ai', engine: 'seedance', fingerprint: 'a'.repeat(64) }
+        assert.equal((await claims.acquireCinematicClaim(args)).kind, 'acquired')
+        assert.ok((await claims.releaseCinematicClaim({ ...args, reason: 'narration_too_short_no_charge' })).ok)
+        w.tables.events.push({ user_id: USER, name: 'cinematic_dispatch_result', metadata: {
+          generation_id: body.generationId, total_posts: 0, attempted: 0, accepted: 0, ambiguous: 0, provider_spend_possible: false,
+        } })
+        if (adjusted) w.tables.events.push({ user_id: USER, name: 'admin_credits_granted', created_at: new Date(w.now).toISOString(),
+          metadata: { amount: ledger[0].amount } })
+        return Response.json({ narrationTooShort: true }, { status: 422 })
+      }
       if (w.responseStatus !== 200) return Response.json({ retry_after_ms: 900000 }, { status: w.responseStatus })
       const ref = s.filmCompleteBillingReference(USER, body.generationId)
       const debit = ledger.find(d => d.render_id === ref)
@@ -67,8 +84,13 @@ async function setup({ second = true, code = 503, overrides = {}, delay = 0 } = 
   await pay()
   assert.equal(ledger.length, 1)
   assert.equal(attempts.length, 1)
-  assert.ok(Date.parse(row().metadata.retry_after_at) - w.now <= 3 * minute)
-  assert.equal((await status()).waiting, true)
+  if (code === 422) {
+    assert.equal(row().metadata.http_status, 422)
+    assert.equal((await status()).neverSubmitted, true)
+  } else {
+    assert.ok(Date.parse(row().metadata.retry_after_at) - w.now <= 3 * minute)
+    assert.equal((await status()).waiting, true)
+  }
   return { w, db, s, claims, row, load, id, ledger, alerts, mails, refunds, attempts, starts, seals, status, pay, launch, cron, tab, restart, io }
 }
 
@@ -218,6 +240,86 @@ for (const second of [false, true]) {
   assert.ok(JSON.parse(mail[0].body).html.includes('/film-complete?intent=' + t.id))
   assert.ok(mail[0].headers['Idempotency-Key'].includes(intent.generationId))
 }
+async function refused(second, overrides = {}) {
+  const t = await setup({ second, code: 422, failures: 2, overrides })
+  const m = () => t.row().metadata
+  assert.equal(t.refunds.length, 1)
+  assert.equal(t.ledger[0].refunded_at, null)
+  assert.ok(!m().reserve_checked_at)
+  if (!second) m().reserve_checked_at = new Date(t.w.now).toISOString() // previous reconciliation
+  await t.cron()
+  assert.equal(t.refunds.length, 1)
+  t.w.now += minute
+  await Promise.all([t.cron(), t.cron(), t.tab()])
+  assert.equal(t.refunds.length, 2)
+  assert.equal(t.ledger[0].refunded_at, null)
+  assert.ok(!m().reserve_checked_at)
+  assert.equal(t.mails.length, 0)
+  t.w.now += minute
+  await t.cron()
+  assert.equal(t.refunds.length, 2)
+  t.w.now += minute
+  await Promise.all([t.tab(), t.cron(), t.cron()])
+  t.w.now += 60 * minute
+  await t.cron()
+  assert.deepEqual(t.refunds, Array(3).fill(t.ledger[0].render_id))
+  assert.ok(t.ledger[0].refunded_at && m().reserve_checked_at)
+  assert.equal(t.alerts.length, 1)
+  assert.deepEqual(t.mails, [[t.id, true]])
+  assert.equal(t.attempts.length, 1)
+  assert.equal((await t.status()).refunded, true)
+}
+for (const second of [false, true]) await refused(second)
+{
+  const t = await setup({ code: 422, adjusted: true })
+  for (let n = 0; n < 3; n++) { t.w.now += 10 * minute; await t.cron() }
+  assert.deepEqual([t.refunds.length, t.mails.length, t.alerts.length], [0, 0, 1])
+  assert.ok(!t.row().metadata.reserve_checked_at)
+}
+
+async function protectedOrder(scenario, overrides = {}) {
+  const t = await setup({ overrides })
+  const { generationId } = await t.load()
+  const event = (name, metadata = {}) => t.w.tables.events.push({ name, user_id: USER, session_id: generationId, metadata, created_at: new Date(t.w.now).toISOString() })
+  const video = () => t.w.tables.videos.push({ id: 'other', user_id: USER, render_id: 'other-render', status: 'completed',
+    video_url: 'https://local.invalid/saved', created_at: new Date(t.w.now).toISOString() })
+  t.row().metadata.state = 'failed'
+  if (scenario === 'delivered') { event('compose_submission_claim', { render_id: 'other-render' }); video() }
+  if (scenario === 'alternate') video()
+  if (scenario === 'grant') event('admin_credits_granted', { amount: t.ledger[0].amount })
+  if (scenario === 'refunded') t.ledger[0].refunded_at = new Date(t.w.now).toISOString()
+  if (scenario === 'rescue') event('rescued_film_persisted')
+  if (scenario === 'dispatch') event('cinematic_dispatch_result', { generation_id: generationId, total_posts: 1 })
+  if (scenario === 'amount') t.ledger[0].amount++
+  if (scenario === 'missing') t.ledger.pop()
+  if (scenario === 'unverified') {
+    await t.io.seal(t.db, await t.load())
+    t.w.tables.events.find(e => e.id === t.claims.cinematicClaimId(USER, generationId)).metadata.authority = 'invalid'
+  }
+  const prior = structuredClone(t.ledger)
+  for (let i = 0; i < 3; i++) { t.w.now += 72 * 60 * minute; await t.cron() }
+  assert.equal(t.refunds.length, 0, scenario)
+  assert.equal(t.mails.length, 0, scenario)
+  assert.deepEqual(t.ledger, prior)
+  const resolved = ['delivered', 'refunded'].includes(scenario)
+  assert.equal(!!t.row().metadata.reserve_checked_at, resolved, scenario)
+  assert.equal(t.alerts.length, resolved ? 0 : 1, scenario)
+}
+for (const scenario of ['delivered', 'alternate', 'grant', 'refunded', 'rescue', 'dispatch', 'amount', 'missing', 'unverified']) await protectedOrder(scenario)
+for (const [before, after, scenario] of [
+  ['!compose && isPaidPreflightRelease', 'false && isPaidPreflightRelease'],
+  ['2 ** (attempts - 1)', '1'],
+  ['if (prior.data?.length) return', ''],
+  ['grant.data?.length || ', '', 'grant'],
+  [' || videos.data?.length', '', 'alternate'],
+  ["if (observed.state === 'completed')", 'if (false)', 'delivered'],
+  ['if (debit?.refunded_at)', 'if (false)', 'refunded'],
+  ["if (!sealed) return 'claim_unverified'", '', 'unverified'],
+]) {
+  assert.ok(read(service).includes(before))
+  const overrides = { [service]: read(service).replace(before, after) }
+  await assert.rejects(scenario ? protectedOrder(scenario, overrides) : refused(false, overrides), { code: 'ERR_ASSERTION' }, before)
+}
 for (const [before, after] of [
   ['START_WINDOW = 30', 'START_WINDOW = 31'],
   ['text(m.first_refusal_at) || ', ''],
@@ -229,4 +331,4 @@ for (const [before, after] of [
   assert.ok(read(service).includes(before))
   await assert.rejects(timeout({ overrides: { [service]: read(service).replace(before, after) } }), { code: 'ERR_ASSERTION' }, before)
 }
-console.log('Paid film timeout, old orders, concurrent tabs, signed closure, refund confirmation, email, UI and restart passed with counterexamples')
+console.log('Paid film timeout, concurrent tabs, signed 422, retry, stale checks, manual adjustments, delivery, email and restart passed with counterexamples')

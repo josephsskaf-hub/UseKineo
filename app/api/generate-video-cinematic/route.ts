@@ -4853,7 +4853,8 @@ ${prompt}`) } catch { return null } })()
     const upfrontDebit = await ensureCinematicDebit(cost)
     if (!upfrontDebit.ok) {
       console.error('[cinematic] upfront debit failed:', upfrontDebit.error)
-      await releaseBirthClaim(!upfrontDebit.insufficient && await paidDispatch() ? 'upfront_debit_unconfirmed' : 'upfront_debit_rejected')
+      if (!upfrontDebit.insufficient && await paidDispatch()) await releaseBirthClaim('upfront_debit_unconfirmed')
+      else await releaseBirthClaim('upfront_debit_rejected')
       return NextResponse.json(
         {
           error: upfrontDebit.insufficient

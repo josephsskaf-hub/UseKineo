@@ -13,15 +13,20 @@ const RECUSADO = { script: 'HOOK: [Pexels: robot] Short.\nPAYOFF: [Pexels: gift]
 
 async function cenario(overrides, opts = {}) {
   const ctx = world(overrides)
+  const claims = ctx.load('lib/cinematic/claim.ts')
+  ctx.tables.credit_debits = []
   const s = { balance: STARTER, ledger: new Map(), spendTried: null, spendOk: null, routeCalls: 0, routeBodies: [], writerCalls: 0, k4: opts.kling4 ?? false }
   const charge = (key, cost) => {
     if (s.ledger.has(key)) return true // replay: o RPC idempotente não cobra de novo
     if (s.balance < cost) return false
-    s.balance -= cost; s.ledger.set(key, { amount: cost, refunded: false }); return true
+    const row = { render_id: key, user_id: USER, kind: 'video', amount: cost, refunded: false, refunded_at: null, created_at: new Date(ctx.now).toISOString() }
+    ctx.tables.credit_debits.push(row)
+    s.balance -= cost; s.ledger.set(key, row); return true
   }
   const live = (key) => s.ledger.has(key) && !s.ledger.get(key).refunded
   const io = {
     now: () => ctx.now, mint: ctx.io.mint,
+    seal: (db, intent) => claims.sealPaidPreflight(db, 'offline-fixture', USER, intent.generationId, ctx.service.filmCompleteReserveCredits(intent)),
     // flipKling4AfterPay: o pagamento (settle) vê a promo FECHADA; o início do filme, logo depois, já a vê aberta
     kling4Free: async () => { s.k4Calls = (s.k4Calls ?? 0) + 1; return opts.flipKling4AfterPay ? s.k4Calls > 1 : s.k4 },
     fetch: async (url, init) => {
@@ -49,7 +54,7 @@ async function cenario(overrides, opts = {}) {
   }
   if (opts.wired !== false) {
     io.reserve = async (_db, { billingReference, cost }) => (charge(billingReference, cost) ? 'reserved' : 'insufficient')
-    io.release = async (key) => { const r = s.ledger.get(key); if (!r || r.refunded) return 0; r.refunded = true; s.balance += r.amount; return r.amount }
+    io.release = async (key) => { const r = s.ledger.get(key); if (!r || r.refunded) return 0; r.refunded = true; r.refunded_at = new Date(ctx.now).toISOString(); s.balance += r.amount; return r.amount }
   }
   const intent = await ctx.service.createFilmCompleteIntent(ctx.db, USER, VIDEO, 'film_ready')
   ctx.pay() // o webhook concede o plano ANTES de chamar settleFilmComplete

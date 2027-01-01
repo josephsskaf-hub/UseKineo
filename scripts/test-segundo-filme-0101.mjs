@@ -80,11 +80,12 @@ function contracts(path, original, replacement) {
   assert.ok(get('app/api/stripe/checkout/route.ts').includes('Object.assign(checkoutMetadata, filmMetadata)'))
   assert.match(get(device), /eq\('outcome', 'activated'\)\.neq\('user_id', userId\)\.lt/)
   assert.match(get('lib/growth/filmeGratisNaCaixa.ts'), /if \(d.deviceFilm\) return false/)
-  assert.match(get('components/fluxoA/FilmeNoFluxo.tsx'), /const custo = c.deviceFilm \|\|/)
+  assert.match(get('components/fluxoA/FilmeNoFluxo.tsx'), /const custo = c\.checkingAccount \|\| c\.deviceFilm \|\|/)
   assert.match(get('components/create/CaixaNovaDoFilme.tsx'), /custo: c.deviceFilm \|\|/)
 }
 contracts()
 const changes = [
+  ['components/fluxoA/FilmeNoFluxo.tsx', 'c.checkingAccount || c.deviceFilm || gratis', 'c.checkingAccount || gratis'],
   [styles, 'min-height:44px', 'min-height:20px'],
   [styles, 'margin-bottom:var(--sf-keyboard,0px)!important', 'margin-bottom:0'],
   [reveal, ': second ? (', ": second && oferta !== 'none' ? ("],

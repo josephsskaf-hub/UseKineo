@@ -774,8 +774,22 @@ export async function acquireCinematicClaim(args: {
   return { kind: 'replay', claim: existing.claim, response: existing.claim.response }
 }
 
-// Compete for the same primary key as a late submission. A live worker, provider
-// response or any other terminal decision always wins over this timeout.
+// Only terminal decisions made before dispatch can stand in for the timeout seal.
+const preflightReleases = new Set([
+  'paid_start_timeout', 'narration_too_short_no_charge', 'long_dialogue_not_possible_no_charge',
+  'fala_curta_cliente_no_charge', 'dialogue_not_possible_no_charge', 'dialogue_no_engine_no_charge',
+  'film_engine_unavailable', 'film_complete_quality_unavailable', 'insufficient_available_credits',
+  'hold_audit_failed', 'balance_lookup_failed', 'global_daily_ai_cap', 'upfront_debit_rejected',
+])
+
+export function isPaidPreflightRelease(m: Record<string, unknown>, cost: number) {
+  return m.status === 'released' && m.credit_cost === cost && preflightReleases.has(stringValue(m.resolution_reason)) &&
+    !m.resolution_reference && !m.response && !m.completed_at &&
+    Array.isArray(m.fal_request_ids) && !m.fal_request_ids.length &&
+    Array.isArray(m.authorized_completed_urls) && !m.authorized_completed_urls.length
+}
+
+// Compete for the same primary key as a late submission. Never reopen a released claim.
 export async function sealPaidPreflight(db: SupabaseClient, secret: string, userId: string, generationId: string, creditCost: number) {
   if (!secret || !generationId.startsWith('filmcomplete-') || !validCinematicGenerationId(generationId)) return false
   const now = new Date().toISOString()
@@ -796,7 +810,7 @@ export async function sealPaidPreflight(db: SupabaseClient, secret: string, user
   const prior = await loadVerifiedCinematicClaim({ db, secret, userId, generationId })
   if (!prior.ok || !prior.claim) throw new Error('film_timeout_claim_invalid')
   const previous = prior.claim
-  if (previous.status === 'released') return previous.resolutionReason === reason
+  if (previous.status === 'released') return isPaidPreflightRelease(metadataForClaim(previous), creditCost)
   if (previous.status !== 'pending' || previous.resolutionReason !== 'paid_preflight_wait') return false
   const next = withSignature(secret, { ...previous, ...terminal })
   return (await updateClaim({ db, secret, previous, next })).ok

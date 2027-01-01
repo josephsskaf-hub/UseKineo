@@ -319,7 +319,7 @@ export default function FilmeNoFluxo({ c, preco, reference }: { c: CaixaNaMoldur
 
   const gratis = Boolean(c.firstFilmFree) && !advanced.surcharge
   const oferta = !c.deviceFilm && c.motor === MOTOR_PADRAO && !c.temFilmeGratis && !c.firstFilmFree && !c.checkingAccount && !advanced.starActive && !advanced.blocked ? publicStandardShortFilmLabel(c.duracao, c.formato) : null
-  const custo = c.deviceFilm || c.checkingAccount || gratis || preco === null ? null : hdLigado && hd ? hd.preco : preco + advanced.surcharge
+  const custo = c.checkingAccount || c.deviceFilm || gratis || preco === null ? null : hdLigado && hd ? hd.preco : preco + advanced.surcharge
   const confianca = c.firstFilmFree && !c.checkingAccount && !advanced.blocked && !advanced.surcharge ? CAIXA_NOVA_CONFIANCA_GRATIS : CAIXA_NOVA_CONFIANCA
   const titulo = roteiroNoLink && c.texto.trim() ? 'Your script is ready' : isChatGpt ? (c.firstFilmFree ? 'Paste your ChatGPT script — your first 15s film is free' : 'Paste your ChatGPT script') : 'What do you want to make?'
   const longe = c.texto.length > c.limiteMax * .8
