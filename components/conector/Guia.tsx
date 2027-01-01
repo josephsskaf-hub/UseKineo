@@ -59,7 +59,7 @@ export function Passos4() {
 /** Uma frase pronta para começar. */
 export function Frase1() {
   const p = { ...(PAREDE.find((x) => x.id === 'farol') ?? PAREDE[0]), segundos: 15 } as unknown as PedidoDaParede // 15 s: cabe no crédito de uma conta nova
-  const texto = frase(p, 'claude')
+  const texto = frase(p)
   return <section className="cnx-comece" aria-labelledby="cnx-comece-titulo">
     <h2 id="cnx-comece-titulo">Start with this sentence.</h2>
     <blockquote><Frase texto={texto} /></blockquote>
@@ -99,7 +99,7 @@ export function NaoServe() {
       <li>You have a podcast or a webinar and want the best parts cut out of it.</li>
       <li>You want one person talking to the camera for the whole video.</li>
       <li>You want to move every cut by hand on a timeline.</li>
-      <li>You need the film to play inside the chat.</li>
+      <li>You need the film to play inside Claude.</li>
     </ul>
   </section>
 }
