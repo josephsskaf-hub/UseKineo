@@ -15,6 +15,9 @@ import { directNarratedShots } from '@/lib/cinematic/shotFidelity'
 import { retiredVideoModel, standardFilmSupported, unavailableFilm } from '@/lib/cinematic/newFilmPolicy'
 import { checkedPair } from '@/lib/kidsCartoon/pair1312'
 import { fichasPelosPlanos3012, ligada3012, type Pessoa3012 } from '@/lib/cinematic/fichaPelosPlanos3012'
+import { lerTomadas0101, medirTomadas0101, blocos0101 } from '@/lib/cinematic/tomadaLonga0101'
+import { custoOmniMultiBloco0612 } from '@/lib/cinematic/omniMultiBloco0612'
+import { OMNI_MULTIBLOCO_DESPACHO_VERSAO } from '@/lib/cinematic/omniMultiBlocoDespacho0612'
 import { montarBlocosOmni0612 } from '@/lib/cinematic/omniMultiBloco0612'
 import { semFamosoNoTextoDoMotor2511 } from '@/lib/hollywood/realPeople' // KINEO-FAMOSO-FORA-DO-TEXTO-2511
 import { narrationWordCount } from '@/lib/textLanguage' // KINEO-IDIOMAS-FORMATOS-2410
@@ -1920,6 +1923,25 @@ async function manipularPost(req: NextRequest): Promise<NextResponse> {
     }
     // KINEO-DESENHO-FALA-PUBLICO-2412 — `como_cliente` no dry_run da casa: o pedido anda com o e-mail neutro (nenhuma chave da casa) até o relatório do ensaio, que não gasta.
     // Antes da troca de e-mail do ensaio e de qualquer conversão do filme curto para vertical.
+    const pedidoLongo0101 = (body as { tomada_longa_0101?: unknown })?.tomada_longa_0101 !== undefined && typeof lerTomadas0101 === 'function'
+      ? lerTomadas0101(body, !isServiceJob && contaDaCasaExata2511(user.email)) : null
+    if (pedidoLongo0101 && 'error' in pedidoLongo0101) return NextResponse.json({ ...pedidoLongo0101, charged: false }, { status: 422 })
+    const longa0101 = pedidoLongo0101
+    if (longa0101) {
+      const medida = medirTomadas0101(longa0101)
+      if (!medida || medida.reason) return NextResponse.json({ error: 'Invalid action timing.', ...medida, charged: false }, { status: 422 })
+      const texto = String(body.prompt)
+      if (decideSexualContentRefusal(texto).refuse || mentionsRealPerson(texto) ||
+          !(await moderateContent({ surface: 'script', stage: 'input', userId: user.id, text: texto, meta: { route: 'generate-video-cinematic' } }).catch(() => null))?.ok)
+        return NextResponse.json({ error: 'Check the script and visuals.', charged: false }, { status: 422 })
+      if (body.dry_run === true) {
+        const blocos = blocos0101(longa0101, medida, longa0101.personagem === 'ficha' ? ['<sheet>'] : ['<opening 1>', '<opening 2>'])
+        return NextResponse.json({ dry_run: true, charged: false, duration: 30, tomada_longa_0101: medida,
+          scene_prompts: blocos.map(b => b.input.prompt), scene_fal_inputs: blocos.map(b => b.input), fal_models: blocos.map(b => b.model), clip_seconds: [15, 15] })
+      }
+      body = { ...body, prompt: longa0101.narracao, script_mode: 'verbatim', allow_shorter_duration: false }
+    }
+
     const soma3112 = Number(body.duration) === 15 && (body as {voice_mode?:unknown}).voice_mode === 'characters' && typeof contextoDaConversa3112 === 'function' ? contextoDaConversa3112(body,user.email) : undefined
     const formato3112 = body as { aspect?: unknown; aspect_ratio?: unknown; voice_mode?: unknown }
     const movimento3112 = vertical3112(formato3112) && conversaComMovimento3112(user.email, body.como_cliente, body.conversa_com_movimento_3112)
@@ -2722,7 +2744,7 @@ ${prompt}`) } catch { return null } })()
     if (verbatim && parsedScript.narration && !paidKling4 && faladoPedido2511 !== true && body.script_mode !== 'ai') {
       const motorRecusa1112 = typeof body.engine === 'string' ? body.engine : null
       const recusa1112 = recusaPorFalaMaior1112({ speechSeconds: narrationFitAt(parsedScript.narration, duration, narrationRate).speech, requestedSeconds: duration, duracoes: supportedDurationsFor(motorRecusa1112) })
-      if (recusa1112 && !pronta2912) {
+      if (recusa1112 && !pronta2912 && !(typeof longa0101 !== 'undefined' && longa0101)) {
         const temBotao2312 = !recusa1112.nenhumaCabe && recusa1112.precisa <= MAX_NEW_FILM_SECONDS // ROTEIRO-LONGO-2312 — 90 s existe para a API, mas nenhuma tela o oferece
         await writeServerEvent({ name: 'narration_guard_blocked', userId: user.id, path: '/api/generate-video-cinematic', metadata: { engine: motorRecusa1112, reason: 'script_too_long_for_duration', version: 'fim_inteiro_1112_recusa', requested_seconds: duration, speech_seconds: recusa1112.falaSegundos, needed_seconds: recusa1112.precisa, fits_any_duration: !recusa1112.nenhumaCabe, dry_run: body.dry_run === true } })
         return NextResponse.json({ error: mensagemDaRecusaPorFalaMaior1112(recusa1112.precisa, temBotao2312 ? undefined : { falaSegundos: recusa1112.falaSegundos, pedida: duration }), reason: 'script_too_long_for_duration', requested_seconds: duration, speech_seconds: recusa1112.falaSegundos, needed_seconds: recusa1112.precisa, ...(temBotao2312 ? { suggestedDuration: recusa1112.precisa } : { fits_any_duration: !recusa1112.nenhumaCabe }), retryable: false, charged: false }, { status: 422 })
@@ -3563,7 +3585,7 @@ ${prompt}`) } catch { return null } })()
     const claimFingerprint = cinematicRequestFingerprint({
       ...(contaDaCasaNoEnsaio2412 ? { como_cliente: true } : {}),
       ...(tela2812?.linhas ? { tela_do_fim_2812: tela2812.linhas } : {}),
-      prompt: promptDoPedido, // KINEO-RECONEXAO-MESMO-PEDIDO-1311 — o pedido da pessoa, não o roteiro reescrito (muda a cada chamada)
+      prompt: typeof longa0101 !== 'undefined' && longa0101 ? JSON.stringify(longa0101) : promptDoPedido, // KINEO-RECONEXAO-MESMO-PEDIDO-1311 — o pedido da pessoa, não o roteiro reescrito (muda a cada chamada)
       duration,
       engine: claimEngine,
       language: narrationLanguageCode(body.language) ?? 'en', // KINEO-IDIOMAS-15
@@ -3782,7 +3804,7 @@ ${prompt}`) } catch { return null } })()
     }
 
     const audioNoClique = (resp: Record<string, unknown>) => {
-      const somenteCatalogo = (resp.kling4_paid as Record<string, unknown> | undefined)?.version === 'kling4_paid_2810'
+      const somenteCatalogo = !!resp.tomada_longa_0101 || (resp.kling4_paid as Record<string, unknown> | undefined)?.version === 'kling4_paid_2810'
       if (body.dry_run === true || (somenteCatalogo && !musicaDaHistoriaLigada())) return Promise.resolve(false)
       return agendarAudioNoClique({ generationId, userId: user.id, quality: claimQuality, response: resp, bodyVertical: body.vertical, bodyLanguage: body.language,
         ...(musicaDaHistoriaLigada() ? { somenteCatalogo, look: explicitFilmLook, roteiro: promptDoPedido, original: body.original_idea,
@@ -4405,6 +4427,7 @@ ${prompt}`) } catch { return null } })()
     }
     if (verbatim && parsedScript.narration && !paidKling4 && !faladoNoPortao2511) {
       let fit = narrationFitAt(parsedScript.narration, duration, narrationRate)
+      if (typeof longa0101 !== 'undefined' && longa0101) fit = { ...fit, ok: true, missingWords: 0 }
       if (!fit.ok && pronta2912) fit = { ...fit, ok: true, missingWords: 0 }
       // FALA-GRATIS-ANTES-2312 — no filme de 15 s, poucas palavras compridas enchem a voz: sem isto, quem encurta até o número que a recusa da fala longa sugere ouviria "curto demais".
       if (!fit.ok && duration === SEEDANCE_SHORT_SECONDS && isSeedance15(typeof body.engine === 'string' ? body.engine : null) && letrasEnchem(parsedScript.narration, duration * minCoverageFor(duration) * Math.min(1, parsedScript.speed ?? 1), narrationLanguage.language)) fit = { ...fit, ok: true, missingWords: 0 }
@@ -4771,6 +4794,25 @@ ${prompt}`) } catch { return null } })()
       return NextResponse.json({ dry_run: true, charged: false, fala_2511: { ...fala_2511, motor_da_chave: motor } })
     }
     tempos2912.fim('admissao')
+    let pronta0101
+    if (typeof longa0101 !== 'undefined' && longa0101) {
+      const parar = async (reason: string, dados = {}, status = 422) => {
+        await releaseBirthClaim(reason)
+        return NextResponse.json({ error: reason, reason, charged: false, ...dados }, { status })
+      }
+      if (duration !== 30 || aspectRequested !== '9:16' || estrelaAtiva || hd1080Decisao.ligado || faladoPedido2511 || privatePair)
+        return parar('tomadas_formato')
+      const { narracao } = longa0101
+      let chaveVoz = ''
+      const leitor = abrirVozDoLongo2612({ ligada: true, verbatim: true, velocidadeDoRoteiro: 1, vertical: body.vertical,
+        voz: vozCurta, lingua: narrationLanguage.language, qualidade: String(claimQuality), genero: generoPedido0112,
+        alvoSegundos: 30, casa: true, chaveUnica0101: k => { chaveVoz = k } })
+      const voz = await leitor.esperar(narracao, 60_000)
+      const medida = voz && medirTomadas0101(longa0101, voz)
+      if (!medida) return parar('voz_sem_medida')
+      if (medida.reason) return parar(medida.reason, medida)
+      pronta0101 = { medida, leitor, chaveVoz }
+    }
     const upfrontDebit = await ensureCinematicDebit(cost)
     if (!upfrontDebit.ok) {
       console.error('[cinematic] upfront debit failed:', upfrontDebit.error)
@@ -4793,6 +4835,80 @@ ${prompt}`) } catch { return null } })()
     // KINEO-SAIDA-REGIAO-2026-10-07 (a) — o filme grátis de região foi GASTO neste render (débito confirmado). Falha depois = estorno, e o filme volta.
     tempos2912.fim('debito')
     if (regionFreeFilmAdmitted) await writeServerEvent({ name: REGION_FREE_FILM_USED_EVENT, userId: user.id, path: '/api/generate-video-cinematic', metadata: { generation_id: generationId, quality: costQuality, seconds: duration, cost, balance_after: upfrontDebit.balance, country: paisDoRequest(req.headers) } }) // KINEO-SAIDA-REGIAO-2026-10-07
+    if (typeof longa0101 !== 'undefined' && longa0101 && typeof pronta0101 !== 'undefined' && pronta0101) {
+      const { medida, leitor, chaveVoz } = pronta0101
+      const { narracao, partes, ficha } = longa0101
+      const parar = async (reason: string, status = 422) => {
+        const refunded = await releaseBirthClaim(reason)
+        return NextResponse.json({ error: reason, reason, refunded }, { status })
+      }
+      const seed = deterministicSeed(billingReference)
+      const estilo = deriveStyleAnchor(narracao, styleSuffix, 'photoreal', body.original_idea)
+      const retrato = promptDaFolha(ficha, estilo)
+      const gerar = (extra: string, k: number) => generateCinematicSceneStill({ scenePrompt: retrato + extra,
+        styleSuffix: '', seed: seed + k, pollWindowMs: 15_000, aspect: '9:16' })
+      const url = await gerar('', 0).catch(() => null)
+      if (!url) return parar('sem_folha')
+      const forma = formaNoFilme(FORMA_DA_FOLHA_2511, user.email)
+      const folha = await julgarAFolha({ ficha, url, filmeFotorreal: true, lookPhrase: estilo.lookPhrase, forma },
+        { ler: (descricao, u) => lerAFolha(descricao, u, { forma }), gerar: instrucao => gerar(instrucao, 1) }).catch(() => null)
+      if (!folha?.url || !(await moderateContent({ surface: 'estrela', stage: 'output', userId: user.id, text: retrato,
+        imageUrls: [folha.url], meta: { engine: 'personagem:seedance' } }).catch(() => null))?.ok) return parar('folha_reprovada')
+      const referencia = folha.url
+      qualitySnapshot = { version: FILM_QUALITY_VERSION, sourceGenerationId: generationId, characters: snapshotCast([ficha], null),
+        style: { ...estilo }, characterReferences: [{ nome: ficha.nome, url: referencia }], approvedStills: [],
+        characterSheet: ficha.canonica, styleSheet: estilo.lookPhrase + estilo.suffix, environmentSheet: null,
+        portraitUrl: null, environmentUrl: null, provenance: 'snapshot', missing: [] }
+      const critico = novoFilmeDoCritico('enforce', { prazo: Date.now() + PERSONAGEM_CRITICO_PRAZO_MS })
+      const fotos = longa0101.personagem === 'ficha' ? [referencia] : await Promise.all(partes.map(async (p, indice) => {
+        const mostra = p.acoes[0] + ' ' + p.lugar
+        const visual = promptDaFotoComFolha2612(mostra, [ficha], '9:16')
+        const editar = (prompt: string, pollWindowMs: number) => gerarStillComFolha({ prompt, imageUrls: [referencia],
+          aspect: '9:16', userId: user.id, engine: 'personagem:seedance', pollWindowMs, fichas: [ficha] })
+        const foto = await editar(visual, 40_000)
+        if (!foto.url) return null
+        const j = await criticarStill({ indice, url: foto.url, mostra, fala: p.falas[0], prompt: visual, seed,
+          referencia: { url: referencia, descricao: ficha.canonica } }, { filme: critico, tetoCenaMs: PERSONAGEM_CRITICO_TETO_CENA_MS,
+          janelaRegeracaoMs: PERSONAGEM_REGERACAO_JANELA_MS, minRegeracaoMs: PERSONAGEM_REGERACAO_MIN_MS,
+          gerarStill: (novo, _, ms) => editar(novo, ms) })
+        stillDecisionReports.push(j.relato)
+        if (!j.relato.tentativas.some(t => t.url === j.url && t.veredito === 'PASS')) return null
+        qualitySnapshot?.approvedStills.push({ url: j.url, prompt: visual, voiceover: p.falas[0], characterNames: [ficha.nome] })
+        return j.url
+      }))
+      if (fotos.some(u => !u) || new Set(fotos).size !== fotos.length) return parar('abertura_reprovada')
+      const blocos = blocos0101(longa0101, medida, fotos as string[])
+      const reservas = blocos.map(b => reservaLongo3112(b, b.input, []))
+      if (reservas.some(r => !r)) return parar('sem_reserva')
+      const envios: number[] = []
+      const envio = await enviarFalaLonga2412([blocos[0], blocos[1]], {
+        enviar: b => submitGeminiTrialVideo(b.input as unknown as EntradaGeminiSimples, { apiKey: process.env.FAL_KEY ?? '',
+          prazoDoReciboMs: 30_000, onPost: () => { envios.push(Date.now()); tempos2912.envio(); ctxDespacho().totalPosts++ } }, b.model),
+        recusado: e => e instanceof GeminiRecusadoNoEnvio,
+        cancelar: job => cancelarGeminiNaFal(job.requestId, { apiKey: process.env.FAL_KEY ?? '' }),
+      })
+      if ('motivo' in envio) {
+        cinematicSubmissionUncertain = envio.ambiguo
+        return parar(envio.motivo, 503)
+      }
+      providerSubmissionMayExist = true
+      tempos2912.aceito()
+      return publishCinematicResponse({
+        mode: 'cinematic_ai', freeTrial: false, generationId, prompt, duration, requested_duration: requestedDuration,
+        aspect: aspectRequested, autofit_down: false, scenes: blocos.map(b => 'Block ' + b.indice + '/2 (15s)'),
+        standard_timing_v1: true, scene_captions: partes.map(p => p.texto.slice(0, 120)), voiceover_script: narracao,
+        language: narrationLanguage.language, fal_request_ids: envio.ids, fal_model: envio.models[0], fal_models: envio.models,
+        scene_prompts: blocos.map(b => b.input.prompt), scene_fal_inputs: blocos.map(b => b.input), quality: claimQuality,
+        verbatim: true, speed: 1, ...leitor.assinada(), ...(generoPedido0112 && { narration_gender: generoPedido0112 }),
+        visual_mode: formatoVisual.modo, contrato_modo: 'character_story', contrato_palavra_inteira: true, casa_2612: true,
+        narrado_3112: true, reservas_3112: reservas, ativar_vidu_3112: acessoVidu3112(true, body).ativo, envios_blocos_3112: envios,
+        clip_seconds: [15, 15], clip_word_starts: kling25SceneWordStarts(narracao, partes.map(p => p.texto)),
+        omni_multibloco_0612: { versao: OMNI_MULTIBLOCO_DESPACHO_VERSAO, blocos_qtd: 2, blocos_segundos: [15, 15],
+          custo_est_usd: custoOmniMultiBloco0612(30, { comFolha: true })?.totalUsd },
+        tomada_longa_0101: { ...medida, chaveVoz },
+      }, envio.ids, envio.models)
+    }
+
 
     // ═══ V2-PRECO-DA-DURACAO-ENTREGUE-2026-09-23 — autorização nominal do fundador ("vai v2 e v3", 23/09, trava 8.2) ═══
     // O `cost` é assinado no claim com a duração PEDIDA e não pode mudar aqui (KINEO-DEBITO-DEPOIS-DA-TRAVA: mudar o preço

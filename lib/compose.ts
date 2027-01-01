@@ -360,6 +360,7 @@ export interface ComposeInputs {
   seedanceShortFilm?: boolean
   /** KINEO-OMNI-MULTIBLOCO-FIM-SEM-RECICLAR-0612 — claim assinado do despacho Gemini Omni em blocos: termina no fim da filmagem útil ou da voz, sem TIKTOK-61 nem reciclagem do bloco 1. */
   omniMultiBloco?: boolean
+  corte0101?: number
   /** KINEO-FIM-CASA-2612 — o filme é da conta da casa: valem as peças do fim que ainda estão em 'casa'. Só o servidor diz. */
   fimDaCasa2612?: boolean
   narracaoPronta2912?: boolean
@@ -2604,6 +2605,7 @@ export function buildCreatomateSource({
   aspect,
   clipSeconds = null, // KINEO-KLING25-PLANOS-5S-2026-09-28
   clipSpeech = null, // KINEO-KLING25-PLANOS-5S-2026-09-28 (revisão adversarial)
+  corte0101,
 }: ComposeInputs): Record<string, unknown> {
   // KINEO-MULTIFORMATO-2026-09-02 — primeira linha do builder, antes de
   // qualquer elemento ser montado. Sem `aspect` no input isto resolve para
@@ -2715,6 +2717,12 @@ export function buildCreatomateSource({
   if (!hasAvatar && !fimOmniMultiBloco0612.bloqueiaTikTok61 && typeof duration === 'number' && duration >= 60 && totalDuration < 61.5) {
     console.log(`[compose] TIKTOK-61: total ${totalDuration}s abaixo do piso com pedido de ${duration}s — esticado para 61.5s`)
     totalDuration = 61.5
+  }
+  const duas0101 = typeof corte0101 === 'number' && corte0101 > 0 && cleanClips.length === 2 && arquivos2612?.length === 2 && arquivos2612.every(s => s === 15)
+  if (duas0101 && typeof corte0101 === 'number') {
+    totalDuration = 30
+    whisperWords = whisperWords?.map(w => w.start < corte0101 ? w :
+      { ...w, start: 15 + (w.start - corte0101), end: 15 + (w.end - corte0101) })
   }
   // Avatar mode can render with ZERO stock clips (talking head carries the
   // whole video); every other mode still requires clips.
@@ -3048,6 +3056,9 @@ export function buildCreatomateSource({
       }) // KINEO-K4-FIM-SEM-VOLTA-0111
       t = round3(t + len) // KINEO-K4-FIM-SEM-VOLTA-0111
     } // KINEO-K4-FIM-SEM-VOLTA-0111
+  } else if (typeof duas0101 !== 'undefined' && duas0101) {
+    cleanClips.forEach((source, i) => elements.push({ type: 'video', track: 2, time: i * 15,
+      duration: 15, source, fit: 'cover', volume: '0%', loop: false }))
   } else if (signedClipSeconds) {
     // ═══ KINEO-KLING25-PLANOS-5S-2026-09-28 — clipes com comprimento assinado (Kling 2.5: 5 s; 10 s acima do teto) ═══
     // planCappedClipTimeline garante trim_start + duração ≤ segundos do clipe em todo trecho; por isso loop:false — o
@@ -3428,7 +3439,10 @@ export function buildCreatomateSource({
   const audioDuration = round3(
     masterDuration && masterDuration > minPlausibleAudio ? masterDuration : totalDuration
   )
-  if (!falaDoMotorAtiva) elements.push({ // KINEO-FALA-DOS-PERSONAGENS-2511 — o filme falado não leva a narração por cima da fala do motor
+  if (typeof duas0101 !== 'undefined' && duas0101 && typeof corte0101 === 'number') {
+    elements.push({ type: 'audio', track: 4, time: 0, duration: Math.min(15, corte0101), source: voiceoverUrl, volume: '100%' },
+      { type: 'audio', track: 4, time: 15, trim_start: corte0101, duration: Math.min(15, audioDuration - corte0101), source: voiceoverUrl, volume: '100%' })
+  } else if (!falaDoMotorAtiva) elements.push({ // KINEO-FALA-DOS-PERSONAGENS-2511 — o filme falado não leva a narração por cima da fala do motor
     type: 'audio',
     track: 4,
     time: 0,
@@ -3473,7 +3487,11 @@ export function buildCreatomateSource({
     // O agrupador exclui start >= fim. Admitir só o carimbo de duração
     // zero exatamente no corte para repartir a última palavra na tela.
     const ultima3112 = whisperWords[whisperWords.length - 1]
-    const directCaps = buildCaptionsFromWhisperWords(
+    const directCaps = typeof duas0101 !== 'undefined' && duas0101 ? [
+      ...buildCaptionsFromWhisperWords(whisperWords.filter(w => w.start < 15), 15, 0, CAPTION_WORDS_PER_CHUNK)
+        .map(c => ({ ...c, duration: Math.min(c.duration, 15 - c.time) })),
+      ...buildCaptionsFromWhisperWords(whisperWords.filter(w => w.start >= 15), 30, 0, CAPTION_WORDS_PER_CHUNK),
+    ] : buildCaptionsFromWhisperWords(
       ajustarFim3112 && ultima3112.start === totalDuration && ultima3112.end === totalDuration
         ? [...whisperWords.slice(0, -1), { ...ultima3112, start: totalDuration - 0.001 }] : whisperWords,
       janelaDaLegenda2611,
