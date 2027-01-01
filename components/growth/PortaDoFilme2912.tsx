@@ -212,7 +212,7 @@ export default function PortaDoFilme({ videoId, seconds, texto, quote, regra, af
               <button type="button" className="pf-pay" disabled={paying || (!!second && !confirmed)} aria-busy={paying} onClick={pay}>
                 {paying ? (he ? 'פתיחת התשלום…' : labels.pending) : `${second ? 'Film it' : t.pay} · ${today}`}
               </button>
-              {paypal && confirmed && quote.currency === 'usd' && <PayPalButton audience={paypal} tier="starter" billing="monthly"
+              {paypal && confirmed && (quote.currency === 'usd' || paypal.usdFirst) && <PayPalButton audience={paypal} tier="starter" billing="monthly"
                 rule={regra} first={price.first} full={price.monthly} video={second ? undefined : videoId} film={second?.id} disabled={paying} />}
               <a href={second ? portaPlansHref(second.id) : portaCheckoutHref(videoId, language, true)} onClick={stopCheckout}>{plan.compare}</a>
             </div>

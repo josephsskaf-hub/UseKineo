@@ -1,10 +1,11 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { MONTHLY_REFUND_DAYS } from '@/lib/checkoutPricing'
 import type { PayPalBilling, PayPalTier } from '@/lib/paypalCatalog'
 import type { RegraDoCredito } from '@/lib/credits/regraDoCredito2701'
 
-type Audience = { enabled: boolean; paid: boolean; prices: Record<PayPalTier, { monthly: number }> }
+type Audience = { usdFirst?: Record<PayPalTier, number>; enabled: boolean; paid: boolean; prices: Record<PayPalTier, { monthly: number }> }
 export function usePayPalScreen() {
   const [audience, set] = useState<Audience | null>(null)
   useEffect(() => {
@@ -25,6 +26,10 @@ export function usePayPalScreen() {
     }
   }, [])
   return audience
+}
+
+export function PayPalRefundTerms() {
+  return <p lang="en">Canceling stops future renewals. For a full refund, email <a href="mailto:support@usekineo.com">support@usekineo.com</a> within {MONTHLY_REFUND_DAYS} days of your first monthly payment.</p>
 }
 
 const pending = 'kineo_pp_0101'
@@ -62,9 +67,11 @@ type Props = {
   disabled: boolean
 }
 
-export function PayPalButton({ audience, tier, billing, first, full, rule, video, film, disabled }: Props) {
+export function PayPalButton({ audience, tier, billing, first: shownFirst, full: shownFull, rule, video, film, disabled }: Props) {
   const ref = useRef<HTMLButtonElement>(null)
-  const visible = audience?.enabled && (!audience.paid || first === full) &&
+  const first = audience?.usdFirst ? audience.usdFirst[tier] : shownFirst
+  const full = audience?.usdFirst ? audience.prices[tier].monthly : shownFull
+  const visible = audience?.enabled && Number.isSafeInteger(first) && first > 0 && first <= full && (!audience.paid || first === full) &&
     billing === 'monthly' && full === audience.prices?.[tier]?.[billing]
   const metric = (name: string) => {
     void fetch('/api/paypal/screen', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' },
@@ -93,5 +100,5 @@ export function PayPalButton({ audience, tier, billing, first, full, rule, video
       if (film) q.set('film_complete', film)
       window.location.assign('/api/paypal/checkout?' + q)
       window.setTimeout(() => { if (ref.current) ref.current.disabled = disabled }, 5000)
-    }}>or pay with PayPal</button>
+    }}>or pay with PayPal{audience.usdFirst && <><br />USD {(first / 100).toFixed(2)} today, then USD {(full / 100).toFixed(2)}/month</>}</button>
 }
