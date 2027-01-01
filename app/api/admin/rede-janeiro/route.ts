@@ -10,7 +10,7 @@ import { createClient } from '@/lib/supabase/server'
 import { isAdminEmail, serviceClient } from '../_shared/db'
 import { openaiDireto2512 } from '@/lib/openaiDireto2512'
 import { primaryStatusOf } from '@/lib/llmFallback'
-import { corpoDoSubstituto2512, REDE_DE_JANEIRO_2512, substitutoDe2512 } from '@/lib/modelosDesligados2512'
+import { corpoDoSubstituto2512, pedirVersoes3112, variasVersoes3112, REDE_DE_JANEIRO_2512, substitutoDe2512 } from '@/lib/modelosDesligados2512'
 import { OPENAI_SHUTDOWN_DATES } from '@/lib/aiModels'
 import { redeNoFetchLigada2512 } from '@/lib/redeNoFetch2512'
 
@@ -28,14 +28,23 @@ const PEDIDOS: readonly Pedido[] = [
   { nome: 'esquema', corpo: { model: 'gpt-4o-mini', temperature: 0, max_tokens: 80, response_format: { type: 'json_schema', json_schema: { name: 'cor', strict: true, schema: { type: 'object', additionalProperties: false, required: ['cor', 'ok'], properties: { cor: { type: 'string' }, ok: { type: 'boolean', enum: [true] } } } } }, messages: [{ role: 'user', content: DITO }] }, certo: ehJson },
   { nome: 'imagem', corpo: { model: 'gpt-4o-mini', temperature: 0, max_tokens: 80, response_format: { type: 'json_object' }, messages: [{ role: 'user', content: [{ type: 'text', text: DITO }, { type: 'image_url', image_url: { url: 'https://www.usekineo.com/icon-512.png', detail: 'low' } }] }] }, certo: ehJson },
 ]
-/** O escritor do primeiro filme pede 3 versões numa chamada só. Se o substituto recusar isso, precisamos saber antes do dia. */
 const TRES_VERSOES: Pedido = { nome: 'tres_versoes', corpo: { ...PEDIDOS[0].corpo, n: 3, max_tokens: 60 }, certo: (t) => t.length > 20 }
 const PROVAS: readonly Pedido[] = [...PEDIDOS, TRES_VERSOES]
 const FRASE = 'The keeper climbed the stairs every night for forty years. On the last night, the lamp went out by itself. He lit it again, and far away a ship answered with a single light.'
 
-async function provar(p: Pedido) {
+async function provar(p: Pedido, signal: AbortSignal) {
   const t0 = Date.now(), substituto = substitutoDe2512(p.corpo.model)
   if (!substituto) return { pedido: p.nome, ok: false, erro: 'rede desligada' }
+  if (variasVersoes3112(p.corpo)) {
+    const opcoes = { timeout: 20_000, maxRetries: 0, signal }
+    try {
+      const r = await pedirVersoes3112(p.corpo, uma => openaiDireto2512().chat.completions.create(
+        corpoDoSubstituto2512(uma, substituto) as unknown as OpenAI.Chat.ChatCompletionCreateParamsNonStreaming, opcoes))
+      return { pedido: p.nome, modelo: r.model ?? substituto, ok: r.choices.length === p.corpo.n && r.choices.every(c => p.certo(c.message?.content ?? '')), versoes: r.choices.length, ms: Date.now() - t0 }
+    } catch (e) {
+      return { pedido: p.nome, ok: false, versoes: 0, ms: Date.now() - t0, status: primaryStatusOf(e) }
+    }
+  }
   try {
     const r = await openaiDireto2512().chat.completions.create(corpoDoSubstituto2512(p.corpo, substituto) as unknown as OpenAI.Chat.ChatCompletionCreateParamsNonStreaming, { timeout: 20_000, maxRetries: 0 })
     const texto = r.choices?.[0]?.message?.content ?? ''
@@ -98,13 +107,14 @@ export async function POST(req: Request) {
   try {
     const quem = await admin()
     if (!quem) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
-    const corpo = (await req.json().catch(() => null)) as { voz?: unknown; ouvir?: unknown } | null, comVoz = corpo?.voz === true
+    const corpo = (await req.json().catch(() => null)) as { voz?: unknown; ouvir?: unknown; n?: unknown } | null, comVoz = corpo?.voz === true
     const ouvir = typeof corpo?.ouvir === 'string' ? corpo.ouvir.trim() : null
     if (ouvir !== null && (ouvir.length < 20 || ouvir.length > 700)) return NextResponse.json({ ok: false, parou: 'texto_fora_do_tamanho' }, { status: 400 })
     const parou = await reservar(quem)
     if (parou) return NextResponse.json({ ok: false, parou }, { status: 429 })
+    if (corpo?.n === 3) return NextResponse.json(await provar(TRES_VERSOES, req.signal))
     if (ouvir !== null) { const vozes = await amostras(ouvir); return NextResponse.json({ ok: vozes.every((r) => r.ok), vozes }) }
-    const [textos, vozes] = await Promise.all([Promise.all(PROVAS.map(provar)), comVoz ? Promise.all(['onyx', 'nova'].map(falar)) : Promise.resolve([])])
+    const [textos, vozes] = await Promise.all([Promise.all(PROVAS.map(p => provar(p, req.signal))), comVoz ? Promise.all(['onyx', 'nova'].map(falar)) : Promise.resolve([])])
     return NextResponse.json({ ok: [...textos, ...vozes].every((r) => r.ok), rede: REDE_DE_JANEIRO_2512, textos, vozes, conferido_em: new Date().toISOString() })
   } catch (e) {
     console.error('[admin/rede-janeiro]', e instanceof Error ? e.message : String(e))

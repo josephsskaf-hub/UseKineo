@@ -1,7 +1,7 @@
 // REDE-DE-JANEIRO-2512, parte 2 — 38 leituras e juízes do site (elenco, folha, coerência, próximo episódio) chamam a OpenAI com `fetch`, por fora do cliente único, e a rede de
 // lib/llmFallback.ts não os alcança. Aqui a mesma regra entra no `fetch` do servidor, ligada uma vez por processo em instrumentation.ts. Só olha UM endereço: qualquer outra
 // chamada passa direto, com os mesmos argumentos. Enquanto o modelo responde, a resposta volta intocada.
-import { campoRecusado2512, corpoDoSubstituto2512, ehSubstituto2612, jaPedeSimples2512, jaSaiu2512, marcarSaida2512, marcarSimples2512, modeloSaiu2512, substitutoDe2512 } from '@/lib/modelosDesligados2512'
+import { pedirVersoes3112, variasVersoes3112, campoRecusado2512, corpoDoSubstituto2512, ehSubstituto2612, jaPedeSimples2512, jaSaiu2512, marcarSaida2512, marcarSimples2512, modeloSaiu2512, substitutoDe2512 } from '@/lib/modelosDesligados2512'
 import { cabeDesvio2512, leituraPelaFal2512, rastroDoDesvio2512, semCredito2512 } from '@/lib/semCreditoOpenAI2512' // SEM-CREDITO-2512
 
 export const ENDERECO_2512 = 'https://api.openai.com/v1/chat/completions'
@@ -42,8 +42,8 @@ export function comRede2512(base: Fetch): Fetch {
     return null
     }
     if (!substituto) { const r = await base(input, init); return r.ok ? r : (await semSaldo(r, await lerErro(r), pedido)) ?? r }
-    const dito = pedido, mandar = (simples: boolean) => base(input, { ...semTamanho(init), body: JSON.stringify(corpoDoSubstituto2512(dito, substituto, simples)) })
-    const peloSubstituto = async (): Promise<Response> => {
+    const umaVersao = async (dito: Record<string, unknown>): Promise<Response> => {
+      const mandar = (simples: boolean) => base(input, { ...semTamanho(init), body: JSON.stringify(corpoDoSubstituto2512(dito, substituto, simples)) })
       const simples = jaPedeSimples2512(substituto), r = await mandar(simples)
       const pelaFal = r.ok ? null : await semSaldo(r, await lerErro(r), corpoDoSubstituto2512(dito, substituto, simples))
       if (pelaFal) return pelaFal
@@ -52,6 +52,20 @@ export function comRede2512(base: Fetch): Fetch {
       if (segundaPelaFal) return segundaPelaFal
       if (segunda.ok) marcarSimples2512(substituto) // só fica na memória o que deu certo
       return segunda
+    }
+    const dito = pedido
+    const peloSubstituto = async (): Promise<Response> => {
+      if (!variasVersoes3112(dito)) return umaVersao(dito)
+      try {
+        return Response.json(await pedirVersoes3112(dito, async uma => {
+          const r = await umaVersao(uma)
+          if (!r.ok) throw r
+          return r.json()
+        }))
+      } catch (e) {
+        if (e instanceof Response) return e
+        throw e
+      }
     }
     if (jaSaiu2512(modelo)) return peloSubstituto()
     const r = await base(input, init)
