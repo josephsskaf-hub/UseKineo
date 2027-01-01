@@ -75,6 +75,18 @@ function regras(h){
   limite.segments[0].pexelsQuery='The boxer grips a red rose in the warm shop light'
   assert.equal(ler({},limite),null)
   assert.equal(ler({},roteiro({...boxeador,lugar:'the warm shop light'})),null)
+  // Gente real, figura conhecida, pista comprida demais e três pistas iguais: caminho de sempre.
+  for(const [i,acao] of [[0,'Elon Musk, a tall man in a black jacket, grips stems beside a bucket'],[2,'Taylor Swift enters from the side in a red coat and offers a rose'],[1,'Mickey Mouse ducks with both fists raised as the bell swings above him']]){
+    const acoes=[...boxeador.acoes]; acoes[i]=acao
+    assert.equal(ler({},roteiro({...boxeador,acoes})),null,acao)
+  }
+  assert.equal(ler({},roteiro({...boxeador,acoes:boxeador.acoes.map(a=>a+' and '+'slowly '.repeat(20)+'again')})),null)
+  assert.equal(ler({},roteiro({...boxeador,acoes:Array(3).fill(boxeador.acoes[0])})),null)
+  // Narração em outra língua: a pista continua em inglês e a ficha vale.
+  const pt={...boxeador,falas:['O velho boxeador arruma cada flor da loja com os dois punhos fechados.',...boxeador.falas.slice(1)]}, emPt=ler({},roteiro(pt))
+  assert.equal(h.fichaDaAbertura3112(emPt,JSON.stringify(segura))?.nucleo,'boxer')
+  assert.equal(h.fichaDaAbertura3112(emPt,JSON.stringify({...segura,main:'The old'})),null)
+  assert.equal(h.fichaDaAbertura3112(emPt,JSON.stringify(chegou)),null)
   const c=ler(), ficha=(p)=>h.fichaDaAbertura3112(c,JSON.stringify({...segura,...p}))
   assert.equal(c.inicio,boxeador.acoes[0])
   assert.equal(c.fala,boxeador.falas[0])
@@ -92,7 +104,7 @@ const mutantes=[
   ['c.segundos !== 15','false'],["modo === 'off'","false"],['!c.casa','false'],['!roteiro.hasMarkers','false'],
   ['segments.length !== 3','segments.length < 2'],['palavras(t).length < 12','palavras(t).length < 11'],
   ['!ingles(t)','false'],['n < 5 || palavras(tokens[0].slice(-n).join(\' \')).length < 5','n < 4'],
-  ["'The ')","'The same ')"],['!c.inicio.startsWith(main)','false'],['!palavras(c.fala).includes(nucleo)','false'],
+  ["'The ')","'The same ')"],['!c.inicio.startsWith(main)','false'],['!palavras(c.fala).includes(nucleo)','false'],['mesmaLingua && !palavras','!palavras'],['!mesmaLingua || palavras','palavras'],['Array.from(t).length > 260','false'],[" || figuraNoDialogo2511('', pistas.join('\\n'))",''],['palavras(inicio).length < 3','false'],
   ['protagonista: true, origem','protagonista: false, origem'],["origem: 'autor'","origem: 'modelo'"],
   ['!generos.includes(gender)','false'],['!Object.hasOwn(tipos, kind)','false']
 ]
@@ -119,7 +131,7 @@ async function leitura(fonte) {
   assert.equal(pedido.reasoning_effort,'none')
   assert.equal(pedido.response_format.json_schema.strict,true)
   assert.equal(opcoes.signal.aborted,false)
-  assert.equal(fechar([visitante,antigo]).elenco[0].nucleo,'boxer')
+  assert.deepEqual([...fechar([visitante,antigo]).elenco],[])
   assert.equal(opcoes.signal.aborted,true)
   resolver({choices:[]})
   const tardia=h.iniciarAbertura3112(c)
@@ -133,7 +145,7 @@ async function leitura(fonte) {
 await leitura(codigo)
 const falhas=[['timeout: 3000','timeout: 4000'],['maxRetries: 0','maxRetries: 1'],['strict: true','strict: false'],
   ["reasoning_effort: 'none'","reasoning_effort: 'low'"],['Date.now() - inicio < 3000','true'],
-  ['    controle.abort()\n','\n'],['elenco.find(f =>','elenco.find(f => true ||']]
+  ['    controle.abort()\n','\n'],['elenco: ficha ? [ficha] : []','elenco: [ficha ?? _elenco[0]]']]
 for(const [de,para] of falhas){
   assert.ok(codigo.includes(de))
   await assert.rejects(()=>leitura(codigo.replace(de,para)),{code:'ERR_ASSERTION'},de)
@@ -202,10 +214,30 @@ for(const resposta of [null,chegou]){
   assert.equal(r.status,200)
   assert.equal(r.json.cena_do_roteirista.leitura_ok,false)
   assert.equal(chamadas.filter(descritor).length,0)
-  assert.ok(!r.json.quality_snapshot.characters.some(f=>f.nucleo==='man'))
+  assert.equal(r.json.quality_snapshot?.characters?.length ?? 0,0)
+  assert.doesNotMatch(enviado.prompt,/no people|no human/i)
+  pistas(boxeador).forEach(p=>assert.ok(enviado.prompt.includes(p),p))
   assert.doesNotMatch(enviado.prompt,/Identity: [^.]*slim man/i)
 }
-console.log('OK motor, ficha, reserva')
+{
+  // Narração em português, pistas em inglês: o formato real do roteirista fora do inglês.
+  const pt={...boxeador,falas:['O velho boxeador arruma cada flor da loja com os dois punhos fechados.','Ele se abaixa quando o sino toca e levanta as mãos até o rosto.','O velho rival entra, sorri e oferece o rosto para um toque leve.']}
+  const {r,chamadas,enviado}=await filmar(pt,{extra:{language:'pt'}})
+  assert.equal(r.status,200)
+  assert.ok(r.json.cena_do_roteirista?.leitura_ok)
+  assert.equal(r.json.quality_snapshot.characters[0].canonica,boxeador.main)
+  assert.equal(chamadas.filter(descritor).length,0)
+  pistas(pt).forEach(p=>assert.ok(enviado.prompt.includes(p),p))
+}
+{
+  // Famoso na pista: nunca chega ao motor.
+  const famoso={...boxeador,main:'Elon Musk, a tall man in a black jacket',acoes:['Elon Musk, a tall man in a black jacket, grips stems beside a bucket',...boxeador.acoes.slice(1)]}
+  const {r,chamadas,enviado}=await filmar(famoso)
+  assert.equal(r.json.cena_do_roteirista,undefined)
+  assert.equal(chamadas.filter(autor).length,0)
+  assert.doesNotMatch(JSON.stringify(enviado??''),/Musk/)
+}
+console.log('OK motor, ficha, reserva, outra língua, famoso')
 const casa=createOfflineLoader()('lib/internalAccounts.ts').INTERNAL_EXACT_EMAILS[0]
 const ensaio={email:casa,extra:{dry_run:true,como_cliente:true}}
 const dry=await filmar(boxeador,ensaio)
