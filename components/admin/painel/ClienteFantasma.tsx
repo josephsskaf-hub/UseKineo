@@ -24,16 +24,20 @@ export default async function ClienteFantasma() {
     day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(',', '')
   const estado = !r || r.error ? 'leitura indisponível' : !m ? 'sem rodada' :
     aberta ? (atrasada ? 'rodada interrompida' : 'rodando') : m.passaram + ' de ' + m.total
+  // Muitos casos parados por crédito: quem ficou sem saldo foi a conta do robô, não o site.
+  const semSaldo = (m?.paradas ?? []).filter((p: Resultado) => p.motivo === 'plano').length > 2
+  const paradas: Resultado[] = (m?.paradas ?? []).filter((p: Resultado) => !semSaldo || p.motivo !== 'plano')
   return <aside aria-label="Cliente fantasma" style={{ order: 0, fontSize: 14, padding: '10px 0', lineHeight: 1.6 }}>
     <strong>Cliente fantasma: {estado}</strong>{hora && ' · ' + hora}
     {m && !m.diaria && ' · manual'}
     {!!m?.lentos?.length && ' · lentos: ' + m.lentos.map((p: { caso: string; ms: number }) =>
       `caso ${p.caso} (${p.ms / 1000} s)`).join(', ')}
+    {semSaldo && <div>{m.paradas.length - paradas.length} testes não rodaram: a nossa conta estava sem crédito. Não é defeito do site.</div>}
     <div style={{ color: 'var(--ruim)' }}>
       {atrasada && !aberta && 'Leitura atrasada. '}
       {m?.gravou === false && 'Registro incompleto. '}
       {m?.motivo && etiqueta[m.motivo]}
-      {m?.paradas?.map((p: Resultado) => <div key={p.caso}>Caso {p.caso} · {etiqueta[p.parou_em ?? ''] ?? p.parou_em} · {etiqueta[p.motivo ?? ''] ?? p.motivo}</div>)}
+      {paradas.map(p => <div key={p.caso}>Caso {p.caso} · {etiqueta[p.parou_em ?? ''] ?? p.parou_em} · {etiqueta[p.motivo ?? ''] ?? p.motivo}</div>)}
     </div>
   </aside>
 }
