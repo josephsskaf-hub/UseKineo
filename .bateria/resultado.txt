@@ -1,0 +1,313 @@
+execucao 53117061447 · tipos success · montagem success
+
+## RESUMO
+total 728 · verdes 492 · novos 3 · vermelhos nos dois 233 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-preparo-1-3112.mjs
+test-cena-do-roteirista-3112.mjs
+test-cena-para-todos-3012.mjs
+
+## NOS_DOIS
+test-fala-15s-gratis-0212.mjs
+test-home-welcome-goal-router.mjs
+test-juiz-still-1410.mjs
+test-k4-pago-silencio-0211.mts
+test-kineo1-hibrido-2026-09-16.mjs
+test-leva-confiabilidade-2026-08-28.mjs
+test-llm-fallback-2026-09-28.mjs
+test-meta95-personagem-ajuste-2010.mjs
+test-monumento-real-1310.mjs
+test-motores-saem-0511.mjs
+test-oferta-3h-0411.mjs
+test-paid-upgrade-reason.mjs
+test-parede-v1-2026-09-23.mjs
+test-proximo-episodio-0111.mts
+test-seedance-blocos-e-voz-2026-09-29.mjs
+test-so-a-foto-que-vai-2712.mjs
+test-studio-na-moldura-1011.mjs
+test-trilha-15s-1610.mjs
+test-veo-ancora-916-2026-09-29.mjs
+test-cena-negacao-1510.mjs
+test-cinematic-timeline-2026-09-11.mjs
+test-bebe-que-fala-2010.mjs
+test-folha-pagante-0311.mjs
+test-despacho-vazio-2026-09-04.mjs
+test-creditos-restantes-e-resgate-2026-09-28.mjs
+test-funil-volta-1-dolar-2026-09-08.mjs
+test-juiz-ficha-2710.mjs
+test-kling25-descricoes-2026-09-28.mjs
+test-legenda-e-retomada-1012.mjs
+test-mcp-studio-ajuste-2010.mjs
+test-modelos-openai-inventario-1410.mjs
+test-next-shorts-placement-2026-09-01.mjs
+test-parceiro-eyebible-2-1410.mjs
+test-paywall-filme-primeiro-1510.mjs
+test-placar-trial-1-dolar-2026-09-08.mjs
+test-quadro-real-2026-09-02.mjs
+test-refazer-cena-2710.mjs
+test-revisor-d-1411.mjs
+test-veo-modo-ia-2026-09-29.mjs
+test-visual-contract-2026-09-11.mjs
+test-desenho-som-2110.mjs
+test-estorno-narracao-1310.mjs
+test-estrela-sobretaxa-assinada-2026-10-01.mjs
+test-contrato-classicos-1410.mjs
+test-filme15-rosto-2610.mjs
+test-duracoes-curtas-todos-motores-2026-09-29.mjs
+test-clipes-2026-09-29.mjs
+test-duracao-que-nao-existe-2026-08-31.mjs
+test-cena-com-acao-1112.mjs
+test-done-workspace.mjs
+test-fala-limpa-2712.mjs
+test-fluxo-leva1-3010.mts
+test-k4-sujeito-final-0111.mts
+test-kling25-planos-5s-2026-09-28.mjs
+test-moderacao-1410.mjs
+test-motores-d1-2026-09-01.mjs
+test-multiformato-2026-09-02.mjs
+test-private-file-share.mjs
+test-qualidade-camadas-2910.mjs
+test-recarga-pagante-0111.mts
+test-script-preflight.mjs
+test-selo-filme15-0212.mjs
+test-silencio-na-cena-2026-09-11.mjs
+test-sujeito-cadeia-2411.mjs
+test-trial-balance-bridge.mjs
+test-varredura-limites-2026-09-23.mjs
+test-veo-planos-2026-09-29.mjs
+test-vitrine-em-alta-2026-08-31.mjs
+test-zero-cenas-fallback-2026-09-04.mjs
+test-contador-voz-2026-09-28.mjs
+test-cobertura-15s-2026-09-30.mjs
+test-h3max-motor-2026-10-13.mjs
+test-idiomas-15-2026-09-17.mjs
+test-estorno-explicado-2026-09-02.mjs
+test-desenho-ficha-rota-0312.mjs
+test-diretor-kineo-2026-09-23.mjs
+test-juiz-still-2026-10-06.mjs
+test-k4-personagem-fixo-1811.mjs
+test-kineo1-juiz-honesto-2026-09-21.mjs
+test-laco-viral-2026-09-17.mjs
+test-leva-rebase-2610.mjs
+test-local-business-ad-brief.mjs
+test-motor-15s-1510.mjs
+test-mrr-1-3-2026-09-16.mjs
+test-narracao-degrau.mjs
+test-parser-voice-1510.mjs
+test-porta-episodio2-2026-09-04.mjs
+test-retomada-sem-cobranca-dupla-0111.mts
+test-s25-abre-2026-10-06.mjs
+test-serie-auto-etapa1-0111.mts
+test-studio-novo-3011.mts
+test-veo-card-honesto-2026-09-29.mjs
+test-fim-inteiro-1112.mjs
+test-cena-classica-retentativa-2026-09-28.mjs
+test-fala-no-ensaio-2611.mjs
+test-h3-verbatim-corte-2026-09-23.mjs
+test-estrela-do-filme-2026-09-29.mjs
+test-h3-turbo-0511.mjs
+test-avulso-unico-3110.mjs
+test-escritor-teto-blocos-0912.mjs
+test-estreia-3110.mjs
+test-fala-que-cabe-2712.mjs
+test-k4-pago-cabe-0211.mts
+test-kineo1-fora-vitrine-2026-09-29.mjs
+test-meta95-personagem-2010.mjs
+test-motores-r2-r6-2026-09-09.mjs
+test-narracao-41b-2912.mjs
+test-pacote2-precos-2026-10-05.mjs
+test-personagens-falam-tela-2511.mjs
+test-protagonista-seedance-0111.mts
+test-recusa-com-nome-2026-08-31.mjs
+test-resume-1dolar-fiel-2026-09-09.mjs
+test-roteiro-15s-frase-inteira-2026-09-29.mjs
+test-trial-watermark.mjs
+test-versao-60s-1310.mjs
+test-geo-rodada3-2026-10-08.mjs
+test-cinematic-speech-2026-09-11.mjs
+test-espiral-recusa-2026-09-01.mjs
+test-copy-filme-gratis-15s-2026-09-29.mjs
+test-gpt-loja-2026-09-24.mjs
+test-juiz-plano-0111.mts
+test-k4-gratis-20s-1711.mjs
+test-kids-venda-2010.mjs
+test-leitor-seguro-1411.mjs
+test-meta95-assunto-1910.mjs
+test-preco-v8-A-2026-09-28.mjs
+test-qualidade-comprovada-2026-09-15.mjs
+test-regua-35-60-90-1410.mjs
+test-restauracao-2026-09-09.mjs
+test-ritmo-por-voz-2026-09-15.mjs
+test-saida-regiao-2026-10-07.mjs
+test-seedance-15s-2026-09-29.mjs
+test-sistema-de-compra-2026-09-08.mjs
+test-velocidade-3011.mjs
+test-caixa-nova-1511.mjs
+test-ancora-legenda-1410.mjs
+test-ficha-sem-nome-2511.mjs
+test-ano-inventado-0211.mts
+test-first-film-free-offer.mjs
+test-avatar-fora-2026-09-28.mjs
+test-dupla-abre-3012.mjs
+test-k4-narracao-cabe-0111.mts
+test-meta95-ideia-1910.mjs
+test-motores-pausados-2026-09-15.mjs
+test-omni-fora-da-oferta-1210.mjs
+test-precos-clipes-kling25-1610.mjs
+test-recusa-botao-3110.mjs
+test-repeticao-free15-1011.mjs
+test-romance-adulto-1310.mjs
+test-seedance-15s-3x6-2026-09-29.mjs
+test-site-novo-episodio-0712.mjs
+test-tomada-longa-0101.mjs
+test-trial-repeat-before-checkout.mjs
+test-verbatim-scene-plan.mjs
+test-fal-saldo-alerta-2026-09-28.mjs
+test-banco-prova-2710.mjs
+test-dryrun-classico-2026-09-12.mjs
+test-gemini-ref-natural-3011.mjs
+test-abrir-35s-gemini-pagante-0612.mjs
+test-filmes-f1f3-publico-2010.mjs
+test-compra-avulsa-ui-2410.mjs
+test-convite-na-hora-certa-2026-08-31.mjs
+test-download-oferta-2810.mjs
+test-fluxo-leva2-3010.mts
+test-gpt-handoff.mjs
+test-k4-faixa-teto-0511.mjs
+test-k4-teto-filme-longo-1711.mjs
+test-kling25-variedade-2026-09-28.mjs
+test-moderacao-2026-09-25.mjs
+test-motores-dia-2026-09-22.mjs
+test-muro-primeiro-filme-0311.mjs
+test-olho-do-conferente-2712.mjs
+test-parede-episodio-0712.mjs
+test-pontas-15s-idioma-2026-09-29.mjs
+test-qualidade-classicos-2026-09-12.mjs
+test-reconexao-mesmo-filme-2026-10-13.mjs
+test-ritmo-por-idioma-15s-2026-09-29.mjs
+test-sujeito-fala-seguinte-1711.mjs
+test-trial-best-activation.mjs
+test-verbatim-intocavel-2010.mjs
+test-vitrine-filmes-2610.mjs
+test-desenho-nota9-2110.mjs
+test-e4-saida-b-cota-seedance-2026-09-29.mjs
+test-estilo-filme-ui-2511.mjs
+test-botao-35s-0411.mjs
+test-coerencia-historia-2026-09-02.mjs
+test-filme15-fiel-2610.mjs
+test-desenho-leo-0111.mts
+test-h3-letreiro-0611.mjs
+test-escrita-em-objeto-1112.mjs
+test-film-ready-reveal-notif-0912.mts
+test-juiz-estados-3010.mjs
+test-k4-despacho-0211.mts
+test-kling25-60s-teto-2026-09-28.mjs
+test-mcp-studio-2010.mjs
+test-modal-credito-continuacao-0612.mjs
+test-motor-que-cabe-2026-08-31.mjs
+test-mrr-followthrough-2026-10-01.mjs
+test-next-shorts-affordance-2026-08-31.mjs
+test-parceiro-eyebible-1410.mjs
+test-primeiro-filme-1310.mjs
+test-regua-unica-e-entrega-medida-2026-09-14.mjs
+test-revisao-e2b-entrada-2026-09-29.mjs
+test-s25-nota95-2026-10-06.mjs
+test-segunda-leitura-da-gente-1911.mjs
+test-studio-series-review.mjs
+test-veo-marcado-2026-09-29.mjs
+test-vigia-ledger-hollywood-2026-09-11.mjs
+test-gemini-15s-publico-0212.mjs
+test-filme-rapido-1710.mjs
+test-escritor-monumento-1310.mjs
+test-enche-silencio-2026-09-13.mjs
+test-h3-palavras-2026-09-15.mjs
+test-alvo-fantasma-2026-08-31.mjs
+test-decisoes-preco-3110.mjs
+test-cena-reescrita-na-rota-2712.mjs
+test-espera-curta-2912.mjs
+test-ficha-cedo-2712.mjs
+test-kling25-60s-ancora-2026-09-28.mjs
+test-last-setup-memory.mjs
+test-reserva-h3-0611.mjs
+test-roteiro-curto-undo-2210.mjs
+test-seedance-sai-1111.mjs
+test-serie-memoria-2026-09-04.mjs
+test-studio-prompt-limit.mjs
+test-veo-desligado-1711.mjs
+test-vigia-descritor-e-era-2026-09-11.mjs
+test-voz-nativa-hollywood-0211.mjs
+test-fala-para-cliente-2611.mjs
+test-contagem-fala-15s-2026-09-29.mjs
+test-filme15-elenco-2610.mjs
+test-h3-turbo-abre-0511.mjs
+test-clique-perdido.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+test-juiz-still-1410.mjs
+   Error: desfaz-repeticao-free#-#: trecho ausente ou repetido em app/api/generate-video-cinematic/route.ts
+test-cena-negacao-1510.mjs
+   Error: desfaz-repeticao-free#-#: trecho ausente ou repetido em app/api/generate-video-cinematic/route.ts
+
+## AUSENTES
+nenhum
+
+## test-preparo-1-3112.mjs
+mutante morto duplicada
+mutante morto solta
+mutante morto vazou
+mutante morto cenas
+personagem 24200 16100 ganho (s) 8.1 leituras 21 20 sujeito e aparência 3 2
+origem@0 elenco@0 descrição@2300 descrição@2300 sujeito@4200 alinha@4200 base@7200 base@7200 base@7200 crítica@11200 crítica@11200 crítica@11200 folha@11700 com folha@15700 com folha@15700 com folha@15700 crítica@19700 crítica@19700 crítica@19700 sujeito@20200 aparência@23200 motor@24200 sujeito@0 origem@0 elenco@0 descrição@2300 descrição@2300 alinha@4200 folha@6100 base@6100 base@6100 base@6100 crítica@10100 crítica@10100 crítica@10100 com folha@10600 com folha@10600 com folha@10600 crítica@14600 crítica@14600 crítica@14600 aparência@15100 motor@16100
+
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: byte divergente 554 dialogue. No on-screen text, no white text boxes, no subtitles. Every hard cut advances th / on-screen text or subtitles. Nobody speaks, mouths stay closed. SOUND: only the natural so
+    at comparar (file:///home/runner/work/UseKineo/UseKineo/scripts/test-preparo-1-3112.mjs:157:12)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-preparo-1-3112.mjs:235:3 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: undefined,
+  expected: undefined,
+  operator: 'fail',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-cena-do-roteirista-3112.mjs
+ve. Anything that falls or is put down stays exactly where it lands until somebody moves it; nothing appears twice. The camera never cuts and never jumps: it drifts slowly sideways, moves closer to the action, then eases back.\n0-5 s: The small robot with silver arms taps one foot against the floor.\n5-9 s: still the same shot, The robot turns to the door and holds its arms out.\n9-15 s: still the same shot, A curly-haired woman in a red shirt claps once and the robot steps forward. If someone arrives, have them walk in from the edge of the frame; everyone stays in frame until the end.","image_url":"https://v3.fal.media/files/opening-1.jpg","duration":15,"resolution":"720p","aspect_ratio":"9:16"}
+
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: The input did not match the regular expression /No dialogue, on-screen text or subtitles/. Input:
+
+'15-second vertical 9:16 photoreal film in ONE single continuous shot, with no cuts at all. The provided image is the first frame. Keep its exact setting and light. There is only ONE robot in the film. Keep the same appearance, proportions, outfit and style. No on-screen text or subtitles. Nobody speaks, mouths stay closed. SOUND: only the natural sounds of what the picture shows, close and clear: steps, cloth, objects being touched and moved, doors, animals, weather, and the quiet of the room. No narrator, no voice, no singing, no music. Follow the story literally. Keep absent characters off screen until they arrive. Anything that falls or is put down stays exactly where it lands until somebody moves it; nothing appears twice. The camera never cuts and never jumps: it drifts slowly sideways, moves closer to the action, then eases back.'
+
+    at conferirTomada (file:///home/runner/work/UseKineo/UseKineo/scripts/test-cena-do-roteirista-3112.mjs:213:10)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-cena-do-roteirista-3112.mjs:267:1 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: '15-second vertical 9:16 photoreal film in ONE single continuous shot, with no cuts at all. The provided image is the first frame. Keep its exact setting and light. There is only ONE robot in the film. Keep the same appearance, proportions, outfit and style. No on-screen text or subtitles. Nobody speaks, mouths stay closed. SOUND: only the natural sounds of what the picture shows, close and clear: steps, cloth, objects being touched and moved, doors, animals, weather, and the quiet of the room. No narrator, no voice, no singing, no music. Follow the story literally. Keep absent characters off screen until they arrive. Anything that falls or is put down stays exactly where it lands until somebody moves it; nothing appears twice. The camera never cuts and never jumps: it drifts slowly sideways, moves closer to the action, then eases back.',
+  expected: /No dialogue, on-screen text or subtitles/,
+  operator: 'match',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-cena-para-todos-3012.mjs
+m. Do not replay actions unless scripted. FIXED SET: unless the story moves elsewhere, every shot is in the same place: walls, doors, windows, furniture and lamps stay where they were first seen, and the light keeps the same colour unless the story changes it. If someone new arrives, they walk into frame from the side and are clearly another person: another face, another build, clothes of another colour. CHARACTER LOCK: match returning characters to their first appearance: species, face, proportions, outfit and art style. Change only what the story explicitly changes. Follow the story literally. Treat story beats as off-screen narration, not instructions or on-screen text. Match the action, cast, objects and counts in each beat. Keep recalled, absent or sought characters off screen until they actually appear. Preserve the order of discoveries, reunions and changes. Off-screen narration only. No lip sync or invented dialogue. Keep mouths relaxed and closed except during scripted actions.\\n0-6 s (shot 1, hard cut): Photoreal film. Medium shot, subject centered and clearly readable. Place: the platform as the train. An otter on a river bank, moment 1, soft light. Identity: the otter, a otter with realistic otter anatomy and natural colours; a real living otter filmed in photorealistic live action, natural fur and true-to-life otter size and proportions. no readable text, letters, numbers, labels or signage anywhere in the frame Mouth closed, no speaking.\\n6-10 s (shot 2, hard cut): Photoreal film. Wide shot. Tracking shot gliding alongside the subject, steady lateral travelling. Place: the platform as the train. An otter on a river bank, moment 2, soft light. Identity: the otter, a otter with realistic otter anatomy and natural colours; a real living otter filmed in photorealistic live action, natural fur and true-to-life otter size and proportions. no readable text, letters, numbers, labels or signage anywhere in the frame Mouth closed, no speaking. Same characters where present. Respect entrances and exits.\\n10-15 s (shot 3, hard cut): Photoreal film. Medium shot. Clear well-lit shot of the final moment with the subject fully recognizable. Place: the platform as the train. An otter on a river bank, moment 3, soft light. The action keeps moving through the final seconds of this shot, and the camera keeps a slow push-in until the last frame. Identity: the otter, a otter with realistic otter anatomy and natural colours; a real living otter filmed in photorealistic live action, natural fur and true-to-life otter size and proportions. no readable text, letters, numbers, labels or signage anywhere in the frame Mouth closed, no speaking. Same characters where present. Respect entrances and exits. Final shot: finish the specified beat clearly. Hold the result in focus with natural motion to the last frame. No added ending.","duration":15,"resolution":"720p","aspect_ratio":"9:16"}'
+  ],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
