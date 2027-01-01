@@ -47,8 +47,9 @@ async function pedido(modo, { casa = true, emPe0101 = true, min = 34, fonte, ant
 const regra = /Call each person by their role, hair, build and one garment with its colour/
 function conferirUniforme(texto) {
   assert.doesNotMatch(texto, /No two of them share a garment or a colour/)
-  assert.match(texto, /distinct garments and colours unless the idea states they share the same occupation/)
-  assert.match(texto, /they may wear the same uniform and colour\. Tell them apart by hair, beard, build or age/)
+  assert.doesNotMatch(texto, /same occupation/)
+  assert.match(texto, /distinct garments and colours unless the idea says they wear the same clothes or uniform/)
+  assert.match(texto, /repeat the same garment and colour for both, even in different roles\. Tell them apart by hair, beard, build or age/)
 }
 async function provaEscritor(fonte) {
   for (const emPe0101 of [true, false]) for (const min of [34, 41]) for (const casa of [true, false]) {
@@ -133,6 +134,33 @@ for (const prova of [provarIniciais,provarPapeis]) {
 const antesDoUniforme = await pedido('internal',{fonte:revisada(historia)})
 assert.throws(()=>conferirUniforme(antesDoUniforme),{code:'ERR_ASSERTION'})
 console.log('PASS iniciais, artigo e uniforme com três contraprovas contra 15d459ac0')
+
+const casaQuatro = new Map([historia,tomada].map(f=>[f,execFileSync('git',['show','3f1602672:'+f],{encoding:'utf8'})]))
+const anteriorUniforme = carregar(Object.fromEntries(casaQuatro))(tomada)
+const atualUniforme = carregar()(tomada)
+const pedidoAnterior = await pedido('internal',{fonte:casaQuatro.get(historia)})
+assert.throws(()=>conferirUniforme(pedidoAnterior),{code:'ERR_ASSERTION'})
+const garcom = 'The bald waiter in a red apron'
+const cozinheira = 'The red-haired cook in a red apron'
+const clienteDeAzul = 'The customer in a blue jacket'
+const avental = 'Um garçom careca derruba uma bandeja. Uma cozinheira ruiva chega e a recolhe. Ambos usam o mesmo avental vermelho do restaurante.'
+for (const [caso,primeiro,segundo,ultimo,igual] of [
+  [avental,garcom,garcom,cozinheira,true],
+  ['três pessoas',garcom,clienteDeAzul,cozinheira,true],
+  ['só a cor',garcom,garcom,cozinheira.replace('apron','coat'),false],
+  ['só os dois coadjuvantes combinam',garcom,clienteDeAzul,'The cook in a blue jacket',false],
+  ['sem roupa na chegada',garcom,garcom,'The red-haired cook',false],
+  ['sem roupa na abertura','The bald waiter','The bald waiter',cozinheira,false],
+]) {
+  const pistas = [primeiro+' drops a tray',segundo+' looks down',ultimo+' comes in and picks up the tray']
+  const linhas = planos.map((p,i)=>p.split('film. ')[0]+'film. '+pistas[i]+'.')
+  const texto = [cabeca('natural').replace('The night guard',primeiro),...linhas].join('\n')
+  const tomar = h => h.umaTomada3112(texto,{...cena,pistas},'waiter',false,undefined,'person')
+  const antes = tomar(anteriorUniforme), agora = tomar(atualUniforme)
+  assert.match(antes,/never those of the first reference image/,caso)
+  assert.equal(agora,igual ? antes.replace('never those of','a face distinct from the one in') : antes,caso)
+}
+console.log('PASS uniforme entre ofícios, três pessoas, só cor e roupa ausente contra 3f1602672')
 function provaMotor(fonte) {
   const h = carregar({ [tomada]: fonte })(tomada), antigo = carregar({ [tomada]: base(tomada) })(tomada)
   const montar = (linhas, papel, tipo = 'person') => h.umaTomada3112([cabeca('natural'), ...linhas].join('\n'), cena, papel, false, undefined, tipo)
@@ -243,7 +271,8 @@ class Relogio extends Date {
 const relogio = { Date:Relogio, performance:{now:()=>0} }
 const sala = source => salaHistoria({source, casa, ideia, relogio, ligado:{historia_3112:true},
   texto:JSON.stringify(historiaCurta), velho:historiaCurta.l1, okIdeia:'{"kind":"story","minor":false}', okHistoria:'{"minor":false}'})
-const agora = sala(), antes = sala(anterior)
+const baseQuatro = (f,t) => casaQuatro.get(f) ?? t
+const agora = sala(), antes = sala(anterior), antesQuatro = sala(baseQuatro)
 const bytes = r => JSON.stringify([r.res,r.atuais,r.luna,r.eventos,r.saidas])
 const escrever = (arrival,extra={}) => ({nova:()=>({choices:[{finish_reason:'stop',message:{content:JSON.stringify({...historiaCurta,arrival,...extra})}}]})})
 const interno = await agora({},escrever('person'))
@@ -302,12 +331,23 @@ for (const [email,b] of [[cliente,{}],[casa,{como_cliente:true}]]) {
   const r = await agora(b,op), velho = await antes(b,op)
   assert.ok(r.prova && !r.prova.chegada_0101)
   assert.equal(bytes(r),bytes(velho))
+  assert.equal(bytes(r),bytes(await antesQuatro(b,op)))
   const x = await filme(r,email,b), y = await filme(velho,email,b,anterior)
   assert.equal(x.bytes,y.bytes)
+  assert.equal(x.bytes,(await filme(r,email,b,baseQuatro)).bytes)
   assert.doesNotMatch((await filme(interno,email,b)).prompt,/written for them/)
 }
-console.log('PASS cliente e como_cliente byte a byte nos dois POSTs contra b453ac978')
+console.log('PASS cliente e como_cliente byte a byte nos dois POSTs contra b453ac978 e 3f1602672')
 assert.match((await filme(interno)).prompt,/hair, build and clothes written for them/)
+const restaurante = await agora({topic:avental},escrever('person',{
+  given:avental,why:'The cook helps the waiter.',l3:'The red-haired cook walks in and picks up the tray for him.',
+  s3:cozinheira+' walks in and picks up the tray',
+}))
+conferirUniforme(restaurante.luna[1][0].messages[0].content)
+assert.equal(restaurante.prova?.chegada_0101,'person')
+const pedidoRestaurante = (await filme(restaurante,casa,{original_idea:avental})).prompt
+assert.match(pedidoRestaurante,/red-haired cook in a red apron/)
+assert.doesNotMatch(pedidoRestaurante,/never those of/)
 const dupla = 'Two waiters wear red aprons. One drops a tray and the other picks it up.'
 const uniformizados = await agora({topic:dupla},escrever('person',{
   given:dupla,why:'The second waiter helps.',l3:'A second waiter picks it up and hands it back to him.',
