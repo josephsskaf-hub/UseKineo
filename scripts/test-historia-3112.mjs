@@ -123,6 +123,10 @@ async function regras(h) {
   assert.equal(comprido.historia.motivo,'ok')
   assert.equal(comprido.script.split(', a small bakery, under one warm lamp]').length,4)
   assert.ok(!comprido.script.includes(meio))
+  // Beijo só fica quando a ideia já é de romance.
+  const beijo={l3:'His wife walks in quietly, kisses his cheek and eats the whole loaf.'}
+  assert.equal((await tentar(beijo)).historia.motivo,'romance')
+  assert.equal((await tentar(beijo,{ideia:'A baker and his wife kiss every night'})).historia.motivo,'ok')
   const curtinho=await tentar({place:'A small bakery, brick wall behind him, under one warm lamp'})
   assert.equal(curtinho.script.split(', a small bakery, brick wall behind him, under one warm lamp]').length,4)
   const ja = await tentar({l1:'パン屋は毎晩パンを置く。',l2:'彼は袋をドアに結びつける。',l3:'隣の老人が杖で袋を取る。'},{lingua:'ja',faixa:{min:1,max:56}})
@@ -384,7 +388,7 @@ const mutantes=[
   ['l && l !== lingua','false'],['decideSexualContentRefusal(script).refuse','false'],
   ["'[Pexels: ' + cena.trim()","'[' + cena.trim()"],
   ["body.engine !== 'cinematic_ai' && body.engine !== 'seedance'","false"],
-  ["body.series_parent_video_id || ",""],["body.series_parent ||",""],['Math.max(34','Math.max(32'],['Math.min(48','Math.min(44'],['faixa.min < 40','faixa.min < 34'],['partes.length > 2 && acoes.some','false && acoes.some'],['partes.length > 2 && acoes.some(acao => Array.from(acao + \', \' + lugar).length > 200)','partes.length > 2'],['Math.min(48, maxWordsForShortFilm(15, lingua))','48'],
+  ["body.series_parent_video_id || ",""],["body.series_parent ||",""],['Math.max(34','Math.max(32'],['Math.min(48','Math.min(44'],['faixa.min < 40','faixa.min < 34'],['decidirRomanceAdulto(script).ativo','false'],[' && !decidirRomanceAdulto(ideia).ativo',''],['partes.length > 2 && acoes.some','false && acoes.some'],['partes.length > 2 && acoes.some(acao => Array.from(acao + \', \' + lugar).length > 200)','partes.length > 2'],['Math.min(48, maxWordsForShortFilm(15, lingua))','48'],
   ["'ja', 'zh', 'yue', 'th'","'ja', 'zh', 'th'"],['!comando.test(cena.trim())','true'],
   ['ideia ? 60 : 40','ideia ? 60 : 60'],['relato.letras > tetoLetras','relato.letras >= tetoLetras'],
   ["menorCerto(fala, lingua)","false"],["(?![^\\r\\n]*\\[[ \\t]*Pexels\\b)",""],
