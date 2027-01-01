@@ -1,0 +1,23 @@
+execucao 53214983162 · tipos success · montagem success
+
+## RESUMO
+total 22 · verdes 17 · novos 0 · vermelhos nos dois 5 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-copy-filme-gratis-15s-2026-09-29.mjs
+test-credito-vitrine-2612.mjs
+test-plugin-motor-honesto-0312.mjs
+test-privacidade-plugin-2610.mjs
+test-emails-regiao-1310.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
