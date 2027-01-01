@@ -40,7 +40,7 @@ function problems(over) {
   const rota = over[ROTA] ?? read(ROTA)
   let P
   try { P = loader(over)('lib/cinematic/pessoaDoPedido.ts') } catch (e) { return [`fonte não carrega: ${e.message}`] }
-  no(!rota.includes('const pessoaPedida = pessoaDoPedido(pedidoDoCliente)'), '(a) a pessoa do pedido não usa o pedido do cliente')
+  no(!rota.includes('const pessoaPedida = pessoaDoPedido(pedidoDoCliente, visual0101 &&'), '(a) a pessoa do pedido não usa o pedido do cliente')
   no(!rota.includes('luzDoPedido(pedidoDoCliente)'), '(a) a luz do pedido não usa o pedido do cliente')
   no(/pessoaDoPedido\(body\.original_idea\)|luzDoPedido\(body\.original_idea\)/.test(rota), '(a) sobrou leitura só de body.original_idea')
   const dec = declaracao(rota)
@@ -63,7 +63,7 @@ let n = 1, falhas = 0
 console.log('ok  estado atual limpo (pessoa e luz leem o pedido do cliente: original_idea, senão o texto que ele mandou)')
 const rota = read(ROTA)
 const MUT = [
-  ['M1 a pessoa volta a ler só original_idea', { [ROTA]: rota.replace('const pessoaPedida = pessoaDoPedido(pedidoDoCliente)', 'const pessoaPedida = pessoaDoPedido(body.original_idea)') }],
+  ['M1 a pessoa volta a ler só original_idea', { [ROTA]: rota.replace('const pessoaPedida = pessoaDoPedido(pedidoDoCliente,', 'const pessoaPedida = pessoaDoPedido(body.original_idea,') }],
   ['M2 a luz volta a ler só original_idea', { [ROTA]: rota.replace('luzDoPedido(pedidoDoCliente)', 'luzDoPedido(body.original_idea)') }],
   ['M3 sem original_idea não há pedido', { [ROTA]: rota.replace(': isSeriesContinuationPrompt(intake.text) ? null : intake.text // KINEO-PEDIDO-DO-CLIENTE-1111', ': null // KINEO-PEDIDO-DO-CLIENTE-1111') }],
   ['M4 continuação de série vira pedido', { [ROTA]: rota.replace('isSeriesContinuationPrompt(intake.text) ? null : intake.text // KINEO-PEDIDO-DO-CLIENTE-1111', 'intake.text // KINEO-PEDIDO-DO-CLIENTE-1111') }],

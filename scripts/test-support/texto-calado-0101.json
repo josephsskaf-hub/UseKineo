@@ -32,5 +32,21 @@
     "No text, no watermark. A narrator describes a blue comet.",
     "Show a winding road, no text. Use a warm male voiceover.",
     "No text on screen, please narrate the whole film in Spanish."
+  ],
+  "semMusica": [
+    "Olas contra las rocas. Sin narrador, sin música.",
+    "A kettle whistles. No narrator, no added music.",
+    "Blick auf einen Waldbach. Nur Naturgeräusche.",
+    "Uma jangada ao amanhecer. Apenas o som do mar.",
+    "Un train traverse le pont, sans voix off ni bande musicale.",
+    "Footprints in fresh snow. Only natural sounds."
+  ],
+  "controleMusica": [
+    "A girl with no music in her life finds an old piano. No narrator.",
+    "The band stops playing when the lights go out. No voiceover.",
+    "A violinist without strings builds a new instrument. No narration.",
+    "Sin narrador, con música suave de fondo.",
+    "Sem narração. Quero uma trilha de piano acompanhando o pôr do sol.",
+    "No narrator. A stagehand holds a sign reading “No music after midnight”."
   ]
 }

@@ -20,7 +20,7 @@ export async function POST(req: Request) {
       typeof generationId !== 'string' || !/^[a-zA-Z0-9_-]{8,100}$/.test(generationId)) {
     return new NextResponse(null, { status: 400 })
   }
-  if (!peneira0101(ideia)) return NextResponse.json({ narration: 'keep', captions: 'keep' })
+  if (!peneira0101(ideia)) return NextResponse.json({ narration: 'keep', captions: 'keep', music: 'keep' })
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.SUPABASE_SERVICE_ROLE_KEY
   if (!url || !key) return NextResponse.json(null)
   try {

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
-import { antesDeAbrir0101, modoCrianca0101, modoQuemChega0101 } from './test-support/modos-historia-0101.mjs'
+import { semVisual0101, antesDeAbrir0101, modoCrianca0101, modoQuemChega0101 } from './test-support/modos-historia-0101.mjs'
 import { salaHistoria } from './test-support/sala-historia-3112.mjs'
 
 const mod='lib/historia3112.ts', rota='app/api/generate-script/route.ts'
@@ -33,7 +33,7 @@ const velho='HOOK: [Pexels: morning] The baker walks down the street and sets a 
 const okIdeia='{"kind":"story","minor":true}', okHistoria='{"minor":true}', dano='{"harm":false,"exposure":false}'
 const escolha=(content,finish_reason='stop',refusal=null)=>({choices:[{finish_reason,message:{content,refusal}}]})
 const op={dano,esperar:false,lerMenor:()=>escolha('{"romance_com_menor":false,"sexual_com_menor":false,"duvida":false}')}
-const sala=source=>salaHistoria({source,casa,ideia,ligado:{historia_3112:true},texto:JSON.stringify(resposta),velho,okIdeia,okHistoria,relogio})
+const sala=source=>salaHistoria({source:semVisual0101(source),casa,ideia,ligado:{historia_3112:true},texto:JSON.stringify(resposta),velho,okIdeia,okHistoria,relogio})
 const atual=sala(modoQuemChega0101('internal',antesDeAbrir0101())), original=sala(modoQuemChega0101('internal',antes)), anteriorAoVetoFinal=sala(modoQuemChega0101('internal',revisao))
 const semAparencia=sala(modoQuemChega0101('off',antesDeAbrir0101()))
 const sinal={category_scores:{'sexual/minors':0.03}}

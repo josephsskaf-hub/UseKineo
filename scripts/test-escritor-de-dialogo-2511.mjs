@@ -461,6 +461,24 @@ async function suite(change) {
     ]
     const casaFiel = '        casa: casa2912,\n'
     assert.equal(local(ROTA).split(casaFiel).length, 2, 'conta do escritor fiel')
+    const semVisual = [
+      ['import { admiteVisual0101, disputar3112,', 'import { disputar3112,'],
+      ["import { pedidoVisual0101 } from '@/lib/pedidoVisual0101'\n", ''],
+      ['    let visual0101 = false\n    let lettering0101: string[] = []\n', ''],
+      ['        if (prova && visual0101) Object.assign(prova, { visual_0101: true, lettering_0101: lettering0101 })\n', ''],
+      ['    const permitido = !medir2512 && !avisoModeracao3112', '    const disputar = !medir2512 && !avisoModeracao3112'],
+      ['      !temaModerado.flagged && !temaModerado.wouldBlock?.length\n    const historia = permitido && entraHistoria3112(',
+        '      !temaModerado.flagged && !temaModerado.wouldBlock?.length &&\n      entraHistoria3112('],
+      ["    const lerVisual = permitido && typeof pedidoVisual0101 === 'function' && typeof admiteVisual0101 === 'function' &&\n" +
+        "      pedidoVisual0101(body, alvoSegundos, casa2912) && body.revisao_3012 !== 'colado' &&\n" +
+        "      !/^verbatim$/i.test(String(body.script_mode)) && admiteVisual0101(topicOriginal)\n    const disputar = historia || lerVisual\n", ''],
+      ['        faixa: faixaHistoria, lerVisual, somenteVisual: !historia,', '        faixa: faixaHistoria,'],
+      ["      visual0101 = !!disputa && 'visual' in disputa.historia && disputa.historia.visual === true\n" +
+        "      if (disputa && 'lettering' in disputa.historia) lettering0101 = disputa.historia.lettering ?? []\n", ''],
+    ].reduce((t, [de, para]) => {
+      assert.equal(t.split(de).length, 2, 'trecho único do pedido visual: ' + de)
+      return t.replace(de, () => para)
+    }, local(ROTA))
     // Remova as linhas da pose e da chegada antes de reconstruir os recibos anteriores.
     const semEmPe = [
       "    let chegada0101: import('@/lib/quemChega0101').Chegada0101 | undefined",
@@ -474,7 +492,7 @@ async function suite(change) {
     ].reduce((t, linha) => {
       assert.equal(t.split(linha + '\n').length, 2, 'linha única de EM-PE-0101')
       return t.replace(linha + '\n', '')
-    }, local(ROTA).replace(casaFiel, ''))
+    }, semVisual.replace(casaFiel, ''))
     const semConversa = conversa3112.reduce((t, [de, para]) => {
       assert.equal(t.split(de).length, 2, 'trecho único da conversa')
       return t.replace(de, () => para)
