@@ -152,14 +152,19 @@ const clamp = (n: unknown): number => {
 function timedOmni15(scenes: CoherenceV2Scene[]): string[] | null {
   if (scenes.length !== 1 || typeof scenes[0]?.prompt !== 'string') return null
   const rows = scenes[0].prompt.trim().split(/\r?\n/)
-  if (rows.length === 4 && /^15-second (?:vertical 9:16|widescreen 16:9) .*film in ONE single continuous shot, with no cuts at all\./.test(rows[0])) {
+  const cuts = /^15-second (?:vertical 9:16|widescreen 16:9) .*film in (?:TWO continuous shots, with exactly one hard cut at (\d{1,2}) s|THREE continuous shots, with hard cuts at (\d{1,2}) s and (\d{1,2}) s)\./.exec(rows[0])
+  if (rows.length === 4 && (cuts || /^15-second (?:vertical 9:16|widescreen 16:9) .*film in ONE single continuous shot, with no cuts at all\./.test(rows[0]))) {
     let end = 0
+    const times = cuts ? cuts.slice(1).filter(Boolean).map(Number) : []
     for (const row of rows.slice(1)) {
       const part = /^(\d{1,2})-(\d{1,2}) s: \S/.exec(row)
       if (!part || +part[1] !== end || +part[2] <= end) return null
+      if (cuts && /^\d+-\d+ s: hard cut, later: /.test(row)) {
+        if (!end || end !== times.shift()) return null
+      }
       end = +part[2]
     }
-    return end === 15 ? rows : null
+    return end === 15 && !times.length ? rows : null
   }
   const header = /^15-second vertical 9:16 film, ([2-6]) shots with hard cuts\./.exec(rows[0])
   if (!header || rows.length !== Number(header[1]) + 1) return null

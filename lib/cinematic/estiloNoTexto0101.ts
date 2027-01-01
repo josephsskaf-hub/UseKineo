@@ -83,6 +83,9 @@ export function estiloNosPlanos0101(prompt: string, frase: string) {
     (linha, tempo: string, plano: string) => {
       if (plano.includes(frase)) return linha
       const acao = plano.replace(/^(?:Illustrated|Photoreal|3D animated|Anime) film\. /, '')
+      if (plano.startsWith('hard cut, later: ') && /film in (?:TWO|THREE) continuous shots,/.test(prompt)) {
+        return tempo + 'hard cut, later: ' + frase + '. ' + plano.slice('hard cut, later: '.length)
+      }
       return tempo + frase + '. ' + acao
     })
   if (novo.length < 20_000 && novo.includes(frase)) return novo

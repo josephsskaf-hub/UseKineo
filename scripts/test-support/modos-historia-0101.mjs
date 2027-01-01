@@ -46,6 +46,7 @@ export function modos0101(escritor, movimento = escritor, som = escritor, fonte,
   const ler = (f,t) => {
     const codigo = fonte?.(f,t) ?? t
     if (f === 'lib/cinematic/estiloNoTexto0101.ts') return semEstilo0101(f,codigo)
+    if (f === 'lib/cinematic/saltoDeTempo0101.ts') return definir(codigo, 'SALTO_DE_TEMPO_0101', 'off')
     if (f === 'lib/pedidoVisual0101.ts') return definir(codigo, 'PEDIDO_VISUAL_0101', 'off')
     if (f === 'lib/historia3112.ts') return definir(codigo, 'ESCRITOR_FIEL_0101', escritor)
     if (f === 'lib/emPe0101.ts') return definir(codigo, 'EM_PE_0101', movimento)

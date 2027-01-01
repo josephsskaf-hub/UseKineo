@@ -8,6 +8,7 @@ import { textSafetySuffix } from './sceneStyle'
 import { fraseUnicaDeSuperficie } from './superficieSemTexto'
 import { roupaDaFicha2512 } from './quadroFalado2512'
 import type { FichaDePersonagem } from './folhaDePersonagem'
+import type { Salto0101 } from './saltoDeTempo0101'
 
 export const CENA_DO_ROTEIRISTA_3112: 'off' | 'casa' | 'public' = 'public'
 export const FOTO_MANDA_3112: 'off' | 'public' = 'public'
@@ -199,8 +200,8 @@ export function cenasInteiras0101(prompt: string, cena: Omit<Cena, 'pistas'> & {
   return [comEscrita ? cabeca + ' ' + LETREIRO_0101 : cabeca, ...planos].join('\n')
 }
 
-export type Tomada0101 = 'uma' | 'desligada' | 'formato' | 'intervalo' | 'acao_vazia' | 'duracao'
-export function umaTomada3112(prompt: string, cena: Cena, nucleo?: string | null, emPe = false, registrar?: (resultado: Tomada0101) => void, quemChega: boolean | 'person' | 'animal' | 'robot' = false): string {
+export type Tomada0101 = 'uma' | 'duas' | 'tres' | 'desligada' | 'formato' | 'intervalo' | 'acao_vazia' | 'duracao'
+export function umaTomada3112(prompt: string, cena: Cena, nucleo?: string | null, emPe = false, registrar?: (resultado: Tomada0101) => void, quemChega: boolean | 'person' | 'animal' | 'robot' = false, salto?: Salto0101 | null): string {
   const fimDaTomada = (motivo: Tomada0101, texto = prompt) => { registrar?.(motivo); return texto }
   if (UMA_TOMADA_3112 !== 'public') return fimDaTomada('desligada')
   const [cabeca, ...linhas] = prompt.split('\n')
@@ -230,6 +231,8 @@ export function umaTomada3112(prompt: string, cena: Cena, nucleo?: string | null
       : 'drifts slowly sideways, moves closer to the action, then eases back.'),
   ].filter(Boolean).join(' ')
   const partes = [inicio]
+  const depois = salto?.lido ? salto.after : 0
+  const cortes: string[] = []
   let fim = 0
   for (const [i, linha] of linhas.entries()) {
     const m = /^(\d+)-(\d+) s \(shot (\d+), hard cut\): (.+)$/.exec(linha)
@@ -255,11 +258,38 @@ export function umaTomada3112(prompt: string, cena: Cena, nucleo?: string | null
       acao = acao.replace(ficha0101, (marca, quem: string) => abertura.includes(quem.toLowerCase()) ? '' : marca).trim()
     } else if (ref) acao = acao.replace(new RegExp('Identity: (' + FRASE_3112 + '+)\\. ', 'g'), (marca, quem) => linhas[0].includes(quem) ? '' : marca)
       .replace(new RegExp(' ?Identity: (' + FRASE_3112 + '+)\\.$'), (marca, quem) => linhas[0].includes(quem) ? '' : marca)
+    if (depois && i + 1 >= depois && salto?.ages) {
+      acao = acao.replace(ficha0101, (marca, quem: string) =>
+        linhas[0].toLowerCase().includes(quem.toLowerCase()) || /as in the opening image$/i.test(quem) ? '' : marca).trim()
+    }
     if (!acao) return fimDaTomada('acao_vazia')
-    partes.push(m[1] + '-' + fim + ' s: ' + (i ? 'still the same shot, ' : '') + acao)
+    const saltoAqui = i + 1 === depois || (depois === 2 && salto?.quantos === 2 && i === 2)
+    if (saltoAqui) cortes.push(m[1])
+    partes.push(m[1] + '-' + fim + ' s: ' + (saltoAqui ? 'hard cut, later: ' : i ? 'still the same shot, ' : '') + acao)
+  }
+  const detalhes = quemChega === 'animal' || quemChega === 'robot' ? 'colour, size and markings' : 'hair, build and clothes'
+  if (cortes.length) {
+    if (fim !== 15) return fimDaTomada('duracao')
+    const tres = cortes.length === 2
+    const planos = tres
+      ? 'THREE continuous shots, with hard cuts at ' + cortes[0] + ' s and ' + cortes[1] + ' s.'
+      : 'TWO continuous shots, with exactly one hard cut at ' + cortes[0] + ' s.'
+    partes[0] = [
+      '15-second ' + formato[1] + (estilo ? ' ' + estilo.toLowerCase() : '') + ' film in ' + planos,
+      foto ? 'The provided image is the first frame of shot one only.' : ref && 'Shot one only: ' + ref,
+      foto ? 'Start in the setting and light of that image.' : 'Opening setting and light: ' + cena.lugar + '.',
+      'Keep the same location unless the action specifies a change. Change the light only if the shot specifies a different time of day.',
+      AUDIO_TOMADA_3112, cabeca.includes(LETREIRO_0101) ? LETREIRO_0101 : '',
+      'Within each shot, never cut or jump. Keep absent characters off screen until they arrive. Anything put down or dropped stays where it lands until moved. Nothing appears twice.',
+      quemChega ? 'Keep newcomers distinct from returning characters. Introduce them at the indicated time with their described ' + detalhes + '.' : '',
+      emPe ? 'Track the character in full view, moving closer only for the last action.' : 'Drift slowly sideways within each shot.',
+      salto?.ages
+        ? 'Change age or life stage only at a cut, never by morphing. For a human, show the same person at the age described in each shot, with the same face traits and colouring. For an animal or plant, show the stated life stage, preserving recognizable markings and colouring where applicable. Keep everyone else’s face and clothing unchanged.'
+        : 'Keep the same appearance, proportions, outfit and style across ' + (tres ? 'both cuts.' : 'the cut.'),
+    ].filter(Boolean).join(' ')
+    return fimDaTomada(tres ? 'tres' : 'duas', partes.join('\n'))
   }
   const referencia = ref.includes('<IMAGE_REF_0>') ? '<IMAGE_REF_0>' : 'the first reference image'
-  const detalhes = quemChega === 'animal' || quemChega === 'robot' ? 'colour, size and markings' : 'hair, build and clothes'
   const uniforme = ref && nucleo && (quemChega === 'person' || quemChega === true) &&
     uniformeDaAbertura0101(cena.pistas ?? linhas, nucleo, !!descricoes?.dois && descricoes.mesmaRoupa)
   const distinguir = uniforme ? ' and a face distinct from the one in ' + referencia : ' and never those of ' + referencia

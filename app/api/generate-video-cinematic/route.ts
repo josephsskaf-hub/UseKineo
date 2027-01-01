@@ -550,6 +550,7 @@ import { ancorasComIdadeDoTexto, fichaIdadeLigada, FICHA_IDADE_ESCRITA_1911, nom
 import { decidir0101, pedidoCalado0101 } from '@/lib/cinematic/filmeCalado0101'
 import { pedidoSom0101 } from '@/lib/cinematic/pedidoSomDeCena0101'
 import { pistasDoRoteirista3112, iniciarAbertura3112, umaTomada3112, cenasInteiras0101, type Tomada0101 } from '@/lib/cinematic/cenaDoRoteirista3112'
+import { iniciarSalto0101, type Salto0101 } from '@/lib/cinematic/saltoDeTempo0101'
 import { promptDaSecao } from '@/lib/kling4QuatroPlanos'
 import { lerElencoDoAutor2912 } from '@/lib/cinematic/elencoDoAutor2912'
 import { pedirElencoSemantico, CONFERENCIA_ELENCO_VERSAO_LEITOR_SEGURO, aplicarElencoSemantico, relatoDoElencoSemantico, fichaLiteralConferida, aceitaPapelDasCenas } from '@/lib/cinematic/elencoSemantico' // KINEO-PROTAGONISTA-SEEDANCE-0111 — o elenco lido pelo sentido (protagonista nomeado), falha segura = o determinístico
@@ -4324,7 +4325,7 @@ ${prompt}`) } catch { return null } })()
     const registrarJuizPlano = (v: JuizPlanoVeredito) => writeServerEvent({ name: JUIZ_PLANO_EVENT, userId: user.id, path: '/api/generate-video-cinematic', sessionId: generationId, metadata: { generation_id: generationId, dry_run: body.dry_run === true, ...v } }) // KINEO-JUIZ-PLANO-0111 — evento juiz_plano_verdict, UMA vez por filme, gravado depois da resposta (waitUntil); dry_run só no ensaio de $0 (dry_run:'stills' não chega ao juiz no clássico e no hollywood é render pago); só o veredito (citações ≤ 120 caracteres), nunca vai ao cliente
     let personagemRelatoFinal: RelatoPersonagem | null = null // KINEO-META95-PERSONAGEM-2010 — o relato da folha (contagens, vereditos, custo), preenchido no bloco da folha; null = nada entra na resposta
     let elencoTravaRelato: RelatoElencoTrava | null = null // KINEO-ELENCO-TRAVA-0311 — por cena: quem está, a referência que a cena teve (ok/retry_ok/vizinha/texto_ficha), as folhas e o prompt do still com folha — o portão do filme grátis lê do claim assinado
-    let relatoRoteirista3112: { entrou: boolean; leitura_ok: boolean; ms: number; tomada_0101?: Tomada0101 } | undefined
+    let relatoRoteirista3112: { entrou: boolean; leitura_ok: boolean; ms: number; tomada_0101?: Tomada0101; salto?: Salto0101 } | undefined
     const publishCinematicResponse = async (
       response: Record<string, unknown>,
       requestIds: CinematicRequestId[],
@@ -5292,6 +5293,10 @@ ${prompt}`) } catch { return null } })()
       } catch { return null }
     })()
     const fecharAbertura3112 = typeof cenaAutor3112 !== 'undefined' && cenaAutor3112 ? iniciarAbertura3112(cenaAutor3112) : null
+    const fecharSalto0101 = typeof iniciarSalto0101 === 'function' && typeof cenaAutor3112 !== 'undefined' && cenaAutor3112 &&
+      !(typeof semVoz0101 !== 'undefined' && semVoz0101) && !episodioPago2612 && !seriesParentVideoId0612 && !filmCompleteId
+      ? iniciarSalto0101(cenaAutor3112.pistas, parsedScript.segments.map(s => s.voiceover), casaExata0212,
+        !!contaDaCasaNoEnsaio2412 || body.como_cliente === true) : null
     const sinais1311 = protagonistaLigado() && !qualidadeHerdada && !tagFacelessPresente && !desenhoInfantil.ativo && formatoVisual.modo !== 'presenter' && formatoVisual.modo !== 'character_story' && !isStylizedLook(styleAnchor) && classifyEngineFit(prompt).verdict !== 'stock_cannot_tell' // KINEO-PROTAGONISTA-1311
       ? await lerSinaisDoProtagonista(prompt, textoSujeito1311, { elenco: (t) => pedirElencoSemantico(t, { contaDaCasa: isDryRunAccount(user.email), ...(medidor2612 ? { medir: medidor2612.quem, fetchImpl: medidor2612.fetch } : {}) }), sujeito: (t) => lerSujeitoDoPedido(t, opcoes3112) }) : null // KINEO-PROTAGONISTA-1311 — nunca lança
     const protagonista1311 = sinais1311 ? temProtagonista(sinais1311) : null // KINEO-PROTAGONISTA-1311
@@ -11575,12 +11580,15 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
       const casa0812K4 = typeof casaExata0212 !== 'undefined' && casaExata0212 === true // KINEO-MOTORES-GUIAS-0812 (typeof: fatias dos guardiões)
       // Nome de terceiro no lugar tira as três pistas: sem nenhuma delas, o lugar escrito também não volta ao pedido.
       const semPistas0101 = typeof pistasConferidas0101 !== 'undefined' && !!pistasConferidas0101 && !pistasConferidas0101.some(Boolean)
+      const salto0101 = typeof fecharSalto0101 === 'function' ? fecharSalto0101() : null
+      if (salto0101 && typeof relatoRoteirista3112 !== 'undefined') relatoRoteirista3112.salto = salto0101
       const usarTomada3112 = (texto: string) => typeof pistasAutor3112 !== 'undefined' && pistasAutor3112 && !(typeof semPistas0101 !== 'undefined' && semPistas0101) &&
         typeof cenaAutor3112 !== 'undefined' && cenaAutor3112 && typeof umaTomada3112 === 'function'
         ? umaTomada3112(texto, cenaAutor3112, typeof elencoDoAjuste !== 'undefined' ? elencoDoAjuste[0]?.nucleo : null, typeof andando0101 !== 'undefined' && andando0101,
           motivo => { if (typeof relatoRoteirista3112 !== 'undefined') relatoRoteirista3112.tomada_0101 = motivo },
           typeof quemChega0101 === 'function' && typeof casaExata0212 !== 'undefined' && quemChega0101(casaExata0212 && body.como_cliente !== true) &&
-          typeof direcao0101 !== 'undefined' && !!direcao0101 && direcao0101.chegada) : texto
+          typeof direcao0101 !== 'undefined' && !!direcao0101 && direcao0101.chegada,
+          typeof salto0101 !== 'undefined' ? salto0101 : null) : texto
       let umaSo0101 = false
       const tomada3112 = (texto: string) => {
         const novo = usarTomada3112(texto)
