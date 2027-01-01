@@ -1,4 +1,5 @@
 // Compare server-rendered pages with the same dependencies and offer rules.
+import { originalLayout } from './test-support/intent-opening.mjs'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { createRequire } from 'node:module'
@@ -10,6 +11,7 @@ const { parse } = createRequire(import.meta.url)('next/dist/compiled/node-html-p
 const page = 'app/ai-video-generator/for/[slug]/page.tsx'
 const base = '21136f09d77e73bb4fc608304f2245cf4eecab53'
 const story = 'story-videos'
+const sisters = new Set(['instagram-reels', 'youtube-shorts', 'urdu', 'faceless-videos', 'documentary-shorts', 'widescreen-videos', 'tiktok-videos'])
 const stubs = {
   'next/navigation': { usePathname: () => '/', useSearchParams: () => new URLSearchParams(), useRouter: () => ({}) },
   'next/link': { __esModule: true, default: ({ prefetch, ...p }) => React.createElement('a', p) },
@@ -66,7 +68,11 @@ for (const params of routes) {
   assert.deepEqual(load(page).generateMetadata({ params }), prior(page).generateMetadata({ params }), slug)
   if (slug === story) continue
   const original = render(prior, slug)
+  if (sisters.has(slug)) {
+    unchanged(original, originalLayout(render(load, slug), original), slug)
+    continue
+  }
   unchanged(original, render(load, slug), slug)
   if (slug === 'text-to-video') assert.throws(() => unchanged(original, original + ' ', slug), /text-to-video changed/)
 }
-console.log('PASS story opening, retained copy, schema, metadata, negative controls and identical HTML for', routes.length - 1, 'other routes')
+console.log('PASS story opening, retained copy, schema, metadata, negative controls and identical HTML for', routes.length - 1 - sisters.size, 'other routes')

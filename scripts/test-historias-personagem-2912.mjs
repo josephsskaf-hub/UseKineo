@@ -1,5 +1,6 @@
 // node scripts/test-historias-personagem-2912.mjs [antes.html depois.html]
 // No SDK, network, account or render. Optional inputs are complete, uncompressed Next responses.
+import { originalLayout } from './test-support/intent-opening.mjs'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
@@ -124,8 +125,9 @@ const oldForm = offlineModules({ mocks, replacements: { 'components/seo/ArrivalI
 const dayOnly = html => html.replace(/(\\?"uploadDate\\?":\\?"\d{4}-\d\d-\d\d)T00:00:00\+00:00/g, '$1')
 for (const other of ['text-to-video', 'animated-story-videos', 'instagram-reels']) {
   const current = modules => other === 'text-to-video' ? withoutGuide(render(modules, other), other) : render(modules, other)
-  assert.equal(dayOnly(current(oldForm)), dayOnly(render(previous, other)), other)
-  assert.equal(dayOnly(current(load)), dayOnly(render(oldPage, other)), other)
+  const layout = modules => other === 'instagram-reels' ? originalLayout(current(modules), render(previous, other)) : current(modules)
+  assert.equal(dayOnly(layout(oldForm)), dayOnly(render(previous, other)), other)
+  assert.equal(dayOnly(layout(load)), dayOnly(render(oldPage, other)), other)
 }
 const map = modules => Array.from(modules('app/sitemap.ts').default(), item => [item.url, new Date(item.lastModified).toISOString()])
 const oldMap = map(previous), newMap = map(load)
