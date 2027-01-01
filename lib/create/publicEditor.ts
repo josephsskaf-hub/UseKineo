@@ -23,7 +23,7 @@ export function filmEntry(query: Query, visitor: boolean, confirmedCountry: bool
   const returning = (query.resume === '1' && query.volta === undefined) || (query.volta === '1' && query.resume === undefined)
   const draftId = returning && validFilmDraftId(query.draft) ? query.draft : undefined
   return {
-    visitor, confirmedCountry, draftId, duration, verbatim, look, adjustment,
+    visitor, confirmedCountry, draftId, duration, verbatim, look, adjustment, ...(look && query.look_changed === '1' ? { look_changed: true } : {}),
     text: typeof idea === 'string' && idea.length <= analyzePromptMaxChars(verbatim ? 'verbatim' : 'ai') ? idea : '',
     language: typeof query.language === 'string' && languageAllowed(query.language) ? query.language : 'auto',
     aspect: typeof query.aspect === 'string' && aspects.includes(query.aspect) ? query.aspect : '9:16',
@@ -42,8 +42,8 @@ export type GuestFilmDraft = {
   vozDoLink?: 'narrator' | 'characters'
   /** SAIDA-DA-PAREDE-2712 — a imagem em 1080p que a pessoa escolheu volta com o rascunho */
   hd1080?: true
-  homeHandoff?: true; camera?: string; text: string; duration: number; language: string; aspect: string; verbatim: boolean; engine: string; look?: FilmLook
-  dialogue: null | { duration: number; language: string; aspect: string; engine: string; look?: FilmLook }
+  homeHandoff?: true; camera?: string; text: string; duration: number; language: string; aspect: string; verbatim: boolean; engine: string; look?: FilmLook; look_changed?: boolean
+  dialogue: null | { duration: number; language: string; aspect: string; engine: string; look?: FilmLook; look_changed?: boolean }
 }
 const prefix = 'kineo:guest-film:'
 const passwordOriginPrefix = 'kineo:home-film-login:'
@@ -81,6 +81,8 @@ export function filmSignup(draft: GuestFilmDraft, fromHome = false): string {
 export function saveGuestFilmDraft(draft: GuestFilmDraft, storage: Storage, fromHome = false, tabOwner?: string | null): URLSearchParams {
   const id = crypto.randomUUID()
   const at = Date.now()
+  // Um cartão sugerido por uma página de entrada ainda não foi escolhido.
+  if (draft.look && draft.look_changed === undefined) draft = { ...draft, look_changed: false }
   const value = JSON.stringify({ draft, at, tabOwner, ...(fromHome ? { home: true } : {}) })
   for (const key of Object.keys(storage)) {
     if (!key.startsWith(prefix)) continue

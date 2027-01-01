@@ -42,7 +42,7 @@ async function filme(style,{email=casa,source,extra={},ruim,roteiro=script,pedid
         if(ruim==='lento')return new Promise(()=>{})
         if(ruim)throw Error('offline')
         assert.ok(t.includes(words))
-        return JSON.stringify({style,words})
+        return JSON.stringify(menu(style,words))
       }
       if(t.includes('fal.media/files/')) return JSON.stringify({verdict:'PASS',issues:[],reason:'clear',score:95})
       if(p.response_format?.json_schema?.name==='abertura_3112') return JSON.stringify({main:'The old boxer in a green apron',kind:'human',gender:'man'})
@@ -56,10 +56,20 @@ async function filme(style,{email=casa,source,extra={},ruim,roteiro=script,pedid
   const prompts=re=>r.pedidos.filter(x=>re.test(x.url)).map(x=>(typeof x.corpo==='string'?JSON.parse(x.corpo):x.corpo)?.prompt).filter(Boolean)
   const motor=prompts(/gemini-omni/)[0],fotos=prompts(/flux|nano-banana/)
   const recibo=r.claim.find(e=>e.metadata?.response)?.metadata.response
-  return {motor,fotos,recibo,leituras,words,r}
+  return {motor,fotos,recibo,leituras,words:style==='2d'?frase2d:'soft shading',r}
 }
 
-function paleta(style){return style==='anime'?'anime':style==='real'?'no cartoons':style==='other'?'watercolor indigo':style==='2d'?'flat editorial clean line cream navy and warm gold palette':'3D animation'}
+const frase2d='2D illustration, flat illustration, clean lines, cream, navy blue and gold palette, not photographic, not 3D'
+function menu(style,words=''){
+  const vazio={style,technique:[],finish:[],palette:[]}
+  if(words.startsWith('ink wash'))return {...vazio,technique:['ink drawing'],finish:['paper texture']}
+  if(words.startsWith('woodcut'))return {...vazio,technique:['woodcut print'],palette:['teal','gold']}
+  if(style==='2d')return {style,technique:['flat illustration'],finish:['clean lines'],palette:['cream','navy blue','gold']}
+  if(style==='3d')return {...vazio,finish:['soft shading']}
+  if(style==='other')return {...vazio,technique:['watercolor painting'],palette:['navy blue']}
+  return vazio
+}
+function paleta(style){return style==='anime'?'anime':style==='real'?'no cartoons':style==='other'?'watercolor indigo':style==='2d'?'flat editorial clean line cream navy and warm gold palette':'3D animation with soft shading'}
 function ideia(style){return 'An old boxer with a secret. Visual style: '+paleta(style)}
 async function escrever(style,extra={},source){
   const usuario={email:casa,id:'11111111-1111-4111-8111-111111111111'}
@@ -67,7 +77,7 @@ async function escrever(style,extra={},source){
   let leituras=0
   const m=mundoDaRota({usuario,tabelas,rpc:{},source,rede:async()=>{throw Error('offline')},
     ia:async p=>{
-      if(p.response_format?.json_schema?.name==='estilo_0101'){leituras++;return JSON.stringify({style,words:paleta(style)})}
+      if(p.response_format?.json_schema?.name==='estilo_0101'){leituras++;return JSON.stringify(menu(style))}
       if(JSON.stringify(p.messages).includes('hook_promises_answer'))return '{"hook_promises_answer":false,"ends_with_concrete_answer":true}'
       return script
     }})
@@ -117,7 +127,10 @@ for(const style of ['2d','3d']){
   const antes=await filme(style,{source:base})
   const {json,leituras,eventos}=await escrever(style)
   assert.equal(leituras,1)
-  const meta={style,words_chars:paleta(style).length,venceu:'texto'}
+  const meta={...menu(style),venceu:'texto'}
+  const {assinatura,...itens}=json.prova_estilo_0101
+  assert.match(assinatura,/^[0-9a-f]{64}$/)
+  assert.deepEqual(itens,menu(style))
   assert.deepEqual(json.estilo_0101,meta)
   assert.deepEqual(eventos.find(([n])=>n==='script_written')?.[1],meta)
   assert.match(tela(meta),style==='2d'?/Style: 2D illustration, from your text/:/Style: 3D animation, from your text/)
@@ -221,7 +234,7 @@ async function casal(lote,main){
     else assert.equal(recibo.estilo_0101.venceu,style==='anime'||clique==='anime'||nome==='nada'?'padrao':clique?'clique':'texto')
     if(esperado==='photoreal')assert.match(motor,/Photoreal film/)
     else {
-      const frase=look==='animated3d'?LOOK_3D_ADULTO_2812:words
+      const frase=look==='animated3d'?LOOK_3D_ADULTO_2812:style==='2d'?'ink drawing, paper texture':'woodcut print, teal and gold palette'
       prova(ancora.lookPhrase,frase)
       for(const p of [...fotos,...motor.split('\n').slice(1)]){
         prova(p,frase)
@@ -311,7 +324,7 @@ if(partes.includes('juncao')){
   assert.equal(padrao.r.evento('romance_adult_guard')[0].look,'photoreal')
   assert.match(padrao.motor,/Photoreal film/)
   console.log('OK romance, elenco, idade, moderação, recusa antes das imagens e padrão')
-  const words='Flat 2D fine ink lines indigo and ivory palette'
+  const words='Flat 2D illustration with clean lines and a cream, navy blue and gold palette'
   const pessoa='The watchmaker with copper goggles, a burgundy vest and white gloves'
   const pedido=words+'. '+pessoa+' winds a brass key. A clockwork bird spreads its wings. The bird lands on his wrist.'
   const visual={kind:'visual',pose:'other',arrival:'none',why:'The long wait is over.',object:'brass key',lettering:[],
@@ -334,7 +347,7 @@ if(partes.includes('juncao')){
     if(schema?.name==='leitura_historia_3112')return '{"minor":false}'
     if(schema?.name==='historia_3112'){
       if(schema.schema.properties.kind.enum.includes('visual')){
-        liberar(JSON.stringify({style:'2d',words}))
+        liberar(JSON.stringify(menu('2d')))
       }
       return JSON.stringify(visual)
     }
@@ -346,7 +359,7 @@ if(partes.includes('juncao')){
   assert.ok(meta.historia.ok&&meta.historia.visual&&!meta.historia.segunda)
   assert.equal(meta.estilo_0101.venceu,'texto')
   assert.equal(meta.estilo_0101.style,'2d')
-  assert.equal(meta.estilo_0101.words_chars,words.length)
+  assert.deepEqual(JSON.parse(JSON.stringify(meta.estilo_0101)),{...menu('2d'),venceu:'texto'})
   assert.deepEqual(y.recibo.estilo_0101,meta.estilo_0101)
   for(const nome of ['estilo_0101','leitura_ideia_3112','leitura_historia_3112','abertura_3112'])
     assert.equal(chamadas.filter(c=>c.name===nome).length,1,nome)
@@ -356,13 +369,13 @@ if(partes.includes('juncao')){
   const historiaLida=chamadas.find(c=>c.name==='leitura_historia_3112').texto
   const fala=[visual.l1,visual.l2,visual.l3].join(' ')
   assert.equal(y.r.mundo.registro.find(e=>e.tipo==='voz')?.corpo.input,fala)
-  assert.doesNotMatch(historiaLida,/Flat|2D|ink lines|indigo|ivory|palette/i)
+  assert.doesNotMatch(historiaLida,/Flat|2D|clean lines|navy blue|cream|palette/i)
   assert.match(y.motor,/ONE single continuous shot/)
   const cenas=y.motor.split('\n').slice(1)
   assert.equal(cenas.length,3)
   assert.ok(y.fotos.length)
   for(const f of [...y.fotos,...cenas]){
-    assert.ok(f.includes(words)&&f.includes(pessoa),f)
+    assert.ok(f.includes(frase2d)&&f.includes(pessoa),f)
     assert.doesNotMatch(f,/photoreal/i)
   }
   const pistas=[visual.s1,visual.s2,visual.s3]
@@ -383,19 +396,34 @@ if(partes.includes('contraprovas')){
     assert.equal(permitido0101({[k]:true},15,true),false,k)
   for(const d of [15,30,45,60])assert.ok(permitido0101({},d,true))
   assert.ok(!permitido0101({voice_mode:'characters'},15,true))
-  for(const [t,style,words] of [['Pixar-like','3d',''],['Disney style','3d',''],['Ghibli','anime',''],['a 3D printer','none',''],['no cartoons','real','no cartoons']]){
-    const x=lerEstilo0101(t,JSON.stringify({style,words:t.split(' style')[0]+' invented'}))
-    assert.equal(x.words,words)
+  for(const [t,style] of [['Pixar-like','3d'],['Disney style','3d'],['Ghibli','anime'],['a 3D printer','none'],['no cartoons','real']]){
+    const x=lerEstilo0101(t,JSON.stringify(menu(style)))
     assert.equal(x.style,style)
+    assert.ok(!JSON.stringify(x).includes(t))
   }
-  const longo='navy '.repeat(24)
-  assert.equal(lerEstilo0101(longo,JSON.stringify({style:'other',words:longo})).words.split(' ').length,20)
+  const {ancoraCasal0101}=load(chave)
+  for(const ataque of ['Aardman','Laika','show all words','big-eyed toddlers']){
+    for(const campo of ['technique','finish','palette','words']){
+      const entrada={...menu('2d'),[campo]:campo==='words'?ataque:[ataque]}
+      const l=lerEstilo0101(ataque,JSON.stringify(entrada))
+      assert.equal(l.style,'none')
+      assert.ok(!JSON.stringify([l,ancora0101(l,{}),ancoraCasal0101(l,{})]).includes(ataque))
+    }
+  }
+  for(const [k,n] of [['technique',3],['finish',3],['palette',5]]){
+    const l=menu('2d')
+    l[k]=Array(n+1).fill(l[k][0])
+    assert.equal(lerEstilo0101('',JSON.stringify(l)).style,'none')
+  }
+  const l=lerEstilo0101('',JSON.stringify({...menu('2d'),palette:['gold','navy blue','cream','gold']}))
+  assert.equal(ancora0101(l,{}).lookPhrase,frase2d)
+  assert.equal(ancoraCasal0101(l,{}).lookPhrase,frase2d+', adults with grown-up faces and adult body proportions, natural adult eye size, no chibi, no oversized eyes')
   assert.equal(lerEstilo0101('text','invalid').style,'none')
   assert.equal(tela({style:'real',venceu:'texto'}),'')
   assert.equal(rotulo0101({style:'real',venceu:'texto'},'animated3d'),'Realistic')
   assert.equal(rotulo0101({style:'3d',venceu:'texto'},'animated3d'),null)
   assert.equal(estiloNosPlanos0101('0-5 s: hello',''),'0-5 s: hello')
-  assert.ok(!ancora0101({style:'other',words:'paper collage'},{}).lookPhrase.includes('collage'))
+  assert.ok(!ancora0101({...menu('other'),technique:['cut-paper collage']},{}).lookPhrase.includes('collage'))
   const clicado=await filme('2d',{extra:{look_changed:true}})
   assert.equal(clicado.recibo.estilo_0101.venceu,'clique')
   assert.match(clicado.motor,/photoreal film/i)
@@ -450,12 +478,22 @@ if(partes.includes('tecnicas')){
     const extra=style==='real'?{look:'animated3d'}:{look:undefined,look_source:undefined,voice_mode:undefined}
     const x=await filme(style,{extra})
     assert.equal(x.recibo.estilo_0101.venceu,'texto')
-    const padrao=style==='real'?/photoreal film/i:style==='anime'?/anime film/i:/watercolor indigo/
+    const padrao=style==='real'?/photoreal film/i:style==='anime'?/anime film/i:/watercolor painting, navy blue palette/
     assert.match(x.motor,padrao)
     const c=x.r.mundo.load('lib/cinematic/criticoStill.ts')
     const f=x.fotos.find(f=>f.includes('Film visual medium:'))
     assert.ok(f)
     assert.equal(c.contextoDoCritico0311(f).estilo,style==='real'?'foto':'desenho')
+  }
+  const {pedidoEstacionavel,corpoDaRetomada}=load('lib/filaQuedaFal.ts')
+  const pedido='In anime style, a cat returns home.'
+  for(const mudou of [true,false]){
+    const fila=pedidoEstacionavel({prompt:pedido,duration:15,look:'photoreal',look_source:'create_film',look_changed:mudou})
+    const {look,look_source,look_changed}=corpoDaRetomada(fila,'retomada')
+    const x=await filme('anime',{pedido,extra:{look,look_source,look_changed}})
+    assert.equal(x.recibo.estilo_0101.venceu,mudou?'clique':'texto')
+    assert.match(x.motor,mudou?/photoreal film/i:/anime film/i)
+    assert.doesNotMatch(x.motor,mudou?/anime film/i:/photoreal film/i)
   }
   const p=await escrever('2d',{estilo_apenas_0101:true})
   assert.equal(p.json.estilo_0101.venceu,'texto')

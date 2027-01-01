@@ -8,6 +8,11 @@ import { guardarPedidoDaCaixa } from '@/lib/create/saidaDaParede2712'
 import { SEEDANCE_SHORT_SECONDS } from '@/lib/durationByEngine'
 import { DESCIDA_FILME_GRATIS_PARAM } from '@/lib/growth/descidaFilmeGratis'
 
+function savedLook(query: string) {
+  const look = new URLSearchParams(query).get('look')
+  return look === 'photoreal' || look === 'animated3d' || look === 'anime' ? look : undefined
+}
+
 export default function PedidoLocal({ id, reducedFrom, returning, ...props }: ComponentProps<typeof GenerateClient> & {
   id?: string; reducedFrom?: string; returning?: boolean
 }) {
@@ -64,5 +69,5 @@ export default function PedidoLocal({ id, reducedFrom, returning, ...props }: Co
   if (!id) return <GenerateClient {...props} />
   const voice = request && new URLSearchParams(request.query).get('voice_mode')
   return request ? <GenerateClient {...props} requestId={id} localRequest={request.query} filmReturn={request.resume}
-    initialVoiceMode={request.resume?.voice ?? (voice === 'characters' || voice === 'narrator' ? voice : props.initialVoiceMode)} filmLook={request.resume?.look ?? props.filmLook} /> : null
+    initialVoiceMode={request.resume?.voice ?? (voice === 'characters' || voice === 'narrator' ? voice : props.initialVoiceMode)} filmLook={request.resume?.look ?? props.filmLook ?? savedLook(request.query)} /> : null
 }

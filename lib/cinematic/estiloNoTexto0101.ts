@@ -12,8 +12,31 @@ export const casalLigado0101 = (casa: boolean) => estiloLigado0101(casa) && esti
 
 export const estilos0101 = ['none', 'real', '3d', 'anime', '2d', 'other'] as const
 export type Estilo0101 = typeof estilos0101[number]
-export type Leitura0101 = { style: Estilo0101; words: string }
-export type Marca0101 = { style: Estilo0101; words_chars: number; venceu: 'clique' | 'texto' | 'padrao' }
+export const technique = [
+  'flat illustration', 'editorial illustration', 'storybook illustration', 'line art', 'ink drawing',
+  'pencil sketch', 'charcoal drawing', 'crayon drawing', 'watercolor painting', 'gouache painting',
+  'oil painting', 'pastel drawing', 'comic book art', 'graphic novel art', 'pop art', 'pixel art',
+  'low poly', 'claymation', 'stop motion puppets', 'paper cutout', 'cut-paper collage', 'woodcut print',
+  'silhouette art', 'stained glass', 'chalkboard drawing', 'whiteboard drawing', 'vintage cartoon',
+  'minimalist vector art', 'isometric art', 'blocky voxel', 'retro video game', 'motion graphics', 'sand art', 'embroidery',
+] as const
+export const finish = [
+  'clean lines', 'thick outlines', 'thin outlines', 'soft shading', 'flat colors', 'paper texture',
+  'visible brush strokes', 'crosshatching', 'halftone dots', 'film grain', 'muted colors', 'bright colors',
+  'pastel colors', 'high contrast', 'monochrome', 'black and white', 'warm light', 'cool light', 'neon glow',
+] as const
+export const palette = [
+  'cream', 'white', 'black', 'gray', 'navy blue', 'blue', 'light blue', 'teal', 'turquoise', 'green',
+  'sage green', 'olive', 'yellow', 'mustard', 'gold', 'orange', 'terracotta', 'brown', 'beige', 'red',
+  'soft red', 'burgundy', 'pink', 'coral', 'purple', 'lavender', 'silver',
+] as const
+export type Leitura0101 = {
+  style: Estilo0101
+  technique: (typeof technique[number])[]
+  finish: (typeof finish[number])[]
+  palette: (typeof palette[number])[]
+}
+export type Marca0101 = Leitura0101 & { venceu: 'clique' | 'texto' | 'padrao' }
 export const cartao0101 = (style: Estilo0101): FilmLook | undefined =>
   style === 'real' ? 'photoreal' : style === '3d' ? 'animated3d' : style === 'anime' ? 'anime' : undefined
 
@@ -22,18 +45,23 @@ export function rotulo0101(marca: Marca0101 | undefined, padrao: FilmLook = 'pho
   return { real: 'Realistic', '3d': '3D animation', anime: 'Anime', '2d': '2D illustration', other: 'Illustration', none: null }[marca.style]
 }
 
+export function detalhes0101(l: Leitura0101) {
+  const cores = l.palette
+  const cor = cores.length > 1 ? cores.slice(0, -1).join(', ') + ' and ' + cores.at(-1) : cores[0]
+  // Uma única composição, inclusive no recorte de papel.
+  const tecnicas = l.technique.map(t => t === 'cut-paper collage' ? 'layered cut-paper art' : t)
+  return [...tecnicas, ...l.finish, ...(cor ? [cor + ' palette'] : [])].join(', ')
+}
+
 export function ancora0101(leitura: Leitura0101, base: StyleAnchor): StyleAnchor {
-  const { style, words } = leitura
+  const { style } = leitura
   if (style === 'none') return base
+  const detalhes = detalhes0101(leitura)
   if (style === '2d' || style === 'other') {
-    const tecnica = style === '2d' ? '2D illustration' : 'stylized animation'
-    // A técnica de papel recortado continua sendo uma única composição.
-    const traco = words.replace(/\b(?:collage|colagem|colaje)\b/gi, 'layered cut-paper art')
-    return { look: 'illustration', doTexto0101: true, lookPhrase: [tecnica, traco, style === '2d' ? 'not photographic, not 3D' : 'not photographic'].filter(Boolean).join(', '),
+    const tecnica = style === '2d' ? '2D illustration' : leitura.technique.length ? '' : 'stylized animation'
+    return { look: 'illustration', doTexto0101: true, lookPhrase: [tecnica, detalhes, style === '2d' ? 'not photographic, not 3D' : 'not photorealistic'].filter(Boolean).join(', '),
       suffix: ', same technique, line and palette in every scene' }
   }
-  if (!words) return base
-  const detalhes = style === 'real' ? words.replace(/\b(?:no|not|without|non|sem|sin|kein) (?:a )?(?:cartoons?|animation|anime|illustration|animated|3d)\b/gi, '').trim() : words
   if (!detalhes) return base
   return { ...base, doTexto0101: true, lookPhrase: base.lookPhrase.replace(/, bright saturated colors|, muted desaturated colors| and colors/g, '') + '; ' + detalhes }
 }
@@ -44,10 +72,7 @@ export function ancoraCasal0101(leitura: Leitura0101, base: StyleAnchor): StyleA
   if (leitura.style === '3d' || (leitura.style === 'none' && base.look === 'animated3d')) return { look: 'animated3d', doTexto0101: true,
     lookPhrase: LOOK_3D_ADULTO_2812 + ', ' + adulto, suffix: ', same adult 3D character design and lighting throughout' }
   if (leitura.style !== '2d' && leitura.style !== 'other') return base
-  const words = leitura.words.split(' ').filter(w =>
-    !/^(?:chibi|kawaii|cute|round(?:ed)?|doll|baby|child|kid|eyes?|fof[oa]|olh[oa]|infantil|redond|ojos|augen|süß)/i.test(w)
-  ).join(' ')
-  const arte = ancora0101({ ...leitura, words }, base)
+  const arte = ancora0101(leitura, base)
   return { ...arte, lookPhrase: arte.lookPhrase + ', ' + adulto }
 }
 

@@ -118,6 +118,7 @@ export default async function Page({ params, searchParams = {} }: { params: { ta
       if (arrival.aspect === entry.aspect) delete arrival.aspect
       if (arrival.script_mode === 'ai' || entry.verbatim) delete arrival.script_mode
       if (entry.look) delete arrival.look
+      if (entry.look && (arrival.look_changed === '1' || arrival.look_changed === '0')) delete arrival.look_changed
       if (voiceModeFields(arrival.voice_mode).voice_mode) delete arrival.voice_mode // KINEO-STUDIO-NOVO-3011 — a voz é lida abaixo
     }
     if (params.tab === 'cartoon' && searchParams.volta === '1' && validFilmDraftId(arrival.draft)) delete arrival.draft

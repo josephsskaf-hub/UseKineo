@@ -3944,7 +3944,7 @@ ${prompt}`) } catch { return null } })()
       resumePaidPreflight: pedido2412?.resolutionReason === 'paid_preflight_wait' && await paidDispatch(),
       ...(validFilmDraftId(body.studio_order) ? { studioOrder: {
         id: body.studio_order, duration, language: narrationLanguage.language,
-        ...(explicitFilmLook ? { look: explicitFilmLook } : {}),
+        ...(explicitFilmLook ? { look: explicitFilmLook, look_changed: (body as { look_changed?: unknown }).look_changed === true } : {}),
         voice: faladoPedido2511 ? 'characters' : 'narrator',
         scriptMode: body.script_mode === 'verbatim' ? 'verbatim' : 'ai',
         reducedFrom: typeof body.reduced_from === 'string' && /^(30|35|45|60|90)$/.test(body.reduced_from) ? body.reduced_from : null,

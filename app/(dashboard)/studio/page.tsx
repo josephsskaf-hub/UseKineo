@@ -101,7 +101,7 @@ export default function StudioPage({ searchParams = {} }: { searchParams?: Recor
     const content = (
       <>
         <StudioIdeaArrival />
-        <StudioSimples key={initialFilmLook} {...(estiloLigado0101(casa) && { estiloTexto0101: true, estiloCasal0101: casalLigado0101(casa) })} {...(initialVoiceMode ? { initialVoiceMode } : {})} showFilmStyle={showFilmStyle} initialFilmLook={initialFilmLook} publicLookEntry={searchParams.look_source === 'create_film'} filmes={filmesDaPorta0511()} motor={motorDaCaixa(searchParams.engine)} campanha={campanhaDaCaixa(searchParams.intent_campaign)} ideiaInicial={watchExampleText(ideiaDoLink(searchParams.ideia), searchParams.example, 'film')} />
+        <StudioSimples key={initialFilmLook} initialLookChanged={searchParams.look_changed === '1'} {...(estiloLigado0101(casa) && { estiloTexto0101: true, estiloCasal0101: casalLigado0101(casa) })} {...(initialVoiceMode ? { initialVoiceMode } : {})} showFilmStyle={showFilmStyle} initialFilmLook={initialFilmLook} publicLookEntry={searchParams.look_source === 'create_film'} filmes={filmesDaPorta0511()} motor={motorDaCaixa(searchParams.engine)} campanha={campanhaDaCaixa(searchParams.intent_campaign)} ideiaInicial={watchExampleText(ideiaDoLink(searchParams.ideia), searchParams.example, 'film')} />
       </>
     )
     return process.env.NEXT_PUBLIC_KINEO_STUDIO_FILM_3D === 'true' ? founderFilmEntry(content) : content
@@ -128,7 +128,7 @@ export default function StudioPage({ searchParams = {} }: { searchParams?: Recor
       <StudioClient key={initialFilmLook} {...(initialVoiceMode ? { initialVoiceMode } : {})} engineHeroes={engineHeroes} bestFilms={bestFilms} initialFilmLook={initialFilmLook} publicQuickstartLook={publicQuickstartLook || inherited} />
     </>
   )
-  const { look, look_source, ...entryWithoutLook } = entryParams
+  const { look, look_source, look_changed: _changed, ...entryWithoutLook } = entryParams
   // Direct Library and checkout return links can predate style-aware episode links.
   const parent = origemDoEpisodioNaPagina(searchParams)
   if (!look && parent && publicFilmEditor()) {

@@ -51,7 +51,7 @@ import { voltaParaCaixa } from '@/lib/growth/ideiaDaPagina' // KINEO-PREVIA-LIMI
 import PreviewPricingStrip from '@/components/PreviewPricingStrip' // KINEO-REGIAO-PAGA-1011 (3)
 import { REGIAO_PAGA_1011_RELEASE } from '@/lib/growth/regiaoPaga1011' // KINEO-REGIAO-PAGA-1011 (3)
 
-export default function ScenePreviewClient({ requestId, initialIdea, from, aPedido = false, filmLook, publicLookEntry = false, voiceMode, originalScript: initialScript, parentVideoId, ownerId }: { requestId?: string; parentVideoId?: string | null; ownerId?: string; initialIdea: string; from: string; aPedido?: boolean; filmLook?: FilmLook; publicLookEntry?: boolean; voiceMode?: FilmVoiceMode; originalScript?: string }) {
+export default function ScenePreviewClient({ requestId, initialIdea, from, aPedido = false, filmLook: initialLook, lookChanged = false, publicLookEntry = false, voiceMode, originalScript: initialScript, parentVideoId, ownerId }: { requestId?: string; parentVideoId?: string | null; ownerId?: string; initialIdea: string; from: string; aPedido?: boolean; filmLook?: FilmLook; lookChanged?: boolean; publicLookEntry?: boolean; voiceMode?: FilmVoiceMode; originalScript?: string }) {
   const language = useInterfaceLanguage()
   const copy = pickInterfaceCopy(PREVIA_COPY, language)
   const labels = localCopy[useInterfaceLanguage('avisos')] ?? localCopy.en
@@ -118,6 +118,8 @@ export default function ScenePreviewClient({ requestId, initialIdea, from, aPedi
 
   if (requestId && !local) return null
 
+  const filmLook = local?.draft.look ?? initialLook
+  const changed = local?.draft.look ? local.draft.look_changed !== false : lookChanged
   function localDraft(order: LocalRequest, approved: Preview | null): GuestFilmDraft {
     const text = approved && !order.draft.verbatim ? approved.script : idea
     return { ...order.draft, text, verbatim: Boolean(approved) || order.draft.verbatim }
@@ -135,7 +137,7 @@ export default function ScenePreviewClient({ requestId, initialIdea, from, aPedi
       ownerId, ...(parentVideoId && ownerId ? { parentVideoId } : {}),
       t: Date.now(), idea: originalScript || preview.idea || idea, script: preview.script, language: preview.language,
       ...(originalScript ? { script_mode: 'verbatim', preview_idea: preview.idea } : {}),
-      ...(filmLook ? { look: filmLook } : {}), ...(filmLook && publicLookEntry ? { look_source: 'create_film' as const } : {}), ...voiceModeFields(voiceMode), ...previaIdentityFields(preview.previewId),
+      ...(filmLook ? { look: filmLook, look_changed: changed } : {}), ...(filmLook && publicLookEntry ? { look_source: 'create_film' as const } : {}), ...voiceModeFields(voiceMode), ...previaIdentityFields(preview.previewId),
     }
     if (local && draft.previewId) {
       const { text, ...settings } = localDraft(local, preview)
@@ -182,6 +184,7 @@ export default function ScenePreviewClient({ requestId, initialIdea, from, aPedi
         if (parentVideoId && !originalScript && idea.trim()) {
           const params = new URLSearchParams({ prompt: idea })
           if (filmLook) params.set('look', filmLook)
+          if (filmLook && changed) params.set('look_changed', '1')
           if (filmLook && publicLookEntry) params.set('look_source', 'create_film')
           const restoredVoice = voiceModeFields(voiceMode).voice_mode
           if (restoredVoice) params.set('voice_mode', restoredVoice)
@@ -189,7 +192,7 @@ export default function ScenePreviewClient({ requestId, initialIdea, from, aPedi
           window.location.assign('/studio?' + params.toString())
           return
         }
-        const fallback = originalScript ? previaResumeStudioHref(filmDraft({ idea, script: originalScript, language: scriptLanguage, scenes: [] })) : voltaParaCaixa(idea, filmLook, voiceModeFields(voiceMode).voice_mode, publicLookEntry)
+        const fallback = originalScript ? previaResumeStudioHref(filmDraft({ idea, script: originalScript, language: scriptLanguage, scenes: [] })) : voltaParaCaixa(idea, filmLook, voiceModeFields(voiceMode).voice_mode, publicLookEntry, changed)
         window.location.assign(fallback ?? '/studio')
         return
       }

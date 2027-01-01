@@ -68,6 +68,7 @@ type StudioOrder = {
   language: string
   voice: 'characters' | 'narrator'
   look?: string
+  look_changed?: boolean
   scriptMode: 'ai' | 'verbatim'
   reducedFrom: string | null
 }
