@@ -144,8 +144,9 @@ export async function conferirClipe0101({ clipe, roteiro, chave, sinal }: {
   }
 }
 
-export function escolherTomada0101(primeira: ResultadoConferente0101 | null, segunda: ResultadoConferente0101 | null) {
-  const valida = (r: ResultadoConferente0101) => r.motivo === 'limpo' || r.motivo === 'defeito_grave'
+type Comparavel = Pick<ResultadoConferente0101, 'motivo'> & { achados: readonly unknown[] }
+export function escolherTomada0101(primeira: Comparavel | null, segunda: Comparavel | null) {
+  const valida = (r: Comparavel) => r.motivo === 'limpo' || r.motivo === 'defeito_grave'
   if (!primeira || !segunda || !valida(primeira) || !valida(segunda)) return { qual: 'primeira', motivo: 'leitura_inconclusiva' } as const
   if (segunda.achados.length < primeira.achados.length) return { qual: 'segunda', motivo: 'menos_achados' } as const
   return { qual: 'primeira', motivo: segunda.achados.length === primeira.achados.length ? 'empate' : 'menos_achados' } as const
