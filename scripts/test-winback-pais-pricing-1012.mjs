@@ -71,7 +71,7 @@ function assertInvariants(libSrc, routeSrc) {
   const good = { id: 'u1', email: 'creator@gmail.com', plan: 'free', has_paid: false, email_opted_out: false, signup_country: 'US', last_country: null }
 
   // 1. País comprador estrito: usa last_country SOMENTE quando signup_country está ausente/desconhecido
-  for (const cc of ['US', 'de', ' FR ', 'ES', 'GB', 'CA', 'AU', 'BR', 'MX']) {
+  for (const cc of ['US', 'de', ' FR ', 'ES', 'GB', 'CA', 'AU', 'BR', 'ZA']) {
     assert.equal(W.winbackBuyerCountry({ signup_country: cc, last_country: null }), cc.trim().toUpperCase(), `deve aceitar signup_country=${cc}`)
     assert.equal(W.winbackProfileOk({ ...good, signup_country: cc }), true, `perfil ${cc} deve passar`)
   }
