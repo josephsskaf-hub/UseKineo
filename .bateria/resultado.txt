@@ -1,0 +1,25 @@
+execucao 53150733915 · tipos success · montagem success
+
+## RESUMO
+total 67 · verdes 60 · novos 0 · vermelhos nos dois 7 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-moderacao-2026-09-25.mjs
+test-ads-amostra-data-2410.mjs
+test-events-identity-stamp.mjs
+test-site-novo-episodio-0712.mjs
+test-kineo-partners-2026-10-03.mjs
+test-credito-vitrine-2612.mjs
+test-parede-episodio-0712.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
