@@ -177,7 +177,7 @@ function relogio(x,{par=false}={}){
   return {folhas,leitura,lote,juiz,inicio,fim,mil:valorFotos3112(folhas+x.de('base').length,cenas)}
 }
 // A cena do roteirista já chega inteira dos dois lados: a comparação isola a ficha.
-const main=versao('b539f91b9f68f06fc26ffbb424b0995ba73bf7d4'.slice(0,9))
+const main=versao('ce54c554e')
 const personagem=(main,faixa)=>({...cao,ator:{main,kind:'human',gender:'woman'},faixa,
   ideia:main+' looking for a rose',falas:cao.falas.map(t=>t.replace('The brown dog',main).replace('the dog','she').replace('The dog','She')),
   visuais:cao.visuais.map(t=>t.replace('The brown dog',main).replace('The same dog','The same woman').replace('The dog','The woman'))})
