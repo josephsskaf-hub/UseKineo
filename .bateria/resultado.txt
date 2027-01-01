@@ -1,0 +1,39 @@
+execucao 53136776143 · tipos success · montagem success
+
+## RESUMO
+total 130 · verdes 109 · novos 0 · vermelhos nos dois 21 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-pacote2-precos-2026-10-05.mjs
+test-planos-botao-no-topo-0712.mjs
+test-precos-cartao-valor-2026-10-09.mjs
+test-watch-precos-1311.mjs
+test-kids-sem-oferta-0411.mjs
+test-oferta-3h-0411.mjs
+test-pricing-confianca-3011.mts
+test-conta-trancada-2212.mjs
+test-passe-b-90-creditos-2026-09-28.mjs
+test-precos-dois-produtos-2026-10-05.mjs
+test-checkout-clareza-1610.mjs
+test-credit-minutes-ui.mjs
+test-funil-volta-1-dolar-2026-09-08.mjs
+test-pricing-monthly-campaign.mjs
+test-precos-limpeza-1510.mjs
+test-pricing-enxuta-1711.cjs
+test-decisoes-preco-3110.mjs
+test-brasil-volta-2026-10-03.mjs
+test-credito-vitrine-2612.mjs
+test-omni-fora-da-oferta-1210.mjs
+test-rodape-planos-2812.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
