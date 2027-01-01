@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 import { salaHistoria } from './test-support/sala-historia-3112.mjs'
 import { pedirFilme } from './test-support/rota-do-filme-2412.mjs'
-import { modoChegada0101 } from './test-support/modos-historia-0101.mjs'
+import { antesDeAbrir0101, modoChegada0101 } from './test-support/modos-historia-0101.mjs'
 import crypto from 'node:crypto'
 import vm from 'node:vm'
 import { syncBuiltinESMExports } from 'node:module'
@@ -274,7 +274,7 @@ const relogio = { Date:Relogio, performance:{now:()=>0} }
 const sala = source => salaHistoria({source, casa, ideia, relogio, ligado:{historia_3112:true},
   texto:JSON.stringify(historiaCurta), velho:historiaCurta.l1, okIdeia:'{"kind":"story","minor":false}', okHistoria:'{"minor":false}'})
 const baseQuatro = (f,t) => casaQuatro.get(f) ?? t
-const agora = sala(), antes = sala(anterior), antesQuatro = sala(baseQuatro)
+const agora = sala(antesDeAbrir0101()), antes = sala(anterior), antesQuatro = sala(baseQuatro)
 const bytes = r => JSON.stringify([r.res,r.atuais,r.luna,r.eventos,r.saidas])
 const escrever = (arrival,extra={}) => ({nova:()=>({choices:[{finish_reason:'stop',message:{content:JSON.stringify({...historiaCurta,arrival,...extra})}}]})})
 const interno = await agora({},escrever('person'))

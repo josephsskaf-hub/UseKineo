@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 import { salaHistoria } from './test-support/sala-historia-3112.mjs'
-import { modoChegada0101, modoCrianca0101, modos0101 } from './test-support/modos-historia-0101.mjs'
+import { antesDeAbrir0101, modoChegada0101, modoCrianca0101, modos0101 } from './test-support/modos-historia-0101.mjs'
 import { pedirFilme } from './test-support/rota-do-filme-2412.mjs'
 import { bancada, conferir } from './test-support/historia-longa-0101/verificar.mjs'
 
@@ -73,7 +73,7 @@ const transcricao=['**Title:** Two on the pier','Style: ink','Character: Ivo','L
   'Ivo: '+boa.l1,'Nora: '+boa.l2,boa.l3].join('\n')
 assert.equal(entra(transcricao),false)
 assert.equal(entra('Ivo: '+boa.l1+' Nora: '+boa.l2+' Ivo: '+boa.l3),false)
-const fonte=readFileSync(mod,'utf8')
+const publicada=readFileSync(mod,'utf8'), fonte=antesDeAbrir0101()(mod,publicada)
 const conversa=(a,b)=>[
   a+': I found a bent key at the bottom of the old well when I went there this morning.',
   b+': Do you remember the wooden door in the garden that has been locked for years?',
@@ -349,7 +349,7 @@ assert.match(leitura.system,/HUMAN child.*student at school.*school pupil.*never
 for(const p of [leitura,bancada]) assert.ok(p.system.includes('song lyrics or a poem'))
 const agora=sala(semChegada), antes=sala((f,t)=>base.get(f)??t)
 const bytes=x=>JSON.stringify([x.res,x.atuais,x.luna,x.eventos,x.saidas])
-const comChegada=sala()
+const comChegada=sala(antesDeAbrir0101())
 for(const topic of [ideia,'A baker carries a loaf away.']){
   const x=await comChegada({topic})
   assert.equal(x.meta.historia.chegada_visivel,true)
@@ -380,6 +380,33 @@ for(const topic of [ideia,bancada.itens[17].ideia,limite(2001),'A baker carries 
   }
 }
 console.log('PASS cliente, como_cliente e casa sem ensaio contra 2e88aee7b')
+// A chave aberta: cliente, como_cliente e casa sem ensaio recebem a história inteira e a chegada visível.
+{
+  const api=createOfflineLoader()(mod)
+  assert.equal(api.HISTORIA_LONGA_0101,'public')
+  assert.equal(api.CHEGADA_VISIVEL_0101,'public')
+  const aberta=sala()
+  const contas=[[{},{user:fora}],[{como_cliente:true},{}],[{historia_3112:false},{}]]
+  for(const [i,[b,op]] of contas.entries()) for(const topic of [ideia,'A baker carries a loaf away.']){
+    const x=await aberta({topic,...b},op)
+    // Na conta da casa a ideia curta ainda pede a aparência de quem chega, que esta resposta não traz.
+    if(i<2||topic===ideia) assert.equal(x.meta.escritor,'historia_3112')
+    assert.equal(x.meta.historia.chegada_visivel,true)
+    for(const regra of [fraseLuz,fraseChegada]) assert.ok(x.luna[1][0].messages[0].content.includes(regra))
+  }
+  for(const [b,op] of contas.slice(0,2)) for(const topic of [...formas,limite(2001),'Use my exact words. '+ideia]){
+    const x=await aberta({topic,...b},op)
+    assert.notEqual(x.meta.escritor,'historia_3112',topic)
+    assert.ok(x.atuais.length)
+  }
+  // Criança na ideia longa continua com o escritor de hoje até a proteção própria abrir.
+  for(const [b,op] of contas.slice(0,2)){
+    const x=await aberta({topic:'A little boy waits on the pier. '+ideia,...b},{...op,leituraIdeia:'{"kind":"story","minor":true}'})
+    assert.equal(x.meta.historia.motivo,'menor')
+    assert.notEqual(x.meta.escritor,'historia_3112')
+  }
+  console.log('PASS chave aberta: cliente e como_cliente recebem a história inteira, formas prontas e criança não')
+}
 // Pedido pronto que descreve as cenas: a história pode repetir os fatos dele. Rubrica na fala continua fora.
 {
   const pedido='Create a 15-second vertical 3D animated cartoon for TikTok. Main character: an adorable fluffy orange kitten named Biscuit with big green eyes. Biscuit finds a tiny snowman in the garden and tries to warm it with his scarf. The snowman starts to melt, so Biscuit panics and runs to fetch an umbrella. In the end, Biscuit holds the umbrella over the snowman all night long. Style: soft lighting, cute, colorful, cinematic camera.'

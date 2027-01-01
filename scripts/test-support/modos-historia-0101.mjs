@@ -13,7 +13,7 @@ function definir(codigo, chave, modo) {
 const modoNaHistoria = chave => (modo, fonte) => {
   const ler = (f,t) => {
     const codigo = fonte?.(f,t) ?? t
-    if (f !== 'lib/historia3112.ts' || (modo === 'off' && !codigo.includes(chave))) return codigo
+    if (f !== 'lib/historia3112.ts' || (modo !== 'public' && !codigo.includes(chave))) return codigo
     return definir(codigo, chave, modo)
   }
   ler.gitFiles = fonte?.gitFiles
@@ -21,6 +21,9 @@ const modoNaHistoria = chave => (modo, fonte) => {
 }
 export const modoChegada0101 = modoNaHistoria('CHEGADA_VISIVEL_0101')
 export const modoCrianca0101 = modoNaHistoria('LONGA_COM_CRIANCA_0101')
+export const modoLonga0101 = modoNaHistoria('HISTORIA_LONGA_0101')
+// O estado anterior à abertura: a história longa e a chegada visível só na conta da casa.
+export const antesDeAbrir0101 = fonte => modoLonga0101('internal', modoChegada0101('internal', fonte))
 
 export function modos0101(escritor, movimento = escritor, som = escritor, fonte, chegada = 'off') {
   const ler = (f,t) => {
@@ -32,7 +35,7 @@ export function modos0101(escritor, movimento = escritor, som = escritor, fonte,
     return codigo
   }
   ler.gitFiles = fonte?.gitFiles
-  return modoCrianca0101('off', modoChegada0101(chegada, ler))
+  return modoLonga0101('internal', modoCrianca0101('off', modoChegada0101(chegada, ler)))
 }
 
 export const desligado0101 = modos0101('off')

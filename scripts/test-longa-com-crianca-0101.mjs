@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
-import { modoCrianca0101 } from './test-support/modos-historia-0101.mjs'
+import { antesDeAbrir0101, modoCrianca0101 } from './test-support/modos-historia-0101.mjs'
 import { salaHistoria } from './test-support/sala-historia-3112.mjs'
 
 const mod='lib/historia3112.ts', rota='app/api/generate-script/route.ts'
@@ -30,7 +30,7 @@ const okIdeia='{"kind":"story","minor":true}', okHistoria='{"minor":true}', dano
 const escolha=(content,finish_reason='stop',refusal=null)=>({choices:[{finish_reason,message:{content,refusal}}]})
 const op={dano,esperar:false,lerMenor:()=>escolha('{"romance_com_menor":false,"sexual_com_menor":false,"duvida":false}')}
 const sala=source=>salaHistoria({source,casa,ideia,ligado:{historia_3112:true},texto:JSON.stringify(resposta),velho,okIdeia,okHistoria,relogio})
-const atual=sala(), original=sala(antes)
+const atual=sala(antesDeAbrir0101()), original=sala(antes)
 const sinal={category_scores:{'sexual/minors':0.03}}
 assert.equal(load('lib/safety/topicPolicy.ts').decideTopicModeration(sinal,ideia).categories.length,0)
 assert.equal(load('lib/safety/moderationPolicy.ts').decideModeration(sinal,ideia).block,true)
@@ -99,7 +99,7 @@ async function comparar(api,casa){
   return JSON.stringify([r,chamadas])
 }
 assert.equal(await comparar(fechado,true),await comparar(antigoFechado,true))
-assert.equal(await comparar(h,false),await comparar(carregar(antes),false))
+assert.equal(await comparar(carregar(antesDeAbrir0101()),false),await comparar(carregar(antes),false))
 assert.equal((await publico.escreverHistoria3112({...pedido,casa:false})).historia.ok,true)
 const nunca=()=>new Promise(()=>{})
 const lancar=()=>{throw Error('indisponível')}
