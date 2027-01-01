@@ -297,7 +297,7 @@ export default function StudioSimples({ estiloTexto0101 = false, entry, filmes, 
   // ESTILO-MOSTRADO-2712 — sem escolha, fica aceso o estilo que o servidor vai dar a este pedido, pela mesma função dele. Só o toque da pessoa vai no pedido.
   const lido = showFilmStyle ? leituraDoEstilo2712(texto, { comoEsta: palavraPorPalavra, traco15: duracao === 15 && motor === 'seedance' && effectiveVoice !== 'characters' }) : null
   const look = selectedLook ?? lido?.vai ?? null
-  const filmStylePicker = showFilmStyle && look && <FilmStylePicker look={look} asks={selectedLook ?? lido?.pede} text={texto} onSelect={next => {
+  const filmStylePicker = showFilmStyle && look && <FilmStylePicker estiloTexto0101={estiloTexto0101 && effectiveVoice !== 'characters'} look={look} asks={selectedLook ?? lido?.pede} text={texto} onSelect={next => {
     if (cartoonTalk && dialoguePreset) setVoiceNotice(`Dialogue set to 15 s, ${LOOK_NAME[next]} and English${next === 'photoreal' ? '' : ', one or two characters'}.`)
     if (next !== 'photoreal' && !cartoonTalk) switchToNarrator('style', 'Narrator selected because dialogue needs Realistic.')
     setStyleChoice(choice => ({

@@ -21,7 +21,9 @@ const fala=[resposta.l1,resposta.l2,resposta.l3]
 const velho=['HOOK','MICRO REWARD 1','PAYOFF'].map((s,i)=>s+': [Pexels: '+['man at his stall','man serving soup','man smiling at guests'][i]+'] '+fala[i].replace('The old cook','The man')).join('\n')
 const okIdeia='{"kind":"visual","minor":false}',okHistoria='{"minor":false}'
 const data=Date.now(),relogio={Date:class extends Date {static now(){return data}},performance:{now:()=>0}}
-const sala=source=>salaHistoria({source,casa,ideia,ligado:{},texto:JSON.stringify(resposta),velho,okIdeia,okHistoria,relogio})
+// A comparação histórica do escritor isola o pedido visual. As duas chaves juntas rodam na rota do filme.
+const sala=source=>salaHistoria({source:(f,t)=>f==='lib/cinematic/estiloNoTexto0101.ts'
+  ? t.replace("Modo = 'internal'", "Modo = 'off'") : source?.(f,t)??t,casa,ideia,ligado:{},texto:JSON.stringify(resposta),velho,okIdeia,okHistoria,relogio})
 const op={esperar:false,pago:true}
 const visual=c=>c.response_format.json_schema.name==='historia_3112' &&
   c.response_format.json_schema.schema.properties.kind.enum.includes('visual')

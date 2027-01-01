@@ -21,7 +21,7 @@ export function estiloDoServidor2712(text: string, modo: ModoDoPedido2712 = {}):
 }
 /** Os cartões da tela. Preto e branco é filmagem; ilustração é desenho. */
 const CARTAO_2712: Record<StyleLook, FilmLook> = { photoreal: 'photoreal', noir: 'photoreal', animated3d: 'animated3d', illustration: 'animated3d', anime: 'anime' }
-/** `pede`: o que o texto pede. `vai`: o que o filme vai ter, porque romance entre adultos é sempre realista no servidor. */
+/** `pede`: o que o texto pede. `vai`: o padrão do servidor antes da leitura de estilo ou da escolha explícita. */
 export function leituraDoEstilo2712(text: string, modo: ModoDoPedido2712 = {}): { pede: FilmLook; vai: FilmLook } {
   const pede = CARTAO_2712[estiloDoServidor2712(text, modo)]
   return { pede, vai: pede !== 'photoreal' && decidirRomanceAdulto(text).ativo ? 'photoreal' : pede }

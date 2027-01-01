@@ -259,6 +259,7 @@ type Pedido = {
   casa?: boolean
   longa?: boolean
   lerVisual?: boolean
+  palavrasEstilo?: () => string
   somenteVisual?: boolean
   visual?: boolean
   moderarEntrada?: (texto: string, ms: number, signal: AbortSignal) => Promise<boolean>
@@ -558,7 +559,7 @@ export async function escreverHistoria3112(p: Pedido, relato: Relato = inicioDoR
           lettering: { type: 'array', items: { type: 'string', pattern: '^[0-9]{1,4}$' } } } } : padrao
       const dados = p.longa ? dadosDaIdeia(ideia) : ideia.replace(/<\/?idea>/gi, ' ')
       const original = comCara ? comAparencia0101(escrito, p.longa) : escrito
-      const pedido = p.visual ? escreverVisual0101(faixa.min, faixa.max) +
+      const pedido = p.visual ? escreverVisual0101(faixa.min, faixa.max, !!p.palavrasEstilo) +
         (p.emPe0101 ? '\n' + regraPose0101 : '') + (comCara ? chegadaDescrita0101 : '') : comChegada0101(original, p)
       if (!p.visual && pedido !== original) relato.chegada_visivel = true
       const formato = comCara ? { ...campos, required: [...campos.required, 'arrival'],
@@ -682,8 +683,9 @@ export async function escreverHistoria3112(p: Pedido, relato: Relato = inicioDoR
       const partes = lugar.split(', ')
       if (!p.visual && partes.length > 2 && acoes.some(acao => Array.from(acao + ', ' + lugar).length > tetoDaPista)) lugar = partes[0] + ', ' + partes[partes.length - 1]
       const cenas = acoes.map(acao => acao + ', ' + lugar)
+      const estiloVisual = p.visual ? p.palavrasEstilo?.() : undefined
       if (p.visual) fatosOriginais ??= d.given
-      if (p.visual && (!fatosPresentes0101(d.given!, cenas) || (fatosOriginais !== d.given && !fatosPresentes0101(fatosOriginais!, cenas)))) {
+      if (p.visual && (!fatosPresentes0101(d.given!, cenas, estiloVisual) || (fatosOriginais !== d.given && !fatosPresentes0101(fatosOriginais!, cenas, estiloVisual)))) {
         if (repetir('visual', 'Keep every original fact in given. Copy every word after each beat prefix into each indicated shot. Use one numbered fact per line.')) continue
         return fim('visual')
       }

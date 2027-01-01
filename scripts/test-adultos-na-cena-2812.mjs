@@ -31,7 +31,16 @@ async function L(f) {
 }
 
 const semId = (x) => String(x).replace(/[0-9a-f]{8}-[0-9a-f-]{27}/g, 'ID').replace(/img\d+/g, 'img').replace(/\d{4}-\d\d-\d\dT[\d:.]+Z/g, 'HORA'), /** Tudo o que sai: fotos, voz, motor, e o que a resposta leva ao filme reserva. */ saiu = (r) => [...r.envios.map(semId), semId(JSON.stringify(r.json?.kling4_trial?.fallback_scenes ?? null))]
-const pede = async (f, x) => { const r = await filme(f, { email: CLIENTE, texto: x.texto, pedido: x.pedido ?? null, fraco: escreve(x), forte: escreve(x) }); assert.equal(r.status, 200, x.id); assert.ok(r.motor && r.planos.length >= 3 && saiu(r).length > 4, x.id); return r }
+// Os identificadores e o horário também compõem a URL do retorno do motor.
+import crypto from 'node:crypto'
+import { syncBuiltinESMExports } from 'node:module'
+const instante = Date.now()
+const pede = async (f, x) => {
+  let n = 0
+  Date.now = () => instante
+  crypto.randomUUID = () => '00000000-0000-4000-8000-' + String(++n).padStart(12, '0')
+  syncBuiltinESMExports()
+  const r = await filme(f, { email: CLIENTE, texto: x.texto, pedido: x.pedido ?? null, fraco: escreve(x), forte: escreve(x) }); assert.equal(r.status, 200, x.id); assert.ok(r.motor && r.planos.length >= 3 && saiu(r).length > 4, x.id); return r }
 /** Vinte pedidos com menor escrito: fotos, voz, motor, reserva, saldo e o que cada escritor recebeu são os de antes. */
 async function M(f) { for (const x of COM_MENOR.slice(Number(process.env.DE ?? 0), Number(process.env.ATE ?? 20))) { const [a, b] = [await pede(antiga(f), x), await pede(f, x)]; assert.deepEqual([saiu(b), b.narracao, b.saldo, b.forte.map((y) => y.u), b.fraco.map((y) => y.u), b.evento('romance_adult_guard')?.motivo], [saiu(a), a.narracao, a.saldo, a.forte.map((y) => y.u), a.fraco.map((y) => y.u), a.evento('romance_adult_guard')?.motivo], x.id) } }
 /** Dez entre adultos: sem par inventado, o filme é o de antes; do par de menores inventado não sobra nada. */

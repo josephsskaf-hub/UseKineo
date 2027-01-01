@@ -2491,7 +2491,7 @@ async function manipularPost(req: NextRequest): Promise<NextResponse> {
     // pessoa via a tela de falha enquanto o 1º envio terminava bem (200, Kling 4, 10 s depois). Com o pedido da pessoa, a reconexão cai em
     // 'pending' → "already being submitted" → a tela espera e recebe o resultado do 1º envio.
     const promptDoPedido = prompt
-    const lerEstiloDoFilme0101 = typeof permitido0101 === 'function' && !estrelaAtiva && !privatePair && !desenhoInfantil.ativo && !romanceAdulto.ativo &&
+    const lerEstiloDoFilme0101 = typeof permitido0101 === 'function' && !estrelaAtiva && !privatePair && !desenhoInfantil.ativo &&
       permitido0101(body, duration, body.como_cliente !== true && contaDaCasaExata2511(user.email))
       ? iniciarEstilo0101(body, user.id, (pedidoTodo2512 || ideiaDaTela1311 || prompt).trim()) : null
     const escreverComEstilo0101 = (pedido: NextRequest) => {
@@ -5219,13 +5219,12 @@ ${prompt}`) } catch { return null } })()
     )
     const estiloLido0101 = typeof lerEstiloDoFilme0101 !== 'undefined' && !qualidadeHerdada?.style && !herancaPersonagem0612 && !dupla2812 ? lerEstiloDoFilme0101?.fechar() : null
     if (lineArt15 && seedanceShortFilm && estiloLido0101?.estilo_0101.venceu !== 'clique') Object.assign(styleAnchor, lineArt15.style)
-    if (estiloLido0101?.estilo_0101.venceu === 'texto') {
+    if (estiloLido0101?.estilo_0101.venceu === 'texto' || (estiloLido0101?.estilo_0101.venceu === 'clique' && explicitFilmLook)) {
       const l = estiloLido0101.leitura
       const escolhido = cartao0101(l.style)
       Object.assign(styleAnchor, ancora0101(l, escolhido ? deriveStyleAnchor(prompt, styleSuffix, escolhido, pedidoTodo2512 || body.original_idea) : styleAnchor))
-    }
+    } else if (romanceAdulto.ativo) Object.assign(styleAnchor, forcePhotorealAnchor(styleAnchor, styleSuffix)) // KINEO-ROMANCE-ADULTO-2026-10-13 — padrão sem escolha explícita
     const fraseEstilo0101 = styleAnchor.doTexto0101 ? styleAnchor.lookPhrase : ''
-    if (romanceAdulto.ativo) Object.assign(styleAnchor, forcePhotorealAnchor(styleAnchor, styleSuffix)) // KINEO-ROMANCE-ADULTO-2026-10-13 — romance é sempre fotorreal
     if (desenhoInfantil.ativo) Object.assign(styleAnchor, desenhoInfantil.estilo) // KINEO-BEBE-QUE-FALA-2010 — desenho infantil: o look 3D fixo (vence o texto) e, por ser desenhado, a estrada vira character_story
     if (qualidadeHerdada?.style) Object.assign(styleAnchor, qualidadeHerdada.style) // KINEO-QUALIDADE-TODOS-MOTORES-2910
     // The resolved look and the validated catalog entry are server-side. A word in the idea cannot opt in.
@@ -10669,7 +10668,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
           // KINEO-CENA-CLASSICA-2026-09-28 — o input assinado fica em classicSceneInputs para a retomada da cena.
           const input = buildFalInput(m, visualParaImagemOuReserva(promptForAttempt), hd, false, scene.clipSeconds, m === modelos[0] ? imageUrl : undefined, generationSeed, isStylizedLook(styleAnchor), aspectRequested, classicVisualMode)
           if (typeof input.prompt === 'string') input.prompt = promptH3EmPe0612(m, input.prompt) // KINEO-QUADRO-EM-PE-H3-0612
-          if (romanceAdulto.ativo && typeof input.negative_prompt === 'string') input.negative_prompt = negativoRomanceAdulto(input.negative_prompt) // KINEO-ROMANCE-ADULTO-2026-10-13 — Veo/Kling 2.5 (o Seedance não tem negative: vale o sufixo)
+          if (romanceAdulto.ativo && typeof input.negative_prompt === 'string') input.negative_prompt = negativoRomanceAdulto(input.negative_prompt, typeof estiloLido0101 !== 'undefined' && !!estiloLido0101 && isStylizedLook(styleAnchor)) // KINEO-ROMANCE-ADULTO-2026-10-13 — Veo/Kling 2.5 (o Seedance não tem negative: vale o sufixo)
           classicSceneInputs[sceneIndex] = input // KINEO-CENA-CLASSICA-2026-09-28
           return submitFalQueueOnce(m, input, () => { tempos2912.envio(); onPost() })
         },

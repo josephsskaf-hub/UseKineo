@@ -12,7 +12,7 @@
 //   F. nenhuma trava de saída: nem "adultos, sem menores" nas cenas nem no still FLUX.
 //
 // Este módulo é a parte PURA do conserto (sem imports, determinístico): reconhece o pedido romântico (en/pt/es), e
-// para ele (a) força o look fotorreal (a rota usa forcePhotorealAnchor de sceneStyle), (b) troca palavras de idade
+// para ele (a) usa o look fotorreal por padrão, (b) troca palavras de idade
 // jovem por adulto nos prompts de cena, (c) cola o sufixo de adultos em TODA cena e no still, (d) acrescenta termos ao
 // negative_prompt onde o motor aceita (Veo/Kling 2.5; o Seedance não tem negative — vale o (c)), (e) fixa o elenco
 // ("a man and a woman, both adults", ou dois homens / duas mulheres quando o pedido diz isso) e (f) a rota manda o
@@ -147,9 +147,9 @@ export function aplicarRomanceAdulto(prompt: string, r: RomanceAdulto): string {
 }
 
 /** (d) negative_prompt de romance: só os termos que faltam, no fim. Idempotente. */
-export function negativoRomanceAdulto(negativo: string): string {
+export function negativoRomanceAdulto(negativo: string, estilizado = false): string {
   const atual = negativo || ''
-  const faltam = ROMANCE_NEGATIVE_TERMS.filter((t) => !new RegExp(`(?:^|[^a-z])${t}(?:[^a-z]|$)`, 'i').test(atual))
+  const faltam = ROMANCE_NEGATIVE_TERMS.filter((t) => !(estilizado && t === 'cartoon') && !new RegExp(`(?:^|[^a-z])${t}(?:[^a-z]|$)`, 'i').test(atual))
   if (!faltam.length) return atual
   return atual ? `${atual.replace(/[\s,]+$/, '')}, ${faltam.join(', ')}` : faltam.join(', ')
 }

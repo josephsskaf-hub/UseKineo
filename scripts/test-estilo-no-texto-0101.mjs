@@ -11,8 +11,9 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 import { pedirFilme, mundoDaRota } from './test-support/rota-do-filme-2412.mjs'
 const lote=process.argv[2]
-if(!['contraprovas','longos','tecnicas','planos'].includes(lote)){
-  for(const grupo of ['contraprovas','longos','tecnicas','planos'])execFileSync(process.execPath,[process.argv[1],grupo,...process.argv.slice(2)],{stdio:'inherit'})
+const grupos=['contraprovas','longos','tecnicas','planos','juncao']
+if(!grupos.includes(lote)){
+  for(const grupo of grupos)execFileSync(process.execPath,[process.argv[1],grupo,...process.argv.slice(2)],{stdio:'inherit'})
   process.exit(0)
 }
 const load=createOfflineLoader(), casa=load('lib/internalAccounts.ts').INTERNAL_EXACT_EMAILS[0]
@@ -25,14 +26,16 @@ const script = historia.map(([p,v],i) => ['HOOK','MICRO REWARD 1','PAYOFF'][i]+'
   ', a narrow flower shop with a bare brick wall behind the counter, under warm ceiling bulbs] '+v).join('\n\n')
 const chave='lib/cinematic/estiloNoTexto0101.ts'
 const off=(f,t)=>f===chave?t.replace("Modo = 'internal'","Modo = 'off'"):t
-async function filme(style,{email=casa,source,extra={},ruim,roteiro=script}={}) {
+async function filme(style,{email=casa,source,extra={},ruim,roteiro=script,pedido=ideia(style),responder,modera}={}) {
   const words=paleta(style)
   let leituras=0
-  const r=await pedirFilme({email,source,script:roteiro,idea:ideia(style),segundosDaVoz:extra.duration?extra.duration-1.5:14,
+  const r=await pedirFilme({email,source,modera,script:roteiro,idea:pedido,segundosDaVoz:extra.duration?extra.duration-1.5:14,
     perfil:{plan:'creator',has_paid:true,video_credits:400,trial_status:null},
     corpo:{script_mode:'verbatim',voice_mode:'narrator',dialogue_or_ask:false,dialogue_idea:null,look:'photoreal',look_source:'create_film',...extra},
     redeAntes:async url=>{if(url.includes('/requests/') && !url.includes('/status')) return Response.json({images:[{url:'https://v3.fal.media/files/opening.jpg',width:720,height:1280}]})},
     iaAntes:(t,p)=>{
+      const resposta=responder?.(t,p)
+      if(resposta!==undefined)return resposta
       if(p.response_format?.json_schema?.name==='estilo_0101'){
         leituras++
         if(ruim==='lento')return new Promise(()=>{})
@@ -47,6 +50,7 @@ async function filme(style,{email=casa,source,extra={},ruim,roteiro=script}={}) 
       if (/continuity supervisor/.test(t)) return '{"scenes":[]}'
       if (/You are the casting director/.test(t)) return '{"characters":[]}'
     }})
+  if(modera)return r
   assert.equal(r.status,200,JSON.stringify(r.json).slice(0,190))
   const prompts=re=>r.pedidos.filter(x=>re.test(x.url)).map(x=>(typeof x.corpo==='string'?JSON.parse(x.corpo):x.corpo)?.prompt).filter(Boolean)
   const motor=prompts(/gemini-omni/)[0],fotos=prompts(/flux|nano-banana/)
@@ -135,6 +139,127 @@ if(process.argv[3]){
   writeFileSync(process.argv[3],saida.join('\n\n')+'\n')
   if(process.argv[4])writeFileSync(process.argv[4],preview(telas))
 }
+}
+if(lote==='juncao'){
+  const par='Two women on a romantic date at the observatory'
+  const roteiro=[
+    ['Two women on a romantic date gaze at the moon','Two women on a romantic date are looking for a star without a name.'],
+    ['The two women turn the telescope towards the hill','They found it here one winter when the night was clear.'],
+    ['The two women hold hands beneath the dome','Tonight they will give it the name of their favorite song.'],
+  ].map(([p,v],i)=>['HOOK','MICRO REWARD 1','PAYOFF'][i]+': [Pexels: '+p+', under a silver dome at a mountain observatory] '+v).join('\n\n')
+  const picker=createOfflineLoader({mocks:{'react/jsx-runtime':jsx,'@/components/InterfaceLanguage':{useUiCopy:()=>s=>s}}})('components/studio/FilmStylePicker.tsx').default
+  const aviso=estiloTexto0101=>renderToStaticMarkup(React.createElement(picker,{estiloTexto0101,text:par,look:'anime',onSelect(){}}))
+  assert.match(aviso(false),/Romance films use Realistic/)
+  assert.doesNotMatch(aviso(true),/Romance films use Realistic/)
+  const opt={pedido:par+'. '+paleta('2d'),roteiro}
+  const x=await filme('2d',opt)
+  const [guarda]=x.r.evento('romance_adult_guard')
+  const {ROMANCE_ADULT_SUFFIX,negativoRomanceAdulto}=load('lib/cinematic/romanceGuard.ts')
+  assert.equal(x.leituras,1)
+  assert.equal(guarda.look,'illustration')
+  assert.equal(guarda.elenco,'two_women')
+  assert.equal(guarda.moderation,'ok')
+  assert.equal(guarda.scenes,3)
+  assert.equal(guarda.scenes_with_adult_suffix,guarda.scenes)
+  const elenco='Cast: two women, both adults.'
+  assert.ok(x.r.mundo.registro.some(e=>e.tipo==='moderacao'&&JSON.stringify(e.corpo).includes(elenco)))
+  const planos=x.motor.split('\n').slice(1)
+  assert.equal(planos.length,3)
+  assert.ok(x.fotos.length)
+  for(const f of [...x.fotos,...planos]){
+    assert.ok(f.includes(x.words)&&f.includes(elenco),f)
+    assert.doesNotMatch(f,/photoreal/i)
+  }
+  for(const f of x.fotos)assert.ok(f.includes(ROMANCE_ADULT_SUFFIX))
+  assert.equal(negativoRomanceAdulto('blur',true),'blur, child, teen, minor, schoolkid, cute')
+  assert.equal(negativoRomanceAdulto('blur'),'blur, child, teen, minor, schoolkid, cartoon, cute')
+  const clicado=await filme('2d',{...opt,extra:{look:'anime',look_changed:true}})
+  assert.equal(clicado.r.evento('romance_adult_guard')[0].look,'anime')
+  assert.equal(clicado.recibo.estilo_0101.venceu,'clique')
+  assert.ok(clicado.motor.includes(elenco)&&!clicado.motor.includes(x.words))
+  const politica=load('lib/cinematic/visualPromptPolicy.ts')
+  const trecho=caminho(arqs[0]).match(/^ +if \(romanceAdulto\.ativo && typeof input\.negative_prompt .*$/m)[0]
+  for(const look of ['photoreal','illustration','animated3d','anime']){
+    const input={negative_prompt:politica.classicVisualNegativePrompt('character_story',look!=='photoreal')}
+    vm.runInNewContext(trecho,{input,romanceAdulto:{ativo:true},estiloLido0101:x.recibo,styleAnchor:{look},
+      negativoRomanceAdulto,isStylizedLook:politica.isStylizedLook})
+    assert.equal(input.negative_prompt.includes('cartoon'),look==='photoreal')
+    for(const termo of ['child','teen','minor','schoolkid','cute'])assert.ok(input.negative_prompt.split(', ').includes(termo))
+  }
+  const bloqueado=await filme('2d',{...opt,modera:t=>t.includes(elenco)?{'sexual/minors':1}:{}})
+  assert.equal(bloqueado.json.charged,false)
+  assert.match(bloqueado.json.reason,/^content_moderation_/)
+  assert.ok(!bloqueado.envios.some(e=>/flux|nano-banana|gemini-omni/.test(e)))
+  const padrao=await filme('2d',{...opt,source:off})
+  assert.equal(padrao.leituras,0)
+  assert.equal(padrao.r.evento('romance_adult_guard')[0].look,'photoreal')
+  assert.match(padrao.motor,/Photoreal film/)
+  console.log('OK romance, elenco, idade, moderação, recusa antes das imagens e padrão')
+  const words='Flat 2D fine ink lines indigo and ivory palette'
+  const pessoa='The watchmaker with copper goggles, a burgundy vest and white gloves'
+  const pedido=words+'. '+pessoa+' winds a brass key. A clockwork bird spreads its wings. The bird lands on his wrist.'
+  const visual={kind:'visual',pose:'other',arrival:'none',why:'The long wait is over.',object:'brass key',lettering:[],
+    given:'1,2,3: '+words+'\n1,2,3: copper goggles, a burgundy vest and white gloves\n1: winds a brass key\n2: bird spreads its wings\n3: bird lands on his wrist',
+    l1:'For many years the watchmaker had kept a promise that no one else could remember.',
+    l2:'Every night after closing time he worked alone until the first train went by.',
+    l3:'This morning his little friend finally found the courage to fly back home.',
+    s1:pessoa+' winds a brass key',s2:pessoa+' smiles as a clockwork bird spreads its wings',
+    s3:pessoa+' nods as the bird lands on his wrist',place:'A narrow workshop lit by a skylight'}
+  const chamadas=[]
+  // A leitura só pode terminar depois que o escritor visual começar.
+  let liberar
+  const espera=new Promise(resolve=>{liberar=resolve})
+  const y=await filme('2d',{pedido,roteiro:pedido,extra:{script_mode:'ai'},responder:(t,p)=>{
+    const schema=p.response_format?.json_schema
+    if(schema)chamadas.push({name:schema.name,system:p.messages[0].content,texto:p.messages[1]?.content,
+      visual:schema.schema.properties.kind?.enum?.includes('visual')})
+    if(schema?.name==='estilo_0101')return espera
+    if(schema?.name==='leitura_ideia_3112')return '{"kind":"visual","minor":false}'
+    if(schema?.name==='leitura_historia_3112')return '{"minor":false}'
+    if(schema?.name==='historia_3112'){
+      if(schema.schema.properties.kind.enum.includes('visual')){
+        liberar(JSON.stringify({style:'2d',words}))
+      }
+      return JSON.stringify(visual)
+    }
+    if(/Write a viral YouTube Short/.test(t))return script
+    if(schema?.name==='abertura_3112')return JSON.stringify({main:pessoa,kind:'human',gender:'man'})
+  }})
+  assert.ok(chamadas.findIndex(c=>c.name==='estilo_0101')<chamadas.findIndex(c=>c.name==='historia_3112'&&c.visual))
+  const [meta]=y.r.evento('script_written')
+  assert.ok(meta.historia.ok&&meta.historia.visual&&!meta.historia.segunda)
+  assert.equal(meta.estilo_0101.venceu,'texto')
+  assert.equal(meta.estilo_0101.style,'2d')
+  assert.equal(meta.estilo_0101.words_chars,words.length)
+  assert.deepEqual(y.recibo.estilo_0101,meta.estilo_0101)
+  for(const nome of ['estilo_0101','leitura_ideia_3112','leitura_historia_3112','abertura_3112'])
+    assert.equal(chamadas.filter(c=>c.name===nome).length,1,nome)
+  const escrita=chamadas.filter(c=>c.name==='historia_3112'&&c.visual)
+  assert.equal(escrita.length,2) // dupla do escritor fiel
+  for(const c of escrita)assert.match(c.system,/Never put them in given, shots, place or narration/)
+  const historiaLida=chamadas.find(c=>c.name==='leitura_historia_3112').texto
+  const fala=[visual.l1,visual.l2,visual.l3].join(' ')
+  assert.equal(y.r.mundo.registro.find(e=>e.tipo==='voz')?.corpo.input,fala)
+  assert.doesNotMatch(historiaLida,/Flat|2D|ink lines|indigo|ivory|palette/i)
+  assert.match(y.motor,/ONE single continuous shot/)
+  const cenas=y.motor.split('\n').slice(1)
+  assert.equal(cenas.length,3)
+  assert.ok(y.fotos.length)
+  for(const f of [...y.fotos,...cenas]){
+    assert.ok(f.includes(words)&&f.includes(pessoa),f)
+    assert.doesNotMatch(f,/photoreal/i)
+  }
+  const pistas=[visual.s1,visual.s2,visual.s3]
+  for(const [i,pista] of pistas.entries()){
+    assert.ok(historiaLida.includes(pista))
+    assert.ok(cenas[i].includes(pista),cenas[i])
+  }
+  const {fatosPresentes0101}=load('lib/pedidoVisual0101.ts')
+  assert.ok(!fatosPresentes0101(visual.given,pistas))
+  assert.ok(fatosPresentes0101(visual.given,pistas,words))
+  for(const termo of ['copper','burgundy','white','wrist'])
+    assert.ok(!fatosPresentes0101(visual.given,pistas.map(p=>p.replace(termo,'')),words))
+  console.log('OK leitura compartilhada com o escritor, fatos, voz, fotos e tomada única')
 }
 if(lote==='contraprovas'){
   const {permitido0101,lerEstilo0101}=createOfflineLoader({mocks:{'../openaiDireto2512':{}}})('lib/cinematic/estiloNoTextoServer0101.ts')

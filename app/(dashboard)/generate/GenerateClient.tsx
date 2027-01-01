@@ -17849,7 +17849,7 @@ export default function GenerateClient({
             <div className="font-black text-base" style={{ color: 'var(--text)' }}>🎬 {planoCopy(capacityLocale).title}</div>
             {!escolha && <div className="text-xs mt-1" style={{ color: 'var(--muted)' }} data-comeca-sozinho={comecaSozinho ? '' : undefined}>{comecaSozinho ? planoCopy(capacityLocale).saiComeca : planoCopy(capacityLocale).sub}</div>}
             {nomeEstilo0101 && <p className="mt-2 text-sm" style={{ color: 'var(--muted)' }}>Style: {nomeEstilo0101}, from your text · <button type="button" className="ff-link underline" aria-expanded={abrirEstilo0101} onClick={() => setAbrirEstilo0101(v => !v)}>Change</button></p>}
-            {verEstilo0101 && abrirEstilo0101 && <FilmStylePicker text={roteiro0101} look={trocaEstilo0101} onSelect={setTrocaEstilo0101} />}
+            {verEstilo0101 && abrirEstilo0101 && <FilmStylePicker estiloTexto0101 text={roteiro0101} look={trocaEstilo0101} onSelect={setTrocaEstilo0101} />}
             {narracaoDoPlano?.inteira && <p className="mt-2 text-sm" role="status">{roteiroCopy('gratisVersao')}</p>}
             {fora && !devolvida && <div className="mt-2 flex items-center gap-2 text-sm" role="status">
               <span className="min-w-0 flex-1 overflow-x-auto whitespace-nowrap" tabIndex={0} title={fora}>{roteiroCopy('fora')} <bdi>{fora}</bdi></span>

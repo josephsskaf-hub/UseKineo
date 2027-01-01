@@ -77,7 +77,7 @@ export function iniciarEstilo0101(b: Pedido, dono: string, texto: string) {
     const lista = termos(previa ? origem : texto)
     return { estilo_0101, ...(assinatura && { prova_estilo_0101: { style: leitura.style, pos: termos(leitura.words).map(w => lista.indexOf(w)), assinatura } }) }
   }
-  return { fechar, plano, terminou }
+  return { fechar, plano, terminou, palavras: () => leitura.words }
 }
 
 // O escritor chamado pela rota do filme compartilha a leitura em andamento.

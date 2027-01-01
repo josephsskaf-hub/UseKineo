@@ -22,10 +22,10 @@ const CSS = `
 .film-style-picker button[aria-pressed=true]{border-color:var(--rc-text,var(--text));background:var(--rc-text,var(--text));color:var(--rc-card,var(--card))}
 `
 
-/** ESTILO-MOSTRADO-2712 — `look` é o que fica aceso: o estilo que o filme vai ter. `asks`, o que o texto pede, só escolhe o aviso (romance pedido em desenho acende Realistic e diz por quê). */
-export default function FilmStylePicker({ look, asks = look, text, onSelect }: { look?: FilmLook; asks?: FilmLook; text: string; onSelect: (look: FilmLook) => void }) {
+/** ESTILO-MOSTRADO-2712 — look marca o cartão. O aviso de romance só vale sem a leitura de estilo. */
+export default function FilmStylePicker({ look, asks = look, text, onSelect, estiloTexto0101 }: { estiloTexto0101?: boolean; look?: FilmLook; asks?: FilmLook; text: string; onSelect: (look: FilmLook) => void }) {
   const t = useUiCopy()
-  const romance = asks && asks !== 'photoreal' && decidirRomanceAdulto(text).ativo
+  const romance = !estiloTexto0101 && asks && asks !== 'photoreal' && decidirRomanceAdulto(text).ativo
   const notice = romance ? null : filmStyleNotice(asks, text)
   return <div className="film-style-picker" role="group" aria-label={t('Film style')}>
     <style>{CSS}</style>
