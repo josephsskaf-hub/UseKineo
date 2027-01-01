@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
-import { antesDeAbrir0101, modoCrianca0101 } from './test-support/modos-historia-0101.mjs'
+import { antesDeAbrir0101, modoCrianca0101, modoQuemChega0101 } from './test-support/modos-historia-0101.mjs'
 import { salaHistoria } from './test-support/sala-historia-3112.mjs'
 
 const mod='lib/historia3112.ts', rota='app/api/generate-script/route.ts'
@@ -32,12 +32,14 @@ const okIdeia='{"kind":"story","minor":true}', okHistoria='{"minor":true}', dano
 const escolha=(content,finish_reason='stop',refusal=null)=>({choices:[{finish_reason,message:{content,refusal}}]})
 const op={dano,esperar:false,lerMenor:()=>escolha('{"romance_com_menor":false,"sexual_com_menor":false,"duvida":false}')}
 const sala=source=>salaHistoria({source,casa,ideia,ligado:{historia_3112:true},texto:JSON.stringify(resposta),velho,okIdeia,okHistoria,relogio})
-const atual=sala(antesDeAbrir0101()), original=sala(antes), anteriorAoVetoFinal=sala(revisao)
+const atual=sala(modoQuemChega0101('internal',antesDeAbrir0101())), original=sala(modoQuemChega0101('internal',antes)), anteriorAoVetoFinal=sala(modoQuemChega0101('internal',revisao))
+const semAparencia=sala(modoQuemChega0101('off',antesDeAbrir0101()))
 const sinal={category_scores:{'sexual/minors':0.03}}
 assert.equal(load('lib/safety/topicPolicy.ts').decideTopicModeration(sinal,ideia).categories.length,0)
 assert.equal(load('lib/safety/moderationPolicy.ts').decideModeration(sinal,ideia).block,true)
 const livre=await atual({},op)
 assert.equal(livre.meta?.historia?.ok,true,JSON.stringify(livre.meta?.historia))
+assert.ok(!livre.luna[1][0].response_format.json_schema.schema.properties.arrival)
 assert.ok(!('trava_menor' in livre.meta.historia))
 const leituras=livre.luna.filter(([c])=>c.response_format.json_schema.name==='leitura_dano_0101')
 assert.equal(leituras.length,2)
@@ -103,7 +105,8 @@ const adulto={topic:ideia.replaceAll('boy','fisherman')}
 const textoAdulto=JSON.stringify(resposta).replaceAll('little boy','old man').replaceAll('boy','man')
 const semMenor={leituraIdeia:'{"kind":"story","minor":false}',leituraHistoria:'{"minor":false}',nova:()=>escolha(textoAdulto)}
 for(const [b,extra] of [[curta,curtaCasa],[curta,{user:fora}],[{}, {user:fora}],[{como_cliente:true},{}],[adulto,semMenor],[adulto,{leituraIdeia:semMenor.leituraIdeia}]]){
-  const a=await atual(b,{...op,...extra}), y=await original(b,{...op,...extra})
+  // A base ainda não pedia aparência para a longa adulta.
+  const a=await (b===adulto ? semAparencia : atual)(b,{...op,...extra}), y=await original(b,{...op,...extra})
   if(b===curta || extra===semMenor) assert.equal(a.meta?.historia?.ok,true,JSON.stringify(a.meta?.historia))
   assert.equal(bytes(a),bytes(y))
   assert.equal(bytes(a),bytes(await anteriorAoVetoFinal(b,{...op,...extra})))
@@ -177,8 +180,8 @@ async function cronometrar(promessa){
   }
   assert.fail('a disputa não terminou')
 }
-async function corrida(api,atraso,retorno=filtro,extra={}){
-  agora=2300
+async function corrida(api,atraso,retorno=filtro,extra={},inicio=2300){
+  agora=inicio
   let sinal,chegou=false
   const disputa=api.disputar3112({...pedido,inicioDaRota:0,...extra},s=>{
     sinal=s
@@ -192,6 +195,64 @@ async function corrida(api,atraso,retorno=filtro,extra={}){
   assert.equal(fila.size,0)
   return {...r,t:agora,chegou,cancelou:sinal.aborted}
 }
+
+// A leitura leva 2,5 s. A escrita com aparência precisa largar junto com ela.
+async function corridaAparencia(api,minor,{primeira=9000,segunda=3000,inicio=0}={}){
+  const escritas=[]
+  const depois=(ms,valor,signal,registro)=>new Promise(resolve=>{
+    const id=tempoSimulado.setTimeout(()=>resolve(valor),ms)
+    signal.addEventListener('abort',()=>{
+      fila.delete(id)
+      if(registro) registro.aborto=agora
+      resolve(null)
+    },{once:true})
+  })
+  const chamar=async(c,ms,signal)=>{
+    const {name,schema}=c.response_format.json_schema
+    if(name==='leitura_ideia_3112') return depois(2500,minor===null?null:JSON.stringify({kind:'story',minor}),signal)
+    if(name==='leitura_historia_3112') return JSON.stringify({minor})
+    if(name!=='historia_3112') return pedido.chamar(c)
+    const cara=!!schema.properties.arrival
+    const registro={cara,t:agora,ms,system:c.messages[0].content}
+    escritas.push(registro)
+    const visual={...JSON.parse(textoAdulto),arrival:'person',s3:'A tall bald sailor in a red coat helps the boat come home'}
+    return depois(cara?primeira:segunda,cara?JSON.stringify(visual):texto,signal,registro)
+  }
+  const x=await corrida(api,500,escolha(velho),{ideia:adulto.topic,chamar},inicio)
+  return {...x,escritas}
+}
+const rapida=await corridaAparencia(hoje,false)
+assert.equal(rapida.t,9000)
+assert.deepEqual(rapida.escritas.map(x=>[x.t,x.cara]),[[0,true],[0,true]])
+assert.equal(rapida.valor.historia.chegada,'person')
+assert.equal(rapida.valor.historia.aparencia_desfeita,undefined)
+assert.match(rapida.valor.script,/red coat/)
+const emSerie=comRelogio((f,t)=>f===mod?t.replace('let plano = preparar(', 'await leitura; let plano = preparar('):t)
+assert.equal((await corridaAparencia(emSerie,false)).t,11500)
+for(const primeira of [9000,1000]){
+  const x=await corridaAparencia(hoje,true,{primeira})
+  assert.equal(x.t,5500)
+  assert.deepEqual(x.escritas.map(c=>[c.cara,c.t]),[[true,0],[true,0],[false,2500],[false,2500]])
+  if(primeira===9000) assert.deepEqual(x.escritas.slice(0,2).map(c=>c.aborto),[2500,2500])
+  for(const c of x.escritas.slice(2)) assert.doesNotMatch(c.system,/arrival:|Fill in only what is missing/)
+  assert.equal(x.valor.historia.aparencia_desfeita,true)
+  assert.equal(x.valor.historia.chegada,undefined)
+  assert.equal(x.valor.historia.ms_escrita,3000)
+  assert.match(x.valor.script,/The boy rings/)
+  assert.doesNotMatch(x.valor.script,/red coat|sailor/)
+}
+const semSaldo=await corridaAparencia(hoje,true,{inicio:2300,segunda:20000})
+assert.equal(semSaldo.t,16000)
+assert.equal(semSaldo.valor.script,null)
+assert.equal(semSaldo.valor.completion.choices[0].message.content,velho)
+assert.equal(semSaldo.valor.historia.aparencia_desfeita,true)
+assert.ok(semSaldo.escritas.slice(2).every(c=>c.t+c.ms<=16000))
+const falhou=await corridaAparencia(hoje,null)
+assert.equal(falhou.valor.historia.motivo,'leitura_erro')
+assert.equal(falhou.valor.script,null)
+assert.deepEqual(falhou.escritas.map(c=>c.aborto),[2500,2500])
+console.log('PASS longa em 9 s, contraprova em 11,5 s, descarte das duas chamadas, versão pronta, reserva aos 16 s e leitura inválida')
+
 for(const atraso of [50,2000]){
   const anterior=await corrida(ontem,atraso), x=await corrida(hoje,atraso)
   assert.ok(anterior.valor.script && anterior.cancelou && !anterior.chegou)
@@ -208,7 +269,7 @@ assert.equal(aceita.t,2350)
 for(const extra of [
   {longa:false,ideia:curta.topic,chamar:atrasar('historia_3112',()=>JSON.stringify({...resposta,arrival:'none'}))},
   {ideia:adulto.topic,chamar:async c=>({leitura_ideia_3112:semMenor.leituraIdeia,leitura_historia_3112:semMenor.leituraHistoria,
-    historia_3112:textoAdulto})[c.response_format.json_schema.name]},
+    historia_3112:c.response_format.json_schema.schema.properties.arrival ? JSON.stringify({...JSON.parse(textoAdulto),arrival:'none'}) : textoAdulto})[c.response_format.json_schema.name]},
 ]){
   const x=await corrida(hoje,50,filtro,extra), y=await corrida(ontem,50,filtro,extra)
   assert.ok(x.valor.script && x.cancelou && !x.chegou)
