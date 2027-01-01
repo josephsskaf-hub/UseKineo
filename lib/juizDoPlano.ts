@@ -62,6 +62,7 @@ export function modoDoJuizDoPlano(valor?: string | null): JuizPlanoModo {
 }
 
 export type JuizPlanoEntrada = {
+  fase0101?: Fase0101
   caminho: JuizPlanoCaminho
   /** true = o ensaio de $0 (dry_run:true), com o texto que IRIA à fal (sem os stills) */
   ensaio?: boolean
@@ -474,12 +475,12 @@ export function combinarLeituras(entrada: JuizPlanoEntrada, modoPedido: JuizPlan
 
 export type JuizPlanoHandle = { inicio: number; veredito: Promise<JuizPlanoVeredito> }
 
-async function perguntar(entrada: JuizPlanoEntrada, modoPedido: JuizPlanoModo, inicio: number, opts: { apiKey: string; fetchImpl?: typeof fetch; timeoutMs: number; model?: string; fase0101?: Fase0101 }): Promise<JuizPlanoVeredito> {
+async function perguntar(entrada: JuizPlanoEntrada, modoPedido: JuizPlanoModo, inicio: number, opts: { apiKey: string; fetchImpl?: typeof fetch; timeoutMs: number; model?: string }): Promise<JuizPlanoVeredito> {
   const model = opts.model ?? AI_TEXT_MODELS.utility
   const ctrl = new AbortController()
   const timer = setTimeout(() => ctrl.abort(), opts.timeoutMs)
   try {
-    const doFetch = leitura0101(opts.fase0101 ?? 'juizAntes', opts.fetchImpl ?? fetch, opts.timeoutMs,
+    const doFetch = leitura0101(entrada.fase0101 ?? 'juizAntes', opts.fetchImpl ?? fetch, opts.timeoutMs,
       o => vereditoDasRespostas(entrada, modoPedido, o).status === 'JUDGED')
     const res = await doFetch('https://api.openai.com/v1/chat/completions', {
       method: 'POST',
@@ -509,7 +510,7 @@ async function perguntar(entrada: JuizPlanoEntrada, modoPedido: JuizPlanoModo, i
  */
 export function iniciarJuizDoPlano(
   entrada: JuizPlanoEntrada,
-  opts?: { modo?: JuizPlanoModo; tetoMs?: number; fetchImpl?: typeof fetch; apiKey?: string; model?: string; fase0101?: Fase0101; aoDecidir?: (v: JuizPlanoVeredito) => unknown; waitUntil?: ((p: Promise<unknown>) => void) | null },
+  opts?: { modo?: JuizPlanoModo; tetoMs?: number; fetchImpl?: typeof fetch; apiKey?: string; model?: string; aoDecidir?: (v: JuizPlanoVeredito) => unknown; waitUntil?: ((p: Promise<unknown>) => void) | null },
 ): JuizPlanoHandle | null {
   const modoPedido = opts?.modo ?? modoDoJuizDoPlano()
   if (modoPedido === 'off') return null
@@ -522,7 +523,7 @@ export function iniciarJuizDoPlano(
       const key = opts?.apiKey ?? (typeof process !== 'undefined' ? process.env.OPENAI_API_KEY : undefined)
       if (!key) return { ...base(copia, modoPedido), motivo: 'sem_chave', ms: Date.now() - inicio }
       if (copia.cenas.length === 0 || copia.cenas.every((c) => !c.prompt.trim())) return { ...base(copia, modoPedido), motivo: 'plano_vazio', ms: Date.now() - inicio }
-      return await perguntar(copia, modoPedido, inicio, { apiKey: key, fetchImpl: opts?.fetchImpl, timeoutMs: Math.max(25, teto - 150), model: opts?.model, fase0101: opts?.fase0101 })
+      return await perguntar(copia, modoPedido, inicio, { apiKey: key, fetchImpl: opts?.fetchImpl, timeoutMs: Math.max(25, teto - 150), model: opts?.model })
     } catch {
       return { ...base(copia, modoPedido), motivo: 'erro', ms: Date.now() - inicio }
     }

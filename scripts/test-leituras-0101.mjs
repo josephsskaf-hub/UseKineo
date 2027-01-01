@@ -1,6 +1,9 @@
 // node scripts/test-leituras-0101.mjs
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { readFileSync, existsSync, statSync } from 'node:fs'
+import { posix } from 'node:path'
+import ts from 'typescript'
+import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 import { AsyncLocalStorage } from 'node:async_hooks'
 import { setPriority } from 'node:os'
 setPriority(0, 10)
@@ -22,13 +25,14 @@ function trecho(texto, inicio, fim) {
   return texto.slice(a, b)
 }
 function contratos(r, t) {
-  assert.match(r, /conta0101\(contaDaCasaExata2511\(user.email\)\)/)
-  assert.ok(r.indexOf('conta0101(conta') > r.indexOf('email: EMAIL_DO_ENSAIO_2412'))
-  assert.ok(r.includes('noFilme0101(() => manipularPost(req))'))
+  const vinculo = 'ctxDespacho().casaLeituras0101 = contaDaCasaExata2511(user.email)'
+  assert.ok(r.includes(vinculo) && r.indexOf(vinculo) > r.indexOf('email: EMAIL_DO_ENSAIO_2412'))
+  assert.ok(r.includes('contextoLeituras0101(() => despacho.getStore()?.casaLeituras0101 === true)'))
+  assert.ok(r.includes('despacho.run(novoContextoDeDespacho(), async () => {'))
   assert.equal(r.match(/fase0101: 'juizFinal'/g).length, 2)
   assert.equal(r.match(/fase0101: 'juizDepois'/g).length, 3)
-  assert.ok(juiz.includes("opts.fase0101 ?? 'juizAntes'") && juiz.includes('return combinarLeituras(entrada, modoPedido, leituras'))
-  assert.ok(quem.includes("leitura0101('quem'") && casting.includes("leitura0101(opts?.pedido ? undefined : 'casting'"))
+  assert.ok(juiz.includes("entrada.fase0101 ?? 'juizAntes'") && juiz.includes('return combinarLeituras(entrada, modoPedido, leituras'))
+  assert.ok(quem.includes("leitura0101('quem'") && casting.includes("!opts?.pedido && opts?.leitura0101 ? opts.leitura0101('casting'") && r.includes("castingDoFilme0101(script, elenco, { ...opts, leitura0101 })"))
   assert.ok(s.includes('leitura0101(qual, opts.fetchImpl ?? fetch, timeoutMs, o => args.ler(o) !== null)'))
   for (const nome of nomes.slice(3,6).concat('origem_do_elenco')) {
     assert.ok([s, ler('lib/kling4PlanoDaFala1911.ts'), ler('lib/cinematic/marcaForaDaCena2812.ts'), ler('lib/cinematic/origemDoElenco.ts')].some(x=>x.includes("nome: '"+nome+"'")))
@@ -42,34 +46,54 @@ function contratos(r, t) {
   assert.deepEqual(filtra({names:[' Pexels ', 'pexELS','Pexelsia','Lia']}), ['Pexelsia','Lia'])
 }
 
-// Executa em JS os corpos das funções isolados das dependências do servidor.
+function verificarNavegador() {
+  const vistos = new Set()
+  function seguir(arquivo, caminho = []) {
+    if (vistos.has(arquivo)) return
+    vistos.add(arquivo)
+    const dependencias = new Set()
+    const analisar = n => {
+      if (ts.isImportDeclaration(n) || ts.isExportDeclaration(n)) {
+        if (!n.isTypeOnly && !n.importClause?.isTypeOnly && n.moduleSpecifier) dependencias.add(n.moduleSpecifier.text)
+      } else if (ts.isCallExpression(n) && (n.expression.kind === ts.SyntaxKind.ImportKeyword || n.expression.text === 'require')
+        && n.arguments.length && ts.isStringLiteralLike(n.arguments[0])) dependencias.add(n.arguments[0].text)
+      ts.forEachChild(n, analisar)
+    }
+    analisar(ts.createSourceFile(arquivo, ler(arquivo), ts.ScriptTarget.Latest))
+    for (const id of dependencias) {
+      const trilha = [...caminho, arquivo]
+      assert.ok(!id.startsWith('node:'), [...trilha, id].join(' -> '))
+      if (!id.startsWith('.') && !id.startsWith('@/')) continue
+      const base = id.startsWith('@/') ? id.slice(2) : posix.join(posix.dirname(arquivo), id)
+      if (/\.(?:css|svg|png|webp|json)$/.test(base)) continue
+      const alvo = ['', '.ts','.tsx','.js','.jsx','.mjs','.cjs','/index.ts','/index.tsx','/index.js']
+        .map(ext => base + ext).find(f => existsSync(f) && statSync(f).isFile())
+      assert.ok(alvo, arquivo + ' -> ' + id)
+      seguir(alvo, trilha)
+    }
+  }
+  seguir('app/(dashboard)/generate/GenerateClient.tsx')
+  console.log('GenerateClient:', vistos.size, 'arquivos locais sem node:')
+}
+
 function carregar(p, tr, relogio) {
-  const chaves = trecho(p,'const TROCAS_0101:', 'export type LeituraDeJaneiro2612')
-    .replace(/: Readonly<.*> =/, ' =').replace('qual: Troca0101, casa: boolean','qual, casa')
-  const escolha = trecho(p, '  const quem = qual in TROCAS_0101', 'export const modeloDaLeitura2612')
-    .replaceAll(/ as (?:Troca0101|LeituraDeJaneiro2612|Corpo|T)\b/g,'')
-  const varias = trecho(rede,'export function variasVersoes3112','type Versao =').replace(/\(p:.*\{\n/, '(p) {\n')
-  const juntar = trecho(rede,'export async function pedirVersoes3112','\n}\n') + '\n}'
-  const preparar = trecho(rede,'const FORA =', 'export function variasVersoes3112')
-    .replace(' as const','').replace('corpo: Corpo, substituto: string','corpo, substituto').replaceAll(': Corpo','')
-  const codigo = [
-    chaves, preparar, varias,
-    juntar.replace(/\(\{ n, .*\{\n/,'({n,...uma}, enviar) {\n').replace(' as Versao','').replace(' as PromiseRejectedResult','').replace('usage: Corpo','usage'),
-    'function pedidoDaLeitura2612(qual,corpo,medir){'+escolha,
-    trecho(tr,'const filme =','export type Fase0101').replace('<{ casa: boolean }>','').replace('<T>(fn: () => T)','(fn)').replace('casa: boolean','casa'),
-    tr.slice(tr.indexOf('export function leitura0101')).replace(/\(qual: .*\{\n/,'(qual,base,teto,validar) {\n')
-      .replaceAll(' as Record<string, unknown>','').replace('corpo: Record<string, unknown>','corpo').replace(': Resposta =',' =').replace('<never>','').replace(' as typeof fetch',''),
-    'return {TROCAS_0101, noFilme0101, conta0101, leitura0101, pedidoDaLeitura2612}'
-  ].join('\n').replaceAll('export ','')
-  return new Function('AsyncLocalStorage','setTimeout','clearTimeout','ehSubstituto2612','somarUso',
-    'const pedidoDoCandidato2512=(p,k)=>corpoDoSubstituto2512(p,"gpt-6-"+k);\n'+codigo)(AsyncLocalStorage, relogio, ()=>{}, ()=>true, ()=>{})
+  const fontes = { 'lib/leiturasDeJaneiro2612.ts': p, 'lib/trocaLeituras0101.ts': tr }
+  const load = createOfflineLoader({
+    source: (arquivo, texto) => fontes[arquivo] ?? texto,
+    globals: { setTimeout: relogio, AbortController, Response },
+  })
+  return { ...load('lib/leiturasDeJaneiro2612.ts'), ...load('lib/trocaLeituras0101.ts') }
 }
 const resposta = (i=0) => Response.json({model:'gpt-6-luna',choices:[{message:{content:JSON.stringify({i})}}]})
 async function provar(p, tr) {
   let cortar, ms
   const L = carregar(p,tr,(fn,t)=>{cortar=fn;ms=t})
   assert.deepEqual(Object.keys(L.TROCAS_0101),nomes)
-  const dentro = (casa,fn) => L.noFilme0101(async()=>{L.conta0101(casa); await Promise.resolve(); return fn()})
+  const despacho = new AsyncLocalStorage()
+  L.contextoLeituras0101(() => despacho.getStore()?.casaLeituras0101 === true)
+  const dentro = (casa,fn) => despacho.run({casaLeituras0101:casa},async()=>{await Promise.resolve(); return fn()})
+  for (const nome of nomes) assert.equal(L.chaveLeitura0101(nome), nome)
+  assert.equal(L.chaveLeitura0101('sujeito_do_pedido'), undefined)
   const sinal = new AbortController()
   const pedido = {model:'gpt-4o-mini',temperature:0.3,max_tokens:80,seed:11,messages:[{role:'user',content:'abc'}],response_format:{type:'json_object'}}
   const op = {body:JSON.stringify({...pedido,n:3},null,2),signal:sinal.signal}
@@ -132,6 +156,7 @@ async function provar(p, tr) {
     else {assert.equal(await feito,antigo);assert.equal(n,2)}
   }
 }
+verificarNavegador()
 contratos(rota,traducao)
 await provar(politica,transporte)
 const mutantes=[
@@ -144,7 +169,9 @@ const mutantes=[
   [transporte,'if (init.signal?.aborted) throw e','if (false) throw e'],
   [transporte,'!validar(JSON.parse','false && !validar(JSON.parse'],
   [transporte,'return base(url, init)\n    } finally','return base(url, {...init})\n    } finally'],
-  [rota,'contaDaCasaExata2511(user.email))\n    // CENA-REESCRITA','true)\n    // CENA-REESCRITA'],
+  [rota,'casaLeituras0101 = contaDaCasaExata2511(user.email)','casaLeituras0101 = true'],
+  [rota,'despacho.getStore()?.casaLeituras0101 === true','true'],
+  [rota,'castingDoFilme0101(script, elenco, { ...opts, leitura0101 })','castingDoFilme0101(script, elenco, opts)'],
   [rota,'?.[1] ?? raw','?.[0] ?? raw'],
   [traducao,'!/^pexels$/i','!/^pexels/i']
 ]

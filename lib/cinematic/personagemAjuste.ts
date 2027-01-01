@@ -24,7 +24,6 @@
 //      cena cola ", characters act naturally within the scene" em TODA cena. Agora a cena sem personagem cujo visual não mostra
 //      ninguém perde essa cláusula e ganha "No people, no human figures and no faces anywhere in this shot."
 // Guardião: scripts/test-meta95-personagem-ajuste-2010.mjs (executa este arquivo com os 3 roteiros reproduzidos à mão + mutantes).
-import { leitura0101 } from '@/lib/trocaLeituras0101'
 import { textoParaAchar2612 } from '@/lib/cinematic/papelDoNome2612' // KINEO-PAPEL-DO-NOME-2612
 import {
   elencoDeterministico, cenasComPersonagem, promptDoStillComFolha, mensagensDoCasting, lerCasting, ensaioDoPersonagem, custoDoPersonagemUsd, PERSONAGEM_MAX_STILLS,
@@ -188,7 +187,7 @@ export function lerCastingAjuste(raw: string, elenco: ReadonlyArray<FichaDePerso
 }
 
 /** O casting do ajuste (uma chamada, 6 s; falhou = o elenco do roteiro). Mesmo contrato de elencoComCasting. */
-export async function elencoComCastingAjuste(script: string, elenco: ReadonlyArray<FichaDePersonagem>, opts?: { timeoutMs?: number; fetchImpl?: typeof fetch; apiKey?: string; /** FICHA-LE-O-PEDIDO-2812 */ pedido?: string | null; /** FICHA-VESTE-A-HISTORIA-3112 */ veste?: boolean }): Promise<{ elenco: FichaDePersonagem[]; casting: 'modelo' | 'falhou' | 'sem_chave' | 'sem_elenco' | 'fixo'; ms: number; /** só para o ensaio da casa: o que o modelo respondeu */ bruto2812?: string }> {
+export async function elencoComCastingAjuste(script: string, elenco: ReadonlyArray<FichaDePersonagem>, opts?: { leitura0101?: typeof import('@/lib/trocaLeituras0101').leitura0101; timeoutMs?: number; fetchImpl?: typeof fetch; apiKey?: string; /** FICHA-LE-O-PEDIDO-2812 */ pedido?: string | null; /** FICHA-VESTE-A-HISTORIA-3112 */ veste?: boolean }): Promise<{ elenco: FichaDePersonagem[]; casting: 'modelo' | 'falhou' | 'sem_chave' | 'sem_elenco' | 'fixo'; ms: number; /** só para o ensaio da casa: o que o modelo respondeu */ bruto2812?: string }> {
   const t0 = Date.now()
   if (elenco.length === 0) return { elenco: [], casting: 'sem_elenco', ms: 0 }
   if (elenco.every((e) => (e.origem as OrigemDaFicha) === 'mitica' || e.origem === 'autor')) return { elenco: elenco.map((e) => ({ ...e })), casting: 'fixo', ms: 0 }
@@ -199,8 +198,9 @@ export async function elencoComCastingAjuste(script: string, elenco: ReadonlyArr
   // a ficha de hoje (a mesma chamada, sem o pedido) sai junto: é ela que vale na dúvida, ou se esta falhar ou vier torta, e o filme nunca fica pior do que é hoje. Só se espera por ela quando ela é usada
   const deHoje = opts?.pedido ? elencoComCastingAjuste(script, elenco, { ...opts, pedido: undefined }) : null
   try {
-    const doFetch = leitura0101(opts?.pedido ? undefined : 'casting', opts?.fetchImpl ?? fetch, opts?.timeoutMs ?? PERSONAGEM_CASTING_PRAZO_MS,
-      o => lerCastingAjuste(JSON.stringify(o), elenco, script).some(f => f.origem === 'modelo'))
+    const base = opts?.fetchImpl ?? fetch
+    const doFetch = !opts?.pedido && opts?.leitura0101 ? opts.leitura0101('casting', base, opts.timeoutMs ?? PERSONAGEM_CASTING_PRAZO_MS,
+      o => lerCastingAjuste(JSON.stringify(o), elenco, script).some(f => f.origem === 'modelo')) : base
     const res = await doFetch('https://api.openai.com/v1/chat/completions', {
       method: 'POST',
       signal: ctrl.signal,

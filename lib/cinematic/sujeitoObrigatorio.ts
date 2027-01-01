@@ -52,8 +52,7 @@
 import { categoriaJaAparece2712, listaNaoCabe2612 } from '@/lib/cinematic/assuntoNaCena2612' // KINEO-ASSUNTO-NA-CENA-2612 · ASSUNTO-DE-CATEGORIA-2712
 import { KLING4_ORCAMENTO_DA_CAMADA, eixoCurtoKling4 } from '@/lib/cinematic/cenaKling4'
 import { temaDiscordaDaFala } from '@/lib/pedidoCerto'
-import { leitura0101 } from '@/lib/trocaLeituras0101'
-import { TROCAS_0101, type Troca0101 } from '@/lib/leiturasDeJaneiro2612'
+import { chaveLeitura0101, leitura0101 } from '@/lib/trocaLeituras0101'
 import { AI_TEXT_MODELS } from '@/lib/aiModels'
 
 export const SUJEITO_K4_VERSAO = 'k4_sujeito_0111_v8_semantico' as const
@@ -114,7 +113,7 @@ export async function perguntaSemantica<T>(
   if (!key) return { ok: false, erro: 'sem_chave', ms: 0, model, tentativas: 0 }
   const timeoutMs = opts.timeoutMs ?? 4_000
   const prazoTotalMs = opts.prazoTotalMs ?? timeoutMs * 2 + 500
-  const qual = Object.prototype.hasOwnProperty.call(TROCAS_0101, args.nome) ? args.nome as Troca0101 : undefined
+  const qual = chaveLeitura0101(args.nome)
   const doFetch = leitura0101(qual, opts.fetchImpl ?? fetch, timeoutMs, o => args.ler(o) !== null)
   let erro = 'nao_tentou'
   let tentativas = 0

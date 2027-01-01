@@ -1,12 +1,12 @@
-import { AsyncLocalStorage } from 'node:async_hooks'
-import { pedidoDaLeitura2612, trocaAtiva0101, type Troca0101 } from '@/lib/leiturasDeJaneiro2612'
+import { pedidoDaLeitura2612, trocaAtiva0101, TROCAS_0101, type Troca0101 } from '@/lib/leiturasDeJaneiro2612'
 import { pedirVersoes3112, variasVersoes3112 } from '@/lib/modelosDesligados2512'
 
-const filme = new AsyncLocalStorage<{ casa: boolean }>()
-export function noFilme0101<T>(fn: () => T) { return filme.run({ casa: false }, fn) }
-export function conta0101(casa: boolean) {
-  const atual = filme.getStore()
-  if (atual) atual.casa = casa
+// A rota fornece só a consulta. O valor da conta fica no contexto de cada despacho.
+let daCasa = () => false
+export function contextoLeituras0101(consultar: () => boolean) { daCasa = consultar }
+
+export function chaveLeitura0101(nome: string): Troca0101 | undefined {
+  return Object.prototype.hasOwnProperty.call(TROCAS_0101, nome) ? nome as Troca0101 : undefined
 }
 
 export type Fase0101 = 'juizAntes' | 'juizDepois' | 'juizFinal'
@@ -16,7 +16,7 @@ type Validar = (valor: unknown) => boolean
 
 /** O sinal da leitura original continua contando durante as duas tentativas. */
 export function leitura0101(qual: Troca0101 | undefined, base: typeof fetch, teto: number, validar: Validar): typeof fetch {
-  const casa = filme.getStore()?.casa === true
+  const casa = daCasa()
   if (!qual || !trocaAtiva0101(qual, casa)) return base
   return (async (url, init) => {
     if (typeof init?.body !== 'string' || init.signal?.aborted) return base(url, init)
