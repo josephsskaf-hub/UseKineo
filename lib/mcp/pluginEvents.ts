@@ -3,7 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { pluginPath, pluginFilmaEnabled } from '@/lib/mcp/pluginFilma'
 
 type Step = 'listed' | 'called' | 'logged_in' | 'confirmed' | 'filmed' | 'viewed'
-type Detail = { job_id?: string; tool?: string; ok?: boolean }
+type Detail = { job_id?: string; tool?: string; ok?: boolean; status?: string; motivo?: string; segundos?: number | null }
 
 // Called after durable delivery, even when the conversation is already closed.
 // A client-chosen generation prefix alone is never evidence of attribution.

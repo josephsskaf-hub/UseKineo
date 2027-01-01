@@ -69,6 +69,7 @@ export interface PlanValueCardProps {
   onBuy: () => void
   /** A linha logo abaixo do botão (a economia do anual ou da oferta). */
   save?: ReactNode
+  paidNotice?: string
   paypal?: ReactNode
   filmNotice?: ReactNode
   extra?: ReactNode
@@ -165,9 +166,11 @@ export function PlanValueCard(props: PlanValueCardProps) {
       </div>
       <div className="pv-films" data-kineo="plano-filmes"><p className="pv-films-main"><span className="pv-films-n">{filmes.padrao60}</span> {plural(filmes.padrao60, 'standard film', 'standard films')} <span className="pv-dim">· 60 s</span></p></div>
       <p className="pv-credits"><BoltIcon /><span><span className="pv-n">{value.credits}</span> credits a month</span></p>
-      <button type="button" className={props.selected ? 'pv-cta pv-cta-pop' : 'pv-cta'} disabled={props.ctaDisabled} aria-pressed={props.selected} onClick={e => { e.stopPropagation(); if (props.selected || props.directBuy) props.onBuy(); else props.onSelect() }}>{props.selected || props.directBuy ? props.ctaLabel : `Select ${props.name}`}</button>
-      {props.paypal}
-      {props.filmNotice}
+      {props.paidNotice ? <p className="pv-note" lang="en">{props.paidNotice}</p> : <>
+        <button type="button" className={props.selected ? 'pv-cta pv-cta-pop' : 'pv-cta'} disabled={props.ctaDisabled} aria-pressed={props.selected} onClick={e => { e.stopPropagation(); if (props.selected || props.directBuy) props.onBuy(); else props.onSelect() }}>{props.selected || props.directBuy ? props.ctaLabel : `Select ${props.name}`}</button>
+        {props.paypal}
+        {props.filmNotice}
+      </>}
       <PlanFilmExample tier={props.tier} />
       <details className="pv-compact-details" onClick={e => e.stopPropagation()}>
         <summary>See what's included</summary>
@@ -178,7 +181,7 @@ export function PlanValueCard(props: PlanValueCardProps) {
         {props.alternatives?.length ? <><div className="pv-label">Or use your credits for</div><ul className="pv-inc">{props.alternatives.map(item => <li key={item}><CheckIcon /><span>{item}</span></li>)}</ul></> : null}
         <div className="pv-label">Included</div><ul className="pv-inc">{props.included.map(item => <li key={item}><CheckIcon /><span>{item}</span></li>)}</ul>
         {engineDetails}
-        {props.extra ? <div className="pv-extra">{props.extra}</div> : null}
+        {props.extra && !props.paidNotice ? <div className="pv-extra">{props.extra}</div> : null}
         {props.footnote ? <div className="pv-foot">{props.footnote}</div> : null}
       </details>
     </div>
@@ -238,13 +241,15 @@ export function PlanValueCard(props: PlanValueCardProps) {
 
       <div className="pv-buy">
         {props.note ? <p className="pv-note">{props.note}</p> : null}
-        <button type="button" className={props.selected ? 'pv-cta pv-cta-pop' : 'pv-cta'} disabled={props.ctaDisabled} aria-pressed={props.selected} onClick={(e) => { e.stopPropagation(); if (props.selected || props.directBuy) props.onBuy(); else props.onSelect() }}>
-          {props.selected || props.directBuy ? props.ctaLabel : `Select ${props.name}`}
-        </button>
-        {props.paypal}
-        {props.filmNotice}
+        {props.paidNotice ? <p className="pv-note" lang="en">{props.paidNotice}</p> : <>
+          <button type="button" className={props.selected ? 'pv-cta pv-cta-pop' : 'pv-cta'} disabled={props.ctaDisabled} aria-pressed={props.selected} onClick={(e) => { e.stopPropagation(); if (props.selected || props.directBuy) props.onBuy(); else props.onSelect() }}>
+            {props.selected || props.directBuy ? props.ctaLabel : `Select ${props.name}`}
+          </button>
+          {props.paypal}
+          {props.filmNotice}
+        </>}
         {props.save ? <p className="pv-save">{props.save}</p> : null}
-        {props.extra ? <div className="pv-extra">{props.extra}</div> : null}
+        {props.extra && !props.paidNotice ? <div className="pv-extra">{props.extra}</div> : null}
         <PlanFilmExample tier={props.tier} />
       </div>
 

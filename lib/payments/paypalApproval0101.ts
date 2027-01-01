@@ -20,7 +20,7 @@ export async function approval(db: PaymentDb, user: string, order: Order,
   create: (key: string) => Promise<Subscription | null>) {
   const key = 'approval:' + user
   const film = order.film?.film_complete_source_video_id ?? order.film?.film_complete_id ?? ''
-  const fingerprint = JSON.stringify([order.tier, order.billing, order.customId, order.first, order.full, order.credits, film])
+  const fingerprint = JSON.stringify([order.tier, order.billing, order.customId, order.first, order.full, order.credits, film, order.stripeAtCheckout])
   await insertEvent(db, 'paypal', key, 'paypal_approval_slot', user, { version: 'new' })
   for (let attempt = 0; attempt < 12; attempt++) {
     const row = await readEvent(db, 'paypal', key)

@@ -136,6 +136,7 @@ function routeHarness(provider, { replacements = {}, grantFailure, signature = t
   modules['lib/payments/alternative.ts'] = { ...shared, grantAlternativePack: fakeGrant }
   modules['@supabase/supabase-js'] = { createClient() { clients++; return db } }
   // loader snapshots builtin modules on creation, so create it again below.
+  modules['@/lib/founderAlert'] = { alertFounderOnce: async () => 'sent' }
   modules['lib/paypal.ts'] = {
     paypalAdminClient() { clients++; return db },
     verifyPaypalWebhook: async () => signature,
@@ -237,6 +238,8 @@ async function scenario(provider, rule, replacements = {}) {
   } else if (rule === 'reversal') {
     h.paymentStatus = 'refunded'
     eq((await h.post('refund', 'REFUND-EVT')).status, 200, provider + ': refund accepted first')
+    if (provider === 'paypal') eq(h.state.tables.events.filter(e => e.name === 'paypal_review' &&
+      e.metadata.payment_id === 'capture:CAP-1' && e.metadata.state === 'pending').length, 1, 'PayPal: one review for refunded capture')
     h.paymentStatus = 'approved'
     eq((await h.post('paid', 'PAID-EVT')).status, 200, provider + ': delayed payment acknowledged')
     eq(h.grants, 0, provider + ': delayed approval never revives refunded payment')
