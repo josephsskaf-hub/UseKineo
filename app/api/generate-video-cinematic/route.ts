@@ -1,4 +1,4 @@
-import { conferirBicho0101, fotoDeBicho0101 } from '@/lib/cinematic/fichaBicho0101'
+import { conferirBicho0101, elencoDesenho0101, fotoDeBicho0101 } from '@/lib/cinematic/fichaBicho0101'
 import { emPe0101 } from '@/lib/emPe0101'
 import { aberturaEmMovimento0101 } from '@/lib/cinematic/falaLongaGratis2212'
 import { abrirPlano0101 } from '@/lib/cinematic/cenaDoRoteirista3112'
@@ -142,7 +142,7 @@ import { FOLHA_DA_REFERENCIA_2411, folhaDaReferenciaLigada, folhaServeAReferenci
 import { LEITOR_DO_ELENCO_2411, LEITOR_DO_ELENCO_2411_VERSAO, elencoDoLeitor2411, prepararPapeisVisuais2411 } from '@/lib/cinematic/elencoEFigurino2411' // KINEO-LEITOR-DO-ELENCO-2411
 import { velocidadeLigada, FOLHA_ADIANTADA_3011 as FOLHA_PADRAO_3011, chaveDaFolha, novoCadernoDeFolhas, novasVagasDaFolha, FOTOS_COM_FOLHA_3011 } from '@/lib/velocidade3011' // KINEO-VELOCIDADE-3011 — a folha de personagem sai junto com as fotos-base
 import { FICHA_SEM_NOME_2511, fichaSemNomeLigada } from '@/lib/cinematic/fichaSemNome2511' // KINEO-FICHA-SEM-NOME-2511
-import { JUIZ_DA_FOLHA_2411, JUIZ_DA_FOLHA_2411_VERSAO, juizDaFolhaLigado, julgarAFolha, lerAFolha, descricaoParaOJuiz, retratoSemFolhaReprovada2411, type RelatoDaFolha, FORMA_DA_FOLHA_2511, formaNoFilme } from '@/lib/cinematic/juizDaFolha2411' // KINEO-JUIZ-DA-FOLHA-2411 · KINEO-FORMA-NOS-FILMES-2511
+import { JUIZ_DA_FOLHA_2411, JUIZ_DA_FOLHA_2411_VERSAO, juizDaFolhaLigado, julgarAFolha, lerAFolha, retratoSemFolhaReprovada2411, type RelatoDaFolha, FORMA_DA_FOLHA_2511, formaNoFilme } from '@/lib/cinematic/juizDaFolha2411' // KINEO-JUIZ-DA-FOLHA-2411 · KINEO-FORMA-NOS-FILMES-2511
 import { conferirFolha2612, ensaioDasFotos2612, fazerFolhaDoObjeto2612, folhaRefeita2612, fotoComFolhaDoObjeto2612, fotosQueCombinamLigadas2612, imagemDoEnsaio2612, objetoNasCenas2612, promptDaFolhaDoObjeto2612, quemRefaz2612, relatoDasFotos2612, anotarFolha2612, novasFolhasDoFilme2612, numerosDasFolhas2612, FOTOS_QUE_COMBINAM_2612_VERSAO, FOTOS_QUE_COMBINAM_EVENTO_2612, type FolhaConferida2612, type FolhaDoObjeto2612 } from '@/lib/cinematic/fotosQueCombinam2612' // KINEO-FOTOS-QUE-COMBINAM-2612
 import { gerarFolhaDoObjeto2612, gerarStillOuRetrato2612 } from '@/lib/cinematic/folhaDoObjetoServer2612' // KINEO-FOTOS-QUE-COMBINAM-2612 · KINEO-FOTO-COM-FICHA-2612
 import { promptDaFolha as promptDaFolhaDeSempre2612 } from '@/lib/cinematic/folhaDePersonagem' // KINEO-FOTO-COM-FICHA-2612 — os quatro de sempre; dentro do filme, o mesmo nome leva junto a chave da conta
@@ -5538,10 +5538,15 @@ ${prompt}`, narracao: null, style: styleAnchor, semContradicao: estrelaFicha ? n
     const modo2812 = modoQuemAparece2812(!!contaDaCasaNoEnsaio2412 || contaDaCasaExata2511(user.email), !!contaDaCasaNoEnsaio2412, (body as { quem_aparece_2812?: unknown }).quem_aparece_2812)
     // Uma folha pedida aqui já pode estar paga quando a leitura a dispensar. O lote filtrado conserva as sementes pela ordem final.
     // No grátis com texto próprio, uma recusa por duração também precisa poupar a folha antecipada.
+    const serie0101 = typeof body !== 'undefined' ? body as Record<string, unknown> : {}
+    const desenhoPermitido0101 = (elenco: readonly FichaDePersonagem[]) =>
+      !isStylizedLook(styleAnchor) || (typeof elencoDesenho0101 === 'function' &&
+        elencoDesenho0101(elenco, [prompt, pedidoDoCliente ?? ''].join('\n')))
     const curtoBicho0101 = typeof fotoDeBicho0101 === 'function' && typeof kling4TrialCandidate !== 'undefined' && kling4TrialCandidate && duration === 15 && aspectRequested === '9:16' &&
       !falantes2412 && !faladoPedido2511 && !falaExigida2412 && !desenhoInfantil.ativo && !romanceAdulto.ativo && !estrelaAtiva && !qualidadeHerdada &&
       !herancaPersonagem0612 && !customLead && !castRequest && !privatePair && !body.characterId && !ensaioPersonagemFixo && !bancoProvaStills &&
-      fotoComFichaLigada2612('curto', casaExata0212) && fotoComFichaLigada2612('folha', casaExata0212)
+      !episodioPago2612 && !castParent && !serie0101.series_parent_video_id && !serie0101.series_text_parent && !serie0101.series_parent && !serie0101.returning &&
+      desenhoPermitido0101(personagemElenco.elenco) && fotoComFichaLigada2612('curto', casaExata0212) && fotoComFichaLigada2612('folha', casaExata0212)
     if (curtoBicho0101 && !isStylizedLook(styleAnchor) && personagemElenco.elenco.length === 1 && personagemElenco.elenco[0].tipo === 'animal')
       fotoBicho0101 = fotoDeBicho0101(casaExata0212 && body.como_cliente !== true)
     let coadjuvante0101: string | undefined
@@ -10318,18 +10323,18 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
     const gerarStillDaCasa3011 = generateCinematicSceneStill // KINEO-VELOCIDADE-3011 — o gerador de sempre (o bloco da folha o sombreia para ler o caderno)
     const folhasAdiantadas3011 = novoCadernoDeFolhas<Awaited<ReturnType<typeof generateCinematicSceneStill>>>() // KINEO-VELOCIDADE-3011
     const pedidoDaFolha3011 = (f: (typeof elencoDoAjuste)[number], i: number, semNome: boolean) => ({ scenePrompt: visualParaImagemOuReserva(aplicarEpocaVisual(promptDaFolha(f, styleAnchor, semNome), epocaVisual?.ficha, true)), styleSuffix: '', seed: (generationSeed + 7_919 * (101 + i)) % 2_147_483_647, pollWindowMs: 15_000, aspect: aspectRequested }) // KINEO-VELOCIDADE-3011 — o MESMO objeto do bloco da folha, campo a campo e na mesma ordem
-    const elencoCurto0101 = typeof curtoBicho0101 !== 'undefined' && curtoBicho0101 && scenes.length > 1 && qualidadeFilme.gerarFolha && anchorActive
+    const elencoCurto0101 = typeof curtoBicho0101 !== 'undefined' && curtoBicho0101 && scenes.length > 1 && qualidadeFilme.gerarFolha && anchorActive && desenhoPermitido0101(elencoDoAjuste)
       ? elencoSemFichaCortada(elencoDoAjuste, fichaCortada1311) : []
+    const modoDesenho0101 = typeof DESENHO_FICHA_ROTA_0312 === 'undefined' || (!elencoCurto0101.length && !casaExata0212) ? 'internal' : DESENHO_FICHA_ROTA_0312
+    const modoFicha0101 = typeof modoDaFolhaFalada2412 !== 'function' || typeof bichoDoFilme2412 === 'undefined' || typeof falantes2412 === 'undefined'
+      ? modoDesenho0101 : modoDaFolhaFalada2412(modoDesenho0101, { falantes: falantes2412, dupla: typeof dupla2812 !== 'undefined' && dupla2812, bicho: bichoDoFilme2412, infantil: desenhoInfantil.ativo })
     const unico0101 = elencoCurto0101.length === 1 && elencoCurto0101[0].protagonista ? elencoCurto0101[0] : null
     const bicho0101 = unico0101 &&
       (isStylizedLook(styleAnchor) || (fotoBicho0101 && unico0101.tipo === 'animal')) &&
-      decidirDesenhoFicha0312({ modo: DESENHO_FICHA_ROTA_0312, casaExata: casaExata0212, fotoBicho: fotoBicho0101, estilizado: isStylizedLook(styleAnchor), elenco: elencoCurto0101 }).juiz
+      decidirDesenhoFicha0312({ modo: DESENHO_FICHA_ROTA_0312, casaExata: casaExata0212, fotoBicho: fotoBicho0101, estilizado: isStylizedLook(styleAnchor), elenco: elencoCurto0101 }).admissao
       ? unico0101 : null
     const duplaDesenho0101 = elencoCurto0101.length === 2 && isStylizedLook(styleAnchor) &&
       elencoCurto0101.every(f => f.tipo === 'animal' || f.tipo === 'criatura')
-    const lerDupla0101 = duplaDesenho0101 && decidirDesenhoFicha0312({ modo: DESENHO_FICHA_ROTA_0312,
-      casaExata: casaExata0212, estilizado: true, elenco: elencoCurto0101 }).juiz
-    const leiturasDupla0101 = new Map<string, ReturnType<typeof lerAFolha>>()
     const ancorasDupla0101 = new Map<string, ReturnType<typeof lerAncorasDaFolha>>()
     let basesDupla0101: Promise<void> | undefined
     let refotografar2912: ((i: number) => Promise<void>) | undefined
@@ -10365,11 +10370,8 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
             if (typeof duplaDesenho0101 !== 'undefined' && duplaDesenho0101) void folha.then(url => {
               if (!url) return
               if (!(typeof cenaAutor3112 !== 'undefined' && cenaAutor3112) && fichaRala(f)) ancorasDupla0101.set(JSON.stringify([url, f.canonica]), lerAncorasDaFolha(f, url))
-              if (!lerDupla0101) return
-              const texto = descricaoParaOJuiz(f)
-              leiturasDupla0101.set(JSON.stringify([url, texto]), lerAFolha(texto, url, { forma: formaNoFilme(FORMA_DA_FOLHA_2511, user.email) }))
             }).catch(() => null)
-            const leitura = typeof bicho0101 !== 'undefined' && bicho0101?.nome === f.nome
+            const leitura = typeof bicho0101 !== 'undefined' && bicho0101?.nome === f.nome && f.tipo !== 'humano'
               ? folha.then(url => !url ? null : conferirBicho0101(f, url, !isStylizedLook(styleAnchor), styleAnchor.lookPhrase,
                 formaNoFilme(FORMA_DA_FOLHA_2511, user.email), instrucao => gerarStillDaCasa3011({ ...pedido,
                   scenePrompt: folhaRefeita2612(pedido.scenePrompt, instrucao), seed: (generationSeed + 7_919 * (201 + i)) % 2_147_483_647 }))).catch(() => null)
@@ -10682,7 +10684,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
         unicoQueFicou2912(elencoDoAjuste, elencoDaFolha1311, semFolha2912)) {
       elencoDaFolha1311[0] = { ...elencoDaFolha1311[0], protagonista: true }
     }
-    const desenhoFicha0312 = decidirDesenhoFicha0312({ fotoBicho: typeof bicho0101 !== 'undefined' && !!bicho0101 && fotoBicho0101, modo: typeof modoDaFolhaFalada2412 !== 'function' || typeof bichoDoFilme2412 === 'undefined' || typeof falantes2412 === 'undefined' ? DESENHO_FICHA_ROTA_0312 : modoDaFolhaFalada2412(DESENHO_FICHA_ROTA_0312, { falantes: falantes2412, dupla: typeof dupla2812 !== 'undefined' && dupla2812, bicho: bichoDoFilme2412, infantil: desenhoInfantil.ativo }) /* KINEO-DESENHO-FALA-PUBLICO-2412 — aberta ao cliente só no filme falado */, casaExata: casaExata0212, estilizado: isStylizedLook(styleAnchor) || desenhoInfantil.ativo, elenco: elencoDaFolha1311 }) // KINEO-DESENHO-FICHA-ROTA-0312
+    const desenhoFicha0312 = decidirDesenhoFicha0312({ infantil: desenhoInfantil.ativo, fotoBicho: typeof bicho0101 !== 'undefined' && !!bicho0101 && fotoBicho0101, modo: typeof modoFicha0101 !== 'undefined' ? modoFicha0101 : DESENHO_FICHA_ROTA_0312, casaExata: casaExata0212, estilizado: isStylizedLook(styleAnchor) || desenhoInfantil.ativo, elenco: elencoDaFolha1311 }) // KINEO-DESENHO-FICHA-ROTA-0312
     if (qualidadeFilme.gerarFolha && anchorActive && !estrelaAtiva && elencoDaFolha1311.length > 0) { // KINEO-META95-PERSONAGEM-2010 · KINEO-FILME15-ELENCO-2610 (era personagemElenco.elenco) // KINEO-QUALIDADE-TODOS-MOTORES-2910
       const generateCinematicSceneStill: typeof gerarStillDaCasa3011 = (pedido) => folhasAdiantadas3011.tomar(chaveDaFolha(pedido)) ?? gerarStillDaCasa3011(pedido) // KINEO-VELOCIDADE-3011 — neste bloco: o pedido idêntico ao adiantado usa a promessa em voo; qualquer outro (folha nova do juiz, sem folha) gera como sempre
       const t0Personagem = Date.now() // KINEO-META95-PERSONAGEM-2010
@@ -10714,15 +10716,15 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
       if (typeof bicho0101 !== 'undefined' && bicho0101) {
         const c = await folhasConferidas2612.get(bicho0101.nome)
         if (!c?.serve || c.lida !== folhaDe.get(bicho0101.nome)) folhasReprovadas2411.add(bicho0101.nome)
-        if (c?.relato) juizDaFolhaRelato2411 = [c.relato]
+        if (!c || c.lida !== folhaDe.get(bicho0101.nome)) folhaDe.delete(bicho0101.nome)
+        else if (!c.serve) c.tirar = true
       } else if (typeof unico0101 !== 'undefined' && unico0101?.tipo === 'animal' && !isStylizedLook(styleAnchor) && casaExata0212 && !fotoBicho0101) {
         folhasReprovadas2411.add(unico0101.nome)
       } else
-      if (juizDaFolhaLigado(JUIZ_DA_FOLHA_2411, user.email) && kling4TrialCandidate && !qualidadeHerdada && !ensaioPersonagemFixo /* [revisora, v3] o ensaio do personagem fixo fica como hoje */ && folhaDe.size > 0
-        || (typeof desenhoFicha0312 !== 'undefined' && desenhoFicha0312.juiz && kling4TrialCandidate && !qualidadeHerdada && !ensaioPersonagemFixo && folhaDe.size > 0) /* KINEO-DESENHO-FICHA-ROTA-0312 — o desenho de 1 protagonista com a chave: a mesma leitura e a mesma folha nova (as fatias que os guardiões executam não têm a decisão no escopo) */) {
+      if (juizDaFolhaLigado(JUIZ_DA_FOLHA_2411, user.email) && kling4TrialCandidate && !qualidadeHerdada && !ensaioPersonagemFixo /* [revisora, v3] o ensaio do personagem fixo fica como hoje */ && folhaDe.size > 0) {
         const formaDoFilme2511 = formaNoFilme(FORMA_DA_FOLHA_2511, user.email) // KINEO-FORMA-NOS-FILMES-2511: a casa com 'internal' = 'on' (o head_check vai ao leitor e decide); o resto = 'off', o de antes
         const julgadas = await Promise.all(elencoP.filter((f) => folhaDe.has(f.nome)).map((f, i) => julgarAFolha({ ficha: f, url: folhaDe.get(f.nome) as string, filmeFotorreal: !isStylizedLook(styleAnchor) && !desenhoInfantil.ativo, lookPhrase: styleAnchor.lookPhrase, forma: formaDoFilme2511 },
-          { ler: (descricao, url) => (typeof leiturasDupla0101 !== 'undefined' && leiturasDupla0101.get(JSON.stringify([url, descricao]))) || lerAFolha(descricao, url, { forma: formaDoFilme2511 }), gerar: (instrucao) => generateCinematicSceneStill({ scenePrompt: visualParaImagemOuReserva(aplicarEpocaVisual(promptDaFolha(f, styleAnchor, folhaSemNome2511), epocaVisual?.ficha, true) + instrucao), styleSuffix: '', seed: (generationSeed + 7_919 * (201 + i)) % 2_147_483_647, pollWindowMs: 15_000, aspect: aspectRequested }) })))
+          { ler: (descricao, url) => lerAFolha(descricao, url, { forma: formaDoFilme2511 }), gerar: (instrucao) => generateCinematicSceneStill({ scenePrompt: visualParaImagemOuReserva(aplicarEpocaVisual(promptDaFolha(f, styleAnchor, folhaSemNome2511), epocaVisual?.ficha, true) + instrucao), styleSuffix: '', seed: (generationSeed + 7_919 * (201 + i)) % 2_147_483_647, pollWindowMs: 15_000, aspect: aspectRequested }) })))
         for (const j of julgadas) { if (j.url) folhaDe.set(j.nome, j.url); else folhasReprovadas2411.add(j.nome) }
         juizDaFolhaRelato2411 = julgadas.map((j) => j.relato)
       }

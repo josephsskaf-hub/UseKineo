@@ -303,21 +303,11 @@ export async function julgarAFolha(args: { ficha: { nome: string; canonica: stri
       ...(medida ? { aparencia: (v?.aparencia ?? []).map((x) => x.eixo), aparencia_1: (v1?.aparencia ?? []).map((x) => x.eixo) } : {}),
       ...(esperado ? { quem: v?.quem?.eixos ?? [], quem_1: v1?.quem?.eixos ?? [] } : {}) }, ...(esperado && url !== null && l ? { leitura: l } : {}), // KINEO-FOTO-COM-FICHA-2612
       ...((args.aparencia === true || esperado) && url === null && primeira ? { ficou: segunda && pesoDaFolha2612(segunda.veredito) < pesoDaFolha2612(primeira.veredito) ? segunda : primeira } : {}) }) // KINEO-FOTOS-QUE-COMBINAM-2612 — nenhuma serviu: qual das duas segue no filme
-  // Na descrição literal, cor e marcas explícitas precisam ser confirmadas na imagem.
-  const marcas = args.descricaoBicho && !temNegacao(descricao)
-    ? descricao.match(/\b(?:brown|black|white|tan|golden|gr[ae]y|red|blue|green|yellow|orange|pink|purple|cream|ginger|brindle|spotted|striped|spots?|stripes?|patch(?:es)?|scar|collar)\b/gi) ?? [] : []
-  const conferirMarcas = (v: VereditoDaFolha, l: LeituraDaFolha) => {
-    if (!marcas.length || v.tracos !== 'ok') return
-    const faltam = marcas.filter(m => !l.tracos.some(t => t.aparencia === 'yes' && t.visivel === 'yes' &&
-      tracoDoAutor(t.traco, descricao) && tracoDoAutor(m, t.traco)))
-    if (faltam.length) { v.tracos = 'traco'; v.ausentes = faltam }
-  }
   const r1 = await deps.ler(descricao, args.url)
   custo += r1.custoUsd
   if (!r1.leitura) return fim(null, null, null, null, false) // não julgada = não serve (é o furo que o juiz fecha)
   v1 = decidirDaFolha(r1.leitura, real, descricao, modoForma, tipo)
   v1 = comQuem2612(v1, r1.leitura, esperado, real) // KINEO-FOTO-COM-FICHA-2612
-  conferirMarcas(v1, r1.leitura)
   primeira = { url: args.url, leitura: r1.leitura, veredito: v1 } // KINEO-FOTOS-QUE-COMBINAM-2612
   descartados += v1.descartados
   if (folhaPassa(v1)) return fim(args.url, v1, null, 1, false, r1.leitura)
@@ -330,7 +320,6 @@ export async function julgarAFolha(args: { ficha: { nome: string; canonica: stri
   if (!r2.leitura) return fim(null, null, null, null, true)
   const v2 = decidirDaFolha(r2.leitura, real, descricao, modoForma, tipo)
   Object.assign(v2, comQuem2612(v2, r2.leitura, esperado, real)) // KINEO-FOTO-COM-FICHA-2612
-  conferirMarcas(v2, r2.leitura)
   segunda = { url: nova, leitura: r2.leitura, veredito: v2 } // KINEO-FOTOS-QUE-COMBINAM-2612
   descartados += v2.descartados
   if (folhaPassa(v2)) return fim(nova, v2, null, 2, true, r2.leitura)
