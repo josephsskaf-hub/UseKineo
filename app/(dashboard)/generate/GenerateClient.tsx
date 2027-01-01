@@ -9812,7 +9812,8 @@ export default function GenerateClient({
     }
     if (!generationAttemptRef.current || phase === 'idle' || phase === 'done' || phase === 'failed' || phase === 'script_completion') { // KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22 — a released claim cannot own the approved new script
       if (opts?.autoGeneration) generationAttemptRef.current = opts.autoGeneration
-      else generationAttemptRef.current = (typeof tentativa0101 !== 'undefined' && tentativa0101) || newGenerationAttemptId()
+      else if (typeof tentativa0101 !== 'undefined' && tentativa0101) generationAttemptRef.current = tentativa0101
+      else generationAttemptRef.current = newGenerationAttemptId()
 
       const vindo2912 = velocidade2912.medida && opts?.fromTopic ? inicioStudio2912(rawSource, abriu2912) : null
       relogio2912.current = espera2912(generationAttemptRef.current, vindo2912 ?? abriu2912, vindo2912 !== null ? 'studio' : 'editor')

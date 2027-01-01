@@ -777,7 +777,8 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
   const inglesPadrao = (l: string) => l === 'en' && !linguaTocada.current && !dialoguePreset && effectiveVoice !== 'characters'
   const linguaDaFala = (t: string, escolhida: string) => linguaDoRoteiro({ hint: escolhida === 'auto' ? 'en' : escolhida, explicita: escolhida !== 'auto' && !inglesPadrao(escolhida), texto: t, motor: 'seedance' }).language
   // ROTEIRO-LONGO-2312 — o roteiro próprio que não cabe para aqui, com o preço e a saída, antes de qualquer espera.
-  function medirRoteiro(f: { texto: string; motor: string; duracao: number; lingua: string; opcoes: readonly number[]; extra?: (s: number) => number }): LimiteDoRoteiro | null {
+  function medirRoteiro(f: { texto: string; motor: string; duracao: number; lingua: string; opcoes: readonly number[]; extra?: (s: number) => number; aoGerar?: boolean }): LimiteDoRoteiro | null {
+    if (f.aoGerar && typeof adiarMedida0101 === 'function' && adiarMedida0101(actor, f.motor, f.duracao, f.texto)) return null
     if (f.motor !== 'seedance' && f.motor !== 'hollywood') return null
     if (f.motor === 'hollywood' && (!moldura || !kling4 || kling4AoVivo(kling4))) return null // Kling 4.0 tem régua própria no servidor
     return limiteDoRoteiro({
@@ -986,8 +987,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
     }
     if (moldura && !opcoesDuracao.includes(duracao)) return recusar(translateEngine('Select an available length for this engine.'))
     if (palavraPorPalavra && effectiveVoice !== 'characters') {
-      const limiteDoTexto = typeof adiarMedida0101 === 'function' && adiarMedida0101(actor, motor, duracao, idea)
-        ? null : medirRoteiro({ texto: idea, motor, duracao, lingua, opcoes: opcoesDuracao, extra: s => paths.length ? estrelaSobretaxa(motor, s) : sobretaxaHd1080_2412(creditCostForDuration('cinematic_ai', true, s), s, hd1080LigadoEm(s)) })
+      const limiteDoTexto = medirRoteiro({ texto: idea, motor, duracao, lingua, opcoes: opcoesDuracao, extra: s => paths.length ? estrelaSobretaxa(motor, s) : sobretaxaHd1080_2412(creditCostForDuration('cinematic_ai', true, s), s, hd1080LigadoEm(s)), aoGerar: true })
       if (limiteDoTexto) { setAviso(null); setLongo({ limite: limiteDoTexto, paths, atual: selectionIsCurrent }); return }
     }
     if (firstFilmFree) {

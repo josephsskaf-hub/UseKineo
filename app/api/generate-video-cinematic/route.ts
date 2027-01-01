@@ -5125,7 +5125,7 @@ ${prompt}`) } catch { return null } })()
         palavrasPorSegundo: narrationRate.wordsPerSecond,
         duracoesOferecidas: supportedDurationsFor(body.engine).filter((d) => imagemUtilDoMultiBloco0912({ segundos: d }) != null),
       })
-      if (cabe0912 && !cabe0912.cabe && !pronta2912 && !(typeof semVoz0101 !== 'undefined' && semVoz0101)) {
+      if (cabe0912 && !cabe0912.cabe && !pronta2912) {
         const refunded = await confirmCinematicRefund()
         const released = refunded && await releaseBirthClaim('multibloco_verbatim_over_image')
         void writeServerEvent({ name: 'multibloco_verbatim_over_image', userId: user.id, path: '/api/generate-video-cinematic', metadata: { version: 'regua_multibloco_calibrada_0912', generation_id: generationId, seconds: duration, words: cabe0912.palavras, max_words: cabe0912.maxPalavras, speech_seconds: cabe0912.falaSegundos, image_seconds: cabe0912.imagemSegundos, words_per_second: narrationRate.wordsPerSecond, suggested_seconds: cabe0912.sugestao, refunded } }).catch(() => false)
