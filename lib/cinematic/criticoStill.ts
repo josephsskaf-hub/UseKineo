@@ -101,7 +101,9 @@ export type VereditoCritico = 'PASS' | 'FAIL' | 'ERRO' | 'PULADO'
 const limpa = (t: string | null | undefined) => String(t ?? '').replace(/\s+/g, ' ').trim()
 const arred = (x: number) => Math.round(x * 1e6) / 1e6
 
+export const PLANO_ABERTO_0101 = ' This full-body wide shot is intentional. A smaller subject or face is fine. Size alone is never a defect. Still check for missing or incorrect subjects.'
 export type EntradaCritico = {
+  planoAberto0101?: boolean
   /** índice 0-based da cena */
   indice: number
   /** o still a julgar */
@@ -256,7 +258,7 @@ export function montarPedidoAoCritico(e: EntradaCritico, url: string): { message
     `Narration heard during the shot: "${limpa(e.fala).slice(0, 300)}"`,
   ].join('\n')
   const parts: ParteDoPedidoCritico[] = [{ type: 'text', text: texto }, { type: 'image_url', image_url: { url, detail: 'low' } }]
-  const sistema = e.referencia ? STILL_CRITIC_SISTEMA + STILL_CRITIC_IDENTIDADE : STILL_CRITIC_SISTEMA // KINEO-META95-PERSONAGEM-2010 — sem folha, o sistema de sempre
+  const sistema = (e.referencia ? STILL_CRITIC_SISTEMA + STILL_CRITIC_IDENTIDADE : STILL_CRITIC_SISTEMA) + (e.planoAberto0101 ? PLANO_ABERTO_0101 : '') // KINEO-META95-PERSONAGEM-2010 — sem folha, o sistema de sempre
   const textoReferencia = e.referencia ? `CHARACTER REFERENCE (design sheet of the character who must appear in this shot, NOT the shot itself): ${limpa(e.referencia.descricao).slice(0, 400)}` : '' // KINEO-META95-PERSONAGEM-2010
   if (e.referencia) parts.splice(1, 0, { type: 'text', text: textoReferencia }, { type: 'image_url', image_url: { url: e.referencia.url, detail: 'low' } }, { type: 'text', text: `STILL TO CHECK (shot ${e.indice + 1}):` }) // KINEO-META95-PERSONAGEM-2010 — a folha vem ANTES do still, cada uma rotulada
   const extra0311 = criteriosDoCritico0311(contextoDaEntrada2612(e), Boolean(e.referencia)) // KINEO-JUIZ-PERGUNTAS-0311 — época / sem gente / estilo, lidos do prompt da cena
@@ -363,7 +365,7 @@ const sistemaComQuem2612 = (q: QuemNaFotoDoCritico2612): string => STILL_CRITIC_
 /** O pedido observador: o que a cena deve mostrar + elenco + fala + época/origem declaradas. Uma imagem, detail 'low'. */
 export function montarPedidoObservado(e: EntradaCritico, url: string): { messages: MensagemDoCritico[]; imagens: number; caracteres: number } {
   const ctx = contextoDaEntrada2612(e)
-  const elenco = elencoNoPrompt(e.prompt), original = e.quem ? sistemaComQuem2612(e.quem) : STILL_CRITIC_SISTEMA_OBSERVA
+  const elenco = elencoNoPrompt(e.prompt), original = (e.quem ? sistemaComQuem2612(e.quem) : STILL_CRITIC_SISTEMA_OBSERVA) + (e.planoAberto0101 ? PLANO_ABERTO_0101 : '')
   const sistema = e.base3112 ? original.replace('"subject_kind_ok":', () => e.base3112!.pergunta + '"subject_kind_ok":') : original
   const texto = [
     `SHOT ${e.indice + 1}`,

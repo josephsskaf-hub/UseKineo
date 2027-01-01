@@ -22,9 +22,9 @@ const boxeador = {
 const pistas = c => c.acoes.map(t=>t+', '+(c.lugar??lugar))
 const script = c => pistas(c).map((t,i)=>['HOOK','MICRO REWARD 1','PAYOFF'][i]+': [Pexels: '+t+'] '+c.falas[i]).join('\n\n')
 const cliente = 'cliente@example.org'
-async function filmar(c, {resposta=c,extra={},source,email=cliente,perfil,oferta=false}={}) {
+async function filmar(c, {resposta=c,extra={},source,email=cliente,perfil,oferta=false,tabelas}={}) {
   const chamadas=[], fotos=new Map()
-  const r=await pedirFilme({email,perfil,script:script(c),idea:'A '+c.main.split(',')[0].replace(/^The /,'')+' with a secret', segundosDaVoz:14,
+  const r=await pedirFilme({email,perfil,tabelas,script:script(c),idea:'A '+c.main.split(',')[0].replace(/^The /,'')+' with a secret', segundosDaVoz:14,
     corpo:{script_mode:'verbatim',voice_mode:'narrator',dialogue_or_ask:false,dialogue_idea:null,look:'photoreal',look_source:'create_film',...extra},source,
     redeAntes:oferta ? async url=>{
       if (!url.includes('/requests/') || url.includes('/status')) return null
@@ -138,7 +138,7 @@ class Relogio extends Date {
   constructor(...args){ super(...(args.length?args:[instante])) }
   static now(){return instante}
 }
-async function recibo(c,extra={},source) {
+async function recibo(c,extra={},source,op={}) {
   const executar=vm.runInNewContext, data=Date, uuid=crypto.randomUUID
   let seq=0
   globalThis.Date=Relogio
@@ -146,7 +146,7 @@ async function recibo(c,extra={},source) {
   syncBuiltinESMExports()
   const fixos={Date:Relogio,performance:{now:()=>0},Math:Object.assign(Object.create(Math),{random:()=>0.5})}
   vm.runInNewContext=(code,ctx,opts)=>executar(code,{...ctx,...fixos},opts)
-  try { return await filmar(c,{...comFoto,extra,source:(f,t)=>fichaNaCasa(f,source?.(f,t)??t)}) }
+  try { return await filmar(c,{...comFoto,extra,...op,source:(f,t)=>fichaNaCasa(f,source?.(f,t)??t)}) }
   finally {
     vm.runInNewContext=executar
     globalThis.Date=data
@@ -233,6 +233,12 @@ function provaTomada(h) {
     const antes=[cabeca+' Every hard cut advances the action.'.repeat(24),...planos].join('\n')
     const mudar=p=>h.umaTomada3112(p,cena,'robot')
     const novo=mudar(antes)
+    const movendo=h.umaTomada3112(antes,cena,'robot',true)
+    assert.match(movendo,/travels with the character, keeps the whole body in view, and comes closer only for the last action/)
+    assert.match(novo,/drifts slowly sideways/)
+    const fotoAberta=h.abrirPlano0101('Medium shot, subject centered and clearly readable, slow push-in. '+robo.acoes[0])
+    assert.match(fotoAberta,/Wide full-body shot.*on their feet.*fully inside the frame.*clear floor.*leave room ahead.*frame edges/)
+    assert.ok(!fotoAberta.includes('Medium shot') && fotoAberta.endsWith(robo.acoes[0]))
     conferirTomada(novo,robo,'robot',foto)
     assert.ok(novo.length<antes.length)
     assert.deepEqual(novo.match(/\d+-\d+ s/g),['0-6 s','6-10 s','10-15 s'])
@@ -248,6 +254,8 @@ function provaTomada(h) {
   }
 }
 const mutacoesTomada=[
+  [' + (emPe',' + (!emPe'],['fully inside the frame','partly visible'],
+  ['leave room ahead','center the figure'],['clear floor','busy floor'],['for (const eixo of eixos3112) texto','for (const eixo of []) texto'],
   ["UMA_TOMADA_3112 !== 'public'","UMA_TOMADA_3112 === 'public'"],
   ['ONE single continuous shot','three shots'],['still the same shot, ',''],['There is only ONE','There is a'],
   ['nothing appears twice','things return'],['never cuts and never jumps','moves'],['everyone stays','everyone leaves'],
@@ -262,6 +270,80 @@ for(const [de,para] of mutacoesTomada){
   assert.throws(()=>provaTomada(carregar(codigo.replace(de,para))),{code:'ERR_ASSERTION'},de)
 }
 console.log('PASS tomada',mutacoesTomada.length,'mutantes')
+{
+  const casa=createOfflineLoader()('lib/internalAccounts.ts').INTERNAL_EXACT_EMAILS[0]
+  const uid='11111111-1111-4111-8111-111111111111'
+  const prova=(pose_0101='moving')=>({events:[{name:'script_proof_2212',user_id:uid,
+    metadata:{sha256:crypto.createHash('sha256').update(script(robo)).digest('hex'),pose_0101}}]})
+  const arquivos=[rota,lib,...['falaLongaGratis2212','criticoStill','olhoDoConferente2712'].map(n=>'lib/cinematic/'+n+'.ts')]
+  const naRevisao=ref=>{
+    const base=new Map(arquivos.map(f=>[f,execFileSync('git',['show',ref+':'+f],{encoding:'utf8',maxBuffer:5e6})]))
+    return (f,t)=>base.get(f)??t
+  }
+  // A revisão anterior à abertura ainda não perguntava quem aparece na foto-base.
+  const off=(f,t)=>['lib/emPe0101.ts','lib/cinematic/fotoBaseBasta3112.ts'].includes(f)?t.replace("= 'internal'","= 'off'"):t
+  const gerar=(source,email=casa,extra={},pose)=>recibo(robo,extra,source,{email,tabelas:prova(pose)})
+  const foto=z=>z.r.pedidos.filter(x=>x.url.includes('/flux/')).map(x=>(typeof x.corpo==='string'?JSON.parse(x.corpo):x.corpo).prompt).find(t=>t.includes('Opening shot:'))
+  // Mesmo som de cena nos dois lados da comparação da abertura interna.
+  const antes=await gerar(naRevisao('4647776df'))
+  assert.match(antes.enviado.prompt,/SOUND: only the natural sounds/)
+  comparar(antes,await gerar(off))
+  comparar(await gerar(naRevisao('d660b6542'),cliente),await gerar(undefined,cliente))
+  const depois=await gerar()
+  assert.ok(antes.enviado.image_url && depois.enviado.image_url)
+  assert.match(foto(antes),/Medium shot, subject centered/)
+  const seguranca=foto(antes).split('Film visual medium:')[0]
+  assert.ok(seguranca.includes('clothed'))
+  assert.equal(foto(depois),seguranca+autorAtual.abrirPlano0101(foto(antes).slice(seguranca.length)))
+  assert.ok(foto(depois).includes(robo.lugar))
+  assert.doesNotMatch(foto(depois),/Medium shot|upper two-thirds|push-in/)
+  assert.match(antes.enviado.prompt,/drifts slowly sideways/)
+  assert.match(depois.enviado.prompt,/travels with the character/)
+  assert.doesNotMatch(depois.enviado.prompt,/drifts slowly|light visibly changes/)
+  assert.match(JSON.stringify(depois.chamadas),/Size alone is never a defect/)
+  const pergunta=depois.r.mundo.load('lib/cinematic/figurasDaFoto2612.ts').PERGUNTA_DA_FOTO_2612
+  assert.ok(depois.chamadas.some(p=>p.messages[0].content.includes('Size alone is never a defect') &&
+    p.messages[0].content.includes(pergunta) && JSON.stringify(p).includes(depois.enviado.image_url)))
+  assert.equal(assina(depois).scene_fal_inputs[0].image_url,depois.enviado.image_url)
+  assert.doesNotMatch(JSON.stringify(antes.chamadas),/Size alone is never a defect/)
+  for(const t of robo.falas) assert.ok(depois.enviado.prompt.includes(t))
+  console.log('EXEMPLO EM PE',JSON.stringify([foto(antes),antes.enviado.prompt,foto(depois),depois.enviado.prompt]))
+  const parado=await gerar(undefined,casa,{pose:'moving'},'seated')
+  assert.equal(foto(parado),foto(antes))
+  assert.equal(parado.enviado.prompt,antes.enviado.prompt)
+  const desenho=await gerar(undefined,casa,{look:'animated3d'})
+  assert.match(desenho.enviado.prompt,/3d animated film.*travels with the character/i)
+  assert.match(foto(desenho),/Wide full-body shot/)
+  const {load,db}=depois.r.mundo
+  const le=load('lib/cinematic/falaLongaGratis2212.ts').aberturaEmMovimento0101
+  const texto=script(robo)
+  assert.equal(await le(db,uid,texto),true)
+  assert.equal(await le(db,uid,texto+' edited'),false)
+  assert.equal(await le(db,'other',texto),false)
+  assert.equal(await le({},uid,texto),false)
+  for(const pose of ['seated','lying','vehicle','water','close','other',undefined]){
+    depois.r.tabelas.events[0].metadata.pose_0101=pose
+    assert.equal(await le(db,uid,texto),false)
+  }
+  const chave=load('lib/emPe0101.ts')
+  assert.equal(chave.EM_PE_0101,'internal')
+  for(const interna of [true,false]) for(const modo of ['off','internal','public'])
+    assert.equal(chave.emPe0101(interna,modo),modo==='public'||(modo==='internal'&&interna))
+  const juiz=load('lib/cinematic/criticoStill.ts')
+  const junto=juiz.montarPedidoObservado({indice:0,prompt:foto(depois),mostra:robo.acoes[0],fala:robo.falas[0],
+    planoAberto0101:true,base3112:{pergunta:'"figures":[],'}},'foto').messages[0].content
+  assert.ok(junto.includes('"figures":[],"subject_kind_ok":') && junto.includes(juiz.PLANO_ABERTO_0101))
+  for(const pedido of [juiz.montarPedidoAoCritico,juiz.montarPedidoObservado]){
+    const e={indice:0,prompt:foto(depois),mostra:robo.acoes[0],fala:robo.falas[0]}
+    assert.doesNotMatch(JSON.stringify(pedido(e,'foto')),/Size alone/)
+    assert.match(JSON.stringify(pedido({...e,planoAberto0101:true},'foto')),/Size alone is never a defect/)
+  }
+  const ler=extra=>juiz.lerObservacaoDoCritico(JSON.stringify({seen:'small distant figure',subject_kind_ok:true,...extra}),{}).veredito
+  assert.equal(ler({}),'PASS')
+  assert.equal(ler({subject_kind_ok:false}),'FAIL')
+  assert.equal(ler({anatomy_defect:true}),'FAIL')
+  console.log('PASS EM PE abertura, Cartoon, prova, crítico, cliente contra d660b6542 e off contra 4647776df')
+}
 const atual=await recibo(robo)
 console.log('ROBO',JSON.stringify(atual.enviado))
 assert.ok(atual.enviado.image_url)
