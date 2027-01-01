@@ -147,8 +147,8 @@ const avental = 'Um garçom careca derruba uma bandeja. Uma cozinheira ruiva che
 for (const [caso,primeiro,segundo,ultimo,igual] of [
   [avental,garcom,garcom,cozinheira,true],
   ['três pessoas',garcom,clienteDeAzul,cozinheira,true],
-  ['tecido entre a cor e a peça',garcom.replace('red','blue denim'),garcom.replace('red','blue denim'),cozinheira.replace('red','blue denim'),true],
-  ['outro tecido',garcom.replace('red','blue denim'),garcom.replace('red','blue denim'),cozinheira.replace('red','blue leather'),false],
+  ['tecido entre a cor e a peça',garcom.replace('red apron','blue denim apron'),garcom.replace('red apron','blue denim apron'),cozinheira.replace('red apron','blue denim apron'),true],
+  ['outro tecido',garcom.replace('red apron','blue denim apron'),garcom.replace('red apron','blue denim apron'),cozinheira.replace('red apron','blue leather apron'),false],
   ['só a cor',garcom,garcom,cozinheira.replace('apron','coat'),false],
   ['só os dois coadjuvantes combinam',garcom,clienteDeAzul,'The cook in a blue jacket',false],
   ['sem roupa na chegada',garcom,garcom,'The red-haired cook',false],
