@@ -213,7 +213,7 @@ async function provarTrava(F, ok) {
   const lib = createOfflineLoader({ source: (rel, src) => (rel === LIB ? F[LIB] : desligada(rel, src)) })(LIB)
   const i = F[FILME].indexOf('    const cooldownCutoff = '), j = F[FILME].indexOf('    const billingReference = ', i)
   if (i < 0 || j < 0) throw new Error('a trava de 2 falhas não foi achada na rota do filme')
-  const fonte = `async function trava(ctx: any) { const { tempos2912, now, cinematicAdmin, user, estornoPorSaldo, falaLongaTrancada2212, NextResponse, console } = ctx;\n${F[FILME].slice(i, j)}\nreturn { status: 200, body: {} } }`
+  const fonte = `async function trava(ctx: any) { const { tempos2912, now, cinematicAdmin, user, estornoPorSaldo, falaLongaTrancada2212, NextResponse, console } = ctx; const paidDispatch = () => false;\n${F[FILME].slice(i, j)}\nreturn { status: 200, body: {} } }`
   const trava = new Function(`${ts.transpileModule(fonte, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText}\nreturn trava`)()
   const LONGA_DEMAIS = 'narration_over_short_clip_refunded', MOTOR = 'provider_rejected_refunded', SALDO = 'provider_balance_rejected_refunded'
   const HORA = 3_600_000

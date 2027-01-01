@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict'
 import { readFileSync, existsSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join, posix } from 'node:path'
@@ -19,7 +20,7 @@ const clone = value => structuredClone(value)
 // No credentials, .env reads, live SDK clients, or provider requests are available.
 export function world(overrides = {}) {
   const ctx = {
-    now: Date.parse('2026-10-26T12:00:00Z'), user: { id: USER }, authError: null,
+    now: Date.parse('2027-01-05T12:00:00Z'), user: { id: USER }, authError: null,
     requests: [], minted: [], disposed: 0, responseStatus: 200, mintOk: true, persistedAtDispatch: [],
     tables: {
       profiles: [{ id: USER, email: 'external@example.test', plan: 'free', has_paid: false }],
@@ -37,9 +38,13 @@ export function world(overrides = {}) {
       in(key, values) { predicates.push(row => values.includes(field(row, key))); return q },
       not(key, operator, value) { if (operator !== 'is' || value !== null) throw new Error('unexpected predicate'); predicates.push(row => field(row, key) != null); return q },
       gte(key, value) { predicates.push(row => String(field(row, key) ?? '') >= value); return q },
+      neq(key, value) { predicates.push(row => field(row, key) !== value); return q },
+      like(key, pattern) { assert.equal(pattern, 'cinematic-%'); predicates.push(row => field(row, key)?.startsWith('cinematic-')); return q },
+      lt(key, value) { predicates.push(row => field(row, key) < value); return q },
       order(key, opts) { ordering.push([key, opts?.ascending !== false, opts?.nullsFirst === true]); return q },
       limit(value) { max = value; return q },
       insert(value) { action = 'insert'; payload = value; return q },
+      delete() { action = 'delete'; return q },
       update(value) { action = 'update'; payload = value; return q },
       async maybeSingle() { const out = execute(); return { ...out, data: out.data?.[0] ?? null } },
       then(resolve, reject) { return Promise.resolve().then(execute).then(resolve, reject) },
@@ -56,12 +61,18 @@ export function world(overrides = {}) {
       let selected = rows.filter(row => predicates.every(predicate => predicate(row)))
       if (ordering.length) selected.sort((a, b) => { for (const [key, ascending, nullsFirst] of ordering) { const av = field(a, key), bv = field(b, key); const n = av == null && bv != null ? (nullsFirst ? -1 : 1) : bv == null && av != null ? (nullsFirst ? 1 : -1) : String(av).localeCompare(String(bv)) * (ascending ? 1 : -1); if (n) return n } return 0 })
       selected = selected.slice(0, max)
+      if (action === 'delete') ctx.tables[table] = rows.filter(row => !selected.includes(row))
       if (action === 'update') for (const row of selected) Object.assign(row, clone(payload))
       return { data: clone(selected), error: null }
     }
     return q
   } }
   ctx.db = db
+  // The saved order and its eligibility check must use the same clock as payment and retry.
+  class OrderDate extends Date {
+    constructor(...args) { super(...(args.length ? args : [ctx.now])) }
+    static now() { return ctx.now }
+  }
   const moduleCache = new Map()
   const mint = async (userId, email) => {
     ctx.minted.push({ userId, email })
@@ -104,7 +115,8 @@ export function world(overrides = {}) {
       }
       throw new Error('unexpected external import: ' + id)
     }
-    new Function('require', 'module', 'exports', 'process', 'fetch', output)(localRequire, module, module.exports, { env: {} }, localFetch)
+    new Function('require', 'module', 'exports', 'process', 'fetch', 'Date', output)(
+      localRequire, module, module.exports, { env: {} }, localFetch, rel === 'lib/filmComplete/server.ts' ? OrderDate : Date)
     if (pure) pureCache.set(rel, module.exports)
     return module.exports
   }

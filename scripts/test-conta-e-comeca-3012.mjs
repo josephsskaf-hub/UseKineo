@@ -506,7 +506,7 @@ const cases=[
   ['no credits',studio,'|| saldo < preco','',noFunds],
   ['unknown balance',studio,'saldo === null || !Number.isFinite(saldo) || semPreco || saldo < preco','false',b=>stopped(b,{credit:{}})],
   ['paid',studio,'|| saldo < preco','|| true',paidReturn],
-  ['free recheck',studio,'if (!filmeGratisNaCaixa(await response.json()))','if (false)',declined],
+  ['free recheck',studio,'if (!filmeGratisNaCaixa(checked))','if (false)',declined],
   ['one use',helper,'sessionStorage.removeItem(key)','void 0',reload],
   ['reload',helper,"nav?.type === 'back_forward'","nav?.type !== 'navigate'",reload],
   ['return message',studio,"ready={signupStep === 'starting'}",'ready={false}',success],

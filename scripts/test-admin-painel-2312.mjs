@@ -111,7 +111,7 @@ const carregar = (mocks = {}, globals = {}, source = null) => createOfflineLoade
   const ruim = { agora: { contas: 40, filme: 28, oferta: 25, pagamento: 6, depoisDaOferta: 3, pagou: 1 }, antes: {} }, bom = { agora: { contas: 40, filme: 39, oferta: 30, pagamento: 15, depoisDaOferta: 14, pagou: 9 }, antes: {} }
   const semana = nota => Array.from({ length: 7 }, () => ({ filmes: 3, soma: nota * 3, notas: 3 }))
   igual(C.precisaDeAtencao({ caminho: ruim, dias: semana(7.4), visitas: { robos: { nome: 'Singapura', n: 300 } } }).map(x => x.titulo),
-    ['A oferta convence pouca gente', '12 contas ficaram sem nenhum filme', 'Nota dos filmes em 7,4', '300 visitas de Singapura em 7 dias'], 'avisos com número ruim')
+    ['A oferta convence pouca gente', '12 contas ficaram sem nenhum filme', 'Nota dos filmes em 7,4'], 'avisos com número ruim')
   igual(C.precisaDeAtencao({ caminho: bom, dias: semana(8.2), visitas: { robos: null } }), [], 'avisos somem com número bom')
   igual(C.precisaDeAtencao({}), [], 'bloco sem leitura não inventa aviso')
   const parado = semana(9); parado[5].filmes = 0
@@ -159,7 +159,8 @@ const carregar = (mocks = {}, globals = {}, source = null) => createOfflineLoade
   m.t.film_review_notes.push({ link: 'auto', quando: em(1), nota: 1, produto: 'filme', fonte: 'auto' }, { link: 'antigo', quando: em(1), nota: 1, produto: 'filme', fonte: 'revisor' }, { link: 'sem-fonte', quando: em(1), nota: 1, produto: 'filme', fonte: null })
   for (let i = 0; i < 2300; i++) m.conta(i % 25, i % 2 ? 'IN' : 'BR') // passa de duas páginas de mil
   const pouso = (sessao, pais, extra = {}) => m.evento(null, 'landing_session_started', 1, '09:00', { is_bot: 'false', country: pais, source: 'chatgpt.com', ...extra }, { session_id: sessao })
-  pouso('s1', 'US'); pouso('s1', 'US'); pouso('s2', 'US', { source: 'direct' }); pouso('s3', 'US', { is_bot: 'true' }); pouso('s4', 'IN'); pouso('casa', 'US')
+  pouso('s1', 'US'); pouso('s1', 'US'); pouso('s2', 'US', { source: 'direct' }); pouso('s3', 'US', { is_bot: 'true' }); pouso('s4', 'IN'); pouso('s5', 'BR'); pouso('casa', 'US')
+  for (const session_id of ['s1', 's2', 's3', 's4', 'casa']) m.evento(null, 'visit_stay', 1, '09:00', { clicked: true }, { session_id })
   m.evento(casa, 'pricing_view', 1, '09:05', {}, { session_id: 'casa' })
   for (let i = 0; i < 60; i++) pouso('sg' + i, 'SG', { source: null })
 
@@ -201,9 +202,10 @@ const carregar = (mocks = {}, globals = {}, source = null) => createOfflineLoade
   igual(caminhoLido, { agora: { contas: 2, filme: 2, oferta: 1, pagamento: 1, depoisDaOferta: 1, pagou: 1 }, antes: { contas: 1, filme: 0, oferta: 0, pagamento: 0, depoisDaOferta: 0, pagou: 1 } }, 'caminho lido do banco')
   const soma = k => lido.dias.dias.reduce((t, d) => t + d[k], 0)
   igual([lido.dias.dias.length, soma('contas'), soma('compra'), soma('filmes'), soma('notas'), soma('boas'), soma('pagamento'), soma('vendas')], [30, 2302, 2, 2, 3, 1, 1, 1], 'dias: nenhuma conta cortada em mil, casa fora, nota automática fora')
-  igual(lido.visitas, { total: 2, ultimas24h: 0, origens: [{ nome: 'ChatGPT', n: 1 }, { nome: 'Direto', n: 1 }], paises: [{ nome: 'Estados Unidos', n: 2 }], robos: { nome: 'Singapura', n: 60 } }, 'visitas: uma por sessão, sem robô, sem casa')
+  igual(lido.visitas, { total: 2, ultimas24h: 0, origens: [{ nome: 'ChatGPT', n: 1 }, { nome: 'Direto', n: 1 }], paises: [{ nome: 'Estados Unidos', n: 2 }], semToque: 60 }, 'pessoas e aberturas sem toque apenas de país que compra')
   const geral = lido.semanas.gerais.at(-1), somaS = k => lido.semanas.gerais.reduce((t, s) => t + s[k], 0)
   igual([lido.semanas.gerais.length, geral.visitas, geral.filmes, geral.notas, geral.entrou, somaS('filmes'), somaS('notas')], [8, 2, 0, 1, 15, 1, 2], 'semanas: visita sem robô e sem casa, dinheiro sem a casa, hoje e nota automática fora')
+  igual(geral.semToque, 60, 'mesmo recorte de países na semana completa')
   certo(somaS('contas') > 2000, 'semanas: nenhuma conta cortada em mil')
   // ORIGENS-2812 — as origens somam a mesma semana dos outros blocos: todas as contas, e nelas as de país que compra
   const somaO = k => origens.reduce((t, o) => t + o[k], 0)

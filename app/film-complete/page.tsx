@@ -1,6 +1,7 @@
 'use client'
 
 import { openFilmCheckout } from '@/lib/growth/openFilmCheckout2312'
+import { paidFilmWait } from '@/lib/growth/paidFilmWait'
 import Link from 'next/link'
 import { Suspense, useEffect, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
@@ -21,7 +22,7 @@ import { voltaCopy } from '@/lib/growth/voltaDoPagamento2512'
 import { downloadHref } from '@/lib/downloadNosso' // KINEO-DOWNLOAD-NOSSO-1311 — baixar pelo nosso domínio, nunca o endereço do Supabase
 
 type State = 'awaiting_payment' | 'waiting_entitlement' | 'starting' | 'processing' | 'completed' | 'failed' | 'unavailable'
-type Status = { state: State; intentId: string; sourceVideoId?: string; sourceVideoUrl?: string; sourceTitle?: string; sourcePoster?: string; videoId?: string; videoUrl?: string; actor?: string; sourceSeconds?: number | null }
+type Status = { waiting?: boolean; restartId?: string; refunded?: boolean; second?: import('@/lib/growth/segundoFilme0101').SecondOrder; state: State; intentId: string; sourceVideoId?: string; sourceVideoUrl?: string; sourceTitle?: string; sourcePoster?: string; videoId?: string; videoUrl?: string; actor?: string; sourceSeconds?: number | null }
 const STATES = new Set<State>(['awaiting_payment', 'waiting_entitlement', 'starting', 'processing', 'completed', 'failed', 'unavailable'])
 const UUID = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i
 
@@ -60,6 +61,7 @@ function FilmCompleteContent() {
   const [needsLogin, setNeedsLogin] = useState(false)
   const [networkError, setNetworkError] = useState(false)
   const [retry, setRetry] = useState(0)
+  const [restarting, setRestarting] = useState(false)
 
   useEffect(() => {
     setStatus(null)
@@ -141,15 +143,32 @@ function FilmCompleteContent() {
 
   const currentStatus = status?.intentId === intentId ? status : null
   const state = currentStatus?.state
+  const recovery = paidFilmWait[copyLanguage]
+  const waiting = currentStatus?.waiting && (state === 'starting' || state === 'waiting_entitlement')
+  const restartId = state === 'failed' && currentStatus?.restartId
+  async function restart() {
+    if (!restartId || restarting) return
+    setRestarting(true)
+    try {
+      const result = await fetch('/api/film-complete/start', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, cache: 'no-store',
+        body: JSON.stringify({ intentId, restartId }), signal: AbortSignal.timeout(45_000),
+      })
+      if (!result.ok) throw new Error('restart_unavailable')
+    } catch { setNetworkError(true) }
+    finally { setRestarting(false); setRetry(value => value + 1) }
+  }
   const saved = cancelled && state === 'awaiting_payment'
   const creating = state === 'starting' || state === 'processing'
   const unavailable = !intentId || state === 'unavailable'
   const videoUrl = safeVideoUrl(currentStatus?.videoUrl)
   const sourceUrl = safeVideoUrl(currentStatus?.sourceVideoUrl)
   const title = needsLogin || unavailable ? copy.unavailable : state === 'awaiting_payment' ? copy.saved
+    : waiting || restarting ? recovery.waiting
     : state === 'completed' ? copy.completed : state === 'failed' ? copy.failed
       : creating ? copy.creating : currentStatus ? copy.pending : copy.checking
   const body = needsLogin || unavailable ? copy.unavailableBody : saved ? copy.savedBody
+    : waiting || restarting ? '' : restartId ? currentStatus?.refunded ? recovery.refunded : recovery.uncharged
     : state === 'completed' ? copy.completedBody : state === 'failed' ? copy.failedBody
       : creating ? copy.creatingBody : currentStatus ? copy.pendingBody : ''
   const oferta = saved && !resumeExperiment && currentStatus?.sourceVideoId && currentStatus.actor ? { videoId: currentStatus.sourceVideoId, actor: currentStatus.actor, intentId: currentStatus.intentId } : null
@@ -160,6 +179,13 @@ function FilmCompleteContent() {
   const loginReturn = `/film-complete?${new URLSearchParams({ ...(intentId ? { intent: intentId } : {}), ...(cancelled ? { cancelled: '1' } : paypal ? { provider: 'paypal' } : { session_id: session }) }).toString()}`
 
   if (saved && nativeFilmApp()) return <main><a href="/library">{copy.films}</a></main>
+  if (oferta && currentStatus?.second) return <main className="sf-return" lang={language} dir={rtl}>
+    <h1 dir="auto">{currentStatus.second.title}</h1>
+    <p dir="auto">{currentStatus.second.idea}</p>
+    <ol>{currentStatus.second.scenes.map((line, i) => <li key={i} dir="auto">{line}</li>)}</ol>
+    <FilmPlanComparison key={oferta.intentId} second {...oferta} language={language} />
+    <Link href="/library">{copy.films}</Link>
+  </main>
   if (oferta) return <main style={{ minHeight: '80vh', background: 'var(--bg)', color: 'var(--text)', padding: '28px 16px 48px', display: 'flex', justifyContent: 'center' }}>
     <section lang={language} dir={rtl} data-kineo="film15-full-result" data-volta="oferta" style={{ width: '100%', maxWidth: 560, boxSizing: 'border-box' }}>
       {compare && sourceUrl ? <>
@@ -205,7 +231,8 @@ function FilmCompleteContent() {
       </> : null}
       {needsLogin ? <Link href={`/login?redirect=${encodeURIComponent(loginReturn)}`} style={buttonStyle}>{copy.login}</Link> : null}
       {networkError ? <p role="status" style={{ color: 'var(--muted2)', fontSize: 13, lineHeight: 1.5 }}>{copy.network}</p> : null}
-      {(networkError || state === 'failed' || state === 'unavailable') && !needsLogin ? <button type="button" onClick={() => { setNetworkError(false); setRetry((value) => value + 1) }} style={{ ...buttonStyle, marginTop: 14 }}>{copy.retry}</button> : null}
+      {restartId && !needsLogin ? <button type="button" disabled={restarting} onClick={restart} style={buttonStyle}>{recovery.retry}</button>
+        : (networkError || state === 'failed' || state === 'unavailable') && !needsLogin ? <button type="button" onClick={() => { setNetworkError(false); setRetry((value) => value + 1) }} style={{ ...buttonStyle, marginTop: 14 }}>{copy.retry}</button> : null}
       <nav aria-label={copy.films} style={{ display: 'flex', gap: 20, flexWrap: 'wrap', marginTop: 22, fontSize: 14 }}>
         <Link href="/library" style={{ color: 'var(--accent)' }}>{copy.films}</Link>
         <a href="mailto:support@usekineo.com" style={{ color: 'var(--muted2)' }}>{copy.help}</a>

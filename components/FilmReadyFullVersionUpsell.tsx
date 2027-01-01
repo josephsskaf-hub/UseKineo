@@ -36,7 +36,7 @@ const ofertaVista = new Set<string>()
 /** KINEO-UM-QUADRO-3011 [CEO 30/11: "duas ofertas brigando"] — `umaOferta`: no cartão do filme pronto, UMA oferta só — o plano que o botão
  *  compra, numa linha (preço, créditos do mês e "Cancel anytime", lidos do código); a alternativa Starter sai desta tela (fica no /pricing). */
 /** `depoisDoPagamento`: the same card on the page people see after leaving payment; it only marks its two events. */
-export default function FilmReadyFullVersionUpsell({ videoId, actor, umaOferta = false, freeFilmSeconds = null, depoisDoPagamento = false }: { videoId: string | null; actor: string; umaOferta?: boolean; freeFilmSeconds?: number | null; depoisDoPagamento?: boolean }) {
+export default function FilmReadyFullVersionUpsell({ videoId, actor, umaOferta = false, freeFilmSeconds = null, depoisDoPagamento = false, differentFilm }: { videoId: string | null; actor: string; umaOferta?: boolean; freeFilmSeconds?: number | null; depoisDoPagamento?: boolean; differentFilm?: React.ReactNode }) {
   const volta = depoisDoPagamento ? { after_checkout: true } : {}
   const language = useInterfaceLanguage()
   const [failedFilm, setFailedFilm] = useState<string | null>(null)
@@ -94,7 +94,7 @@ export default function FilmReadyFullVersionUpsell({ videoId, actor, umaOferta =
   if (continuacao.porta && copy.tier === 'starter') return (
     <div ref={root} className="w-full" data-kineo="film15-full-version-upsell">
       <PortaDoFilme key={actor + ':' + videoId} videoId={videoId} seconds={freeFilmSeconds} texto={continuacao}
-        quote={quote} regra={regra} afterCheckout={depoisDoPagamento}
+        quote={quote} regra={regra} afterCheckout={depoisDoPagamento} differentFilm={differentFilm}
         title={historia?.title ?? copy.title} button={historia?.button ?? copy.button} />
     </div>
   )
@@ -151,7 +151,7 @@ export default function FilmReadyFullVersionUpsell({ videoId, actor, umaOferta =
       <p style={{ margin: 0, fontSize: '1.05rem', fontWeight: 850, color: 'var(--text)', lineHeight: 1.3 }}>{historia ? historia.title : copy.title}</p>
       {historia && freeFilmSeconds ? <ContinuacaoDoFilme texto={continuacao} copy={historia} freeSeconds={Math.round(freeFilmSeconds)} targetSeconds={FILM_COMPLETE_TARGET_SECONDS} /> : null}
       {failedFilm === videoId && <p role="alert" style={{ color: 'var(--text)', fontSize: 14 }}>{filmSaveError[language]}</p>}
-      {historia ? <>{botao}{primeiroMes}{corpo}</> : <>{corpo}{primeiroMes}{botao}</>}
+      {historia ? <>{botao}{differentFilm}{primeiroMes}{corpo}</> : <>{corpo}{primeiroMes}{botao}{differentFilm}</>}
       <p data-kineo="film15-full-version-billing" style={{ margin: '10px 0 0', fontSize: '0.75rem', color: 'var(--muted2)', lineHeight: 1.5 }}>{first?.terms ? 'Cancel anytime.' : linhaUnica}</p>
       {showGuarantee ? <p data-kineo="film15-full-version-guarantee" style={{ margin: '4px 0 0', fontSize: '0.72rem', color: 'var(--muted2)', lineHeight: 1.5 }}>{MONEY_BACK_GUARANTEE}</p> : null}
       {showStarterAlternative && (

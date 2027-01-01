@@ -1,5 +1,5 @@
 import type { VisitEvent } from './visitJourney'
-import { ehPousoFrioCadastro } from '@/lib/pousoFrioCadastro' // KINEO-VISITA-REAL-1012 (módulo puro)
+import { visitasDeGente } from './painel/visitaDeGente0101'
 
 const MINUTE = 60_000
 const ARRIVAL_WINDOW = 2 * MINUTE
@@ -22,16 +22,8 @@ function isBrowser(row: VisitEvent) {
 // Foreground events and render polls show activity. Only a landing proves the session started.
 export function liveSessionStarts(rows: readonly VisitEvent[], now: number) {
   const starts = new Map<string, SessionStart>()
-  for (const row of rows) {
-    if (row.name !== 'landing_session_started' || !isBrowser(row) || !row.session_id) continue
-    // KINEO-VISITA-REAL-1012 — o pouso frio no cadastro (robô sem origem em /signup ou /login) não é chegada de gente.
-    if (ehPousoFrioCadastro(row.path, row.metadata as Record<string, unknown> | null | undefined)) continue
-    const at = Date.parse(row.created_at)
-    if (!Number.isFinite(at) || at > now) continue
-    const current = starts.get(row.session_id)
-    if (!current || at < current.at) {
-      starts.set(row.session_id, { at, userId: row.user_id, actors: new Set() })
-    }
+  for (const row of visitasDeGente(rows, now).pessoas.values()) {
+    starts.set(row.session_id!, { at: Date.parse(row.created_at), userId: row.user_id, actors: new Set() })
   }
   for (const row of rows) {
     if (!row.user_id || !row.session_id || !isBrowser(row)) continue

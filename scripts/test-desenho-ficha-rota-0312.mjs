@@ -47,10 +47,10 @@ async function suite(change) {
   const route = fonte(ROUTE, local(ROUTE)), routeBase = naBase(ROUTE)
 
   // ═══ A. a chave e a decisão pura ═══
-  assert.equal(m.DESENHO_FICHA_ROTA_0312, 'internal', 'a chave nasce em internal')
+  assert.equal(m.DESENHO_FICHA_ROTA_0312, 'public', 'aberta para todos desde 01/01: seis desenhos da casa guardaram o personagem nos três planos')
   igual([['off', true], ['off', false], ['internal', true], ['internal', false], ['public', true], ['public', false]].map(([k, c]) => m.desenhoFichaRotaLigada0312(k, c)), [false, false, true, false, true, true], 'A1 as 3 posições × casa/cliente')
   const dec = (modo, casaExata, estilizado, elenco) => m.decidirDesenhoFicha0312({ modo, casaExata, estilizado, elenco })
-  const SIM = { admissao: true, juiz: true, folha: true }, NAO = { admissao: false, juiz: false, folha: false }
+  const SIM = { admissao: true, juiz: false, folha: true }, NAO = { admissao: false, juiz: false, folha: false }
   igual(dec('internal', true, true, [MARA]), SIM, 'A2 casa, humano desenhado')
   igual(dec('internal', true, false, [FLIPPY]), SIM, 'A3 casa, bicho fotorreal')
   igual(dec('internal', true, false, [BOLT]), SIM, 'A4 casa, criatura fotorreal')
@@ -63,11 +63,14 @@ async function suite(change) {
   igual(dec('internal', false, true, [FLIPPY]), NAO, 'A7 internal, cliente: nada (o de hoje)')
   igual(dec('off', true, true, [FLIPPY]), NAO, 'A8 off, casa: nada')
   igual(dec('public', false, true, [FLIPPY]), SIM, 'A9 public, cliente desenho')
+  igual(dec('public', false, false, [FLIPPY]), NAO, 'A9b public, cliente: bicho no filme realista espera a folha em foto')
+  igual(dec('public', true, false, [FLIPPY]), SIM, 'A9c public, casa: bicho no filme realista segue em prova')
   igual(dec('public', false, true, [FLIPPY, { ...BOLT }]), NAO, 'A10 2 protagonistas: nada')
   igual(dec('public', false, true, [coad(FLIPPY, 'animal')]), NAO, 'A11 0 protagonista: nada')
   igual(dec('public', false, false, [MARA, coad(FLIPPY, 'animal')]), NAO, 'A12 pessoa fotorreal com bicho coadjuvante: nada (o protagonista é que conta)')
   igual(dec('public', false, true, null), NAO, 'A13 elenco torto: nada')
   igual(dec('public', false, 'sim', [MARA]), NAO, 'A14 estilizado só com true')
+  igual(dec('public', true, 'sim', [MARA]), NAO, 'A14b estilizado só com true, na casa também')
 
   // ═══ B. a admissão com a régua do desenho (cliente, REFERENCIA_UNICA_2411 = 'public_humano') ═══
   const ad = (snap, estilizado, texto = '', email = CLIENTE, modo = 'public_humano') => r.admitirReferenciaComDesenho0312(modo, email, snap, { estilizado, textoDoFilme: texto })
@@ -120,7 +123,7 @@ async function suite(change) {
     ts.transpile(route.slice(iDec, route.indexOf('\n', iDec))) + '\nreturn desenhoFicha0312')(m.decidirDesenhoFicha0312, s.modo, s.casa, vp.isStylizedLook, { look: s.look }, { ativo: s.infantil === true }, s.elenco)
   igual(decRota({ modo: 'internal', casa: false, look: 'animated3d', elenco: [FLIPPY] }), NAO, 'C1 a rota: cliente em internal')
   igual(decRota({ modo: 'internal', casa: true, look: 'animated3d', elenco: [MARA] }), SIM, 'C1 a rota: casa, desenho')
-  igual(decRota({ modo: 'public', casa: false, look: 'photoreal', infantil: true, elenco: [MARA] }), SIM, 'C1 a rota: o desenho infantil é estilizado')
+  igual(decRota({ modo: 'public', casa: false, look: 'photoreal', infantil: true, elenco: [MARA] }), NAO, 'C1 a rota: Cartoon infantil mantém a admissão anterior')
   igual(decRota({ modo: 'public', casa: false, look: 'photoreal', elenco: [MARA] }), NAO, 'C1 a rota: pessoa fotorreal')
 
   // C0b o inicializador de ru2411 é o da main, sozinho (docs/filme-nota-9/epoca-2411/captura.mjs o executa isolado)
@@ -155,7 +158,7 @@ async function suite(change) {
     ['figura conhecida', { snapshot: retrato([HULK]), look: 'animated3d' }],
   ]
   const atual = { r }, base = { r: rBase }
-  const desenhoDe = (modo, email, f) => m.decidirDesenhoFicha0312({ modo, casaExata: email === CASA, estilizado: vp.isStylizedLook({ look: f.look ?? 'photoreal' }) || f.infantil === true, elenco: f.snapshot.characters })
+  const desenhoDe = (modo, email, f) => m.decidirDesenhoFicha0312({ modo, casaExata: email === CASA, estilizado: vp.isStylizedLook({ look: f.look ?? 'photoreal' }) || f.infantil === true, infantil: f.infantil, elenco: f.snapshot.characters })
   for (const [nome, f] of FIXTURES) for (const email of [CASA, CLIENTE]) {
     const daMain = admitirNaRota(routeBase, base, { ...f, email })
     igual(admitirNaRota(route, atual, { ...f, email, desenho: desenhoDe('off', email, f) }), daMain, `C2 off = a main (${nome}, ${email === CASA ? 'casa' : 'cliente'})`)
@@ -164,7 +167,8 @@ async function suite(change) {
   }
   const pub = (f) => admitirNaRota(route, atual, { ...f, email: CLIENTE, desenho: desenhoDe('public', CLIENTE, f) })
   const fx = Object.fromEntries(FIXTURES)
-  assert.ok(pub(fx['bicho fotorreal']).referenciaUnica?.tipo === 'animal', 'C5 public, cliente: bicho fotorreal com referência')
+  assert.equal(pub(fx['bicho fotorreal']).referenciaUnica, undefined, 'C5 public, cliente: bicho fotorreal segue sem referência')
+  assert.ok(pub(fx['bicho desenhado']).referenciaUnica?.tipo === 'animal', 'C5 public, cliente: bicho desenhado com referência')
   assert.ok(pub(fx['criatura anime']).referenciaUnicaDoCliente === true, 'C5 public: criatura anime admitida como cliente')
   assert.equal(pub(fx['humano desenhado']).referenciaUnica?.frase, r.FRASE_REFERENCIA_DESENHO, 'C5 public: humano desenhado com a frase de desenho')
   igual(pub(fx['criança desenhada']).referenciaUnicaRecusa, 'desenho_menor', 'C6 menor barrado na rota')
@@ -184,10 +188,10 @@ async function suite(change) {
   assert.ok(iJ > route.indexOf('const folhaDe = new Map<string, string>(') && iJ < route.indexOf('if (qualitySnapshot) qualitySnapshot.characterReferences = Array.from(folhaDe'), 'D0 o juiz antes do retrato')
   const fimJ = route.indexOf('\n      }\n', iJ) + 9
   const LEITURA = (visivel) => ({ meio: 'cartoon_3d', personagens: 1, tracos: [{ traco: 'small blue fish', categoria: 'species', visivel, aparencia: 'yes' }] })
-  const julgarNaRota = async ({ email, desenho, leituras, elencoP = [FLIPPY], look = 'animated3d', qualidadeHerdada = null, ensaioPersonagemFixo = false, kling4TrialCandidate = true }) => {
+  const julgarNaRota = async ({ email, chave = jz.JUIZ_DA_FOLHA_2411, juizDaCasa0101 = false, desenho, leituras, elencoP = [FLIPPY], look = 'animated3d', qualidadeHerdada = null, ensaioPersonagemFixo = false, kling4TrialCandidate = true }) => {
     const chamadas = { ler: 0, gerar: 0 }
     const folhaDe = new Map(elencoP.map((f, i) => [f.nome, i ? URL_FOLHA_2 : URL_FOLHA]))
-    const escopo = { visualParaImagemOuReserva: t => t, epocaVisual: null, aplicarEpocaVisual: (t) => t, juizDaFolhaLigado: jz.juizDaFolhaLigado, JUIZ_DA_FOLHA_2411: 'internal' /* [CEO 27/12] desligado no código; aqui, a peça ligada na casa */, user: { email },
+    const escopo = { juizDaCasa0101, visualParaImagemOuReserva: t => t, epocaVisual: null, aplicarEpocaVisual: (t) => t, juizDaFolhaLigado: jz.juizDaFolhaLigado, JUIZ_DA_FOLHA_2411: chave, user: { email },
       kling4TrialCandidate, qualidadeHerdada, ensaioPersonagemFixo, folhaDe, elencoP, julgarAFolha: jz.julgarAFolha, isStylizedLook: vp.isStylizedLook, styleAnchor: { look, lookPhrase: 'stylized 3D animated film look' },
       desenhoInfantil: { ativo: false }, lerAFolha: async () => { const l = leituras[chamadas.ler++]; return { leitura: l ?? null, custoUsd: 0, erro: l ? null : 'sem' } },
       generateCinematicSceneStill: async () => { chamadas.gerar++; return URL_NOVA }, promptDaFolha: f => 'Character reference sheet: ' + f.canonica, generationSeed: 7, aspectRequested: '9:16',
@@ -197,12 +201,19 @@ async function suite(change) {
     return { ...out, chamadas, folha: folhaDe.get(elencoP[0].nome) }
   }
   const dPub = m.decidirDesenhoFicha0312({ modo: 'public', casaExata: false, estilizado: true, elenco: [FLIPPY] })
-  const torta = await julgarNaRota({ email: CLIENTE, desenho: dPub, leituras: [LEITURA('no'), LEITURA('yes')] })
+  assert.equal(jz.JUIZ_DA_FOLHA_2411, 'off')
+  for (const email of [CLIENTE, CASA]) for (const desenho of [dPub, {...dPub, juiz:true}]) {
+    const x = await julgarNaRota({ email, desenho, leituras: [LEITURA('no'), LEITURA('yes')] })
+    igual([x.chamadas,x.folha,x.juizDaFolhaRelato2411],[{ler:0,gerar:0},URL_FOLHA,null],'O desenho não liga a segunda leitura')
+  }
+  const anterior = await julgarNaRota({ email: CASA, juizDaCasa0101: true, desenho: dPub, leituras: [LEITURA('yes')] })
+  igual(anterior.chamadas, { ler: 1, gerar: 0 }, 'A casa mantém a leitura anterior fora do caminho paralelo')
+  const torta = await julgarNaRota({ email: CLIENTE, chave: 'public', desenho: dPub, leituras: [LEITURA('no'), LEITURA('yes')] })
   igual([torta.chamadas, torta.folha, [...torta.folhasReprovadas2411]], [{ ler: 2, gerar: 1 }, URL_NOVA, []], 'D1 public, cliente: folha torta regerada 1 vez e a nova serve')
   assert.equal(torta.juizDaFolhaRelato2411?.[0]?.regerou, true, 'D1 o relato diz que regerou')
-  const torta2 = await julgarNaRota({ email: CLIENTE, desenho: dPub, leituras: [LEITURA('no'), LEITURA('no')] })
+  const torta2 = await julgarNaRota({ email: CLIENTE, chave: 'public', desenho: dPub, leituras: [LEITURA('no'), LEITURA('no')] })
   igual([torta2.chamadas, [...torta2.folhasReprovadas2411]], [{ ler: 2, gerar: 1 }, ['Flippy']], 'D2 torta de novo: só 1 regeração e a folha sai da admissão')
-  const valida = await julgarNaRota({ email: CLIENTE, desenho: dPub, leituras: [LEITURA('yes')] })
+  const valida = await julgarNaRota({ email: CLIENTE, chave: 'public', desenho: dPub, leituras: [LEITURA('yes')] })
   igual([valida.chamadas, valida.folha, [...valida.folhasReprovadas2411]], [{ ler: 1, gerar: 0 }, URL_FOLHA, []], 'D3 folha válida preservada, sem regerar')
   for (const [modo, nome] of [['off', 'off'], ['internal', 'internal']]) {
     const d = m.decidirDesenhoFicha0312({ modo, casaExata: false, estilizado: true, elenco: [FLIPPY] })
@@ -213,11 +224,11 @@ async function suite(change) {
   igual(semEscopo.chamadas, { ler: 0, gerar: 0 }, 'D5 fatia sem a decisão no escopo: cliente sem juiz (a main)')
   const pessoa = await julgarNaRota({ email: CLIENTE, desenho: m.decidirDesenhoFicha0312({ modo: 'public', casaExata: false, estilizado: false, elenco: [MARA] }), elencoP: [MARA], look: 'photoreal', leituras: [LEITURA('no')] })
   igual(pessoa.chamadas, { ler: 0, gerar: 0 }, 'D6 public, pessoa fotorreal: sem juiz (a main)')
-  const casa = await julgarNaRota({ email: CASA, desenho: m.decidirDesenhoFicha0312({ modo: 'off', casaExata: true, estilizado: true, elenco: [FLIPPY] }), leituras: [LEITURA('yes')] })
+  const casa = await julgarNaRota({ email: CASA, chave: 'internal', desenho: m.decidirDesenhoFicha0312({ modo: 'off', casaExata: true, estilizado: true, elenco: [FLIPPY] }), leituras: [LEITURA('yes')] })
   igual(casa.chamadas, { ler: 1, gerar: 0 }, 'D7 a casa já tinha o juiz (a main), com a chave off')
   // [revisor Gemini, Pedido AH, mutante vivo 2] a cláusula do desenho respeita as mesmas travas da casa: qualidade herdada, ensaio do personagem fixo, fora do grátis do Kling 4
   for (const [nome, trava] of [['qualidade herdada', { qualidadeHerdada: { folha: URL_FOLHA } }], ['ensaio do personagem fixo', { ensaioPersonagemFixo: true }], ['fora do grátis do Kling 4', { kling4TrialCandidate: false }]]) {
-    const x = await julgarNaRota({ email: CLIENTE, desenho: dPub, leituras: [LEITURA('no'), LEITURA('yes')], ...trava })
+    const x = await julgarNaRota({ email: CLIENTE, chave: 'public', desenho: dPub, leituras: [LEITURA('no'), LEITURA('yes')], ...trava })
     igual([x.chamadas, x.folha, x.juizDaFolhaRelato2411], [{ ler: 0, gerar: 0 }, URL_FOLHA, null], `D8 public, ${nome}: sem juiz (a main)`)
   }
 
@@ -235,16 +246,17 @@ console.log('ok: guardião verde')
 const MUTANTES = [
   [MOD, "return modo === 'public' || (modo === 'internal' && casaExata === true)", "return modo !== 'off' || (modo === 'internal' && casaExata === true)"],
   [MOD, "(modo === 'internal' && casaExata === true)", "(modo === 'internal')"],
-  [MOD, "export const DESENHO_FICHA_ROTA_0312: ModoDesenhoFichaRota0312 = 'internal'", "export const DESENHO_FICHA_ROTA_0312: ModoDesenhoFichaRota0312 = 'public'"],
+  [MOD, "export const DESENHO_FICHA_ROTA_0312: ModoDesenhoFichaRota0312 = 'public'", "export const DESENHO_FICHA_ROTA_0312: ModoDesenhoFichaRota0312 = 'internal'"],
   [MOD, 'if (leads.length !== 1) return DESENHO_FICHA_NADA_0312', 'if (leads.length < 1) return DESENHO_FICHA_NADA_0312'],
   [MOD, 'if (s.estilizado !== true && !naoHumano) return DESENHO_FICHA_NADA_0312', 'if (s.estilizado !== true) return DESENHO_FICHA_NADA_0312'],
   [MOD, 'if (s.estilizado !== true && !naoHumano) return DESENHO_FICHA_NADA_0312', 'if (!naoHumano) return DESENHO_FICHA_NADA_0312'],
   [MOD, 'if (s.estilizado !== true && !naoHumano) return DESENHO_FICHA_NADA_0312', 'if (s.estilizado === false && !naoHumano) return DESENHO_FICHA_NADA_0312'],
   [MOD, "const naoHumano = tipo === 'animal' || tipo === 'criatura'", 'const naoHumano = true'],
+  [MOD, 'if (s.estilizado !== true && s.casaExata !== true && !(s.fotoBicho && tipo === \'animal\')) return DESENHO_FICHA_NADA_0312', 'if (false) return DESENHO_FICHA_NADA_0312'],
   [MOD, "if (tipo !== 'humano' && tipo !== 'animal' && tipo !== 'criatura') return DESENHO_FICHA_NADA_0312", 'if (false) return DESENHO_FICHA_NADA_0312'],
   [MOD, "if (tipo !== 'humano' && tipo !== 'animal' && tipo !== 'criatura') return DESENHO_FICHA_NADA_0312", "if (tipo === undefined) return DESENHO_FICHA_NADA_0312"],
-  [MOD, 'return { admissao: true, juiz: true, folha: true }', 'return { admissao: true, juiz: false, folha: true }'],
-  [MOD, 'return { admissao: true, juiz: true, folha: true }', 'return { admissao: true, juiz: true, folha: false }'],
+  [MOD, 'return { admissao: true, juiz: false, folha: true }', 'return { admissao: true, juiz: true, folha: true }'],
+  [MOD, 'return { admissao: true, juiz: false, folha: true }', 'return { admissao: true, juiz: false, folha: false }'],
   [REF, "if (modo !== 'public_humano' && !(modo === 'internal' && contaDaCasaExata(email))) return daMain()", 'if (false) return daMain()'],
   [REF, "if (motivoDaMain !== 'estilizado' && motivoDaMain !== 'nao_humano') return daMain()", 'if (false) return daMain()'],
   [REF, "if (motivoDaMain !== 'estilizado' && motivoDaMain !== 'nao_humano') return daMain()", "if (motivoDaMain !== 'estilizado') return daMain()"],
@@ -260,14 +272,15 @@ const MUTANTES = [
   [REF, '{ referencia: { ...r, frase: FRASE_REFERENCIA_DESENHO }, cliente: true }', '{ referencia: r, cliente: true }'],
   [REF, '{ referencia: { ...r, frase: FRASE_REFERENCIA_DESENHO }, cliente: true }', '{ referencia: { ...r, frase: FRASE_REFERENCIA_DESENHO } }'],
   [ROUTE, 'casaExata: casaExata0212, estilizado: isStylizedLook(styleAnchor) || desenhoInfantil.ativo, elenco: elencoDaFolha1311 })', 'casaExata: true, estilizado: isStylizedLook(styleAnchor) || desenhoInfantil.ativo, elenco: elencoDaFolha1311 })'],
-  [ROUTE, 'casaExata: casaExata0212, estilizado: isStylizedLook(styleAnchor) || desenhoInfantil.ativo, elenco: elencoDaFolha1311 })', 'casaExata: casaExata0212, estilizado: isStylizedLook(styleAnchor), elenco: elencoDaFolha1311 })'],
-  [ROUTE, "|| (typeof desenhoFicha0312 !== 'undefined' && desenhoFicha0312.juiz && kling4TrialCandidate", "|| (typeof desenhoFicha0312 !== 'undefined' && kling4TrialCandidate"],
-  [ROUTE, "|| (typeof desenhoFicha0312 !== 'undefined' && desenhoFicha0312.juiz && kling4TrialCandidate", "|| (false && desenhoFicha0312.juiz && kling4TrialCandidate"],
-  [ROUTE, 'desenhoFicha0312.juiz && kling4TrialCandidate && !qualidadeHerdada && !ensaioPersonagemFixo && folhaDe.size > 0)', 'desenhoFicha0312.juiz && kling4TrialCandidate && !ensaioPersonagemFixo && folhaDe.size > 0)'],
-  [ROUTE, 'desenhoFicha0312.juiz && kling4TrialCandidate && !qualidadeHerdada && !ensaioPersonagemFixo && folhaDe.size > 0)', 'desenhoFicha0312.juiz && kling4TrialCandidate && !qualidadeHerdada && folhaDe.size > 0)'],
-  [ROUTE, 'desenhoFicha0312.juiz && kling4TrialCandidate && !qualidadeHerdada && !ensaioPersonagemFixo && folhaDe.size > 0)', 'desenhoFicha0312.juiz && !qualidadeHerdada && !ensaioPersonagemFixo && folhaDe.size > 0)'],
-  [ROUTE, 'folhasDaReferencia2411, desenho0312.folha || folhaDaReferenciaLigada(FOLHA_DA_REFERENCIA_2411, user.email)), folhasReprovadas2411), filme2411)', 'folhasDaReferencia2411, folhaDaReferenciaLigada(FOLHA_DA_REFERENCIA_2411, user.email)), folhasReprovadas2411), filme2411)'],
-  [ROUTE, 'folhasDaReferencia2411, desenho0312.folha || folhaDaReferenciaLigada(FOLHA_DA_REFERENCIA_2411, user.email)), folhasReprovadas2411), filme2411)', 'folhasDaReferencia2411, desenho0312.folha || folhaDaReferenciaLigada(FOLHA_DA_REFERENCIA_2411, user.email)), new Set()), filme2411)'],
+  [ROUTE, 'infantil: desenhoInfantil.ativo && !casaExata0212, fotoBicho:', 'infantil: false, fotoBicho:'],
+  [MOD, 'if (s.infantil || !desenhoFichaRotaLigada0312', 'if (!desenhoFichaRotaLigada0312'],
+  [ROUTE, '&& folhaDe.size > 0) {', '&& folhaDe.size > 0 || desenhoFicha0312?.admissao) {'],
+  [ROUTE, '&& folhaDe.size > 0) {', '&& folhaDe.size > 0 || desenhoFicha0312?.juiz) {'],
+  [ROUTE, '&& folhaDe.size > 0) {', '&& folhaDe.size > 0 && false) {'],
+  [ROUTE, '&& folhaDe.size > 0) {', '&& folhaDe.size > 0 || qualidadeHerdada) {'],
+  [ROUTE, '&& folhaDe.size > 0) {', '&& folhaDe.size > 0 || ensaioPersonagemFixo || !kling4TrialCandidate) {'],
+  [ROUTE, 'folhasDaReferencia2411, desenho0312.folha || folhaDaReferenciaLigada(FOLHA_DA_REFERENCIA_2411, user.email)), folhasReprovadas2411), typeof textoDaFala2512', 'folhasDaReferencia2411, folhaDaReferenciaLigada(FOLHA_DA_REFERENCIA_2411, user.email)), folhasReprovadas2411), typeof textoDaFala2512'],
+  [ROUTE, 'folhasDaReferencia2411, desenho0312.folha || folhaDaReferenciaLigada(FOLHA_DA_REFERENCIA_2411, user.email)), folhasReprovadas2411), typeof textoDaFala2512', 'folhasDaReferencia2411, desenho0312.folha || folhaDaReferenciaLigada(FOLHA_DA_REFERENCIA_2411, user.email)), new Set()), typeof textoDaFala2512'],
   [ROUTE, 'if (desenho0312?.admissao && filme2411) ru2411 = //', 'if (false && filme2411) ru2411 = //'],
   [ROUTE, 'if (desenho0312?.admissao && filme2411) ru2411 = //', 'if (true && filme2411) ru2411 = //'],
   [ROUTE, 'if (desenho0312?.admissao && filme2411) ru2411 = //', 'if (desenho0312?.admissao && filme2411) void //'],

@@ -119,10 +119,9 @@ export function GraficoContas({ dias, altura, antes }: Serie) {
 
 /** QUEM-E-2612 — pessoas no site por dia: embaixo quem tem cadastro, em cima quem passou sem ter. */
 export function GraficoPublico({ dias, altura }: { dias: DiaDoPublico[]; altura: number }) {
-  const com = dias.reduce((t, d) => t + d.com, 0), sem = dias.reduce((t, d) => t + d.sem, 0)
   return <>
     <div className="pn-leg"><span><i style={{ background: 'var(--serie)' }} />Com cadastro</span><span><i style={{ background: 'var(--resto)' }} />Sem cadastro</span></div>
-    <Moldura baixo dias={dias} altura={altura} marcas={marcas(Math.max(...dias.map(d => d.com + d.sem)))} rotulo={`Pessoas no site em ${dias.length} dias: ${n(com)} com cadastro e ${n(sem)} sem cadastro`}
+    <Moldura baixo dias={dias} altura={altura} marcas={marcas(Math.max(...dias.map(d => d.com + d.sem)))} rotulo={dias.map(d => `${curto(d.dia)}: ${n(d.com)} com cadastro e ${n(d.sem)} sem cadastro`).join('. ')}
       dica={d => { const taxa = taxaDeCadastro([d]); return `${n(d.sem)} sem cadastro\n${n(d.com)} com cadastro, ${quantos(d.criaram, 'criou', 'criaram')} no dia${taxa === null ? '' : `\n${taxa} de cada 100 criaram a conta`}` }}>
       {({ x, y, barra, base }) => dias.map((d, i) => <g key={d.dia}>
         <path d={d.sem ? `M${x(i) - barra / 2} ${base}V${y(d.com)}h${barra}V${base}z` : coluna(x(i), barra, y(d.com), base)} fill="var(--serie)" />

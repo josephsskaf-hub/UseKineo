@@ -113,9 +113,11 @@ export async function checkPlan(id: string, terms: ScreenTerms) {
 }
 
 export async function paypalMetric(req: NextRequest, db: PaymentDb, name: 'paypal_button_shown' | 'paypal_button_clicked' | 'paypal_checkout_started' | 'paypal_returned',
-  { country, tier, billing }: { country: string; tier: PayPalTier; billing: PayPalBilling }) {
+  { country, tier, billing, film }: { country: string; tier: PayPalTier; billing: PayPalBilling; film?: Record<string, string> | null }) {
   if (req.headers.get('sec-gpc') === '1' || parseConsentCookie(req.headers.get('cookie')) === 'denied') return
   try {
-    await db.from('events').insert({ name, user_id: null, path: '/api/paypal', metadata: { country, tier, billing } })
+    const event = { name, user_id: null, path: '/api/paypal', metadata: { country, tier, billing } }
+    if (film?.origin === 'second_film') Object.assign(event.metadata, { origin: 'second_film' })
+    await db.from('events').insert(event)
   } catch { /* Metrics cannot prevent payment or return. */ }
 }

@@ -286,9 +286,9 @@ export type FolhaQueFicou2612 = { url: string; leitura: LeituraDaFolha; veredito
 /** O juiz inteiro para UMA folha: lê; reprovou → UMA folha nova com a instrução → lê de novo; a tolerância do meio só na 2ª e só para bicho e criatura
  *  em filme fotorreal. Devolve a URL que serve (a nova, se foi ela) ou null. */
 export async function julgarAFolha(args: { ficha: { nome: string; canonica: string; tipo?: unknown }; url: string; filmeFotorreal: boolean; lookPhrase: string; forma?: ModoFormaDaFolha2511 /* KINEO-FORMA-NOS-FILMES-2511: formaNoFilme; sem ele = 'off' */; aparencia?: boolean /* KINEO-FOTOS-QUE-COMBINAM-2612 */
-  esperado?: Esperado2612 | null; fechada?: boolean /* KINEO-FOTO-COM-FICHA-2612 — `fechada`: quem lê não recebe a descrição do autor, e só os campos fechados julgam */ },
+  descricaoBicho?: string; esperado?: Esperado2612 | null; fechada?: boolean /* KINEO-FOTO-COM-FICHA-2612 — `fechada`: quem lê não recebe a descrição do autor, e só os campos fechados julgam */ },
   deps: { ler: (descricao: string, url: string) => Promise<ChamadaDaFolha>; gerar: (instrucao: string) => Promise<string | null>; podeRefazer?: () => boolean /* KINEO-FOTOS-QUE-COMBINAM-2612 — false = o filme já gastou as imagens a mais dele */ }): Promise<{ url: string | null; nome: string; relato: RelatoDaFolha; ficou?: FolhaQueFicou2612; leitura?: LeituraDaFolha }> {
-  const descricao = args.fechada ? '' : descricaoParaOJuiz(args.ficha), esperado = args.esperado ?? null
+  const descricao = args.descricaoBicho ?? (args.fechada ? '' : descricaoParaOJuiz(args.ficha)), esperado = args.esperado ?? null
   const tipo: RelatoDaFolha['tipo'] = args.ficha.tipo === 'humano' || args.ficha.tipo === 'animal' || args.ficha.tipo === 'criatura' ? args.ficha.tipo : null
   const modoForma: ModoFormaDaFolha2511 = args.forma ?? 'off' // KINEO-FORMA-NOS-FILMES-2511
   const medida = args.aparencia === true && tipo === 'humano' // KINEO-FOTOS-QUE-COMBINAM-2612
@@ -324,6 +324,7 @@ export async function julgarAFolha(args: { ficha: { nome: string; canonica: stri
   descartados += v2.descartados
   if (folhaPassa(v2)) return fim(nova, v2, null, 2, true, r2.leitura)
   // a tolerância: traços certos, só o meio errado, bicho ou criatura, filme fotorreal (folha de animação num filme de foto). Humano e filme desenhado: nunca.
+  if (args.descricaoBicho !== undefined) return fim(null, v2, null, null, true, r2.leitura)
   if (v2.tracos === 'ok' && formaPassa(v2) /* KINEO-FORMA-DA-FOLHA-2511 */ && v2.meio === 'meio' && args.filmeFotorreal && (tipo === 'animal' || tipo === 'criatura')) return fim(nova, v2, 'meio_tolerado', 2, true, r2.leitura)
   return fim(null, v2, null, null, true, r2.leitura)
 }

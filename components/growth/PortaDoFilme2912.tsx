@@ -20,14 +20,19 @@ import type { EstadoDaContinuacao } from './ContinuacaoDoFilme'
 import type { useSameFilmQuote } from './useSameFilmQuote'
 import { usePortaFotos } from './usePortaFotos2912'
 import { comecoDoFinal3112 } from '@/lib/storyboard3112'
+import { deviceCopy, type SecondOrder } from '@/lib/growth/segundoFilme0101'
+import { portaPlanNotice, portaPlansHref } from '@/lib/growth/portaCheckout2912'
 
 type Props = {
   videoId: string; seconds: number | null; texto: EstadoDaContinuacao
   quote: ReturnType<typeof useSameFilmQuote>; regra: RegraDoCredito; afterCheckout: boolean
   title: string; button: string
+  second?: SecondOrder
+  differentFilm?: React.ReactNode
+  dismiss?: () => void
 }
 
-export default function PortaDoFilme({ videoId, seconds, texto, quote, regra, afterCheckout, title, button }: Props) {
+export default function PortaDoFilme({ videoId, seconds, texto, quote, regra, afterCheckout, title, button, second, dismiss, differentFilm }: Props) {
   const language = useInterfaceLanguage('avisos')
   const he = language === 'he'
   const rtl = interfaceLanguageIsRtl(language)
@@ -35,8 +40,10 @@ export default function PortaDoFilme({ videoId, seconds, texto, quote, regra, af
   const plan = filmPlanCopy(language)
   const [short, long] = monthlyFilms('starter', regra)
   const labels = { ...sameFilmCopy(language, quote.region, quote.currency, 0, regra), ...t }
-  const pictures = usePortaFotos(videoId, texto.state === 'ready')
-  const { cover, photos, loaded, count } = pictures
+  const pictures = usePortaFotos(videoId, !second && texto.state === 'ready')
+  const { cover, photos } = pictures
+  const loaded = second ? [second.photo] : pictures.loaded
+  const count = second ? Number(!!second.photo) : pictures.count
   const done = Math.round(Number(cover?.seconds || seconds))
   const length = FILM_COMPLETE_TARGET_SECONDS
   const story = he
@@ -44,7 +51,7 @@ export default function PortaDoFilme({ videoId, seconds, texto, quote, regra, af
     : continuacaoCopy(language, done, length)
   const scenes = [story.next, story.then, story.end]
   // The ending only begins here, as on the waiting screen. How it closes is for the film.
-  const lines = texto.scenes.map((line, i) => i === texto.scenes.length - 1 ? comecoDoFinal3112(line) : line)
+  const lines = second ? second.scenes : texto.scenes.map((line, i) => i === texto.scenes.length - 1 ? comecoDoFinal3112(line) : line)
   const confirmed = quote.confirmed && !!quote.currency
   const renewalDate = confirmed && nextMonthlyDate(quote.nowMs, language)
   const discounted = confirmed && quote.remaining() > 0
@@ -54,6 +61,7 @@ export default function PortaDoFilme({ videoId, seconds, texto, quote, regra, af
   const then = confirmed ? t.then.replace('{price}', isolate(price.renewal)) : t.final
   const [brokenCover, setBrokenCover] = useState(false)
   const [paying, setPaying] = useState(false)
+  const [compact, setCompact] = useState(false)
   const [saveFailed, setSaveFailed] = useState(false)
   const dialog = useRef<HTMLDialogElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
@@ -62,6 +70,7 @@ export default function PortaDoFilme({ videoId, seconds, texto, quote, regra, af
   const request = useRef<AbortController | null>(null)
   const heading = useId()
   const paypal = usePayPalScreen()
+  useEffect(() => { if (second) open() }, [second?.id])
 
   useEffect(() => {
     const returned = (event: PageTransitionEvent) => { if (event.persisted) stopCheckout() }
@@ -71,7 +80,8 @@ export default function PortaDoFilme({ videoId, seconds, texto, quote, regra, af
 
   const detail = () => ({
     door: true, version: FILM_COMPLETE_VERSION, source_video_id: videoId, video_id: videoId,
-    surface: 'film_ready', after_checkout: afterCheckout, continuation: texto.state,
+    surface: second ? 'second_film' : 'film_ready', after_checkout: afterCheckout, continuation: texto.state,
+    ...(second ? { origin: 'second_film', film_complete_id: second.id } : {}),
     photos_ready: count === 3, photo_count: count, first_month: discounted,
     target_seconds: length, ...filmReadyOfferMetadata(),
   })
@@ -79,9 +89,9 @@ export default function PortaDoFilme({ videoId, seconds, texto, quote, regra, af
   function open() {
     const modal = dialog.current
     if (!modal || modal.open) return
-    pictures.markSeen()
+    if (!second) pictures.markSeen()
     setSaveFailed(false)
-    void trackEvent('film15_full_offer_clicked', { ...detail(), direct: false })
+    if (!second) void trackEvent('film15_full_offer_clicked', { ...detail(), direct: false })
     modal.showModal()
     modal.scrollTop = 0
     opened.current = performance.now()
@@ -102,7 +112,9 @@ export default function PortaDoFilme({ videoId, seconds, texto, quote, regra, af
     stopCheckout()
     void trackEvent('film15_door_closed', { ...detail(), seconds: elapsed() })
     opened.current = null
+    if (differentFilm && !second) setCompact(true)
     trigger.current?.focus({ preventScroll: true })
+    dismiss?.()
   }
   function pay() {
     // A tab can wake up between the deadline and the hook's next tick.
@@ -113,7 +125,8 @@ export default function PortaDoFilme({ videoId, seconds, texto, quote, regra, af
     setSaveFailed(false)
     setPaying(true)
     void trackEvent('film15_door_pay_clicked', { ...detail(), seconds: elapsed() })
-    void openFilmCheckout(portaCheckoutHref(videoId, language), launch.signal).then(result => {
+    const href = second ? `/api/film-complete/checkout?intent=${second.id}&door=2912&ui_lang=${language}` : portaCheckoutHref(videoId, language)
+    void openFilmCheckout(href, launch.signal).then(result => {
       if (launch.signal.aborted) return
       if (result === 'failed') {
         setSaveFailed(true)
@@ -128,7 +141,9 @@ export default function PortaDoFilme({ videoId, seconds, texto, quote, regra, af
   </div> : <div className="pf-price"><strong>{today}</strong> <span>{then}</span></div>
   const film = portaFilmTitle(cover?.title, language)
   return (
-    <section className="pf-card" ref={pictures.card} lang={language} dir={rtl ? 'rtl' : 'ltr'}>
+    <section className="pf-card" ref={second ? undefined : pictures.card} lang={language} dir={rtl ? 'rtl' : 'ltr'}>
+      {!second && <>
+      {!compact && <>
       <h3>{he ? 'הגרסה המלאה של הסרט' : title}</h3>
       {texto.state === 'ready' && <ol className="pf-strip">
         {lines.map((line, i) => {
@@ -140,42 +155,48 @@ export default function PortaDoFilme({ videoId, seconds, texto, quote, regra, af
         })}
       </ol>}
       {billing}
-      <button type="button" ref={trigger} className="pf-open" aria-haspopup="dialog" data-cta-primario="" onClick={open}>
-        {he ? `יצירת הסרט באורך ${length} שניות` : button}
+      </>}
+      <button type="button" ref={trigger} className={compact ? 'sf-reopen' : 'pf-open'} aria-haspopup="dialog" data-cta-primario="" onClick={open}>
+        {compact ? 'See the full version again' : he ? `יצירת הסרט באורך ${length} שניות` : button}
       </button>
-      {paypal && <PayPalNotice door />}
-      <dialog className="pf-door" ref={dialog} aria-labelledby={heading} onClose={closed} onCancel={stopCheckout}
+      {!compact && differentFilm}
+      </>}
+      {paypal && <PayPalNotice door second={second?.id} />}
+      <dialog className="pf-door" data-second={second ? '' : undefined} ref={dialog} aria-labelledby={heading} onClose={closed} onCancel={stopCheckout}
         onClick={e => { if (e.target === e.currentTarget) close() }}>
         <div className="pf-inner">
           <header>
-            <div className="pf-cover">
+            {!second && <div className="pf-cover">
               {cover?.poster && !brokenCover
                 ? <img src={cover.poster} alt="" referrerPolicy="no-referrer" onError={() => setBrokenCover(true)} />
                 : cover?.src ? <video src={cover.src + '#t=0.1'} preload="metadata" playsInline muted aria-hidden="true" /> : null}
-            </div>
+            </div>}
             <div className="pf-name">
-              {done > 0 && <div className="pf-done"><svg aria-hidden="true" viewBox="0 0 16 16"><path d="m2 8 4 4 8-8" /></svg><bdi dir="ltr">{portaTime(done)}</bdi> {t.done}</div>}
-              <h2 id={heading} dir="auto">{film}</h2>
+              {second ? <p className="sf-idea" dir="auto" title={second.idea}>{second.idea}</p> :
+                done > 0 && <div className="pf-done"><svg aria-hidden="true" viewBox="0 0 16 16"><path d="m2 8 4 4 8-8" /></svg><bdi dir="ltr">{portaTime(done)}</bdi> {t.done}</div>}
+              <h2 id={heading} dir="auto">{second?.title ?? film}</h2>
             </div>
             <button type="button" className="pf-close" aria-label={labels.close} onClick={close}>
               <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5" /></svg>
             </button>
           </header>
 
+          {second?.device && <p className="sf-device">{deviceCopy(second.device)}</p>}
           {texto.state === 'writing' && <p role="status" className="pf-writing">{story.writing}…</p>}
           {texto.state === 'none' && texto.retry && <div role="status">
             <button type="button" className="pf-retry" onClick={texto.retry}>{t.retryScenes}</button>
           </div>}
           {texto.state === 'ready' && <ol className="pf-scenes">
             {lines.map((line, i) => <li key={i} data-photo={!!loaded[i]}>
-              {loaded[i] && <img alt="" src={loaded[i]!} referrerPolicy="no-referrer" onError={() => pictures.onError(i)} />}
-              <div><small><bdi>0{i + 1}</bdi> {scenes[i]}</small><p dir="auto" title={line}>{line}</p></div>
+              {loaded[i] && <img alt="" src={loaded[i]!} referrerPolicy="no-referrer" onError={() => { if (!second) pictures.onError(i) }} />}
+              <div><small><bdi>0{i + 1}</bdi> {second ? null : scenes[i]}</small><p dir="auto" title={line}>{line}</p></div>
             </li>)}
           </ol>}
 
           <footer>
             <div className="pf-details">
               <p className="pf-film">{t.film}</p>
+              {second && <p>{portaPlanNotice(language)}</p>}
               {price.extra && <p>{t.extra}</p>}
               <div className="pf-terms" aria-live="polite">{!terms && <bdi>{labels.plan}</bdi>}{billing}</div>
               {renewalDate && <p className="pf-date">{plan.renews} <bdi>{renewalDate}</bdi></p>}
@@ -188,12 +209,12 @@ export default function PortaDoFilme({ videoId, seconds, texto, quote, regra, af
             </div>
             <div className="pf-actions">
               {saveFailed && <p role="alert">{filmSaveError[language]}</p>}
-              <button type="button" className="pf-pay" disabled={paying} aria-busy={paying} onClick={pay}>
-                {paying ? (he ? 'פתיחת התשלום…' : labels.pending) : `${t.pay} · ${today}`}
+              <button type="button" className="pf-pay" disabled={paying || (!!second && !confirmed)} aria-busy={paying} onClick={pay}>
+                {paying ? (he ? 'פתיחת התשלום…' : labels.pending) : `${second ? 'Film it' : t.pay} · ${today}`}
               </button>
               {paypal && confirmed && (quote.currency === 'usd' || paypal.usdFirst) && <PayPalButton audience={paypal} tier="starter" billing="monthly"
-                rule={regra} first={price.first} full={price.monthly} video={videoId} disabled={paying} />}
-              <a href={portaCheckoutHref(videoId, language, true)} onClick={stopCheckout}>{plan.compare}</a>
+                rule={regra} first={price.first} full={price.monthly} video={second ? undefined : videoId} film={second?.id} disabled={paying} />}
+              <a href={second ? portaPlansHref(second.id) : portaCheckoutHref(videoId, language, true)} onClick={stopCheckout}>{plan.compare}</a>
             </div>
           </footer>
         </div>

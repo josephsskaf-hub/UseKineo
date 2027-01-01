@@ -9,7 +9,7 @@ export default function Sinais({ sinais, veredito, lendo }: { sinais: Sinal[]; v
   const semana = sinais[0]?.dias.at(-1)
   return <>
     {veredito && <p className={'pn-rumo pn-' + veredito.rumo}>{veredito.frase}</p>}
-    <p className="pn-nota">{veredito && `${n(veredito.subiram)} dos ${n(veredito.lidos)} números subiram. `}{semana && `${semana}, contra os 7 dias anteriores. `}Só gente de país que compra, menos a nota, que é de todos os filmes. Atualiza sozinho a cada minuto; a nota chega cerca de 1 hora depois do filme.</p>
+    <p className="pn-nota">{veredito && `${n(veredito.subiram)} dos ${n(veredito.lidos)} números subiram. `}{semana && `${semana}, contra os 7 dias anteriores. `}Só a nota dos filmes inclui todos os países. Os demais números são de países que compram. Atualiza sozinho a cada minuto; a nota chega cerca de 1 hora depois do filme.</p>
     <div className="pn-sinais pn-seis">{sinais.map(s => {
       const casas = s.tipo === 'nota' ? 1 : 0, cheios = s.serie.flatMap(v => (v === null ? [] : [v])), maior = Math.max(1, ...cheios)
       // A nota mora entre 6 e 10: com a barra começando no zero, a mudança sumiria.
@@ -18,6 +18,8 @@ export default function Sinais({ sinais, veredito, lendo }: { sinais: Sinal[]; v
         <span>{s.forte && <em className="pn-forte" aria-label="sinal mais forte:">★</em>}{s.nome}</span>
         <p><b>{s.valor === null ? (lendo ? <span className="pn-esq" style={{ height: 40, width: 72 }} aria-hidden="true" /> : 'N/D') : n(s.valor, casas)}</b>
           <Comparacao agora={s.valor} antes={s.antes} formato={s.tipo} /></p>
+        {s.semToque != null && <small>mais {n(s.semToque)} {s.semToque === 1 ? 'abertura' : 'aberturas'} sem toque (quase tudo robô)</small>}
+        {s.id === 'visitas' && Date.now() < Date.parse('2027-01-09T00:00:00-03:00') && <small>Desde 01/01 este número conta só gente: 6 segundos ou mais, ou um toque.</small>}
         {s.frase && <small className="pn-porque">{s.frase}</small>}
         {s.ultimas24h && <small className={s.melhor ? 'pn-melhor' : undefined}>{s.ultimas24h}</small>}
         <div className="pn-mini" role="img" aria-label={`Semanas: ${s.serie.map(v => (v === null ? 'sem leitura' : n(v, casas))).join(', ')}`}>
