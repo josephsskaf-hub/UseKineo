@@ -25,7 +25,8 @@ async function measure(db: import('@supabase/supabase-js').SupabaseClient, durat
     const id = typeof row.motor === 'string' ? recordedFilmEngine(row.motor) : null
     if (id && !id.startsWith('mixed:')) engines.add(id)
   }
-  return Object.fromEntries([...engines].map(id => [id, normal3112(rows, id, duration)]))
+  // Every release changes the real wait: the newest films speak first, the full window only fills a gap.
+  return Object.fromEntries([...engines].map(id => [id, normal3112(rows.slice(0, 20), id, duration) ?? normal3112(rows, id, duration)]))
 }
 
 async function refresh() {

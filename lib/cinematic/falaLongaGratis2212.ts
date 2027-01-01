@@ -189,8 +189,12 @@ export async function roteiroEscritoPorNos2212(admin: LeitorDeEventos | null, us
 /** FALA-QUE-CABE-2712 — o roteiro traz a fala da pessoa com frases nossas em volta? As marcas dessas frases, as únicas que podem sair do filme. null = não traz, ou não deu para saber. Nunca lança. */
 export async function frasesNossas2712(admin: LeitorDeEventos | null, userId: string, roteiro: unknown, tetoMs: number = GRATIS_LEITURA_MS_2212): Promise<ReadonlySet<string> | null> {
   if (!falaQueCabeLigada2712()) return null
-  const marcas = (await provasDoRoteiro(admin, userId, roteiro, tetoMs)).map((p) => p.nossas).find(Array.isArray)
-  return marcas ? new Set(marcas.filter((m: unknown): m is string => typeof m === 'string')) : null
+  for (const { nossas } of await provasDoRoteiro(admin, userId, roteiro, tetoMs)) {
+    if (!Array.isArray(nossas)) continue
+    const marcas = nossas.filter((m): m is string => typeof m === 'string' && !!m.trim())
+    if (marcas.length) return new Set(marcas)
+  }
+  return null
 }
 
 /** `sem_medida`: a voz não respondeu (ou ficou curta demais) e a rota segue outro caminho; `motivo` diz qual dos dois. */

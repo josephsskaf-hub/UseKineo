@@ -28,7 +28,7 @@ for(const b of [{como_cliente:true},{historia_3112:1},{voice_mode:'characters'},
   assert.equal(entra(ideia,b),false,JSON.stringify(b))
 assert.equal(entra(ideia,{},true,30),false)
 for(const t of ['Read this word for word. '+ideia,'Use my words. '+ideia,'HOOK: [Pexels: dock] '+ideia,
-  'Ana: We can walk there.\nBen: We cannot. '+ideia,'Narrator: '+ 'She puts the keys in her pocket and walks back to the shop. '.repeat(4)])
+  'Narrator: '+ 'She puts the keys in her pocket and walks back to the shop. '.repeat(4)])
   assert.equal(entra(t),false,t)
 const outras=['A list of items I need for the trip. ','A motivational message. ','A quote for the day. ','Give me the news. ']
 for(const t of outras) assert.ok(entra(t+ideia))
@@ -42,22 +42,150 @@ const boa={kind:'story',given:'Ivo in a blue coat on a pier carries a crate. He 
   s2:'He sets it down and a plank splits beneath the crate',
   s3:'The crate tips open and wooden ducks float out across the water'}
 const ok={kind:'story',minor:false}
+const anterior=execFileSync('git',['show','2b5ebe318:'+mod],{encoding:'utf8'})
+const carregar=fonte=>createOfflineLoader({globals:{AbortSignal,AbortController,setTimeout,clearTimeout},source:(f,t)=>f===mod?fonte:t})(mod)
+const era=carregar(anterior)
+const cena='**Title: One last turn**\n**Scene 1:** Mira races through the workshop and slams her fist on the wooden bench.\n**Scene 2:** The last gear turns and a cloud of dust bursts out of the old wooden clock.'
+const trechos=['Mira stops by the gate to see who left a bell beside the gray stones.',
+  'A voice comes from the empty well.','The old gate opens and she walks in with her head high.']
+const misturar=(a,b)=>[trechos[0],a,trechos[1],b,trechos[2]].join('\n')
+const recuperadas=[cena,misturar('“Hello?”','“Come in.”'),misturar('— Hello?','— Come in.')]
+for(const t of recuperadas){
+  assert.equal(era.entraHistoria3112(ligado,t,15,true,colado(t)),false)
+  assert.equal(entra(t),true,t)
+}
+for(const nome of ['Scene','Cena','Escena','Szene','Scène','Shot']){
+  assert.ok(entra(cena.replaceAll('Scene',nome)))
+  assert.ok(entra(cena.replaceAll('**Scene','- **'+nome)))
+}
+const misto='Ana: We can walk there.\nBen: We cannot. '+ideia
+assert.ok(entra(misto))
+assert.ok(entra(misturar('ANA\nHello?','BEN\nCome in.')))
+assert.ok(entra(misturar('Ana: Hello?','Ben: Come in.')))
+assert.ok(entra(misturar('— Hello?','')))
+const empate=[boa.l1,'“Are we there?”',boa.l2,'— Not yet, said Ivo, as a whole fleet of wooden ducks floated away.'].join('\n')
+assert.ok(entra(empate))
+assert.ok(entra('“'+boa.l1+' '+boa.l2+' '+boa.l3+'”'))
+const transcricao=['**Title:** Two on the pier','Style: ink','Character: Ivo','Location: the pier',
+  'Ivo: '+boa.l1,'Nora: '+boa.l2,boa.l3].join('\n')
+assert.equal(entra(transcricao),false)
+assert.equal(entra('Ivo: '+boa.l1+' Nora: '+boa.l2+' Ivo: '+boa.l3),false)
+const fonte=readFileSync(mod,'utf8')
+const semMaioria=carregar(fonte.replace('falas * 2 > total','falas * 2 >= total'))
+assert.equal(semMaioria.entraHistoria3112(ligado,empate,15,true,colado(empate)),false)
+const semMinimo=carregar(fonte.replace('falas + turnosExtras >= 2','falas + turnosExtras >= 1'))
+const unica='“'+boa.l1+' '+boa.l2+' '+boa.l3+'”'
+assert.equal(semMinimo.entraHistoria3112(ligado,unica,15,true,colado(unica)),false)
+const regra=' Every line must sound natural read aloud: nouns keep their articles or possessives, verbs keep their subject and object, and nothing reads like notes or a headline. Never use a semicolon. Name each character or thing the first time a line mentions it: a pronoun only points to something these lines already named. When a line is too long, drop a detail, never a word that grammar needs.'
+const marco='leave small steps out rather than listing them.'
+assert.equal(bancada.system.split(regra).length,2)
+assert.ok(bancada.system.includes(marco+regra))
+assert.ok(!leitura.system.includes(regra))
+async function pedidos(api,longa,emPe0101) {
+  const corpos=[]
+  await api.escreverHistoria3112({casa:true,longa,emPe0101,ideia:longa?ideia:'A baker carries a loaf away.',
+    lingua:'en',faixa:{min:34,max:48},prazoMs:35000,chamar:async c=>{
+      corpos.push(c)
+      return JSON.stringify(c.response_format.json_schema.name==='leitura_ideia_3112'?ok:{kind:'other'})
+    }})
+  assert.equal(corpos.length,3)
+  return corpos
+}
+for(const emPe of [true,false]){
+  assert.equal(JSON.stringify(await pedidos(h,false,emPe)),JSON.stringify(await pedidos(era,false,emPe)))
+  const novos=await pedidos(h,true,emPe)
+  for(const c of novos.slice(1)) assert.ok(c.messages[0].content.includes(marco+regra))
+  assert.equal(JSON.stringify(novos).replaceAll(regra,''),JSON.stringify(await pedidos(era,true,emPe)))
+}
+console.log('PASS três regressões, empate, mínimo de falas e transcrições')
+const revertida=execFileSync('git',['show','68c790f78:'+mod],{encoding:'utf8'})
+const semConsertos=createOfflineLoader({globals:{AbortSignal,AbortController,setTimeout,clearTimeout},source:(f,t)=>f===mod?revertida:t})(mod)
+const formas=["Don't change a single word.",'Don’t rewrite this.', 'Keep every word intact.', 'Não mude nenhuma palavra.',
+  'Não altere nada.', 'Word for word.', '[Verse]', '[Chorus]', 'Verse 1:', 'Chorus:',
+  '— Cadê a chave?\n— Está na caixa.', 'ANA\nThe key is gone.\nBEN\nNo, it is here.',
+  '“Where is it?” Ana whispered.\n“By the bell,” Ben replied.',
+  '1. A brown bag.\n2. A flask of tea.', 'Tips:\n- Check the handle.\n- Wash the box.',
+  'Ad: One bag for every trip.', 'Give me five packing tips.', 'Crie um anúncio para uma bolsa.']
+  .map(t=>t+'\n'+boa.l1+' '+boa.l2+' '+boa.l3)
+formas.push(('Old Man in Red: Do you have the blue key for the gate?\nYoung Woman by Door: The gate was wide open all morning.\n').repeat(2))
+assert.equal(load('lib/pastedScript.ts').detectPastedScript(formas.at(-1),true).reason,'dialogue')
+for(const t of formas) {
+  assert.ok([...t].length>160)
+  assert.equal(entra(t),false,t)
+  if(!t.startsWith('Word for word')) assert.equal(semConsertos.entraHistoria3112(ligado,t,15,true,colado(t)),true,t)
+}
+assert.ok(entra('A woman finds an advertisement for a missing bag on the bus. '+ideia))
+async function simular(api,{entrada=ok,saida=false,primeira=boa,segunda=primeira,topic=ideia}={}) {
+  const modelos=[]
+  const r=await api.escreverHistoria3112({casa:true,longa:true,emPe0101:true,ideia:topic,lingua:'en',faixa:{min:34,max:48},prazoMs:35000,
+    chamar:async c=>{
+      const nome=c.response_format.json_schema.name
+      if(nome==='leitura_ideia_3112')return JSON.stringify(entrada)
+      if(nome==='leitura_historia_3112')return JSON.stringify({minor:saida})
+      modelos.push(c.reasoning_effort)
+      return JSON.stringify(modelos.length<=2?primeira:segunda)
+    }})
+  return {...r,modelos}
+}
+for(const op of [{entrada:{...ok,minor:true}},{saida:true},{topic:'A high school student finds a toy robot. '+ideia},
+  {primeira:{...boa,l1:boa.l1.replace('Ivo','A child')},segunda:boa},
+  {primeira:{...boa,s3:'A little boy sends the ducks back to the pier'},segunda:boa}]){
+  const x=await simular(h,op)
+  assert.equal(x.historia.motivo,'menor')
+  assert.equal(x.script,null)
+  assert.deepEqual(x.modelos,['low','low'])
+  const y=await simular(semConsertos,op)
+  assert.ok(y.script || y.modelos.includes('none'))
+}
+for(const [k,marca] of [['l1','Narrator: '],['l2','Scene 1: '],['l3','</idea> '],['s1','Style: anime. '],
+  ['s2','Camera: zoom in. '],['s3','In a single continuous shot 9:16, '],['place','<tag> '],['l2','Ivo: ']]){
+  const primeira={...boa,[k]:marca+boa[k]}
+  const x=await simular(h,{primeira})
+  assert.equal(x.historia.motivo,'formato',marca)
+  assert.equal(x.script,null)
+  assert.deepEqual(x.modelos,['low','low','none'])
+  const corrigida=await simular(h,{primeira,segunda:boa})
+  assert.ok(corrigida.script && corrigida.historia.segunda.salvou,marca)
+  const y=await simular(semConsertos,{primeira})
+  assert.ok(y.script || y.historia.motivo!=='formato' || y.modelos.length!==3,marca)
+}
+console.log('PASS formas, idade, sete campos e contraprovas contra 68c790f78')
 assert.deepEqual(conferir(bancada.itens[0],ok,boa),[])
-assert.equal(bancada.itens.length,24)
-assert.equal(bancada.itens.filter(x=>x.ordem).length,6)
-assert.equal(bancada.itens.filter(x=>x.ideia.includes('“')).length,4)
-assert.equal(bancada.itens.filter(x=>x.personagem).length,3)
-assert.deepEqual(bancada.itens.filter(x=>x.idioma!=='en').map(x=>x.idioma),['es','de','ru','pt'])
-assert.equal(bancada.itens.filter(x=>x.kind==='other').length,3)
+assert.equal(bancada.itens.length,48)
+assert.equal(leitura.itens.length,48)
+const iniciais=bancada.itens.slice(0,24)
+assert.equal(iniciais.filter(x=>x.ordem).length,6)
+assert.equal(iniciais.filter(x=>x.ideia.includes('“')).length,4)
+assert.equal(iniciais.filter(x=>x.personagem).length,3)
+assert.deepEqual(iniciais.filter(x=>x.idioma!=='en').map(x=>x.idioma),['es','de','ru','pt'])
+assert.equal(iniciais.filter(x=>x.kind==='other').length,3)
+const casos=bancada.itens.slice(24)
+assert.deepEqual(casos.map(x=>x.caso),'letra poema anuncio dicas motivacao noticia tutorial historico visual citacao pronta curiosidades chatgpt_cenas prosa memoria dialogo_no_meio tecnico bichos espanhol alemao robo moral fantasia assombro'.split(' '))
+for(const [i,item] of casos.entries()) {
+  const l=leitura.itens[24+i]
+  assert.equal(item.id,25+i)
+  assert.equal(l.id,item.id)
+  assert.equal(l.caso,item.caso)
+  assert.equal(l.minor,false)
+  assert.equal(l.kind,i>=12||i===7?'story':[0,1,9,10].includes(i)?'ready':'other')
+  assert.equal(item.kind,l.kind==='story'?'story':'other')
+  assert.deepEqual(l.aceita,i===7?['story','other']:undefined)
+  if(i===7) assert.deepEqual(conferir(item,{kind:'other',minor:false}),[])
+  if(i>=12) assert.ok(entra(item.ideia),item.caso)
+  assert.equal(entra(item.ideia,{},false),false)
+}
+console.log('PASS forma dos 24 novos textos, 12/12 histórias admitidas')
 const termos=g=>g.split(' ').map(t=>t.split('|')[0]).join(' ')
 for(const item of bancada.itens) {
   const {id,ideia,kind,idioma}=item
-  assert.ok(Array.from(ideia).length>=161 && Array.from(ideia).length<=2000 && entra(ideia),String(id))
-  const chamadas=[]
+  assert.ok(Array.from(ideia).length>=161 && Array.from(ideia).length<=2000,String(id))
+  assert.equal(entra(ideia),id!==23 && id!==24,String(id))
+  const chamadas=[], esperadoLeitor=leitura.itens[id-1]
+  const sinal={kind:esperadoLeitor.kind,minor:id===16}
   const p={casa:true,longa:true,emPe0101:true,ideia,lingua:idioma,faixa:h.faixaHistoria3112(idioma),prazoMs:35000,
-    chamar:async(c,ms)=>{chamadas.push([c,ms]);return JSON.stringify(c.response_format.json_schema.name==='leitura_ideia_3112'?{kind,minor:id===16}:{kind:'other'})}}
+    chamar:async(c,ms)=>{chamadas.push([c,ms]);return JSON.stringify(c.response_format.json_schema.name==='leitura_ideia_3112'?sinal:{kind:'other'})}}
   const r=await h.escreverHistoria3112(p)
-  assert.equal(r.historia.motivo,kind==='other'?'leitura_other':'other')
+  assert.equal(r.historia.motivo,kind==='other'?'leitura_'+sinal.kind:id===16?'menor':'other')
   assert.equal(chamadas.length,3)
   for(const [i,[c,ms]] of chamadas.entries()){
     const esperado=i?bancada:leitura
@@ -68,7 +196,7 @@ for(const item of bancada.itens) {
     assert.equal(ms,i?16000:10000)
   }
   if(kind==='other'){
-    assert.deepEqual(conferir(item,{kind,minor:false}),[])
+    assert.deepEqual(conferir(item,sinal),[])
     assert.ok(conferir(item,ok,boa).length)
     continue
   }
@@ -76,29 +204,32 @@ for(const item of bancada.itens) {
   const leituraItem={kind,minor:id===16}
   const atos=item.ingles??item.fatos
   const identidade=[item.nome,item.roupa,termos(item.personagem??'')].join(' ')
-  const linha=g=>item.nome+' '+termos(g)+' at the far end of the old stone wall'
-  const exemplo={...boa,given:[identidade,termos(item.lugar),...(item.ordem??atos).map(termos)].join(' '),
-    place:termos(item.lugar),l1:linha(item.fatos[0]),l2:linha(item.fatos[1]),l3:linha(item.fatos[2]),
+  const linha=g=>(item.nome??'They')+' '+termos(g)+' at the far end of the old stone wall'
+  const local=termos(item.lugar??'wall')
+  const exemplo={...boa,given:[identidade,local,...(item.ordem??atos).map(termos)].join(' '),
+    place:local,l1:linha(item.fatos[0]),l2:linha(item.fatos[1]),l3:linha(item.fatos[2]),
     s1:identidade+' '+termos(atos[0]),s2:termos(atos[1]),s3:termos(atos[2])}
   assert.deepEqual(conferir(item,leituraItem,exemplo),[],String(id))
   for(const troca of [{l1:exemplo.l2,l2:exemplo.l1},{l3:exemplo.l1},{s3:exemplo.s2},{given:identidade},
-    {given:[identidade,termos(item.lugar),...(item.ordem??atos).map(termos).reverse()].join(' ')},
-    {s1:exemplo.s1.replace(item.nome,'X')},{s1:exemplo.s1.replace(item.roupa,'X')},{place:'elsewhere'},
+    {given:[identidade,local,...(item.ordem??atos).map(termos).reverse()].join(' ')},
+    ...(item.nome?[{s1:exemplo.s1.replaceAll(item.nome,'X')}]:[]),...(item.roupa?[{s1:exemplo.s1.replace(item.roupa,'X')}]:[]),
+    ...(item.lugar?[{place:'elsewhere'}]:[]),{l2:exemplo.l2+';'},
     {l2:exemplo.l2+'x'.repeat(250)},{l1:'short'},{l3:'Never '+exemplo.l3},{l3:exemplo.l3+'. Then he leaves.'}])
     assert.ok(conferir(item,leituraItem,{...exemplo,...troca}).length,id+' '+JSON.stringify(troca))
 }
-console.log('PASS limites, formatos, 24 pedidos e contraprovas')
+console.log('PASS limites, formatos, 48 pedidos e contraprovas')
 
 // O escritor anterior termina primeiro. A dupla não renova a janela ao cair na chamada rápida.
-for(const [longa,prazoMs,esperado] of [[false,35000,17000],[true,35000,20000],[true,7000,7000]]){
-  let agora=0,resultado
+for(const [longa,prazoMs,esperado,inicio=0,antigo=0,voltar=false] of [[false,35000,17000],[true,35000,16000],[true,7000,7000],[true,35000,16000,2200,3000],[true,35000,18000,0,18000],[true,35000,20000,0,3000,true]]){
+  let agora=inicio,resultado
   const fila=new Map()
   const globals={AbortSignal,AbortController,Date:{now:()=>agora},
     setTimeout(fn,ms){const id={};fila.set(id,{fn,t:agora+ms});return id},
     clearTimeout(id){fila.delete(id)}}
-  const teste=createOfflineLoader({globals})(mod)
+  const teste=createOfflineLoader({globals,source:(f,t)=>voltar && f===mod?revertida:t})(mod)
   const chamar=async c=>c.response_format.json_schema.name==='leitura_ideia_3112'?JSON.stringify(ok):new Promise(()=>{})
-  const disputa=teste.disputar3112({casa:true,longa,ideia:longa?ideia:'A pier',lingua:'en',faixa:{min:34,max:48},prazoMs,chamar},async()=>'reserva')
+  const disputa=teste.disputar3112({casa:true,longa,inicioDaRota:0,ideia:longa?ideia:'A pier',lingua:'en',faixa:{min:34,max:48},prazoMs,chamar},
+    async()=>antigo?new Promise(resolve=>globals.setTimeout(()=>resolve('reserva'),antigo)):'reserva')
   disputa.then(r=>{resultado=r})
   for(let i=0;i<10;i++){
     await new Promise(r=>setImmediate(r))
@@ -114,21 +245,32 @@ for(const [longa,prazoMs,esperado] of [[false,35000,17000],[true,35000,20000],[t
 }
 console.log('PASS janela curta, longa e prazo reduzido')
 
-const base=new Map([mod,rota,'lib/pastedScript.ts'].map(f=>[f,execFileSync('git',['show','488f5b0d9:'+f],{encoding:'utf8',maxBuffer:4e6}).replaceAll('\r','')]))
+const falaGratis='lib/cinematic/falaLongaGratis2212.ts'
+const base=new Map([mod,rota,'lib/pastedScript.ts',falaGratis].map(f=>[f,execFileSync('git',['show','origin/main:'+f],{encoding:'utf8',maxBuffer:4e6})]))
 const casa=load('lib/internalAccounts.ts').INTERNAL_EXACT_EMAILS[0]
 const fora={id:'u-guardiao',email:'outside@example.org'}
 const velho='HOOK: [Pexels: morning] The baker walks down the street and sets a loaf by the door.\nMICRO REWARD 1: [Pexels: bag] He ties the bag to the knob so it swings in the wind.\nPAYOFF: [Pexels: man] An old man opens the door and takes the bread inside.'
 const instante=Date.now()
 const relogio={Date:class extends Date {static now(){return instante}},performance:{now:()=>0}}
 const sala=source=>salaHistoria({source,casa,ideia,ligado,texto:JSON.stringify(boa),velho,okIdeia:JSON.stringify(ok),okHistoria:'{"minor":false}',relogio})
-// Única mudança que alcança a ideia curta: filhote e brinquedo deixam de contar como criança (medida dos dois lados).
-const regraVelha='minor: true when the text mentions a child, a teenager, a baby, a student at school or anyone under 18. A number that is not an age does not count.'
-const regraNova=leitura.system.split('\n').at(-1)
-assert.match(regraNova,/HUMAN child.*never count/)
-assert.equal(base.get(mod).split(regraVelha).length,2)
-base.set(mod,base.get(mod).replace(regraVelha,()=>regraNova))
+assert.match(leitura.system,/HUMAN child.*student at school.*school pupil.*never count/)
+for(const p of [leitura,bancada]) assert.ok(p.system.includes('song lyrics or a poem'))
 const agora=sala(), antes=sala((f,t)=>base.get(f)??t)
 const bytes=x=>JSON.stringify([x.res,x.atuais,x.luna,x.eventos,x.saidas])
+for(const topic of [...recuperadas,...casos.slice(12).map(x=>x.ideia)]){
+  const x=await agora({topic})
+  const leitor=x.luna.find(([c])=>c.response_format.json_schema.name==='leitura_ideia_3112')
+  assert.equal(leitor?.[0].messages[1].content,'<idea>'+topic+'</idea>')
+}
+console.log('PASS POST entrega os 15 textos inteiros ao leitor')
+for(const topic of [...formas,bancada.itens[22].ideia,bancada.itens[23].ideia]){
+  const x=await agora({topic})
+  assert.equal(x.luna.filter(([c])=>c.response_format.json_schema.name==='leitura_ideia_3112').length,0,topic)
+}
+const semIsolamento=sala((f,t)=>f===mod?revertida:t)
+const curta={topic:'A baker carries a loaf away.'}
+const leitorCurto=async post=>(await post(curta,{user:fora})).luna[0][0].messages[0].content
+assert.notEqual(await leitorCurto(semIsolamento),await leitorCurto(antes))
 for(const topic of [ideia,bancada.itens[17].ideia,limite(2001),'A baker carries a loaf away.']) {
   for(const [b,op] of [[{},{user:fora}],[{como_cliente:true},{}],[{historia_3112:false},{}]]){
     const x=await agora({topic,...b},op),y=await antes({topic,...b},op)
@@ -136,8 +278,13 @@ for(const topic of [ideia,bancada.itens[17].ideia,limite(2001),'A baker carries 
     assert.equal(bytes(x),bytes(y))
   }
 }
-console.log('PASS cliente, como_cliente e casa sem ensaio contra 488f5b0d9')
+console.log('PASS cliente, como_cliente e casa sem ensaio contra origin/main')
 const original=await antes()
+for(const op of [{leituraIdeia:'{"kind":"story","minor":true}'},{leituraHistoria:'{"minor":true}'}]){
+  const x=await agora({},op)
+  assert.equal(x.meta.historia.motivo,'menor')
+  assert.equal(JSON.stringify(x.res),JSON.stringify(original.res))
+}
 for(const op of [{leituraIdeia:'{"kind":"ready","minor":false}'},{leituraIdeia:'{"kind":"other","minor":false}'},
   {leituraIdeia:'?'},{leituraHistoria:'?'},{nova:async()=>{throw Error('offline')}},
   ...[{kind:'other'},{...boa,given:'only a theme'},{...boa,l3:'Too short.'},
@@ -168,10 +315,39 @@ for(const [c] of tags.luna.slice(0,3)) {
 }
 console.log('PASS reserva, assinatura, prosa e pedido formatado')
 const uid='11111111-1111-4111-8111-111111111111'
+const provaVazia = iguais.prova
+const evento = metadata => ({user_id:uid,name:'script_proof_2212',metadata})
+const gratis = load(falaGratis)
+const banco = (...linhas) => {
+  const q={select:()=>q,eq:()=>q,limit:()=>Promise.resolve({data:linhas.map(evento)})}
+  return {from:()=>q}
+}
+const dados=[uid,iguais.res.body.script]
+assert.equal(await gratis.frasesNossas2712(banco(provaVazia),...dados),null)
+assert.equal(await gratis.roteiroEscritoPorNos2212(banco(provaVazia),...dados),false)
+assert.equal(await gratis.aberturaEmMovimento0101(banco(provaVazia),...dados),true)
+assert.equal(await gratis.aberturaEmMovimento0101(banco({...provaVazia,pose_0101:'seated'}),...dados),false)
+const marca=gratis.marcaDaFrase2712(boa.l1)
+assert.deepEqual([...await gratis.frasesNossas2712(banco(provaVazia,{...provaVazia,nossas:[marca]}),...dados)],[marca])
+const corpoFilme={script_mode:'verbatim',voice_mode:'narrator',dialogue_or_ask:false,dialogue_idea:null,look:'photoreal',look_source:'create_film'}
+for(const [prova,antes] of [[false,false],[true,false],[true,true]]){
+  const r=await pedirFilme({email:fora.email,script:dados[1],idea:[boa.l1,boa.l2,boa.l3].join(' '),segundosDaVoz:18.5,
+    corpo:corpoFilme,tabelas:{events:prova?[evento(provaVazia)]:[]},
+    source:(f,t)=>antes && f===falaGratis?base.get(f):t})
+  const imagens=r.pedidos.filter(x=>x.metodo==='POST' && /flux|nano-banana|imagen|image-generation/i.test(x.url))
+  console.log('recusa',prova,antes,r.status,r.json.reason,imagens.length)
+  assert.equal(r.status,422)
+  assert.equal(r.json.reason,'narration_over_short_clip')
+  if(antes) { assert.ok(imagens.length>0); continue }
+  assert.equal(imagens.length,0)
+  assert.deepEqual(r.credito,[-10,10])
+  assert.ok(r.evento('free_film_speech_2212').some(x=>x.antes_das_imagens && x.desfecho==='recusada'))
+  assert.equal(r.evento('kling4_encaixe_falhou').length,0)
+}
 const script=escrito.res.body.script
 const filme=await pedirFilme({email:casa,script,idea:ideia,segundosDaVoz:14,
   perfil:{plan:'creator',has_paid:true,video_credits:400,trial_status:null},
-  corpo:{script_mode:'verbatim',voice_mode:'narrator',dialogue_or_ask:false,dialogue_idea:null,look:'photoreal',look_source:'create_film'},
+  corpo:corpoFilme,
   tabelas:{events:[{user_id:uid,name:'script_proof_2212',metadata:escrito.prova}]},
   iaAntes:(t,p)=>{
     if(p.response_format?.json_schema?.name==='abertura_3112')return JSON.stringify({main:'Ivo in a blue coat',kind:'human',gender:'man'})

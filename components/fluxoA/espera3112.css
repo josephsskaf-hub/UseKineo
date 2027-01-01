@@ -101,3 +101,9 @@
 @media(prefers-reduced-motion:reduce) {
   .ew-room[data-middle] .ew-photo { transition:none; }
 }
+
+.ew-room button.ew-sound {
+  position:absolute; z-index:2; bottom:14px; inset-inline-start:14px; max-width:calc(100% - 86px);
+  min-height:44px; padding:8px 15px; border:1px solid #ffffff70; border-radius:24px;
+  background:#101114eb; color:white; font:inherit; font-size:15px; font-weight:700; cursor:pointer;
+}

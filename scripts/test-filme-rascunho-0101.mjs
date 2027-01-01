@@ -1,3 +1,4 @@
+import { modoRascunho, provarRascunho } from './test-support/rascunho-todos-0101.mjs'
 import assert from 'node:assert/strict'
 import ts from 'typescript'
 import { execFileSync } from 'node:child_process'
@@ -57,6 +58,11 @@ function mundo(opts={},mutante) {
       jobs.push([path,JSON.parse(init.body)])
       if(path.includes('trim-video') && opts.pausa) await opts.pausa
       if(path.includes('trim-video'))return Response.json({video:{url:url('trim')}},{status:opts.trim?422:200})
+      if(path.includes('/upscale') && opts.recusas?.length){
+        const status=opts.recusas.shift()
+        if(status===0) throw Error('sem recibo')
+        return Response.json({}, {status,headers:{'retry-after':opts.aguardar??'1'}})
+      }
       if(path.includes('/upscale'))return Response.json({request_id:++ups===1?'up':'up2'},{status:opts.recusa||ups===2&&opts.recusa2?422:200})
       if(opts.semRecibo)throw Error('sem recibo')
       return Response.json({request_id:'g2'})
@@ -107,7 +113,7 @@ function mundo(opts={},mutante) {
       }},
     },
   })
-  email=load('@/lib/internalAccounts').INTERNAL_EXACT_EMAILS[0]
+  email=opts.email??load('@/lib/internalAccounts').INTERNAL_EXACT_EMAILS[0]
   const mod=load(arquivo),c=load('@/lib/cinematic/claim')
   const m={version:'kling4_trial_2810',engine_used:'kling4',som_de_cena_0101:true,motor_do_clipe:'gemini_omni_flash',cost_usd:2.355,country:'BR',
     original_request_id:'g1',submitted_at:iso,kling4_reserva:{model:'kling/v4/text-to-video',input:entrada},motor_2912:{primeiro:'g1',conta:true,...(opts.pago?{porta:true}:{})}}
@@ -132,7 +138,7 @@ function mundo(opts={},mutante) {
 }
 
 async function fluxo(mutante){
-  const opts={}
+  const opts={email:'cliente@example.org'}
   const w=mundo(opts,mutante),c=await w.ler()
   await Promise.all([w.andar(c),w.andar(c)])
   assert.equal(w.jobs.length,2,'um corte e uma ampliação')
@@ -220,7 +226,7 @@ async function reserva(){
 async function bytes(){
   const w=mundo()
   assert.equal(w.mod.preparar0101(w.email,'off'),undefined)
-  const cliente=w.mod.preparar0101('outside@example.invalid')
+  const cliente=w.mod.preparar0101('outside@example.invalid','internal')
   assert.equal(cliente,undefined)
   const original=execFileSync('git',['show','d660b6542:lib/cinematic/geminiNaEsteira2511.ts'],{encoding:'utf8'})
   const base=createOfflineLoader({globals:{AbortSignal},source:(f,s)=>f.endsWith('/geminiNaEsteira2511.ts')?original:s})
@@ -259,7 +265,7 @@ function tela(emenda){
     }
     visit(Espera3112({wait,photos:[],surface:'film'}))
     assert.equal(tags.some(t=>t.props.download||t.props.controls),false)
-    assert.ok(tags.some(t=>t.props.children===(wait.filming?'We spotted a mistake in this take. Filming it again.':'Your first cut. We are finishing it in full quality.')),'aviso de regravação')
+    assert.ok(tags.some(t=>t.props.children===(wait.filming?'We spotted a mistake in this take. Filming it again.':'The final film is sharper, with captions.')),'aviso de regravação')
     assert.ok(tags.some(t=>t.props.className==='ew-time'))
     assert.ok(tags.some(t=>t.type==='audio' && t.props.src===url('voice')))
     return tags.find(t=>t.type==='video').props
@@ -280,18 +286,44 @@ async function porta(){
   const w=mundo()
   const gen=read('app/api/generate-video-cinematic/route.ts')
   const trecho=gen.slice(gen.indexOf('      const usarTomada3112'),gen.indexOf('      const viaVidu = async'))
-  const code=ts.transpile('return (async()=>{let tentativa0101;'+trecho+';const prompt=tomada3112(texto);return entrada0101({...entrada,prompt})})()',
+  const code=ts.transpile('return (async()=>{let tentativa0101;'+trecho+';return entrada0101({...entrada,prompt:tomada3112(texto)})})()',
     {module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022})
-  const base={user:{email:w.email},entrada,disputa2912:true,hd1080_2412:false,estrelaAtiva:false,
+  const base={prompt:'A boat on the lake',user:{email:'outside@example.invalid'},entrada,disputa2912:true,hd1080_2412:false,estrelaAtiva:false,
     filmCompleteId:null,seriesParentVideoId0612:null,kidsPedidoAdmitido:false,faladoPedido2511:false,
     pistasAutor3112:[],cenaAutor3112:{lugar:'the lake'},umaTomada3112:w.load('@/lib/cinematic/cenaDoRoteirista3112').umaTomada3112,
     require:w.load,texto:['15-second vertical 9:16 film, 3 shots with hard cuts. The provided image is the first frame of shot 1.'+' Every hard cut advances the action.'.repeat(30),
       ...['0-6','6-10','10-15'].map((s,i)=>s+' s (shot '+(i+1)+', hard cut): A boat crosses the lake.')].join('\n')}
   const go=over=>Function(...Object.keys(base),code)(...Object.values({...base,...over}))
   assert.equal((await go({})).resolution,'360p')
-  for(const over of [{user:{email:'outside@example.invalid'}},{faladoPedido2511:true},{kidsPedidoAdmitido:true},
-    {estrelaAtiva:true},{seriesParentVideoId0612:'serie'},{entrada:{...entrada,duration:30}},{hd1080_2412:true},
-    {texto:'no shot'},{cenaAutor3112:null},{disputa2912:false}])assert.equal((await go(over)).resolution,'720p')
+  assert.equal((await go({user:{email:'outside@example.invalid'}})).resolution,'360p')
+  const {pistasDoRoteirista3112}=w.load('@/lib/cinematic/cenaDoRoteirista3112')
+  const roteiro={hasMarkers:true,segments:['opens the bag','closes the bag','puts it down'].map(v=>({
+    pexelsQuery:'The man in a green coat '+v+', in a small room with a red brick wall behind the door',voiceover:'A man.'}))}
+  const pistas=over=>pistasDoRoteirista3112({segundos:15,classico:true,narrado:true,...over},roteiro)
+  assert.ok(pistas({}))
+  const horizontal=w.load('@/lib/cinematic/kling4Reserva16x9_0612')
+  assert.match(gen,/typeof entrada0101 === 'function' && reservaK416x9_0612\) g16x9.entrada/)
+  const interno=createOfflineLoader({source:modoRascunho('internal')})
+  for(const [nome,over] of [
+    ['30 s ou mais',{entrada:{...entrada,duration:30}}],
+    ['filme falado',{faladoPedido2511:true}],
+    ['desenho infantil',{kidsPedidoAdmitido:true}],
+    ['menor',{prompt:'A ten-year-old child takes a bus to school.'}],
+    ['foto própria',{cenaAutor3112:pistas({foto:true})}],
+    ['estrela',{estrelaAtiva:true}],
+    ['série',{seriesParentVideoId0612:'serie'}],
+    ['romance',{cenaAutor3112:pistas({romance:true})}],
+    ['b-roll',{cenaAutor3112:pistas({broll:true})}],
+    ['hollywood',{cenaAutor3112:pistas({hollywood:true})}],
+    ['16:9',{disputa2912:horizontal.kling4Reserva16x9Ligada0612(horizontal.KLING4_16X9_RESERVA_0612,false),entrada:{...entrada,aspect_ratio:'16:9'}}],
+    ['três cortes',{texto:'15-second vertical 9:16 film, 3 shots with hard cuts.'}],
+    ['1080p',{hd1080_2412:true}],
+    ['sem reserva',{disputa2912:false}],
+  ]){
+    const antes=await go({...over,require:interno}),depois=await go(over)
+    assert.equal(depois.resolution,'720p',nome)
+    assert.equal(JSON.stringify(depois),JSON.stringify(antes),nome)
+  }
 }
 const cena={lugar:'The platform',pistas:['She walks, The platform','She turns, The platform','She leaves, The platform']}
 const original={...entrada,image_urls:[url('foto')],prompt:'15-second vertical 9:16 film in ONE single continuous shot, with no cuts at all.\n0-5 s: She walks.\n5-10 s: She turns.\n10-15 s: She leaves.'}
@@ -477,6 +509,16 @@ console.log('OK espera, narração, 5 segundos, recarga, tomada única e exclus�
 await bytes()
 console.log('OK envio e cliente byte a byte')
 await fluxo()
+for(const [recusas,aguardar,qt,escolha] of [
+  [[429],'1',2,'up'],[[429,429],'1',2,'g1'],[[429],'70',1,'g1'],[[0],'1',1,'g1'],[[503],'1',1,'g1'],[[422],'1',1,'g1'],
+]){
+  const w=mundo({email:'cliente@example.org',recusas,aguardar,status:'COMPLETED'})
+  await tres(w)
+  assert.equal(await concluir(w),url(escolha))
+  assert.equal(w.jobs.filter(([p])=>p.includes('trim-video')).length,1)
+  assert.equal(w.jobs.filter(([p])=>p.includes('/upscale')).length,qt)
+  assert.equal(w.custos.length,1)
+}
 let soltar
 const cortando=mundo({pausa:new Promise(resolve=>{soltar=resolve})})
 const iniciado=cortando.andar()
@@ -523,7 +565,7 @@ async function ponta(){
     const cena=r.pedidos.find(p=>p.url.includes('queue.fal.run/google/gemini'))
     const corpo=typeof cena?.corpo==='string'?JSON.parse(cena.corpo):cena?.corpo
     assert.match(corpo.prompt,/ONE single continuous shot/)
-    return [corpo,r.claim.find(x=>x.name==='cinematic_submission_claim').metadata.response]
+    return [corpo,r.claim.find(x=>x.name==='cinematic_submission_claim').metadata.response,r]
   }
   const [casa,nascimento]=await gravar(mundo().email)
   assert.equal(casa.resolution,'360p')
@@ -535,13 +577,14 @@ async function ponta(){
   assert.equal(contexto.split('\n').length,4)
   assert.ok(contexto.includes(mesmaSala) && contexto.includes('grips stems'))
   assert.doesNotMatch(contexto,/arranges every stem|He ducks as/)
-  const [fora,pedido]=await gravar('cliente@example.org')
-  const base=new Map(['app/api/generate-video-cinematic/route.ts',arquivo].map(f=>[f,execFileSync('git',['show','f9b37cddc:'+f],{encoding:'utf8',maxBuffer:5e6})]))
-  const [clienteMain,registroMain]=await gravar('cliente@example.org',(f,s)=>base.get(f)??s)
+  const [fora,pedido]=await gravar('cliente@example.org',modoRascunho('internal'))
+  const base=execFileSync('git',['show','b535111c9:'+arquivo],{encoding:'utf8'})
+  const [clienteMain,registroMain]=await gravar('cliente@example.org',(f,s)=>f===arquivo?base:s)
   assert.equal(JSON.stringify(fora),JSON.stringify(clienteMain))
   assert.equal(JSON.stringify(pedido.scene_fal_inputs),JSON.stringify(registroMain.scene_fal_inputs))
-  assert.equal(fora.resolution,'720p')
   assert.equal(pedido.kling4_trial.motor_2912?.rascunho_0101,undefined)
+  const [aberto,,r]=await gravar('cliente@example.org')
+  assert.equal(await provarRascunho(r,aberto,fora),true)
 }
 await ponta()
 console.log('OK rota de geração com conta interna e externa')

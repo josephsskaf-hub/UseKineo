@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
-import { modos0101, desligado0101, mainDesligada0101, idadeDeHoje } from './test-support/modos-historia-0101.mjs'
+import { modos0101, desligado0101, mainDesligada0101 } from './test-support/modos-historia-0101.mjs'
 
 const mod = 'lib/historia3112.ts', rota = 'app/api/generate-script/route.ts'
 const atual = desligado0101(mod,readFileSync(mod, 'utf8').replaceAll('\r',''))
@@ -22,7 +22,7 @@ const globals = { AbortController, AbortSignal, setTimeout, clearTimeout }
 const dependencias = createOfflineLoader({globals})
 const mocks = Object.fromEntries([...fonte.matchAll(/from '(\.\/[^']+)'/g)].map(([,id])=>[id,dependencias('lib/'+id.slice(2))]))
 const carregar = (codigo = fonte, relogio = {}) => createOfflineLoader({ globals:{...globals,...relogio}, mocks, source: (f,t) => f === mod ? codigo : t })(mod)
-const main = idadeDeHoje(execFileSync('git',['show','3ae6818dd:'+mod],{encoding:'utf8'}).replaceAll('\r',''), atual)
+const main = execFileSync('git',['show','3ae6818dd:'+mod],{encoding:'utf8'}).replaceAll('\r','')
 const okIdeia = '{"kind":"story","minor":false}', okHistoria = '{"minor":false}'
 const modelo = (escrever,entrada=async()=>okIdeia,saida=async()=>okHistoria) => async (c,...args) => {
   const nome=c.response_format.json_schema.name
@@ -214,8 +214,9 @@ async function primeira(h,min) {
 for(const min of [34,40]) assert.deepEqual(await primeira(H,min),await primeira(daMain,min))
 const janelaFiel = `      // A reserva pode chegar antes da dupla. A janela conta desde a largada e nunca renova o prazo do pedido.
       const janela = escritorFiel0101(pedido.casa) ? Math.max(0, tetoDupla(pedido) - (Date.now() - inicio)) : 0
+      const limite = pedido.longa ? Math.max(0, 16_000 - (Date.now() - (pedido.inicioDaRota ?? inicio))) : toleranciaMs + janela
 `
-assert.equal(atual.slice(atual.indexOf('export async function disputar3112')).replace(janelaFiel,'').replace('toleranciaMs + janela','toleranciaMs'),main.slice(main.indexOf('export async function disputar3112')))
+assert.equal(atual.slice(atual.indexOf('export async function disputar3112')).replace(janelaFiel,'').replace('resolve(null), limite','resolve(null), toleranciaMs'),main.slice(main.indexOf('export async function disputar3112')))
 console.log('OK pedidos iniciais e roteiro byte a byte, disputa fora da janela fiel igual a 3ae6818dd')
 
 async function segundaVolta(h) {
@@ -428,7 +429,6 @@ const publico=sala('public'), fora={id:contaSol,email:'outside@example.org'}
 {
   const arquivos=[rota,mod,'lib/cinematic/falaLongaGratis2212.ts']
   const original=new Map(arquivos.map(f=>[f,execFileSync('git',['show','d72322e2a:'+f],{encoding:'utf8',maxBuffer:5e6})]))
-  original.set(mod,idadeDeHoje(original.get(mod).replaceAll('\r',''),atual))
   const antes=sala('public',(f,t)=>original.get(f)??t)
   const desligado=sala('public',desligado0101)
   const comparar=async (fn,op)=>{

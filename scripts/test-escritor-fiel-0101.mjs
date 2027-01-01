@@ -3,12 +3,12 @@ import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
-import { modos0101, idadeDeHoje } from './test-support/modos-historia-0101.mjs'
+import { modos0101 } from './test-support/modos-historia-0101.mjs'
 
 const mod = 'lib/historia3112.ts'
 const arquivo = readFileSync(mod, 'utf8').replaceAll('\r', '')
 const atual = modos0101('internal')(mod, arquivo)
-const antes = idadeDeHoje(execFileSync('git', ['show', '3add37f78:' + mod], { encoding: 'utf8' }).replaceAll('\r', ''), arquivo)
+const antes = execFileSync('git', ['show', '3add37f78:' + mod], { encoding: 'utf8' }).replaceAll('\r', '')
 const dependencias = createOfflineLoader({ source: modos0101('off') })
 const mocks = Object.fromEntries([...atual.matchAll(/from '(\.\/[^']+)'/g)].map(([,id]) => [id, dependencias('lib/' + id.slice(2))]))
 const ideia = "An old man secretly shovels the snow from his neighbor's path every morning. Today his own path is already clear."
