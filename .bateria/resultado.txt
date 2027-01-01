@@ -1,0 +1,89 @@
+execucao 53121679988 · tipos success · montagem success
+
+## RESUMO
+total 13 · verdes 9 · novos 4 · vermelhos nos dois 0 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-cena-do-roteirista-3112.mjs
+test-som-de-cena-0101.mjs
+test-escritor-fiel-0101.mjs
+test-historia-3112.mjs
+
+## NOS_DOIS
+nenhum
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
+
+## test-cena-do-roteirista-3112.mjs
+PASS mutantes de abertura
+PASS tomada 21 mutantes
+
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Diferença no byte 17214
+ a step.\" If someone arrives, have them walk in from the edge of the frame; everyone stays in frame until the end.","image_url":"https://v3.fal.media/files/opening-6.jpg","duration":15
+ a step.\" If someone arrives, have them walk in from the edge of the frame, with the hair, build and clothes written for them; everyone stays in frame until the end.","image_url":"http
+    at comparar (file:///home/runner/work/UseKineo/UseKineo/scripts/test-cena-do-roteirista-3112.mjs:166:12)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-cena-do-roteirista-3112.mjs:290:3 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: undefined,
+  expected: undefined,
+  operator: 'fail',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-som-de-cena-0101.mjs
+se to the door. Story beat (off-screen narrator voice-over added later; nobody on screen says these words and every mouth stays closed; never shown as text): \\"Then the boxer takes it to the door and waits for the bell.\\"\\n9-15 s: still the same shot, Final shot, in continuous motion: the camera moves through the scene while the light visibly changes, and the action completes on screen. The boxer puts the rose on the step. Story beat (off-screen narrator voice-over added later; nobody on screen says these words and every mouth stays closed; never shown as text): \\"The bell rings and the boxer finally puts the rose on the step.\\" If someone arrives, have them walk in from the edge of the frame, with the hair, build and clothes written for them and never those of <IMAGE_REF_0>; everyone stays in frame until the end.","image_urls":["https://v3.fal.media/files/opening.jpg"],"duration":15,"resolution":"720p","aspect_ratio":"9:16"}',
+  expected: '{"prompt":"15-second vertical 9:16 photoreal film in ONE single continuous shot, with no cuts at all. REFERENCES: <IMAGE_REF_0> is The old boxer. Keep the same setting and light throughout: a narrow flower shop with a bare brick wall behind the counter, under warm ceiling bulbs. There is only ONE boxer in the film. Keep the same appearance, proportions, outfit and style. No dialogue, on-screen text or subtitles. Off-screen narration only, mouths stay closed. Follow the story literally. Keep absent characters off screen until they arrive. Anything that falls or is put down stays exactly where it lands until somebody moves it; nothing appears twice. The camera never cuts and never jumps: it drifts slowly sideways, moves closer to the action, then eases back.\\n0-5 s: The old boxer in a green apron picks up a rose from the basket. Story beat (off-screen narrator voice-over added later; nobody on screen says these words and every mouth stays closed; never shown as text): \\"The old boxer picks up a red rose from the basket every morning.\\"\\n5-9 s: still the same shot, The same boxer carries a red rose to the door. Story beat (off-screen narrator voice-over added later; nobody on screen says these words and every mouth stays closed; never shown as text): \\"Then the boxer takes it to the door and waits for the bell.\\"\\n9-15 s: still the same shot, Final shot, in continuous motion: the camera moves through the scene while the light visibly changes, and the action completes on screen. The boxer puts the rose on the step. Story beat (off-screen narrator voice-over added later; nobody on screen says these words and every mouth stays closed; never shown as text): \\"The bell rings and the boxer finally puts the rose on the step.\\" If someone arrives, have them walk in from the edge of the frame; everyone stays in frame until the end.","image_urls":["https://v3.fal.media/files/opening.jpg"],"duration":15,"resolution":"720p","aspect_ratio":"9:16"}',
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-escritor-fiel-0101.mjs
+    101, 102, 102, 111, 114, 116,  34,  58,  34, 110, 111, 110,
+    101,  34,  44,  34, 109,  97, 120,  95,  99, 111, 109, 112,
+    108, 101, 116, 105, 111, 110,  95, 116, 111, 107, 101, 110,
+    115,  34,  58,  54,  48,  44,  34, 114, 101, 115, 112, 111,
+    110, 115, 101,  95, 102, 111, 114, 109,  97, 116,  34,  58,
+    123,  34, 116, 121,
+    ... 13579 more items
+  ],
+  expected: Buffer(13281) [Uint8Array] [
+     91,  91,  91, 123,  34, 109, 111, 100, 101, 108,  34,  58,
+     34, 103, 112, 116,  45,  54,  45, 108, 117, 110,  97,  34,
+     44,  34, 114, 101,  97, 115, 111, 110, 105, 110, 103,  95,
+    101, 102, 102, 111, 114, 116,  34,  58,  34, 110, 111, 110,
+    101,  34,  44,  34, 109,  97, 120,  95,  99, 111, 109, 112,
+    108, 101, 116, 105, 111, 110,  95, 116, 111, 107, 101, 110,
+    115,  34,  58,  54,  48,  44,  34, 114, 101, 115, 112, 111,
+    110, 115, 101,  95, 102, 111, 114, 109,  97, 116,  34,  58,
+    123,  34, 116, 121,
+    ... 13181 more items
+  ],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-historia-3112.mjs
+strange reason behind what we see. Something a person could really do. Never a general feeling.\\nobject: the one thing the story turns on.\\nl1, l2, l3: 11 to 15 words each, 36 to 42 words together. Write them in the language named in LANGUAGE, as a native speaker would say it out loud. Write every other field in English.\\nl1: the character does something that does not add up.\\nl2: it gets stranger, or somebody gets it wrong. Do not explain.\\nl3: the secret walks in: one action or one arrival that answers l1. Nothing after it.\\nTell it like a person telling a friend: present tense, short words, a little humor or tenderness, no poetry. Keep the role the idea gives (\\"the baker\\"); no invented names.\\nMost secrets are about people. Do not bring in an animal unless the idea has one.\\nFilmable: one place, one or two objects, simple actions. Nothing that must be read on screen: no letters, notes, names, labels, signs or dates, unless the idea has them. No children, sons or daughters unless the idea has them. Things behave as in real life unless the idea is fantasy.\\nOne unbroken moment: the camera runs for fifteen seconds without a single cut, so the three lines happen one right after the other, here and now. A line may mention a habit (\\"every night\\"), but nobody jumps to later, that night, at dawn or the next day.\\nNothing vanishes, appears, breaks, fills or finishes by itself: when something is taken, eaten, moved or repaired, one of the shots shows who does it.\\nBodies move: in every shot somebody crosses the place, or lifts, carries, throws, opens, pours or puts down something. Nobody only waits, stares, listens or thinks.\\nNever name the meaning. Do not use: symbol, honor, legacy, memory, tradition, eternal, hope, reminder, history, past, silence, echo, forgotten, timeless, love. No question marks.\\nplace: the one place where all three shots happen, what stands behind the character there, and its light, 10 to 14 words. It never changes. No mirrors, shop windows, lit screens or glass walls.\\ns1, s2, s3: what the camera sees in each shot, 8 to 14 words each: who (same looks every time), doing what. Do not describe the place or the light again. Whoever arrives comes in from the side of the picture and looks different from the first one: say their hair or build and one piece of clothing in another colour.\\nIn s3, show who performs l3's final action and how.\\n\\nExamples of the level we want (never reuse their plots):\\nIDEA: A woman sets two plates every night\\nwhy: Her upstairs neighbor is too proud to say he has nothing to eat.\\nl1: She lives alone, but every single night she cooks for two and sets two plates.\\nl2: Then she burns the rice on purpose and complains about it loudly through the ceiling.\\nl3: The old man upstairs comes down, grumbling, sits in his usual chair and finishes all of it.\\nIDEA: A tailor makes a coat nobody orde`... 4167 more characters,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
