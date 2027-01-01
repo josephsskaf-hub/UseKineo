@@ -36,7 +36,7 @@ export function decidir0101(valor: unknown, segundos: number): Decisao0101 | nul
   if (valor === 'falha_leitura' || valor === 'desfeito') return { narration: 'keep', captions: 'keep', motivo: valor }
   const pedido = leituraValida0101(valor)
   if (!pedido || (pedido.narration === 'keep' && pedido.captions === 'keep')) return null
-  if (pedido.narration === 'none' && segundos !== 15) return { narration: 'keep', captions: 'none', motivo: 'duracao' }
+  if (pedido.narration === 'none' && segundos !== 15) return { narration: 'keep', captions: pedido.captions, motivo: 'duracao' }
   return { ...pedido, captions: 'none', motivo: 'pedido' }
 }
 

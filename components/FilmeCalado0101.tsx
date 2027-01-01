@@ -38,7 +38,7 @@ async function consultar(ideia: string, generationId: string, fechar = false) {
 
 type Resposta = Leitura0101 | 'desfeito' | 'falha_leitura' | null
 type Filme = { generationId: string; ideia: string; escolha: Promise<Resposta>; pendente: boolean }
-type Revisao = { frase: 0 | 1 | 2; concluir: (desfeito: boolean) => void }
+type Revisao = { frase: string; concluir: (desfeito: boolean) => void }
 export function useFilmeCalado0101(idioma: MenuLanguage) {
   const ultima = useRef<Filme | null>(null)
   const [revisao, mostrar] = useState<Revisao | null>(null)
@@ -50,7 +50,10 @@ export function useFilmeCalado0101(idioma: MenuLanguage) {
     if (!leitura) return 'falha_leitura'
     const d = decidir0101(leitura, segundos)
     if (!d || ultima.current !== filme || !atual()) return null
-    const frase = d.motivo === 'duracao' ? 2 : d.narration === 'none' ? 0 : 1
+    const frases = texto[idioma]
+    // A duração só segura o narrador. Quem não falou de legenda continua com ela.
+    const frase = d.motivo !== 'duracao' ? frases[d.narration === 'none' ? 0 : 1]
+      : d.captions === 'none' ? frases[2] : frases[2].replace(/^[^.।۔]+[.।۔]\s*/u, '')
     desfazer(false)
     return new Promise(resolve => mostrar({ frase, concluir: undo => {
       mostrar(null)
@@ -78,7 +81,7 @@ export function useFilmeCalado0101(idioma: MenuLanguage) {
   }
   const tela = revisao && <main className="fluxo-filme mx-auto max-w-2xl px-5 py-10" dir="auto">
     <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border p-4" style={{ background: 'var(--surface)' }}>
-      <span role="status" className="font-semibold">{desfeito ? normal : texto[idioma][revisao.frase]}</span>
+      <span role="status" className="font-semibold">{desfeito ? normal : revisao.frase}</span>
       {!desfeito && <button type="button" className="min-h-11 underline underline-offset-4" onClick={() => desfazer(true)}>{voltar}</button>}
     </div>
     <button type="button" className="mt-4 rounded-full px-5 py-3 font-bold" style={{ background: 'var(--accent)', color: 'var(--on-accent)' }}
