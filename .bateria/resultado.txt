@@ -1,0 +1,77 @@
+execucao 53068875876 · tipos success · montagem success
+
+## RESUMO
+total 76 · verdes 51 · novos 1 · vermelhos nos dois 24 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-credito-por-segundo-2612.mjs
+
+## NOS_DOIS
+test-modelos-openai-inventario-1410.mjs
+test-filme-rapido-1710.mjs
+test-compra-sem-login-2026-10-06.mjs
+test-clipe-gratis-regiao-2026-10-05.mjs
+test-pacote2-precos-2026-10-05.mjs
+test-restauracao-2026-09-09.mjs
+test-sistema-de-compra-2026-09-08.mjs
+test-e4-saida-b-cota-seedance-2026-09-29.mjs
+test-decisoes-preco-3110.mjs
+test-ads-v2-servidor-2026-09-28.mjs
+test-caixa-presente-0511.mjs
+test-escritor-teto-blocos-0912.mjs
+test-motor-15s-1510.mjs
+test-autopilot-lite-2026-09-16.mjs
+test-brasil-volta-2026-10-03.mjs
+test-motores-pausados-2026-09-15.mjs
+test-regiao-filme-199-1011.mjs
+test-saida-regiao-2026-10-07.mjs
+test-avatar-estorno-2010.mjs
+test-dominios-descartaveis-2026-09-27.mjs
+test-filme-gratis-por-pais-2026-09-29.mjs
+test-k4-faixa-teto-0511.mjs
+test-regua-35-60-90-1410.mjs
+test-seedance-15s-2026-09-29.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+test-e4-saida-b-cota-seedance-2026-09-29.mjs
+   ✗ região PK: sem filme e sem clipe, evento de exclusão sem concessão
+   ✗ contraprova com o clipe ligado só no simulador PK
+   ✗ região IN: sem filme e sem clipe, evento de exclusão sem concessão
+   ✗ contraprova com o clipe ligado só no simulador IN
+   ✗ região NG: sem filme e sem clipe, evento de exclusão sem concessão
+   ✗ contraprova com o clipe ligado só no simulador NG
+   ✗ cadastro novo de US: trial concedido (# cr)
+   ✗ cadastro novo de ES: trial concedido (# cr)
+   ✗ cadastro novo de GB: trial concedido (# cr)
+   ✗ cadastro novo de BR: trial concedido (# cr)
+   ✗ cadastro novo de MX: trial concedido (# cr)
+   ✗ cadastro novo de país nulo: trial concedido (# cr)
+test-saida-regiao-2026-10-07.mjs
+   ✗ (#–#) cadastro EXECUTADO: PK ganha clipe + filme; US/sem país vão ao teste; #º login e pedido concorrente nada; descartável e digital estourada → blocked; o filme queima a vaga do aparelho → PK não virou region_paid_on
+
+## AUSENTES
+nenhum
+
+## test-credito-por-segundo-2612.mjs
+ok regra (13 contraprovas)
+ok custo (5 contraprovas)
+ok caixa (0 contraprovas)
+ok leitura (14 contraprovas)
+ok trilhos (0 contraprovas)
+ok assinatura (13 contraprovas)
+ok banco (0 contraprovas)
+ok pedido (0 contraprovas)
+ok chamadores (9 contraprovas)
+FALHOU gratis: AssertionError [ERR_ASSERTION]: disposable_email |  | false !== true |  |     at <anonymous> (/home/runner/work/UseKineo/UseKineo/scripts/test-credito-por-segundo-2612.mjs:742:170) |     at async <anonymous> (/home/runner/work/UseKineo/UseKineo/scripts/test-credito-por-segundo-2612.mjs:870:21)
+ok telas (15 contraprovas)
+1 problema(s)
+
+Warning: React.jsx: type is invalid -- expected a string (for built-in components) or a class/function (for composite components) but got: <Fragment />. Did you accidentally export a JSX literal instead of a component?
+Warning: React.jsx: type is invalid -- expected a string (for built-in components) or a class/function (for composite components) but got: <Fragment />. Did you accidentally export a JSX literal instead of a component?
+Warning: React.jsx: type is invalid -- expected a string (for built-in components) or a class/function (for composite components) but got: <Fragment />. Did you accidentally export a JSX literal instead of a component?
+Warning: React.jsx: type is invalid -- expected a string (for built-in components) or a class/function (for composite components) but got: <Fragment />. Did you accidentally export a JSX literal instead of a component?
+Warning: React.jsx: type is invalid -- expected a string (for built-in components) or a class/function (for composite components) but got: <Fragment />. Did you accidentally export a JSX literal instead of a component?
+Warning: React.jsx: type is invalid -- expected a string (for built-in components) or a class/function (for composite components) but got: <Fragment />. Did you accidentally export a JSX literal instead of a component?
