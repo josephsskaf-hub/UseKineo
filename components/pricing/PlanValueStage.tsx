@@ -71,6 +71,7 @@ export interface PlanValueCardProps {
   save?: ReactNode
   paidNotice?: string
   paypal?: ReactNode
+  filmNotice?: ReactNode
   extra?: ReactNode
   /** O que vem incluso, uma frase por item (a página monta: marca d'água, uso comercial, armazenamento…). */
   included: string[]
@@ -168,6 +169,7 @@ export function PlanValueCard(props: PlanValueCardProps) {
       {props.paidNotice ? <p className="pv-note" lang="en">{props.paidNotice}</p> : <>
         <button type="button" className={props.selected ? 'pv-cta pv-cta-pop' : 'pv-cta'} disabled={props.ctaDisabled} aria-pressed={props.selected} onClick={e => { e.stopPropagation(); if (props.selected || props.directBuy) props.onBuy(); else props.onSelect() }}>{props.selected || props.directBuy ? props.ctaLabel : `Select ${props.name}`}</button>
         {props.paypal}
+        {props.filmNotice}
       </>}
       <PlanFilmExample tier={props.tier} />
       <details className="pv-compact-details" onClick={e => e.stopPropagation()}>
@@ -244,6 +246,7 @@ export function PlanValueCard(props: PlanValueCardProps) {
             {props.selected || props.directBuy ? props.ctaLabel : `Select ${props.name}`}
           </button>
           {props.paypal}
+          {props.filmNotice}
         </>}
         {props.save ? <p className="pv-save">{props.save}</p> : null}
         {props.extra && !props.paidNotice ? <div className="pv-extra">{props.extra}</div> : null}

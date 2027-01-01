@@ -70,11 +70,12 @@ module.exports = async function provaDoPainel() {
   assert.equal(await enviar(fechou, { seconds: -1 }), false)
   const clique = 'film15_full_offer_clicked'
   const eventosDaPorta = [clique, abriu, 'film15_door_pay_clicked', fechou]
+  const comparacao = ['film15_plans_viewed', 'checkout_cancelled']
   const aceitou = 'kineo_consent=v1.granted'
   for (const [gpc, cookie] of [['1', null], ['1', aceitou], [null, 'kineo_consent=v1.denied']]) {
     if (gpc) headers.set('sec-gpc', gpc)
     if (cookie) headers.set('cookie', cookie)
-    for (const nome of eventosDaPorta) {
+    for (const nome of [...eventosDaPorta, ...comparacao]) {
       assert.equal(await enviar(nome, { seconds: 7 }), false, nome + ' bloqueado')
       assert.equal(salvos.length, 0, nome + ' sem gravação')
     }
@@ -97,7 +98,14 @@ module.exports = async function provaDoPainel() {
   salvos.length = 0
   POST = original
   headers.delete('sec-gpc')
-  console.log('Porta · GPC, GPC com aceite anterior e recusa bloqueiam os quatro eventos. Sem a guarda GPC, quatro gravações indevidas.')
+  for (const nome of comparacao) {
+    assert.equal(await enviar(nome, { source_screen: '/studio/film-ready' }), true)
+    assert.equal(salvos.at(-1).metadata.source_screen, '/studio/film-ready')
+    assert.equal(await enviar(nome, { source_screen: '/library?private=sigilo' }), true)
+    assert.doesNotMatch(JSON.stringify(salvos), /sigilo/)
+  }
+  salvos.length = 0
+  console.log('Porta · GPC, recusa e origem da comparação e da volta conferidos.')
   for (const nome of ['checkout_started', 'payment_success', 'film15_door_photo_set', 'film15_door_photo_slot']) {
     assert.equal(await enviar(nome), false)
   }

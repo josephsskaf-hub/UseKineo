@@ -13,7 +13,8 @@ import { openFilmCheckout } from '@/lib/growth/openFilmCheckout2312'
 import { filmSaveError } from '@/lib/growth/filmSaveError'
 import { portaCheckoutHref, portaFilmTitle } from '@/lib/growth/portaCheckout2912'
 import { portaCopy } from '@/lib/growth/portaCopy2912'
-import { portaOferta, portaTime } from '@/lib/growth/portaOferta2912'
+import { filmPlanCopy } from '@/lib/growth/filmPlanCopy0101'
+import { monthlyFilms, nextMonthlyDate, portaOferta, portaTime } from '@/lib/growth/portaOferta2912'
 import type { RegraDoCredito } from '@/lib/credits/regraDoCredito2701'
 import type { EstadoDaContinuacao } from './ContinuacaoDoFilme'
 import type { useSameFilmQuote } from './useSameFilmQuote'
@@ -31,6 +32,8 @@ export default function PortaDoFilme({ videoId, seconds, texto, quote, regra, af
   const he = language === 'he'
   const rtl = interfaceLanguageIsRtl(language)
   const t = portaCopy(language)
+  const plan = filmPlanCopy(language)
+  const [short, long] = monthlyFilms('starter', regra)
   const labels = { ...sameFilmCopy(language, quote.region, quote.currency, 0, regra), ...t }
   const pictures = usePortaFotos(videoId, texto.state === 'ready')
   const { cover, photos, loaded, count } = pictures
@@ -43,6 +46,7 @@ export default function PortaDoFilme({ videoId, seconds, texto, quote, regra, af
   // The ending only begins here, as on the waiting screen. How it closes is for the film.
   const lines = texto.scenes.map((line, i) => i === texto.scenes.length - 1 ? comecoDoFinal3112(line) : line)
   const confirmed = quote.confirmed && !!quote.currency
+  const renewalDate = confirmed && nextMonthlyDate(quote.nowMs, language)
   const discounted = confirmed && quote.remaining() > 0
   const price = portaOferta(quote.currency ?? 'usd', quote.region, discounted ? quote.percentOff : 0, regra)
   const isolate = (money: string) => rtl ? '\u2066' + money + '\u2069' : money
@@ -139,7 +143,7 @@ export default function PortaDoFilme({ videoId, seconds, texto, quote, regra, af
       <button type="button" ref={trigger} className="pf-open" aria-haspopup="dialog" data-cta-primario="" onClick={open}>
         {he ? `יצירת הסרט באורך ${length} שניות` : button}
       </button>
-      <PayPalNotice door />
+      {paypal && <PayPalNotice door />}
       <dialog className="pf-door" ref={dialog} aria-labelledby={heading} onClose={closed} onCancel={stopCheckout}
         onClick={e => { if (e.target === e.currentTarget) close() }}>
         <div className="pf-inner">
@@ -165,7 +169,7 @@ export default function PortaDoFilme({ videoId, seconds, texto, quote, regra, af
           {texto.state === 'ready' && <ol className="pf-scenes">
             {lines.map((line, i) => <li key={i} data-photo={!!loaded[i]}>
               {loaded[i] && <img alt="" src={loaded[i]!} referrerPolicy="no-referrer" onError={() => pictures.onError(i)} />}
-              <div><small><bdi>0{i + 1}</bdi> {scenes[i]}</small><p dir="auto">{line}</p></div>
+              <div><small><bdi>0{i + 1}</bdi> {scenes[i]}</small><p dir="auto" title={line}>{line}</p></div>
             </li>)}
           </ol>}
 
@@ -174,6 +178,11 @@ export default function PortaDoFilme({ videoId, seconds, texto, quote, regra, af
               <p className="pf-film">{t.film}</p>
               {price.extra && <p>{t.extra}</p>}
               <div className="pf-terms" aria-live="polite">{!terms && <bdi>{labels.plan}</bdi>}{billing}</div>
+              {renewalDate && <p className="pf-date">{plan.renews} <bdi>{renewalDate}</bdi></p>}
+              <div className="pf-capacity">
+                <span>{plan.capacity}</span>
+                <strong><bdi dir="ltr">{short}</bdi> {plan.or} <bdi dir="ltr">{long}</bdi></strong>
+              </div>
               <p className="pf-keep">{t.keep}</p>
               <p className="pf-refund">{t.refund}</p>
             </div>
@@ -184,7 +193,7 @@ export default function PortaDoFilme({ videoId, seconds, texto, quote, regra, af
               </button>
               {paypal && confirmed && (quote.currency === 'usd' || paypal.usdFirst) && <PayPalButton audience={paypal} tier="starter" billing="monthly"
                 rule={regra} first={price.first} full={price.monthly} video={videoId} disabled={paying} />}
-              <a href={portaCheckoutHref(videoId, language, true)} onClick={stopCheckout}>{labels.plans}</a>
+              <a href={portaCheckoutHref(videoId, language, true)} onClick={stopCheckout}>{plan.compare}</a>
             </div>
           </footer>
         </div>

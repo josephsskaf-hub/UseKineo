@@ -17,13 +17,15 @@ export async function GET(req: NextRequest) {
     if (!intent) return reply({ state: 'unavailable' }, 404)
     const status = await filmCompleteStatus(db, intent)
     if (status.state !== 'awaiting_payment') return reply(status)
-    // Whoever left payment sees the same offer again: it needs this account's own id (first month's price) and the length of their free film.
-    // Only for an account that pays for nothing.
-    const [{ data: film }, { data: conta }] = await Promise.all([
-      db.from('videos').select('duration').eq('id', intent.sourceVideoId).eq('user_id', user.id).maybeSingle(),
+    // A saved intent can outlive the source video. Use the current owner's completed file.
+    const [{ data: film, error: filmError }, { data: conta }] = await Promise.all([
+      db.from('videos').select('duration, title, thumbnail_url, video_url').eq('status', 'completed').eq('id', intent.sourceVideoId).eq('user_id', user.id).maybeSingle(),
       db.from('profiles').select('plan, has_paid').eq('id', user.id).maybeSingle(),
     ])
     if (!conta || !isNonPayingAccount({ plan: conta.plan, hasPaid: conta.has_paid })) return reply(status)
-    return reply({ ...status, actor: user.id, sourceSeconds: Number(film?.duration) > 0 ? Number(film?.duration) : null })
+    if (filmError) return reply({ state: 'unavailable' }, 503)
+    if (!film || typeof film.video_url !== 'string' || !film.video_url.startsWith('https://')) return reply({ state: 'unavailable' }, 404)
+    return reply({ ...status, actor: user.id, sourceVideoUrl: film.video_url, sourceTitle: film.title, sourcePoster: film.thumbnail_url,
+      sourceSeconds: Number(film.duration) > 0 ? Number(film.duration) : null })
   } catch { return reply({ state: 'unavailable' }, 503) }
 }
