@@ -11516,14 +11516,22 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
       // KINEO-ACAO-INTEIRA-NO-GEMINI-2412 — o fim da ação que o teto de 512 do Kling 4 cortou volta só ao texto do Gemini, com a mesma limpeza de nomes dos planos.
       // Plano escrito à mão e personagem fixo ficam como estão; a reserva do Kling 4 (wire.input) não muda. (typeof: as fatias dos guardiões)
       const acaoInteira2412: { planos: number[] } = { planos: [] }
+      // A cena escrita pelo autor vai inteira ao motor. Os outros roteiros seguem a regra de sempre, logo abaixo.
+      const limparNomes0101 = (p: string) => {
+        const q = papel2511 ? papel2511(p) : p
+        const contexto = [...e.prompts, ...(e.timing?.voiceovers ?? []), ...(typeof classicScenePrompts === 'undefined' ? [] : classicScenePrompts)].join('\n')
+        return typeof semFamosoNoTextoDoMotor2511 === 'function' ? semFamosoNoTextoDoMotor2511(q, { contexto, ordem: [ru?.nomes?.[0], ru?.segundo?.nomes?.[0]] }) : q
+      }
+      const cenaDoAutor0101 = (texto: string) => typeof pistasAutor3112 !== 'undefined' && pistasAutor3112 &&
+        typeof cenaAutor3112 !== 'undefined' && cenaAutor3112 && typeof cenasInteiras0101 === 'function'
+        ? cenasInteiras0101(texto, cenaAutor3112, limparNomes0101) : null
       const comAcaoInteira2412 = (texto: string): string => {
-        const autor0101 = typeof pistasAutor3112 !== 'undefined' && pistasAutor3112 && typeof cenasInteiras0101 === 'function' ? cenaAutor3112 : null
-        if (!autor0101 && (typeof acaoInteiraNoGemini2412 !== 'function' || typeof classicScenePrompts === 'undefined' || (e.timing?.manualShots === true && (typeof planScenes === 'undefined' || planScenes.length > 0 || body.globalStyle !== undefined) /* MARCADOR-SEM-ACAO-2712 — só a cena que a pessoa editou na tela fica como está; o roteiro com marcadores de busca não é plano escrito à mão */ && !(typeof fielAoPedido2612 !== 'undefined' && fielAoPedido2612 && elencoDoPlano2612().some((x) => x.canonica.includes(DO_PEDIDO_2612)))) || e.timing?.fixedCharacter)) return texto // KINEO-FICHA-FIEL-2612: a ficha inteira ocupa mais do plano curto; a ação escrita pelo autor também volta inteira
+        const doAutor = cenaDoAutor0101(texto)
+        if (doAutor !== null) return doAutor
+        if (typeof acaoInteiraNoGemini2412 !== 'function' || typeof classicScenePrompts === 'undefined' || (e.timing?.manualShots === true && (typeof planScenes === 'undefined' || planScenes.length > 0 || body.globalStyle !== undefined) /* MARCADOR-SEM-ACAO-2712 — só a cena que a pessoa editou na tela fica como está; o roteiro com marcadores de busca não é plano escrito à mão */ && !(typeof fielAoPedido2612 !== 'undefined' && fielAoPedido2612 && elencoDoPlano2612().some((x) => x.canonica.includes(DO_PEDIDO_2612)))) || e.timing?.fixedCharacter) return texto // KINEO-FICHA-FIEL-2612: a ficha inteira ocupa mais do plano curto; a ação escrita pelo autor também volta inteira
         const contexto = [...e.prompts, ...(e.timing?.voiceovers ?? []), ...classicScenePrompts].join('\n')
-        const limpar = (p: string) => { const q = papel2511 ? papel2511(p) : p; return typeof semFamosoNoTextoDoMotor2511 === 'function' ? semFamosoNoTextoDoMotor2511(q, { contexto, ordem: [ru?.nomes?.[0], ru?.segundo?.nomes?.[0]] }) : q }
-        if (autor0101) return cenasInteiras0101(texto, autor0101, limpar)
         const partes2712 = typeof parsedScript === 'undefined' ? null : (e.planos ?? (parsedScript.segments.length === classicScenePrompts.length ? classicScenePrompts.map((_, i) => [i]) : null))?.flatMap((g, cena) => g.map((j) => ({ cena, pista: parsedScript.segments[j]?.pexelsQuery ?? '', pronta: (parsedScript.segments[j] as { acaoPronta?: string | null } | undefined)?.acaoPronta ?? null }))) ?? null // MARCADOR-SEM-ACAO-2712 — de que parte do roteiro é cada plano
-        const r = acaoInteiraNoGemini2412(texto, classicScenePrompts, { partes: partes2712, marcadores: typeof parsedScript === 'undefined' ? [] : parsedScript.segments.map((s) => s.pexelsQuery ?? ''), limpar })
+        const r = acaoInteiraNoGemini2412(texto, classicScenePrompts, { partes: partes2712, marcadores: typeof parsedScript === 'undefined' ? [] : parsedScript.segments.map((s) => s.pexelsQuery ?? ''), limpar: (p) => { const q = papel2511 ? papel2511(p) : p; return typeof semFamosoNoTextoDoMotor2511 === 'function' ? semFamosoNoTextoDoMotor2511(q, { contexto, ordem: [ru?.nomes?.[0], ru?.segundo?.nomes?.[0]] }) : q } })
         acaoInteira2412.planos = r.planos
         return r.prompt
       }
