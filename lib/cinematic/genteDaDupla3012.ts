@@ -21,7 +21,7 @@ function grupo(ideia: string, ini: number) {
   if (plural && papel === palavra) return null
   const especie = papel.split(' ').at(-1)!
   const bicho = CRIATURA.test(especie)
-  if (!bicho && !OFICIO.test(especie)) return null
+  if (!bicho && !OFICIO.test(especie) && !(plural && papel === 'hiker')) return null
   const anos = (marca || '').match(/\d+/)?.[0]
   const velho = /\b(?:old|retired|elderly)\b/i.test(m[0])
   const genero = especie === 'king' ? 'man' : especie === 'queen' ? 'woman' : null

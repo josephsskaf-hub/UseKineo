@@ -592,7 +592,14 @@ function vida0101(l) {
   for(const s of ['ONE continuous moving shot','nothing hovers','only ONE Dog','only ONE Cat','swings to the side','pulls back','slow arc','14 seconds. Only after','both still in frame',cozinha.life,cozinha.insert,...dados.textos])assert.ok(p.includes(s),s)
   assert.doesNotMatch(p,/hard cut|over-the-shoulder|subtle|shot \d/i)
   assert.ok(p.split('\n')[0].includes(cozinha.insert))
-  assert.equal(p.match(/whole-body/g).length,4)
+  assert.equal(p.match(/whole-body/g).length,1)
+  assert.match(p.split('\n').at(-1),/Only after the last word, .*whole-body/)
+  const cena=(acao,life='')=>l(mod('umaTomada0101')).coreografia0101(['Duck','Crow'],'',{place:'',stays:[]},{life},
+    dados.textos.map((texto,i)=>({ref:i%2,acao:i===2?acao:'Crow nods',gesto:'leans back',texto,segundos:i===3?3:4})))
+  for(const x of ['a bird flies past','throws a paper plane','a balloon rises','a plate falls','jumps off the table','tosses a ball','leaps over a puddle']){
+    for(const pedido of [cena(x),cena('Crow nods',x)])assert.doesNotMatch(pedido,/nothing hovers|Every object rests/)
+  }
+  assert.match(cena('Duck sits on a cushion'),/nothing hovers/)
   assert.equal(p.match(/ says: "/g).length,4)
   assert.ok(p.length<20000)
   const refazer=l('lib/admin/refazerPedaco2612.ts')
@@ -613,7 +620,7 @@ if(roda('vida')){
     [F,"return 3 * altura(dada[0])","return 2"],[F,"return -2","return 2"],
     [M,"cliente !== true","true"],[M,"&& contaDaCasaExata(email)",""],
     [u,"const juntos =","const juntos = false // "],[u,"nothing hovers","everything floats"],[u,"slow arc","static"],[u,"14 seconds","15 seconds"],
-    [u,"whole-body","subtle"],[u,"detalhes?.insert","''"],[u,"detalhes?.life","''"],
+    [u,"k === 3 ? ' with a bold","true ? ' with a bold"],[u,"[local, ...acoes","[...acoes"],[u,"...acoes, ...tempos","...tempos"],[u,"whole-body","subtle"],[u,"detalhes?.insert","''"],[u,"detalhes?.life","''"],
   ]
   for(const [arquivo,de,para] of mutantes){
     let aplicou=false

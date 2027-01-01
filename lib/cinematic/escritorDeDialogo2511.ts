@@ -775,6 +775,7 @@ export async function escreverDialogo2511(args: {
   prazoMs?: number | null; regua?: ReguaDoDialogo2511 | null; umPersonagem?: boolean; dupla?: boolean
   ambiente?: boolean; movimento?: boolean; realisticEpisode?: boolean; returning?: Elenco3012['fichas']; plano?: PlanoDoEscritor2412 | null
   anteriores?: string
+  refazerSolo?: (script:string)=>Promise<boolean>
   corrigirDupla?: (problemas: readonly Problema3012[]) => Promise<boolean>
 }): Promise<{ script: string | null; dialogo: Dialogo2511 | null; relato: RelatoDoDialogo2511; recusados: string[] }> {
   const agora = args.agora ?? Date.now, t0 = agora()
@@ -1026,6 +1027,12 @@ export async function escreverDialogo2511(args: {
       }
       const pronta = lida?.bruto && !lida.problemas.length ? ler(lida.bruto, falado) : null
       if (pronta && 'script' in pronta) {
+        if (vez === 1 && args.refazerSolo && await args.refazerSolo(pronta.script)) {
+          motivos.push('seguranca')
+          motivo1 = 'seguranca'
+          recado = [...conversa, { role: 'user', content: 'Rewrite the four lines and actions with the same two speakers and story. Use neutral everyday language without ages, affection, extra names, brands or other characters. Return the complete JSON.' }]
+          continue
+        }
         const fim = movimento ? null : fimComprido2512(pronta.dialogo, args.segundos)
         if (!fim || args.corrigirDupla || vez === MAX_TENTATIVAS_2512) return entrega(fim && bom ? bom : pronta)
         if (bom) break // a tentativa de encurtar o fim não encurtou

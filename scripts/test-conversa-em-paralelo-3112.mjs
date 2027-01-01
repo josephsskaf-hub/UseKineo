@@ -38,7 +38,7 @@ const email='fora@example.invalid', pedido={look:'animated3d',look_source:'creat
 const correio='A baker and a mail carrier talk about a missing letter'
 const planta='A gardener and a tomato argue about water'
 const mel='A beekeeper and a bear make a deal about honey'
-const mapa='Two hikers talk about the map they lost'
+const mapa='Two hikers study the map and argue about the trail'
 const papeis=new Map([[correio,['baker','mail carrier']],[planta,['gardener','tomato']],[mel,['beekeeper','bear']],[mapa,['hikers']]])
 function leitor(t,extra={}){
   const nomes=papeis.get(t)??[t.split(' ')[1]]
@@ -290,7 +290,7 @@ for(const [i,text] of ['What now?','Go home.','Are you sure?','I am.'].entries()
 const curtaJSON=JSON.stringify(curta)
 const pedidos=[
   ['A baker and a fox argue about the last roll',['baker','fox'],3800,1,1200,2000],
-  ['Two hikers argue about the map',['hikers'],1300,'menor',1000,2200],
+  ['Two hikers look at a map and argue',['hikers'],1300,'menor',1000,2200],
   ['A lighthouse keeper and a crab talk about storms',['lighthouse keeper','crab'],3500,'menor',1000,2100],
   ['A gardener and a tomato argue about the rain',['gardener','tomato'],1400,1,1100,1200],
   ['A plumber and a rubber duck fix a leak',['plumber','rubber duck'],1300,1,900,0]
@@ -353,8 +353,25 @@ for(const injecao of ['First Hiker John Smith','First Hiker wears a Nike jacket'
   assert.equal(await filme(S,mapa,injecao),undefined,injecao)
   assert.equal(await filme(semSingular,mapa,injecao),2,injecao)
 }
-const efeito=await caso(S,{...opcoes[1],resposta:falas.replace(linhas[0],'I love the way that you read the map today.')})
+const afetuosa=falas.replace(linhas[0],'I love the way that you read the map today.')
+const efeito=await caso(S,{...opcoes[1],resposta:afetuosa})
 assert.equal(efeito.soma.venceu,false)
+assert.deepEqual([efeito.soma.trava,efeito.soma.trecho,efeito.soma.tentativas],['afeto','love',1])
+const unica={...opcoes[0],resposta:[afetuosa,falas]}
+const salva=await caso(S,unica)
+assert.deepEqual([salva.soma.tentativas,salva.soma.motivo_1a,salva.soma.trava,salva.soma.trecho,salva.soma.venceu],[2,'seguranca','afeto','love',true])
+assert.doesNotMatch(JSON.stringify(salva.soma),/baker|fox|map|today/)
+assert.equal(salva.fim,5800)
+const duplaFalha=await caso(S,{...unica,resposta:afetuosa})
+assert.deepEqual([duplaFalha.soma.motivo_1a,duplaFalha.soma.motivo_2a,duplaFalha.soma.tentativas],['seguranca','seguranca',2])
+assert.deepEqual(duplaFalha.atual,antes(1,unica.ms))
+const tarde={...unica,ms:2199}
+assert.equal((await caso(S,tarde)).soma.tentativas,1)
+assert.equal((await caso(S,{...unica,escrita:[2000,5000]})).fim,7800)
+const longa=variante('function barrou(','export function barrou(')
+const limite={}
+longa.barrou(limite,'teste','x'.repeat(60))
+assert.equal(limite.trecho.length,40)
 const iguais='Two hikers', diferentes='A baker and a barista'
 const confere=(s,t,nomes)=>{
   if(nomes)papeis.set(t,nomes)
@@ -429,6 +446,18 @@ async function rota(mutante=false){
   }
 }
 const postar=await rota()
+const semPar=createOfflineLoader({globals,source:(p,s)=>p.endsWith('genteDaDupla3012.ts')?s.replace("plural && papel === 'hiker'","false"):s})('@/lib/cinematic/genteDaDupla3012')
+
+const antiga='Two hikers argue about an old map'
+papeis.set(antiga,['hikers'])
+assert.equal(semPar.genteDaDupla3012(antiga),null)
+for(const t of ['Two young hikers argue about the map','Two hikers argue and a bear interrupts','Two hikers argue, one is silent','A hiker argues about the map']){
+  assert.equal(load('@/lib/cinematic/genteDaDupla3012').genteDaDupla3012(t),null,t)
+}
+for(const t of [antiga,'Two hikers talk about the map they lost','Two hikers argue about the map']){
+  const {json,evento,chamadas}=await postar(t)
+  assert.deepEqual([json.speakers,evento.cast,chamadas],[2,'code',['falas_da_dupla']],t+' '+JSON.stringify(evento))
+}
 for(const [t] of boas){
   const {json,evento,chamadas}=await postar(t)
   assert.equal(json.speakers,2,JSON.stringify([t,json.dialogueUnavailable,evento,chamadas]))
@@ -449,6 +478,11 @@ assert.equal((await (await rota(true))(correio,'16:9')).evento.prazo_ms,11000)
 console.log('F58: filme, prazos, abortos, 44 riscos, dez pares e gato + cachorro OK')
 
 const mutantes=[
+  ["barrou(d,nome,m[0])","barrou(d,'outra',m[0])",unica,x=>x.soma.trava],
+  ["d.trecho = t.trim().slice(0,40)","d.trecho = 'erro'",unica,x=>x.soma.trecho],
+  ['!monologo ||','false ||',{...opcoes[1],resposta:[afetuosa,falas]},x=>x.soma.tentativas],
+  ['limite-Date.now() < MENOR_PRAZO_DA_SEGUNDA_2511_MS','false',tarde,x=>x.soma.tentativas],
+  ['!seguro(script) && await correcao.refazerSolo()','false',unica,x=>x.soma.venceu],
   ['segunda() || !afeto.test(colar(script))','!afeto.test(colar(script))',opcoes[3],x=>x.soma.venceu],
   ['await disputaAberta &&','true &&',duplo,x=>x.enviou.length],
   ['limite-Date.now() >= MENOR_PRAZO_DA_SEGUNDA_2511_MS','true',{...prazoSolo,ms:2199},x=>x.soma.tentativas],

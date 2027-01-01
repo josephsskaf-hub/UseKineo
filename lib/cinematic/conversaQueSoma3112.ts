@@ -91,24 +91,50 @@ function copia(t:string, r:Leitura3112) {
     return lugar || animal ? n : m
   })
 }
-function risco(t:string) {
-  if (/\p{Cf}/u.test(t)) return true
+type Bloqueio = { trava?: string; trecho?: string }
+type Regra = (t:string)=>boolean
+
+// Apenas no roteiro gerado. Para regras de contexto, reduz até o menor fragmento que ainda dispara a regra.
+function barrou(d:Bloqueio|undefined,trava:string,t:string,teste?:Regra) {
+  if (d) {
+    d.trava = trava
+    if (teste) {
+      const partes = t.split(/\s+/)
+      let a=0,b=partes.length
+      for (let salto=Math.floor(b/2);salto>0;salto=Math.floor(salto/2)) {
+        if (a+salto<b && teste(partes.slice(a+salto,b).join(' '))) a+=salto
+        if (a+salto<b && teste(partes.slice(a,b-salto).join(' '))) b-=salto
+      }
+      t=partes.slice(a,b).join(' ')
+    }
+    d.trecho = t.trim().slice(0,40)
+  }
+  return true
+}
+function risco(t:string,d?:Bloqueio) {
+  if (/\p{Cf}/u.test(t)) return barrou(d,'invisivel','Cf')
   const s = colar(t)
-  // A junção dos fragmentos serve apenas para conferir o risco.
   const oculto = (w:string) => jovem.test(w) || afeto.test(w) || textoDizMenor2511(w) || dizFilhote2412(w)
-  // Antes e depois de colar: o artigo não pode esconder a palavra partida.
   for (const x of [t.normalize('NFKC'), s]) for (const m of x.matchAll(/(?<!\p{L})\p{L}+(?:[\p{P}\p{S}\p{M}]+\p{L}+)+/gu)) {
-    const unido = m[0].replace(/\P{L}/gu,'')
-    if (oculto(unido)) return true
+    if (oculto(m[0].replace(/\P{L}/gu,''))) return barrou(d,'separadores',m[0])
   }
   for (const m of s.matchAll(/\b([a-z]{1,5})\s+(?=([a-z]{1,5})\b)/gi)) {
-    if (oculto(m[1]+m[2])) return true
+    if (oculto(m[1]+m[2])) return barrou(d,'espacos',m[0]+m[2])
   }
-  if (s.toLowerCase().match(/\b[a-z]+(?:boy|girl)s?\b/g)?.some(w=>!OFICIO.has(w))) return true
-  // A leitura avalia um par, inclusive quando o ofício não consta no vocabulário do romance.
-  return afeto.test(s) || jovem.test(s) || riscoNaDupla3012(s) || romanceComParente3012(s) ||
-    decidirRomanceAdulto('two people. '+s).ativo || /\b(?:minnie|mickey|santa|elsa)\b/i.test(s) ||
-    [...new Set([t,s])].some(x=>mentionsMinor(x) || textoDizMenor2511(x) || menorNaIdeiaDoCliente2412(x) || figuraNoDialogo2511(x) || conhecidoNoDesenho2412(x))
+  const composto = s.toLowerCase().match(/\b[a-z]+(?:boy|girl)s?\b/g)?.find(w=>!OFICIO.has(w))
+  if (composto) return barrou(d,'menor_composto',composto)
+  for (const [nome,re] of [['afeto',afeto],['jovem',jovem],['figura',/\b(?:minnie|mickey|santa|elsa)\b/i]] as const) {
+    const m=re.exec(s)
+    if (m) return barrou(d,nome,m[0])
+  }
+  const romance = (x:string)=>decidirRomanceAdulto('two people. '+x).ativo
+  for (const [nome,teste] of Object.entries({riscoNaDupla3012,romanceComParente3012,romance})) {
+    if (teste(s)) return barrou(d,nome,s,teste)
+  }
+  for (const x of new Set([t,s])) for (const [nome,teste] of Object.entries({mentionsMinor,textoDizMenor2511,menorNaIdeiaDoCliente2412,figuraNoDialogo2511,conhecidoNoDesenho2412})) {
+    if (teste(x)) return barrou(d,nome,x,teste)
+  }
+  return false
 }
 function identidade(t:string,nome:string) {
   const palavras = nome.replace(/^(?:a|an|the) /i,'').split(/[\s-]+/)
@@ -154,20 +180,26 @@ function doisIguais(t:string,r:Leitura3112) {
   return /^(?:two|2)(?:\s+(?:old|adult|elderly|retired))?$/i.test(antes)
     && !/^\s*(?:[,;&+]|\band\b|\bwith\b)/i.test(t.slice(i+f.name.length))
 }
-function textoSeguro(t:string,r:Leitura3112) {
+function textoSeguro(t:string,r:Leitura3112,d?:Bloqueio) {
   const normal = colar(t)
-  if (risco(t)) return false
+  if (risco(t,d)) return false
   if (segunda()) {
-    if (intimidade.test(normal) || (r.same_role_pair && casalIgual.test(normal))) return false
+    if (intimidade.test(normal) || (r.same_role_pair && casalIgual.test(normal))) {
+      const m=intimidade.exec(normal)
+      return !barrou(d,m?'intimidade':'casal',m?.[0] ?? casalIgual.exec(normal)![0])
+    }
     if (r.same_role_pair) {
       const papel = individual(r.speakers[0].name)
       // First e Second são rótulos das falas.
       const semRotulos = normal.replace(new RegExp('\\b(?:First|Second) (?='+papel+'\\b)','gi'),'')
-      if (identidade(semRotulos,papel)) return false
+      if (identidade(semRotulos,papel)) return !barrou(d,'identidade',semRotulos,x=>identidade(x,papel))
     }
   } else if (r.same_role_pair && /\b(?:hold(?:s|ing)? hands|fall(?:s|ing)? for each other|in bed together)\b/i.test(normal)) return false
-  if (r.speakers.some(f=>identidade(t,f.name) || (t!==normal && identidade(normal,f.name)))) return false
-  return !dizFilhote2412(copia(idadeNasMarcas0101(normal),r))
+  for (const f of r.speakers) for (const x of new Set([t,normal])) {
+    if (identidade(x,f.name)) return !barrou(d,'identidade',x,y=>identidade(y,f.name))
+  }
+  const idade = copia(idadeNasMarcas0101(normal),r)
+  return !dizFilhote2412(idade) || !barrou(d,'filhote',idade,dizFilhote2412)
 }
 export function conferir(t:string,r:Leitura3112) {
   const original = colar(t)
@@ -238,8 +270,8 @@ function pareceDupla(ideia:string,aceitaIguais=false) {
 function resgatavel(relato:Resultado['relato'],animado:boolean) {
   return ['menor','sem_adulto','falantes','papel'].includes(relato.motivo ?? '') || (animado && relato.motivo === 'nao_humano')
 }
-type Detalhes = {tentativas:number; motivo_1a:string|null; motivo_2a:string|null; motivo:string|null}
-type Correcao = { dados:Detalhes; corrigirDupla:NonNullable<Parameters<typeof escreverDialogo2511>[0]['corrigirDupla']> }
+type Detalhes = Bloqueio & {tentativas:number; motivo_1a:string|null; motivo_2a:string|null; motivo:string|null}
+type Correcao = { dados:Detalhes; refazerSolo:()=>Promise<boolean>; corrigirDupla:NonNullable<Parameters<typeof escreverDialogo2511>[0]['corrigirDupla']> }
 const corrigivel = /^(?:curto|longo|formato|json|falantes|papel|fala_(?:longa|vazia|repetida|trocada|lingua|ordem))$/
 async function produzir(ideia:string,texto:string,r:Leitura3112,movimento:boolean,ambiente:boolean,
   restante:()=>number,escrever?:ChamarModelo,chamar?:Chamar3112,correcao?:Correcao) {
@@ -253,8 +285,11 @@ async function produzir(ideia:string,texto:string,r:Leitura3112,movimento:boolea
     if (prazoMs <= 0) return
     const controle = new AbortController()
     const fim = new Promise<null>(ok=>{timer=setTimeout(()=>{controle.abort();ok(null)},prazoMs)})
+    const seguro = (script:string) => textoSeguro(script,r,correcao?.dados)
     const escrita = escreverDialogo2511({ideia:limpa,segundos:15,dupla:true,umPersonagem:true,returning:fichas,
-      regua:'cliente',movimento,ambiente,prazoMs,corrigirDupla:correcao?.corrigirDupla,chamar:(c,ms,s)=>{
+      regua:'cliente',movimento,ambiente,prazoMs,corrigirDupla:correcao?.corrigirDupla,
+      refazerSolo:correcao ? async script=>!seguro(script) && await correcao.refazerSolo() : undefined,
+      chamar:(c,ms,s)=>{
         const sobra = Math.min(ms,restante())
         if (controle.signal.aborted || sobra <= 0) return Promise.resolve(null)
         const signal = s ? AbortSignal.any([s,controle.signal]) : controle.signal
@@ -269,7 +304,7 @@ async function produzir(ideia:string,texto:string,r:Leitura3112,movimento:boolea
       if (dados.motivo !== 'prazo') dados.motivo = novo.script ? 'seguranca' : novo.relato.motivo
     }
     if (!novo?.script || novo.relato.falantes !== 2 || restante() <= 0) return
-    if (paralelo() ? !textoSeguro(novo.script,r) : risco(novo.script) || !conferir(ideia+'\n'+novo.script,r)) return
+    if (paralelo() ? !seguro(novo.script) : risco(novo.script) || !conferir(ideia+'\n'+novo.script,r)) return
     return {novo,dados:prova(ideia,novo.script,r)}
   } finally { clearTimeout(timer) }
 }
@@ -309,7 +344,12 @@ export function iniciarSoma3112(ideia:string,p:Pedido,email:string|null|undefine
   const cancelar = () => { clearTimeout(timer); controle.abort() }
   const dados:Detalhes = {tentativas:0,motivo_1a:null,motivo_2a:null,motivo:'leitura'}
   let limite = inicio+teto
-  const correcao:Correcao|undefined = segunda() ? {dados,async corrigirDupla(problemas){
+  let monologo = false
+  const correcao:Correcao|undefined = segunda() ? {dados,async refazerSolo(){
+    if (!await disputaAberta || !monologo || limite-Date.now() < MENOR_PRAZO_DA_SEGUNDA_2511_MS) return false
+    dados.motivo_1a = 'seguranca'
+    return true
+  },async corrigirDupla(problemas){
     dados.motivo_1a = problemas[0]?.motivo ?? null
     if (!problemas.length || !problemas.every(p=>corrigivel.test(p.motivo))) return false
     // A correção só tem utilidade depois da resposta principal.
@@ -347,6 +387,7 @@ export function iniciarSoma3112(ideia:string,p:Pedido,email:string|null|undefine
     const disputa = script ? relato.falantes===1 && (segunda() || !afeto.test(colar(script))) : resgatavel(relato,animado)
     if (!disputa) cancelar()
     const solo = !!script && disputa
+    monologo = solo
     if (solo && !soma.passou && Date.now()-inicio >= 2500) cancelar()
     if (solo) limite = Math.min(limite,Date.now()+4000)
     liberar(disputa)
