@@ -117,11 +117,11 @@ for(const email of [casa,cliente]) {
 }
 console.log('OK main, off, cliente, casa, Kling e Vidu')
 const cortes=(f,t)=>f.endsWith('/cenaDoRoteirista3112.ts') ? t.replace("UMA_TOMADA_3112: 'off' | 'public' = 'public'", "UMA_TOMADA_3112: 'off' | 'public' = 'off'") : t
-// A hipótese deixaria passar esses dois trechos. A decisão atual continua vetando duas palavras.
+// Duas palavras com certeza, uma em cada trecho: o som da cena fica de fora.
 const tres=await filme({source:cortes,ouvido:{text:'outra pessoa',words:[{word:'outra',start:0,end:1},{word:'pessoa',start:1,end:2}],
   segments:[
-    {start:0,end:1,text:'trecho privado',no_speech_prob:0.95,avg_logprob:-0.1,compression_ratio:1.3},
-    {start:1,end:2,text:'outro segredo',no_speech_prob:0.8,avg_logprob:-1.2,compression_ratio:1.6},
+    {start:0,end:1,text:'trecho privado',no_speech_prob:0.3,avg_logprob:-0.2,compression_ratio:1.3},
+    {start:1,end:2,text:'outro segredo',no_speech_prob:0.2,avg_logprob:-0.4,compression_ratio:1.6},
     {start:2,end:3,text:'frase final',no_speech_prob:0.99,avg_logprob:-1.8,compression_ratio:2.1},
   ]}})
 assert.match(tres.omni.prompt,/3 shots with hard cuts/)
@@ -132,7 +132,7 @@ assert.equal(vetado.eventos.length,1)
 assert.equal(vetado.eventos[0].motivo,'voz')
 assert.equal(vetado.eventos[0].palavras,2)
 const { no_speech, logprob, compressao } = vetado.eventos[0]
-assert.deepEqual([no_speech, logprob, compressao], [0.8, -1.2, 1.6])
+assert.deepEqual([no_speech, logprob, compressao], [0.2, -0.4, 1.6])
 assert.doesNotMatch(JSON.stringify(vetado.eventos),/outra|pessoa|privado|segredo|frase|texto|trechos/)
 assert.equal(vetado.faixas.length,0)
 const idea='An otter refuses to share a shell in a 3D cartoon'
@@ -209,7 +209,7 @@ for(const extra of [{falaDoMotor:true},{falaDoMotor:true,falaNivelada:['https://
 console.log('OK adaptadores, longos, falado e assinatura')
 
 const turno=()=>new Promise(resolve=>setImmediate(resolve))
-async function ensaio({n=0,tempo=600,outras=1000,medida=medicao,segundos=15,erro='',arquivo=true,fonte=hoje,source}={}) {
+async function ensaio({n=0,tempo=600,outras=1000,medida=medicao,segundos=15,erro='',arquivo=true,fonte=hoje,source,lido=null}={}) {
   let agora=0,sinal,guardou=0
   const timers=new Map(),chamadas=[]
   const marcar=(fn,ms)=>{timers.set(fn,agora+ms);return fn}
@@ -229,7 +229,7 @@ async function ensaio({n=0,tempo=600,outras=1000,medida=medicao,segundos=15,erro
       return J({audio:{url:origem},summary:medida})
     }}})
   const fechar=L(som).iniciarSom0101({clipe,userId:'u',generationId:'g',
-    contar:async(u,s)=>{sinal=s;await new Promise(resolve=>marcar(resolve,tempo));if(erro==='whisper') throw Error('falha');return n},
+    contar:async(u,s,m)=>{sinal=s;await new Promise(resolve=>marcar(resolve,tempo));if(erro==='whisper') throw Error('falha');if(lido) m({no_speech:null,logprob:null,compressao:null,...lido});return n},
     guardar:async a=>{guardou++;if(erro==='upload') throw Error('falha');return arquivo?{url:'https://b.test/'+a.nome+'.wav',segundos}:null}})
   const filme=structuredClone(fonte)
   await ate(outras)
@@ -325,20 +325,37 @@ for(const [alvo,troca,caso,correto] of mutantes) {
 }
 console.log('OK contraprovas',mutantes.length)
 
-// A regra em estudo só conta palavras do mesmo trecho. Igualdade nos limites reprova.
+// A regra soma as palavras dos trechos com certeza. Igualdade nos limites reprova.
 const { vozDeVerdade0101: voz } = local(som)
-const trecho = { de: 0, ate: 2, no_speech: 0.49, logprob: -0.79, compressao: 1.3, texto: 'uma frase' }
+const trecho = { de: 0, ate: 2, no_speech: 0.49, logprob: -0.59, compressao: 1.3, texto: 'uma frase' }
 const palavras = [{ palavra: 'uma', de: 0, ate: 1 }, { palavra: 'frase', de: 1, ate: 2 }]
 assert.equal(voz([trecho], palavras), true)
-for (const ruim of [{ no_speech: 0.5 }, { logprob: -0.8 }, { no_speech: null }, { logprob: null },
+for (const ruim of [{ no_speech: 0.5 }, { logprob: -0.6 }, { no_speech: null }, { logprob: null },
   { no_speech: -1 }, { logprob: NaN }, { ate: 1 }, { de: 1 }]) assert.equal(voz([{ ...trecho, ...ruim }], palavras), false)
 assert.equal(voz([], palavras), false)
 assert.equal(voz([trecho], palavras.slice(0, 1)), false)
-assert.equal(voz([{ ...trecho, ate: 1 }, { ...trecho, de: 1 }], palavras), false)
+assert.equal(voz([{ ...trecho, ate: 1 }, { ...trecho, de: 1 }], palavras), true)
+assert.equal(voz([{ ...trecho, ate: 1 }, { ...trecho, de: 1, logprob: -0.9 }], palavras), false)
 assert.equal(voz([{ ...trecho, logprob: -5 }, trecho], palavras), true)
 assert.equal(voz([trecho], [palavras[0], { palavra: '...', de: 1, ate: 2 }]), false)
 assert.equal(voz([trecho], [palavras[0], { palavra: 'fora', de: 1.9, ate: 2.1 }]), false)
-console.log('OK hipótese isolada, limites estritos e emendas')
+const inventada = { trechos: [{ de: 9.7, ate: 10.4, no_speech: 0.43, logprob: -0.9 }], falas: [{ palavra: 'frase', de: 9.7, ate: 10 }, { palavra: 'inventada', de: 10, ate: 10.4 }] }
+for (const [lido, motivo] of [[inventada, 'limpo'], [null, 'voz'], [{ trechos: [], falas: inventada.falas }, 'voz'],
+  [{ ...inventada, trechos: [{ ...inventada.trechos[0], logprob: null }] }, 'voz'], [{ ...inventada, trechos: [{ ...inventada.trechos[0], logprob: -0.4 }] }, 'voz'],
+  [{ ...inventada, trechos: [...inventada.trechos, { de: 1, ate: 2, no_speech: 0.1, logprob: -0.3 }], falas: [...inventada.falas, { palavra: 'duas palavras', de: 1, ate: 2 }] }, 'voz']]) {
+  const { r, faixa } = await ensaio({ n: 4, lido })
+  assert.equal(r.motivo, motivo, JSON.stringify(lido))
+  assert.equal(!!faixa, motivo === 'limpo')
+  assert.equal(r.palavras, 4)
+}
+for (const [alvo, outro] of [['&& !falaInventada0101(lida)', ''], ['l.trechos.length > 0', 'true'], ['&& finito(t.logprob))', ')'], ['const MIN_LOGPROB = -0.6', 'const MIN_LOGPROB = -0.95']]) {
+  assert.equal(readFileSync(som, 'utf8').split(alvo).length, 2, alvo)
+  const casos = [[inventada, true], [{ trechos: [], falas: inventada.falas }, false], [{ ...inventada, trechos: [{ ...inventada.trechos[0], logprob: null }] }, false]]
+  let pegou = false
+  for (const [lido, entra] of casos) if (!!(await ensaio({ n: 4, lido, source: (f, t) => f === som ? t.replace(alvo, outro) : t })).faixa !== entra) pegou = true
+  assert.ok(pegou, 'sobreviveu ' + alvo)
+}
+console.log('OK voz calibrada, limites estritos, emendas e frase inventada')
 
 // Opcional: medição física local do ganho e dos fades com ruído rosa, sem música ou mídia do cliente.
 if(process.argv.includes('--ffmpeg')) {
