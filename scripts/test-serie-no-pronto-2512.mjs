@@ -53,7 +53,7 @@ async function rodar(fontes = {}) {
   checa('nenhum erro solto', soltas === 0)
   const g = fontes[GERADOR] ?? ler(GERADOR), j = JSON.parse(fontes[TEXTOS] ?? ler(TEXTOS))
   checa('fica logo abaixo da oferta, só na tela de pronto do fluxo novo', g.indexOf("{mostrarEpisodio && telaDoFluxo === 'ready' && <ProximosEpisodios") > g.indexOf('followUp={<>{readyOfferForFilm(') && g.indexOf("{mostrarEpisodio && telaDoFluxo === 'ready' && <ProximosEpisodios") < g.indexOf('<div className="done-result-preview">'))
-  checa('a janela e a página recebem a série deste filme', g.split('<FilmDirections episodios={episodiosDoPronto}').length === 3 && g.includes('serieDoPronto && serieDoPronto.videoId === publicVideoId ? serieDoPronto.episodios : undefined') && g.includes('aoChegar={setSerieDoPronto} soBusca={Boolean(episode2Seed) && !showFilmNextSteps}'))
+  checa('a janela e a página recebem a série deste filme', g.split('<FilmDirections episodios={episodiosDoPronto}').length === 3 && g.includes('serieDoPronto && serieDoPronto.videoId === publicVideoId ? serieDoPronto.episodios : undefined') && g.includes('aoChegar={setSerieDoPronto} soBusca={!!nextBox || (Boolean(episode2Seed) && !showFilmNextSteps)}'))
   checa('a faixa antiga sai quando a nova aparece', g.includes("finalVideoUrl && !escutandoNoPronto && telaDoFluxo !== 'ready' && (\n            <SeasonStrip"))
   checa('os três textos existem nas oito línguas', Object.values(j).every(d => ['What happens next?', 'Episode {n}', 'Start with another idea'].every(k => d[k] && d[k] !== k) && d['Episode {n}'].includes('{n}')))
   return erros
@@ -63,6 +63,7 @@ const certo = await rodar()
 if (certo.length) { console.error('FALHOU', certo); process.exit(1) }
 const troca = (f, de, para) => { const t = ler(f); if (!t.includes(de)) throw new Error('sem alvo: ' + f + ' ' + de.slice(0, 70)); return { [f]: t.replace(de, () => para) } }
 const DEFEITOS = [
+  ['a lista se repete ao lado da caixa', troca(GERADOR, 'soBusca={!!nextBox || (', 'soBusca={(')],
   ['só lê e nunca escreve a primeira série', troca(PECA, "method: 'POST'", "method: 'GET'")],
   ['cinco de uma vez', troca(PECA, 'EPISODIOS_NA_TELA = 3', 'EPISODIOS_NA_TELA = 5')], ['perde o filme de origem', troca(PECA, 'parentVideoId: videoId, ', '')],
   ['título vazio na tela', troca(PECA, '&& Boolean(e.title.trim()) ', '')], ['a série do filme anterior aparece no novo', troca(PECA, 'lido && lido.videoId === videoId ? lido.episodios', 'lido ? lido.episodios')],

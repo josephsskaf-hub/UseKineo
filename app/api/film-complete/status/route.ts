@@ -17,6 +17,13 @@ export async function GET(req: NextRequest) {
     if (!intent) return reply({ state: 'unavailable' }, 404)
     const status = await filmCompleteStatus(db, intent)
     if (status.state !== 'awaiting_payment') return reply(status)
+    if (intent.metadata?.surface === 'second_film') {
+      const { secondSummary } = await import('@/lib/filmComplete/secondFilm0101')
+      const second = secondSummary(intent)
+      const profile = await db.from('profiles').select('plan, has_paid').eq('id', user.id).maybeSingle()
+      if (!second || profile.error || profile.data?.plan !== 'free' || profile.data.has_paid !== false) return reply({ state: 'unavailable' }, 404)
+      return reply({ ...status, second, actor: user.id })
+    }
     // A saved intent can outlive the source video. Use the current owner's completed file.
     const [{ data: film, error: filmError }, { data: conta }] = await Promise.all([
       db.from('videos').select('duration, title, thumbnail_url, video_url').eq('status', 'completed').eq('id', intent.sourceVideoId).eq('user_id', user.id).maybeSingle(),

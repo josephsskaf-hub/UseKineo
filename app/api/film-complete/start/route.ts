@@ -1,7 +1,7 @@
 import { accountSuspended, suspendedError } from '@/lib/safety/accountSuspension'
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
-import { filmCompleteAdmin, loadFilmCompleteIntent, startFilmComplete } from '@/lib/filmComplete/server'
+import { filmCompleteAdmin, loadFilmCompleteIntent, restartFilmComplete, startFilmComplete } from '@/lib/filmComplete/server'
 
 export const dynamic = 'force-dynamic'
 export const fetchCache = 'force-no-store'
@@ -21,7 +21,9 @@ export async function POST(req: NextRequest) {
     if (!db) return reply({ state: 'unavailable' }, 503)
     const intent = await loadFilmCompleteIntent(db, user.id, body.intentId)
     if (!intent) return reply({ state: 'unavailable' }, 404)
-    const result = await startFilmComplete(db, intent, req.nextUrl.origin)
+    const result = typeof body.restartId === 'string'
+      ? await restartFilmComplete(db, intent, req.nextUrl.origin, body.restartId)
+      : await startFilmComplete(db, intent, req.nextUrl.origin)
     return reply(result, result.state === 'awaiting_payment' ? 402 : ['starting', 'waiting_entitlement', 'processing'].includes(String(result.state)) ? 202 : 200)
   } catch { return reply({ state: 'unavailable' }, 503) }
 }

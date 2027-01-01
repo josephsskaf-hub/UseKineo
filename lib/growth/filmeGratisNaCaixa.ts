@@ -17,6 +17,7 @@ function numero(v: unknown): number | null {
 export function filmeGratisNaCaixa(payload: unknown): boolean {
   if (!payload || typeof payload !== 'object') return false
   const d = payload as Record<string, unknown>
+  if (d.deviceFilm) return false
   const trial = d.trial as Record<string, unknown> | null | undefined
   if (!trial || trial.phase !== 'active') return false
   if (d.entitlementsResolved !== true || d.hasPaid !== false) return false

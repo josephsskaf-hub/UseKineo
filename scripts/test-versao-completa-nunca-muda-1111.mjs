@@ -81,7 +81,13 @@ async function battery(overrides = {}) {
 
   await check('(C) roteirista fora do ar não gasta tentativa', async () => {
     const s = await cenario(overrides, [503, 429, 'ok'])
-    assert.equal((await s.launch()).state, 'starting'); assert.equal((await s.launch()).state, 'starting')
+    assert.equal((await s.launch()).state, 'starting')
+    const first = s.intentRow().metadata.first_refusal_at
+    assert.equal(Date.parse(first), s.ctx.now)
+    s.ctx.now += 60_000
+    assert.equal((await s.launch()).state, 'starting')
+    assert.equal(s.intentRow().metadata.first_refusal_at, first)
+    s.ctx.now += 60_000
     assert.equal(s.intentRow().metadata.writer_rejections ?? 0, 0, '5xx/429 não conta como recusa')
     assert.equal((await s.launch()).state, 'processing')
   })

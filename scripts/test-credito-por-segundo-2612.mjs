@@ -166,6 +166,10 @@ const QUEM_COBRA = ['app/api/generate-video-fast/route.ts', 'app/api/generate-vi
   'lib/perrengue/money.ts', // concede um filme de 15 s na regra da conta
   'app/api/cron/cliente-fantasma/route.ts'] // o ensaio diário lê a regra da conta da casa e para se não souber; não cobra
 const QUEM_MOSTRA = ['app/(dashboard)/studio/create/page.tsx', 'app/api/generate-video-fast/route.ts', 'app/api/gpt/handoff/go/route.ts', 'app/api/mcp/studio/route.ts', 'app/api/next-action/route.ts', 'app/api/season/route.ts', 'lib/billing/loadCreditBalanceNotice.ts', 'lib/library/libraryEpisode2Server.ts', 'lib/lifecycle/subscriberEpisodeServer3012.ts']
+// A revelação só decide se mostra a caixa. Sem a regra gravada, não oferece o segundo filme.
+const MOSTRA_GRAVADA = 'app/(dashboard)/studio/film-ready/page.tsx'
+// A rota valida a elegibilidade antes de preparar o roteiro. O débito pertence ao início do filme pago.
+const VALIDA_SEGUNDO = 'app/api/film-complete/second/route.ts'
 parte('leitura', async ({ load, fonte }) => {
   const responde = (r) => ({ from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => { if (r instanceof Error) throw r; return r } }) }) }) }), linha = (credit_rule) => ({ data: { credit_rule, plan: 'free', is_pro: false }, error: null })
   const relogio = (quando) => class extends Date { constructor(...a) { if (a.length) super(...a); else super(quando) } static now() { return quando } }
@@ -191,7 +195,11 @@ parte('leitura', async ({ load, fonte }) => {
   // nenhum lugar que cobra ou concede troca "não li" por uma regra, e quem só mostra usa a leitura de mostrar
   const todos = [...execFileSync('git', ['ls-files', 'app', 'lib', 'components'], { encoding: 'utf8', maxBuffer: 1 << 26 }).split('\n').filter((a) => /\.tsx?$/.test(a) && a !== CONTA)]
   const usa = (re) => todos.filter((a) => re.test(ler(a))).sort()
-  assert.deepEqual(usa(/\b(?:regraDaConta|regraGravada|contaNaCompra|porContaNaRegra|regraDoFilmeNovo|regraNoCaixaDaConta|paypalQuotaFor|cotaDaRenovacaoApple)\(/), [...QUEM_COBRA].sort(), 'lugar novo que lê a regra: diga aqui se ele cobra ou só mostra'); assert.deepEqual(usa(/\bregraParaMostrar\(/), [...QUEM_MOSTRA].sort())
+  assert.deepEqual(usa(/\b(?:regraDaConta|regraGravada|contaNaCompra|porContaNaRegra|regraDoFilmeNovo|regraNoCaixaDaConta|paypalQuotaFor|cotaDaRenovacaoApple)\(/), [...QUEM_COBRA, MOSTRA_GRAVADA, VALIDA_SEGUNDO].sort(), 'lugar novo que lê a regra: diga aqui se ele cobra ou só mostra'); assert.deepEqual(usa(/\bregraParaMostrar\(/), [...QUEM_MOSTRA].sort())
+  assert.match(fonte(MOSTRA_GRAVADA), /const rule = regraGravada\(perfil\?\.credit_rule\)\s+if \(rule && !retry && .*secondEligible\(.*rule\)\) \{\s+film\.second = true/)
+  assert.doesNotMatch(fonte(MOSTRA_GRAVADA), /\b(?:debitVideoCredits|porContaNaRegra|regraNoCaixaDaConta|contaNaCompra)\(|\.(?:insert|update|rpc)\(/)
+  assert.match(fonte(VALIDA_SEGUNDO), /const rule = regraGravada\(p\?\.credit_rule\)\s+if \(profile\.error \|\| !p \|\| !rule .*return reply\(\{\}, 403\)[\s\S]*if \(!secondEligible\(.*rule\)\) return reply\(\{\}, 409\)/)
+  assert.doesNotMatch(fonte(VALIDA_SEGUNDO), /\b(?:debitVideoCredits|porContaNaRegra|settleFilmComplete|startFilmComplete)\(|\.rpc\(/)
   // o registro da troca nasce só no banco: a porta pública de eventos recusa os nomes que o servidor lê
   const soServidor = /const SERVER_ONLY_EVENTS = new Set\(\[([\s\S]*?)\n\]\)/.exec(fonte('app/api/events/route.ts'))?.[1] ?? ''; for (const nome of ['credit_rule_changed', 'credit_rule_refund_converted', 'two_active_subscriptions', 'second_subscription_ended']) assert.ok(soServidor.includes(`'${nome}'`), nome)
   for (const a of [...QUEM_COBRA, ...QUEM_MOSTRA]) assert.ok(!/(?:regraDaConta|regraGravada|contaNaCompra|regraDoFilmeNovo|regraNoCaixaDaConta)\([^\n]*\)\)?\s*(?:\?\?|\|\|)/.test(fonte(a)), a + ': leitura que falhou virou uma regra')
@@ -202,6 +210,8 @@ parte('leitura', async ({ load, fonte }) => {
   ['qualquer texto vira a conta de hoje', CONTA, ": valor === 'segundo' ? 'segundo' : null)", ": valor === 'segundo' ? 'segundo' : 'filme')"],
   ['a compra de uma conta que não existe segue', CONTA, "    if (!data) return 'ausente'\n", "    if (!data) return { regra: 'filme', assina: false }\n"],
   ['a tela sem leitura mostra sempre a conta de hoje', CONTA, '?? regraDeQuemChega(Date.now())', "?? 'filme'"],
+  ['a revelação oferece sem conhecer a regra', MOSTRA_GRAVADA, 'if (rule && !retry &&', 'if (!retry &&'],
+  ['a rota prepara o segundo filme sem conhecer a regra', VALIDA_SEGUNDO, '!p || !rule ||', '!p ||'],
   ['o filme volta a escolher uma regra no escuro', 'lib/filmComplete/server.ts', '  return regraDaConta(conta, userId)\n', "  return (await regraDaConta(conta, userId)) ?? 'filme'\n"],
   ['o navegador pode criar o registro da troca', 'app/api/events/route.ts', "  'credit_rule_changed', 'credit_rule_refund_converted', // KINEO", "  'credit_rule_refund_converted', // KINEO"],
   ['quem já assina muda de regra comprando de novo', REGRA, 'return conta.assina ? conta.regra : aberta', 'return aberta'],

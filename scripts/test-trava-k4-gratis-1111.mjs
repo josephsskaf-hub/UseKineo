@@ -72,6 +72,7 @@ async function runServer(S, { userId, email, db = {}, now = Date.parse('2026-11-
     '@/lib/serverEvents': { writeServerEvent: async (e) => { events.push(e); return true } },
     '@/lib/internalAccounts': { isInternalEmail, contaDaCasaExata: isInternalEmail }, // KINEO-REGUA-CASA-1911 — a casa pela lista exata
     '@/lib/kling4GratisTrava': L,
+    '@/lib/kling4TrialPolicy': modulo(read('lib/kling4TrialPolicy.ts')),
   })
   const passa = await Srv.kling4GratisPassaNaTrava(fakeDb(db, reads), { userId, email, now })
   return { passa, reads, events }
