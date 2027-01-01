@@ -193,8 +193,8 @@ export function ensaioDaFalaLonga2412(plano: PlanoDaFalaLonga2412, elenco: Reado
 
 // ── o envio: tudo ou nada. Quem envia, cancela e estorna é a rota.
 export type EnvioDaFalaLonga2412 = { ids: [string, string]; models: [string, string] } | { motivo: string; trecho: 1 | 2; ambiguo: boolean }
-export async function enviarFalaLonga2412(pedidos: readonly [EntradaFaladaDoGemini, EntradaFaladaDoGemini], deps: {
-  enviar: (entrada: EntradaFaladaDoGemini) => Promise<{ requestId: string; model: string }>
+export async function enviarFalaLonga2412<T>(pedidos: readonly [T, T], deps: {
+  enviar: (entrada: T) => Promise<{ requestId: string; model: string }>
   recusado: (erro: unknown) => boolean
   cancelar: (job: { requestId: string; model: string }) => Promise<unknown>
 }): Promise<EnvioDaFalaLonga2412> {

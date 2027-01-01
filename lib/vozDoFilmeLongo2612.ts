@@ -83,6 +83,7 @@ async function depsDeProducao(): Promise<DepsDaVozLonga2612> {
 }
 
 export interface PedidoDaVozLonga2612 {
+  chaveUnica0101?: (chave: string) => void
   /** false = este filme não se corta pela voz medida: nada é gravado e tudo abaixo devolve null. */
   ligada: boolean
   /** O roteiro é falado como está? Sem isto e sem velocidade própria, a montagem o reescreve antes da voz, e não há o que medir. */
@@ -123,7 +124,16 @@ async function gravarEMedir2612(p: PedidoDaVozLonga2612, voz: VozDoFilmeCurto, n
   const gravar = async (velocidade: number) => {
     const g = d.aquecivel({ script, speed: velocidade, vertical: assinada.vertical, language: p.lingua, quality: p.qualidade, log: p.log, ...(genero ? { genero } : {}) })
     if (!g || !(await g.produzir())) return null
-    const pronta = await d.lookup(g.chave) // só a chave principal: a voz de reserva não é a que a montagem vai usar
+    let chave = g.chave
+    let pronta = await d.lookup(chave)
+    if (p.chaveUnica0101) {
+      if (!pronta) {
+        const { chaveDaReserva2212 } = await import('@/lib/vozGemini2212')
+        chave = chaveDaReserva2212(chave)
+        pronta = await d.lookup(chave)
+      }
+      p.chaveUnica0101(chave)
+    } // só a chave principal: a voz de reserva não é a que a montagem vai usar
     if (!pronta?.words?.length || !(pronta.audioDuration > 0.5) || vozSeraRegravada2612({ roteiro: script, palavras: pronta.words, segundos: pronta.audioDuration, lingua: p.lingua, casa: p.casa })) return null
     return { palavras: pronta.words, noFilme: { segundos: pronta.audioDuration, alvoSegundos: p.alvoSegundos, lingua: p.lingua, velocidade, persona, casa: p.casa === true, pronta2912: p.pronta2912 } }
   }
@@ -131,6 +141,7 @@ async function gravarEMedir2612(p: PedidoDaVozLonga2612, voz: VozDoFilmeCurto, n
   const medida = (g: Gravada, ritmo: number | null): Medida2612 => ({ voz: { segundos: g.noFilme.segundos, palavras: g.palavras, naImagem: (blocos) => vozNaImagem2612(g.noFilme, blocos, g.palavras) }, ritmo })
   const natural = await gravar(explicita ?? 1)
   if (!natural) return null
+  if (p.chaveUnica0101) return medida(natural, null)
   const fator = ritmoNaMontagem2612(natural.noFilme)
   if (fator === 1) return medida(natural, null)
   const ritmo = Math.round(natural.noFilme.velocidade * fator * 1000) / 1000
