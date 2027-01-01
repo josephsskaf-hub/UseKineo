@@ -3,7 +3,7 @@ import { writeServerEvent } from '@/lib/serverEvents'
 import { alertOpenAiExhausted, looksOpenAiQuotaDead, openAiAlertKind } from '@/lib/openaiAlert'
 // FIX-REVISAO-2 (KINEO-PLANO-B-OPENAI-2026-09-28): o plano B gasta a carteira da fal; a recusa dela por saldo toca o alarme único.
 import { alertFalExhausted, looksExhausted } from '@/lib/falAlert'
-import { campoRecusado2512, corpoDoSubstituto2512, jaPedeSimples2512, jaSaiu2512, marcarSaida2512, marcarSimples2512, modeloSaiu2512, REDE_DE_JANEIRO_EVENTO_2512, substitutoDe2512 } from '@/lib/modelosDesligados2512' // REDE-DE-JANEIRO-2512
+import { pedirVersoes3112, variasVersoes3112, campoRecusado2512, corpoDoSubstituto2512, jaPedeSimples2512, jaSaiu2512, marcarSaida2512, marcarSimples2512, modeloSaiu2512, REDE_DE_JANEIRO_EVENTO_2512, substitutoDe2512 } from '@/lib/modelosDesligados2512' // REDE-DE-JANEIRO-2512
 import { cabeDesvio2512, rastroDoDesvio2512, semCredito2512 } from '@/lib/semCreditoOpenAI2512' // SEM-CREDITO-2512
 
 // ═══ KINEO-PLANO-B-OPENAI-2026-09-28 — quando a OpenAI cai, o texto sai pela fal ═══════════════════
@@ -394,6 +394,7 @@ export function withLlmFallback<F extends (...args: never[]) => unknown>(primary
     const route = recusado ? recusado.rota : routeHintFromStack(pilhaDaEntrada())
     // REDE-DE-JANEIRO-2512 — o modelo de sempre saiu do ar (14/01/2027): a mesma chamada vai ao substituto da própria OpenAI, em toda rota, com o mesmo plano B embaixo.
     const substituto = substitutoDe2512(pedido?.model), trocado = substituto !== null && (recusado !== undefined || jaSaiu2512(pedido.model)), simples = trocado && (recusado?.simples === true || jaPedeSimples2512(substituto))
+    if (trocado && variasVersoes3112(pedido)) return pedirVersoes3112(pedido, uma => run(uma, options, { rota: route, simples }))
     const body = trocado ? corpoDoSubstituto2512(pedido, substituto, simples) as ChatCreateBody : pedido
     try {
       const resposta = await call(body, options)
