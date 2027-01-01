@@ -33,6 +33,7 @@
 // TODO(KINEO-JUIZ-PLANO-0111 enforce): reescrever só o visual cru das cenas reprovadas e remontar o prompt; exige mover o
 //   disparo para antes do 1º POST. Não implementar sem o "vai".
 import { AI_TEXT_MODELS } from '@/lib/aiModels'
+import { leitura0101, type Fase0101 } from '@/lib/trocaLeituras0101'
 import { usdFromUsage } from '@/lib/regua95/coherenceV2'
 import { waitUntilDaRequisicao } from '@/lib/posResposta'
 
@@ -473,26 +474,30 @@ export function combinarLeituras(entrada: JuizPlanoEntrada, modoPedido: JuizPlan
 
 export type JuizPlanoHandle = { inicio: number; veredito: Promise<JuizPlanoVeredito> }
 
-async function perguntar(entrada: JuizPlanoEntrada, modoPedido: JuizPlanoModo, inicio: number, opts: { apiKey: string; fetchImpl?: typeof fetch; timeoutMs: number; model?: string }): Promise<JuizPlanoVeredito> {
+async function perguntar(entrada: JuizPlanoEntrada, modoPedido: JuizPlanoModo, inicio: number, opts: { apiKey: string; fetchImpl?: typeof fetch; timeoutMs: number; model?: string; fase0101?: Fase0101 }): Promise<JuizPlanoVeredito> {
   const model = opts.model ?? AI_TEXT_MODELS.utility
   const ctrl = new AbortController()
   const timer = setTimeout(() => ctrl.abort(), opts.timeoutMs)
   try {
-    const res = await (opts.fetchImpl ?? fetch)('https://api.openai.com/v1/chat/completions', {
+    const doFetch = leitura0101(opts.fase0101 ?? 'juizAntes', opts.fetchImpl ?? fetch, opts.timeoutMs,
+      o => vereditoDasRespostas(entrada, modoPedido, o).status === 'JUDGED')
+    const res = await doFetch('https://api.openai.com/v1/chat/completions', {
       method: 'POST',
       signal: ctrl.signal,
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${opts.apiKey}` },
       body: JSON.stringify({ model, temperature: 0.3, seed: 11, n: JUIZ_PLANO_LEITURAS, max_tokens: 3000, response_format: { type: 'json_schema', json_schema: entrada.conferirCenaA2 ? JUIZ_A2_SCHEMA : JUIZ_PLANO_SCHEMA }, messages: montarMensagensJuizPlano(entrada) }),
     })
     if (!res.ok) return { ...base(entrada, modoPedido), motivo: `http_${res.status}`, ms: Date.now() - inicio }
-    const data = (await res.json()) as { choices?: Array<{ message?: { content?: string; refusal?: string | null } }>; usage?: { prompt_tokens?: number; completion_tokens?: number } }
-    const usd = usdFromUsage(data.usage)
+    const data = (await res.json()) as { model?: string; choices?: Array<{ message?: { content?: string; refusal?: string | null } }>; usage?: { prompt_tokens?: number; completion_tokens?: number } }
+    const luna = data.model?.startsWith('gpt-6-luna')
+    const modelo = luna ? data.model ?? model : model
+    const usd = usdFromUsage(data.usage, luna ? { inPerM: 0.1, outPerM: 0.5 } : undefined)
     const ms = Date.now() - inicio
     const leituras = (data.choices ?? []).map((ch) => {
-      try { return vereditoDasRespostas(entrada, modoPedido, JSON.parse(ch?.message?.content ?? ''), { modelo: model, ms }) } catch { return { ...base(entrada, modoPedido), motivo: 'json_invalido' } }
+      try { return vereditoDasRespostas(entrada, modoPedido, JSON.parse(ch?.message?.content ?? ''), { modelo, ms }) } catch { return { ...base(entrada, modoPedido), motivo: 'json_invalido' } }
     })
-    if (leituras.length === 0) return { ...base(entrada, modoPedido), motivo: 'sem_resposta', modelo: model, usd, ms }
-    return combinarLeituras(entrada, modoPedido, leituras, { modelo: model, usd, ms })
+    if (leituras.length === 0) return { ...base(entrada, modoPedido), motivo: 'sem_resposta', modelo, usd, ms }
+    return combinarLeituras(entrada, modoPedido, leituras, { modelo, usd, ms })
   } finally {
     clearTimeout(timer)
   }
@@ -504,7 +509,7 @@ async function perguntar(entrada: JuizPlanoEntrada, modoPedido: JuizPlanoModo, i
  */
 export function iniciarJuizDoPlano(
   entrada: JuizPlanoEntrada,
-  opts?: { modo?: JuizPlanoModo; tetoMs?: number; fetchImpl?: typeof fetch; apiKey?: string; model?: string; aoDecidir?: (v: JuizPlanoVeredito) => unknown; waitUntil?: ((p: Promise<unknown>) => void) | null },
+  opts?: { modo?: JuizPlanoModo; tetoMs?: number; fetchImpl?: typeof fetch; apiKey?: string; model?: string; fase0101?: Fase0101; aoDecidir?: (v: JuizPlanoVeredito) => unknown; waitUntil?: ((p: Promise<unknown>) => void) | null },
 ): JuizPlanoHandle | null {
   const modoPedido = opts?.modo ?? modoDoJuizDoPlano()
   if (modoPedido === 'off') return null
@@ -517,7 +522,7 @@ export function iniciarJuizDoPlano(
       const key = opts?.apiKey ?? (typeof process !== 'undefined' ? process.env.OPENAI_API_KEY : undefined)
       if (!key) return { ...base(copia, modoPedido), motivo: 'sem_chave', ms: Date.now() - inicio }
       if (copia.cenas.length === 0 || copia.cenas.every((c) => !c.prompt.trim())) return { ...base(copia, modoPedido), motivo: 'plano_vazio', ms: Date.now() - inicio }
-      return await perguntar(copia, modoPedido, inicio, { apiKey: key, fetchImpl: opts?.fetchImpl, timeoutMs: Math.max(25, teto - 150), model: opts?.model })
+      return await perguntar(copia, modoPedido, inicio, { apiKey: key, fetchImpl: opts?.fetchImpl, timeoutMs: Math.max(25, teto - 150), model: opts?.model, fase0101: opts?.fase0101 })
     } catch {
       return { ...base(copia, modoPedido), motivo: 'erro', ms: Date.now() - inicio }
     }

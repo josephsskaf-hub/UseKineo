@@ -52,6 +52,8 @@
 import { categoriaJaAparece2712, listaNaoCabe2612 } from '@/lib/cinematic/assuntoNaCena2612' // KINEO-ASSUNTO-NA-CENA-2612 · ASSUNTO-DE-CATEGORIA-2712
 import { KLING4_ORCAMENTO_DA_CAMADA, eixoCurtoKling4 } from '@/lib/cinematic/cenaKling4'
 import { temaDiscordaDaFala } from '@/lib/pedidoCerto'
+import { leitura0101 } from '@/lib/trocaLeituras0101'
+import { TROCAS_0101, type Troca0101 } from '@/lib/leiturasDeJaneiro2612'
 import { AI_TEXT_MODELS } from '@/lib/aiModels'
 
 export const SUJEITO_K4_VERSAO = 'k4_sujeito_0111_v8_semantico' as const
@@ -112,7 +114,8 @@ export async function perguntaSemantica<T>(
   if (!key) return { ok: false, erro: 'sem_chave', ms: 0, model, tentativas: 0 }
   const timeoutMs = opts.timeoutMs ?? 4_000
   const prazoTotalMs = opts.prazoTotalMs ?? timeoutMs * 2 + 500
-  const doFetch = opts.fetchImpl ?? fetch
+  const qual = Object.prototype.hasOwnProperty.call(TROCAS_0101, args.nome) ? args.nome as Troca0101 : undefined
+  const doFetch = leitura0101(qual, opts.fetchImpl ?? fetch, timeoutMs, o => args.ler(o) !== null)
   let erro = 'nao_tentou'
   let tentativas = 0
   for (let t = 0; t <= (opts.tentativasExtras ?? 1); t++) {
@@ -132,12 +135,12 @@ export async function perguntaSemantica<T>(
         }),
       })
       if (!res.ok) { erro = `http_${res.status}`; if (vale2aTentativa(res.status)) continue; break }
-      const data = (await res.json()) as { choices?: Array<{ message?: { content?: string } }> }
+      const data = (await res.json()) as { model?: string; choices?: Array<{ message?: { content?: string } }> }
       let bruto: unknown
       try { bruto = JSON.parse(String(data.choices?.[0]?.message?.content ?? '')) } catch { erro = 'json_invalido'; continue }
       const valor = args.ler(bruto)
       if (valor === null) { erro = 'formato_invalido'; continue }
-      return { ok: true, valor, ms: Date.now() - inicio, model, tentativas }
+      return { ok: true, valor, ms: Date.now() - inicio, model: data.model?.startsWith('gpt-6-luna') ? data.model : model, tentativas }
     } catch (e) {
       erro = ctrl.signal.aborted ? 'prazo' : `erro_${e instanceof Error ? e.name : 'desconhecido'}`
     } finally {
