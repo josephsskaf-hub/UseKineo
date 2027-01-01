@@ -576,7 +576,7 @@ export async function escreverHistoria3112(p: Pedido, relato: Relato = inicioDoR
       const n = narrationWordCount(fala, lingua)
       const lugar = semPonto(d.place)
       return n >= faixa.min && n <= faixa.max && contarLetras3112(fala) <= tetoLetras &&
-        fatosPresentes0101(d.given!, [d.s1, d.s2, d.s3].map(t => semLugarRepetido0101(semPonto(t), lugar) + ', ' + lugar))
+        fatosPresentes0101(d.given!, [d.s1, d.s2, d.s3].map(t => semLugarRepetido0101(semPonto(t), lugar) + ', ' + lugar), p.palavrasEstilo?.())
     }
     const escrever = (i: number, ms: number, signal: AbortSignal) => {
       const { comCara, formato, mensagens } = plano
