@@ -87,21 +87,21 @@ export async function pedirCopiaLimpaNoCompose(a: {
   const modo = a.modo ?? COPIA_LIMPA_NO_RENDER_0712
   if (!chaveValePara(a.email, modo)) return 'desligada'
   if (!a.watermark) return 'sem_marca'
-  if (COPIA_LIMPA_NA_HORA_0101 === 'on') {
-    const admin = adminCopiaLimpa0712()
-    if (admin) {
-      const { archiveFilm, reportCopy } = await import('@/lib/fonteLimpa0101')
-      try {
-        await archiveFilm(admin, a.userId, a.renderMarcado, a.source)
-        return 'desligada'
-      } catch {
-        await reportCopy(admin, a.userId, a.renderMarcado, 'archive').catch(() => {})
+  const tarefa = async (): Promise<void> => {
+    if (COPIA_LIMPA_NA_HORA_0101 === 'on') {
+      const admin = adminCopiaLimpa0712()
+      if (admin) {
+        const { archiveFilm, reportCopy } = await import('@/lib/fonteLimpa0101')
+        try {
+          await archiveFilm(admin, a.userId, a.renderMarcado, a.source)
+          return
+        } catch {
+          await reportCopy(admin, a.userId, a.renderMarcado, 'archive').catch(() => {})
+        }
       }
     }
-  }
-  const limpa = fonteSemMarca(a.source)
-  if (!limpa) return 'sem_marca'
-  const tarefa = async (): Promise<void> => {
+    const limpa = fonteSemMarca(a.source)
+    if (!limpa) return
     const t0 = Date.now()
     try {
       await enviarRenderLimpo({ userId: a.userId, renderMarcado: a.renderMarcado, fonte: limpa.source, removidos: limpa.removidos, modo, path: '/api/compose' })
@@ -110,7 +110,8 @@ export async function pedirCopiaLimpaNoCompose(a: {
     }
   }
   if (depoisDaResposta('copia-limpa-0712', tarefa)) return 'agendada'
-  await tarefa()
+  if (COPIA_LIMPA_NA_HORA_0101 === 'on') void tarefa().catch(() => console.warn('[clean-copy] archive unavailable'))
+  else await tarefa()
   return 'inline'
 }
 

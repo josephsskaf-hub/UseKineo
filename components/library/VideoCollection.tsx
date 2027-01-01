@@ -2,6 +2,7 @@ import 'server-only'
 import { readVisibleFilms } from '@/lib/library/readVisibleFilms'
 import { createClient } from '@/lib/supabase/server'
 import { createClient as createServerReader } from '@supabase/supabase-js'
+import { EVENTO_RECIBO_0712, lerRecibo0712 } from '@/lib/copiaLimpa0712'
 import { cinematicClaimId } from '@/lib/cinematic/claim'
 import { COMPOSE_CLAIM_EVENT, COMPOSE_CLAIM_PATH, composeClaimId, validComposeGenerationId, verifyComposeClaim } from '@/lib/composeClaim'
 import { redirect } from 'next/navigation'
@@ -79,7 +80,17 @@ export default async function VideoCollection({ embedded = false }: { embedded?:
   const returned = new Map<string, number>(), cinematic = new Map<string, string>()
   // O débito cinematográfico nasce antes da montagem. Só o registro assinado desta conta liga os dois IDs.
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL, secret = process.env.SUPABASE_SERVICE_ROLE_KEY
-  const db = renders.length && url && secret ? createServerReader(url, secret, { auth: { persistSession: false, autoRefreshToken: false } }) : supabase
+  const db = url && secret ? createServerReader(url, secret, { auth: { persistSession: false, autoRefreshToken: false } }) : supabase
+  const cleanReceipts: Record<string, string> = {}
+  if (secret && url && rows?.length) {
+    const receipts = await db.from('events').select('metadata').eq('name', EVENTO_RECIBO_0712)
+      .eq('user_id', user.id).order('created_at', { ascending: false }).limit(1000)
+    for (const { metadata } of receipts.data ?? []) {
+      const session = metadata?.stripe_session_id
+      const receipt = typeof session === 'string' && lerRecibo0712(secret, user.id, session, metadata)
+      if (receipt) cleanReceipts[receipt.videoId] ??= session
+    }
+  }
   for (let i = 0; i < renders.length; i += 40) {
     const batch = renders.slice(i, i + 40)
     const refs = batch.flatMap(id => [id, 'legacy-' + id])
@@ -117,7 +128,7 @@ export default async function VideoCollection({ embedded = false }: { embedded?:
   const creatorTrialEligible = !creatorProfile.error && isPostFilmCreatorEligible(creatorProfile.data)
   if (embedded && !loadError && LIBRARY_NEXT_STEPS_0412) {
     const shelf = await libraryFilmShelf(supabase,user.id).catch(() => undefined)
-    return <MyVideosClient key={user.id} actor={user.id} embedded videos={videos ?? []} shelf={shelf} snapshotTime={Date.now()} creatorTrialEligible={creatorTrialEligible} />
+    return <MyVideosClient key={user.id} actor={user.id} cleanReceipts={cleanReceipts} embedded videos={videos ?? []} shelf={shelf} snapshotTime={Date.now()} creatorTrialEligible={creatorTrialEligible} />
   }
-  return <MyVideosClient key={user.id} actor={user.id} embedded={embedded} videos={videos ?? []} snapshotTime={Date.now()} loadError={Boolean(loadError)} creatorTrialEligible={creatorTrialEligible} />
+  return <MyVideosClient key={user.id} actor={user.id} cleanReceipts={cleanReceipts} embedded={embedded} videos={videos ?? []} snapshotTime={Date.now()} loadError={Boolean(loadError)} creatorTrialEligible={creatorTrialEligible} />
 }

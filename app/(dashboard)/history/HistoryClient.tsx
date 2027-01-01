@@ -367,6 +367,7 @@ function formatStarted(dateStr: string, referenceTime: number): string {
 function tryAgainHref(video: Video): string { return reviewVideoRetryHref(video.topic, { quality: video.quality_mode, durationSeconds: video.duration ?? null }) } // KINEO-ENTRADA-SEEDANCE15 (B9): o motor e a duração do filme original
 
 interface Props {
+  cleanReceipts?: Record<string, string>
   shelf?: LibraryFilm[]
   embedded?: boolean
   videos: Video[]
@@ -385,7 +386,7 @@ interface VideoSummary {
   hashtags: string[]
 }
 
-export default function MyVideosClient({ videos: initialVideos, snapshotTime, loadError = false, creatorTrialEligible = false, embedded = false, shelf, actor }: Props) {
+export default function MyVideosClient({ videos: initialVideos, snapshotTime, loadError = false, creatorTrialEligible = false, embedded = false, shelf, actor, cleanReceipts = {} }: Props) {
   const regraDaConta = useRegraDaConta(), regraDaCompra = useRegraDaCompra(), TIER_CREDITS = useCreditosDosPlanos() // KINEO-CREDITO-POR-SEGUNDO-2612
   const metade = useMetadeDeJaneiro() // janeiro de 2027: o 1º mês que o botão do plano cobra
   const starterPrice = precoDoMes('starter', metade)
@@ -940,16 +941,31 @@ export default function MyVideosClient({ videos: initialVideos, snapshotTime, lo
       ? `${safeTitle}.mp4`
       : `shortsforge-${video.id.slice(0, 8)}.mp4`
     try {
+      let clean: string | undefined
+      let waiting = ''
+      const receipt = cleanReceipts[video.id]
+      if (receipt) {
+        const response = await fetch('/api/compose/clean-copy', {
+          method: 'POST', cache: 'no-store', credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ session_id: receipt }),
+        })
+        const result = await response.json()
+        if (response.status === 200 && result.video_id === video.id && result.url) clean = result.url
+        else if (response.status === 202) waiting = result.delayed
+          ? "Your film without the watermark is taking longer than usual. We'll email you as soon as it's ready."
+          : 'Preparing your film without the watermark, about a minute'
+        else throw Error('Clean copy unavailable')
+      }
       const outcome = await downloadVideoFile({
-        url: filmSource(video.video_url, enhUrls[video.id], fileVersions[video.id])!,
+        url: clean ?? filmSource(video.video_url, enhUrls[video.id], fileVersions[video.id])!,
         filename,
-        exportType: isWatermarkedFastAsset(video) ? 'watermarked' : 'clean',
+        exportType: !clean && isWatermarkedFastAsset(video) ? 'watermarked' : 'clean',
         surface: 'history',
         videoId: video.id,
       })
-      const message = ui(downloadOutcomeMessage(outcome))
+      const message = waiting || ui(downloadOutcomeMessage(outcome))
       setDownloadNotes(prev => ({ ...prev, [video.id]: message }))
-      if (outcome === 'blob') showToast(message)
+      if (waiting || outcome === 'blob') showToast(message)
     } catch {
       setDownloadNotes(prev => ({ ...prev, [video.id]: ui('Download could not be confirmed. Please try again.') }))
     } finally {
@@ -1909,8 +1925,8 @@ export default function MyVideosClient({ videos: initialVideos, snapshotTime, lo
                     className="kc-btn kc-primary"
                     onClick={() => handleDownloadWithUpsell(video, 'library_card')}
                     disabled={downloadingId === video.id}
-                    title={isWatermarkedFastAsset(video) ? 'Download MP4 with Kineo watermark' : 'Download saved MP4'}
-                    aria-label={isWatermarkedFastAsset(video) ? 'Download MP4 with Kineo watermark' : 'Download saved MP4'}
+                    title={!cleanReceipts[video.id] && isWatermarkedFastAsset(video) ? 'Download MP4 with Kineo watermark' : 'Download saved MP4'}
+                    aria-label={!cleanReceipts[video.id] && isWatermarkedFastAsset(video) ? 'Download MP4 with Kineo watermark' : 'Download saved MP4'}
                     style={{
                       gridColumn: '1 / -1',
                       display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
@@ -1923,7 +1939,7 @@ export default function MyVideosClient({ videos: initialVideos, snapshotTime, lo
                     }}
                   >
                     <IcoDown />
-                    <span>{downloadingId === video.id ? 'Preparing…' : isWatermarkedFastAsset(video) ? 'Download · watermark' : 'Download MP4'}</span>
+                    <span>{downloadingId === video.id ? 'Preparing…' : !cleanReceipts[video.id] && isWatermarkedFastAsset(video) ? 'Download · watermark' : 'Download MP4'}</span>
                   </button>
                   {/* KINEO-DOWNLOAD-OFERTA-2810 — a oferta nasce colada no download apertado, largura inteira do card. */}
                   {cleanLibraryOffer && cleanOfferVideo?.id === video.id && cleanOffer && (
@@ -2106,7 +2122,7 @@ export default function MyVideosClient({ videos: initialVideos, snapshotTime, lo
                   {proximoEpisodioEmVoo === video.id ? ROTULO_ESPERANDO : 'Next episode →'}
                 </UiLabel></Link>
 
-                {isWatermarkedFastAsset(video) && (
+                {!cleanReceipts[video.id] && isWatermarkedFastAsset(video) && (
                   <p style={{ margin: '5px 0 0', color: 'var(--muted2)', fontSize: '12px', textAlign: 'center', lineHeight: 1.25 }}><UiLabel>
                     Free MP4 includes the Kineo watermark
                   </UiLabel></p>
@@ -2378,7 +2394,7 @@ export default function MyVideosClient({ videos: initialVideos, snapshotTime, lo
             title={extractTitle(v.topic)} src={src}
             hasEnhanced={Boolean(enhUrls[v.id])} version={fileVersions[v.id] ?? 'enhanced'}
             resolution={fileResolutions[src]} downloading={downloadingId === v.id}
-            downloadLabel={downloadingId === v.id ? 'Downloading…' : isWatermarkedFastAsset(v) ? 'Download with Kineo watermark (MP4)' : 'Download saved MP4'}
+            downloadLabel={downloadingId === v.id ? 'Downloading…' : !cleanReceipts[v.id] && isWatermarkedFastAsset(v) ? 'Download with Kineo watermark (MP4)' : 'Download saved MP4'}
             downloadNote={downloadNotes[v.id]} copied={copiedKey === 'film-title-' + v.id}
             onVersionChange={version => setFileVersions(prev => ({ ...prev, [v.id]: version }))}
             onDownload={() => handleDownloadWithUpsell(v, 'library_lightbox')}

@@ -36,7 +36,7 @@ const FILM_ID_PATTERN = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
 const SERVER_ONLY_EVENTS = new Set([
   'creatomate_accepted_0101', 'creatomate_quota_alert', 'creatomate_quota_hwm',
   'copia_limpa_sweep_0101', 'copia_limpa_fonte_0101', 'copia_limpa_fila_0101', 'copia_limpa_falha_0101',
-  'copia_limpa_0712_reexport_trava', 'copia_limpa_0712_recibo', 'copia_limpa_0712_render',
+  'copia_limpa_0712_entregue', 'copia_limpa_0712_reexport_trava', 'copia_limpa_0712_recibo', 'copia_limpa_0712_render',
   'nota_do_dono_0101', 'lista_de_notas_0101',
   'cliente_fantasma', 'cliente_fantasma_rodada', 'cliente_fantasma_inicio', 'cliente_fantasma_trava',
   'paid_views_agreement', 'paid_views_count', 'paid_views_paid',

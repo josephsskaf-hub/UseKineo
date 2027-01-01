@@ -84,7 +84,10 @@ function fixture({ fail = '', off = false, onMeter = () => {}, stripe, timers = 
     globals: { Date: class extends Date { static now() { return clock } constructor(...a) { super(...(a.length ? a : [clock])) } },
       setTimeout, clearTimeout, ...timers, AbortSignal: {timeout: ms => ({ms})}, fetch: async (url, opt) => {
       if (url.includes('fal.media')) { downloads++; if (fail === 'archive') throw Error('unavailable') }
-      if (url.includes('resend.com')) { mail.push(JSON.parse(opt.body)); alerts.push(JSON.parse(opt.body).subject) }
+      if (url.includes('resend.com')) {
+        mail.push(JSON.parse(opt.body)); alerts.push(JSON.parse(opt.body).subject)
+        if(fail==='mail')return new Response(null,{status:503})
+      }
       if (url.includes('api.creatomate.com')) return Response.json({ id: film, ...source })
       return new Response('file')
     } },
@@ -135,6 +138,13 @@ function fixture({ fail = '', off = false, onMeter = () => {}, stripe, timers = 
   async function drain() { while (tasks.length) await tasks.shift()() }
   return { tables, tick: ms => { clock += ms }, downloads: () => downloads, queries: () => queries, notifications, mail, tasks, load, db, server, api, compose, pay, get, drain, events, files, calls, alerts, profile: tables.profiles[0] }
 }
+
+const deferred=fixture()
+assert.equal(await deferred.server.pedirCopiaLimpaNoCompose({userId:user,renderMarcado:film,watermark:true,source}),'agendada')
+assert.equal(deferred.events.length,0,'Compose finishes before the source write')
+assert.equal(deferred.tasks.length,1)
+await deferred.drain()
+assert.ok(deferred.events.some(e=>e.name==='copia_limpa_fonte_0101'))
 
 const w = fixture()
 await w.compose()
@@ -416,7 +426,7 @@ let rendering=true
 const live=fixture({poll:()=>rendering?{status:'rendering'}:ready})
 live.profile.email='test@example.invalid'
 await live.compose()
-await live.api.prepareCopy(live.db,user,film)
+await live.api.prepareCopy(live.db,user,film,false,0,video)
 live.tick(181000)
 await resume(live)
 live.tick(181000)
@@ -425,6 +435,10 @@ assert.equal(live.calls.length,2)
 assert.equal(job(live).phase,'sent')
 assert.equal(job(live).attempts,1)
 rendering=false
+await resume(live)
+assert.equal(job(live).phase,'mail')
+assert.equal(live.mail.length,0)
+live.tick(180000)
 await resume(live)
 assert.equal(job(live).phase,'stored')
 assert.equal(live.mail.length,1,'Send the promised email even before three failures')
@@ -510,6 +524,113 @@ assert.equal(bucket.notifications.length,1)
 assert.equal(bucket.calls.length,2)
 assert.equal(job(bucket).phase,'stored')
 
+const session='cs_test_0123456789abcdef'
+const fakePay = async t => {
+  const metadata={supabase_user_id:user,...signed}
+  assert.equal(await t.server.registrarReciboPago0712({id:session,metadata},'public',false),true)
+  await t.api.prepareCopy(t.db,user,film,false,0,video)
+}
+const returned = async t => t.load('app/api/compose/clean-copy/route.ts').POST({json:async()=>({session_id:session})})
+for (const downloaded of [false,true]) {
+  let done=false
+  const t=fixture({poll:()=>done?ready:{status:'rendering'}})
+  t.profile.email='owner@example.invalid'
+  await t.compose()
+  await fakePay(t)
+  t.tick(5000)
+  if(downloaded)assert.equal((await returned(t)).status,202)
+  t.tick(35000)
+  done=true
+  await resume(t)
+  assert.equal(job(t).phase,'mail')
+  if(downloaded)assert.equal((await returned(t)).status,200)
+  else t.events.push({name:'copia_limpa_0712_entregue',session_id:video,user_id:'other'})
+  t.tick(179999)
+  await resume(t)
+  assert.equal(t.mail.length,0)
+  t.tick(1)
+  await Promise.all([resume(t),resume(t)])
+  assert.equal(t.mail.length,downloaded?0:1)
+  assert.equal(job(t).phase,'stored')
+  t.tick(hour)
+  await resume(t)
+  assert.equal(t.mail.length,downloaded?0:1)
+}
+
+const archived=fixture()
+archived.profile.email='owner@example.invalid'
+await archived.compose()
+await archived.api.prepareCopy(archived.db,user,film,false,0,undefined,true)
+assert.equal(job(archived).phase,'stored')
+archived.tick(hour)
+await resume(archived)
+assert.equal(archived.mail.length,0)
+await fakePay(archived)
+archived.tick(180000)
+await resume(archived)
+assert.equal(archived.mail.length,1)
+assert.equal(archived.calls.length,2)
+
+const failedMail=fixture({fail:'mail'})
+failedMail.profile.email='owner@example.invalid'
+await failedMail.compose()
+await fakePay(failedMail)
+failedMail.tick(180000)
+for(let n=1;n<=6;n++){
+  await Promise.all([resume(failedMail),resume(failedMail)])
+  failedMail.tick(599999)
+  await resume(failedMail)
+  assert.equal(failedMail.mail.length,n)
+  failedMail.tick(1)
+}
+await resume(failedMail)
+assert.equal(failedMail.mail.length,6)
+assert.equal(failedMail.notifications.length,1)
+assert.match(failedMail.notifications[0].text,new RegExp(user))
+assert.match(failedMail.notifications[0].text,new RegExp(video))
+
+const collection=readFileSync('components/library/VideoCollection.tsx','utf8')
+const history=readFileSync('app/(dashboard)/history/HistoryClient.tsx','utf8')
+const library=async t=>{
+  const seen=[]
+  const route=t.load('app/api/compose/clean-copy/route.ts')
+  const run=createOfflineLoader({
+    source:()=>[
+      'export async function download(db,user,video,downloadVideoFile,showToast){',
+      'const secret="test",url="local",rows=[video],downloadingId=null,enhUrls={},fileVersions={}',
+      'const setDownloadingId=()=>{},setDownloadNotes=()=>{},ui=x=>x,extractTitle=()=>"test",filmSource=x=>x,isWatermarkedFastAsset=()=>true,downloadOutcomeMessage=()=>"saved"',
+      collection.slice(collection.indexOf('  const cleanReceipts:'),collection.indexOf('  for (let i = 0; i < renders.length;')),
+      history.slice(history.indexOf('  async function handleDownload(video:'),history.indexOf('  // KINEO-ENHANCE-VISIVEL-2026-08-17',history.indexOf('  async function handleDownload(video:'))),
+      'await handleDownload(video)}',
+    ].join('\n'),
+    globals:{...t.load('lib/copiaLimpa0712.ts'),fetch:(path,opt)=>{
+      assert.equal(path,'/api/compose/clean-copy')
+      assert.equal(opt.method,'POST')
+      return route.POST({json:async()=>JSON.parse(opt.body)})
+    }},
+  })('app/(dashboard)/history/HistoryClient.tsx')
+  await run.download(t.db,{id:user},{id:video,video_url:'marked'},async f=>{seen.push(f);return 'blob'},s=>seen.push(s))
+  return seen
+}
+let available=false
+const shelf=fixture({poll:()=>available?ready:{status:'rendering'}})
+shelf.profile.email='owner@example.invalid'
+await shelf.compose()
+assert.equal((await library(shelf))[0].url,'marked')
+await fakePay(shelf)
+const preparing=await library(shelf)
+assert.equal(preparing[0].url,'marked')
+assert.match(preparing[1],/Preparing your film without the watermark/)
+available=true
+const clean=await library(shelf)
+assert.match(clean[0].url,/private.invalid\/copias-limpas/)
+assert.equal(clean[0].exportType,'clean')
+shelf.tick(180000)
+await resume(shelf)
+assert.equal(shelf.mail.length,0)
+assert.equal(shelf.calls.length,2)
+console.log('OK · closed tab, receipt delivery, concurrent mail, retry interval, private library file')
+
 const paused=fixture({fail:'archive'})
 await paused.compose()
 paused.tick(40000)
@@ -544,6 +665,9 @@ const receipts=()=>interrupted.events.filter(e=>e.name==='copia_limpa_0712_recib
 assert.deepEqual(receipts(),['newer'])
 assert.equal(job(interrupted).phase,'queued','OFF recovers the paid order with the tab closed')
 await interrupted.drain()
+assert.equal(job(interrupted).phase,'mail')
+interrupted.tick(180000)
+await resume(interrupted)
 assert.equal(job(interrupted).phase,'stored')
 assert.equal(interrupted.mail.length,1,'A payment recovered after the deadline sends the ready email')
 assert.equal(interrupted.calls.length,1)
@@ -595,6 +719,9 @@ late.tick(1)
 await late.api.resumeCopies(late.db)
 await late.api.resumeCopies(late.db)
 assert.equal((await late.get()).resultado,'pronta')
+assert.equal(late.mail.length,0)
+late.tick(180000)
+await resume(late)
 assert.equal(late.mail.length,1)
 assert.ok(late.mail[0].text.includes('download=1&render_id='+film))
 assert.equal(await late.api.canDownload(late.db,'other',film),false)

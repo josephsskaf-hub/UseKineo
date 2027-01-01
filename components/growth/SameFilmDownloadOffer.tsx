@@ -10,9 +10,9 @@ import { CLEAN_COPY_LAYOUT, NEXT_EPISODE_LAYOUT, readyEpisodeCopy } from '@/lib/
 import { useSameFilmQuote } from './useSameFilmQuote'
 import { useRegraDaCompra } from '@/lib/credits/regraNaTela2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 
-type Status = SameFilmImpression['kind'] | 'loading' | 'unavailable'
+type Status = SameFilmImpression['kind'] | 'loading' | 'unavailable' | 'error'
 
-function useCleanCopyAvailability(actor?: string | null, film?: string | null): Status {
+function useCleanCopyAvailability(actor?: string | null, film?: string | null) {
   const [reply, setReply] = useState<{ actor: string; film: string; status: Status } | null>(null)
   const [revision, refresh] = useState(0)
   useEffect(() => {
@@ -22,7 +22,7 @@ function useCleanCopyAvailability(actor?: string | null, film?: string | null): 
     let recheck: number | undefined
     const timer = typeof window === 'undefined' ? null : window.setTimeout(() => {
       controller.abort()
-      setStatus('unavailable')
+      setStatus('error')
     }, 6000)
     const options = { credentials: 'same-origin', cache: 'no-store', signal: controller.signal } as const
     // Only a positive response for THIS film and this authenticated session can open its checkout.
@@ -36,7 +36,7 @@ function useCleanCopyAvailability(actor?: string | null, film?: string | null): 
           recheck = window.setTimeout(() => { setReply(null); refresh(n => n + 1) }, result.recheck_ms)
         }
         setStatus(result.checkout_ready === true ? result.status : 'unavailable')
-      }).catch(() => { if (!controller.signal.aborted) setStatus('unavailable') })
+      }).catch(() => { if (!controller.signal.aborted) setStatus('error') })
       .finally(() => { if (timer !== null) window.clearTimeout(timer) })
     return () => {
       controller.abort()
@@ -44,12 +44,13 @@ function useCleanCopyAvailability(actor?: string | null, film?: string | null): 
       if (recheck !== undefined) window.clearTimeout(recheck)
     }
   }, [actor, film, revision])
-  return reply && reply.actor === actor && reply.film === film ? reply.status : 'loading'
+  const status: Status = reply && reply.actor === actor && reply.film === film ? reply.status : 'loading'
+  return { status, retry: () => { setReply(null); refresh(n => n + 1) } }
 }
 
 export function useCanOfferCleanCopy(actor?: string | null, film?: string | null) {
-  const status = useCleanCopyAvailability(actor, film)
-  return status === 'stored' || status === 'reexport'
+  const { status } = useCleanCopyAvailability(actor, film)
+  return !!actor && !!film && status !== 'unavailable'
 }
 
 export function VerifiedCleanCopy({ actor, film, children }: { actor?: string; film: string; children: ReactNode }) {
@@ -70,7 +71,7 @@ export function SameFilmDownloadOffer({ actor, film, language, campaign, impress
   episodeScript?: string | null
 }) {
   const root = useRef<HTMLDivElement>(null)
-  const status = useCleanCopyAvailability(actor, film)
+  const { status, retry } = useCleanCopyAvailability(actor, film)
   const quote = useSameFilmQuote(actor)
   const checkout = useCheckoutLaunch('same_film_download')
   const msLeft = quote.remaining()
@@ -109,6 +110,8 @@ export function SameFilmDownloadOffer({ actor, film, language, campaign, impress
 
   if (status === 'loading') return null
   if (status === 'unavailable') return fallback ?? null
+  if (status === 'error') return fallback ?? <p role="status" className="same-film-retry">{text.error}{' '}
+    <button type="button" onClick={retry}>{text.retry}</button></p>
   if (!quote.ready) return null
   if (!quote.currency) return fallback ?? <p role="status">{text.error}</p>
 

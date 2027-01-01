@@ -117,7 +117,7 @@ function rules(s){
 }
 
 const noOp=()=>{}
-async function mount(s,policy,answer,{code=200,variant='en',deadline=null,placement,fallback,library=false,reveal=false,timeline}={}){
+async function mount(s,policy,answer,{code=200,variant='en',deadline=null,placement,fallback,library=false,reveal=false,timeline,slow=false}={}){
   let index=0,observer=null
   let now=0
   const refValue={},state=[],effects=[],calls=[],events=[],checkout=[]
@@ -135,7 +135,7 @@ async function mount(s,policy,answer,{code=200,variant='en',deadline=null,placem
     '@/lib/checkoutPricing':canonical,'@/lib/growth/ofertaMesmoFilme0712':policy, '@/lib/credits/regraNaTela2701': { useRegraDaConta: () => 'filme', useRegraDaCompra: () => 'filme' }, // KINEO-CREDITO-POR-SEGUNDO-2612
     '@/lib/growth/telaPronta2212':fromProduct('lib/growth/telaPronta2212.ts'),'@/lib/growth/voltaEpisodio2212':{savePaidEpisode:()=>{}}}
   const globals={document:doc,performance:{now:()=>now},IntersectionObserver:class{constructor(cb){observer=cb}observe(){}disconnect(){}unobserve(){}},
-    fetch:async(url,opts)=>{calls.push({url,opts});assert(opts.credentials==='same-origin'&&opts.cache==='no-store');return url.includes('/library/offer-currency')?{ok:true,json:async()=>({settlement_currency:'usd'})}:{ok:code===200,json:async()=>answer}}}
+    fetch:async(url,opts)=>{calls.push({url,opts});if(slow&&calls.length===1)return new Promise(()=>{});assert(opts.credentials==='same-origin'&&opts.cache==='no-store');return url.includes('/library/offer-currency')?{ok:true,json:async()=>({settlement_currency:'usd'})}:{ok:code===200,json:async()=>answer}}}
   if(timeline) globals.window={
     setTimeout(fn,ms){timeline.timers.set(ms,fn);return ms},
     clearTimeout(id){timeline.timers.delete(id)},
@@ -177,7 +177,16 @@ async function mount(s,policy,answer,{code=200,variant='en',deadline=null,placem
   }
   const impression={current:null}
   const paint=()=>{index=0;const el=library?VerifiedCleanCopy({actor,film,children:'Clean copy'}):SameFilmDownloadOffer({actor,film,language:variant,campaign:'organic',impression,placement,fallback});if(el?.props?.impressionRef)el.props.impressionRef.current=refValue;for(const e of effects.splice(0))e();return el}
-  const pending=paint();assert.equal(pending,null,'No purchase before server reply')
+  const pending=paint()
+  if(library) assert.equal(renderToStaticMarkup(pending),'Clean copy','Existing library card stays visible while checking')
+  else assert.equal(pending,null,'No purchase before server reply')
+  if(slow){
+    timeline.timers.get(6000)()
+    const error=paint()
+    assert.match(renderToStaticMarkup(error),/<button/)
+    error.props.children.find(child=>child?.type==='button').props.onClick()
+    paint()
+  }
   await new Promise(r=>setImmediate(r))
   const el=paint()
   return {el,calls,checkout,events,impression,observer,doc,advance:ms=>{now+=ms}}
@@ -234,11 +243,11 @@ async function exercise(s) {
   for(const placement of ['ready','download','checkout_return','library']){
     const opts={placement,library:placement==='library'}
     const missing={video_id:film,status:'unavailable',checkout_ready:false}
-    for(const code of [200,503]){
-      const hidden=await mount(s,p,missing,{...opts,code})
-      assert.equal(hidden.el,null,placement+' hides unavailable copy without an error')
-      assert.deepEqual(hidden.events,[])
-    }
+    const hidden=await mount(s,p,missing,opts)
+    assert.equal(hidden.el,null,placement+' hides a confirmed unavailable copy')
+    assert.deepEqual(hidden.events,[])
+    const error=await mount(s,p,missing,{...opts,code:503})
+    assert.match(renderToStaticMarkup(error.el),opts.library?/Clean copy/:/<button/)
     if(opts.library){
       const ok=await mount(s,p,{video_id:film,status:'stored',checkout_ready:true},opts)
       assert.equal(renderToStaticMarkup(ok.el),'Clean copy')
@@ -261,6 +270,11 @@ function renderCard(s,props,passLive=true) {
   return renderToStaticMarkup(React.createElement(cardComponent(s,passLive),props))
 }
 await exercise(files)
+const restored=await mount(files,rules(files),{video_id:film,status:'stored',checkout_ready:true},{slow:true,timeline:{timers:new Map()}})
+assert.equal(restored.calls.length,2)
+assert.equal(restored.el.props.sameFilm,true)
+const fallback=await mount(files,rules(files),{},{code:503,fallback:'Compare plans'})
+assert.equal(fallback.el,'Compare plans')
 // Real signed archive and GET, with the mirror still pending.
 {
   let clock = Date.parse('2027-01-01T21:00:00Z')

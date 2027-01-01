@@ -3,7 +3,7 @@ import { submitCreatomateRender } from '@/lib/compose'
 import { depoisDaResposta } from '@/lib/posResposta'
 import { writeServerEvent } from '@/lib/serverEvents'
 import { COPIA_LIMPA_NO_RENDER_0712, EVENTO_RENDER_LIMPO_0712,
-  EVENTO_RECIBO_0712, lerRecibo0712, lerCheckout0712, idDaTrava0712, metadadosDoRenderLimpo, renderIdValido } from '@/lib/copiaLimpa0712'
+  EVENTO_ENTREGUE_0712, EVENTO_RECIBO_0712, lerRecibo0712, lerCheckout0712, idDaTrava0712, metadadosDoRenderLimpo, renderIdValido } from '@/lib/copiaLimpa0712'
 import { fonteReexportavel0712, guardarCopiaLimpa0712, vinculoDoFilme, type GuardaDaCopia0712 } from '@/lib/copiaLimpa0712Server'
 import { reportCopy, retryArchives } from '@/lib/fonteLimpa0101'
 
@@ -16,7 +16,7 @@ const MAX_SENDS = 8
 type State = {
   phase: 'queued' | 'sending' | 'sent' | 'stored' | 'review' | 'waiting' | 'mail' | 'stopped'
   rev: number; attempts: number; at: number; render?: string; discarded?: string; uncertain?: number
-  sends?: number; acceptedAt?: number; mailAt?: number
+  sends?: number; acceptedAt?: number; mailAt?: number; mailAttempts?: number
   video?: string; safety?: boolean; delayed?: number; due?: number
 }
 type Result = GuardaDaCopia0712 | { status: 'atrasada' }
@@ -68,10 +68,10 @@ async function advance(db: SupabaseClient, user: string, film: string, wait: num
     return true
   }
   if (entitled && (state.safety || (video && !state.video))) {
-    if (!await move({ safety: false, video: video ?? state.video, at: state.at, mailAt: state.mailAt ?? Date.now() + 120000 })) return pending
+    const schedule = video && state.phase === 'stored' ? { phase: 'mail' as const, due: Date.now() + 180000 } : {}
+    if (!await move({ safety: false, video: video ?? state.video, at: state.at, mailAt: state.mailAt ?? Date.now() + 120000, ...schedule })) return pending
   }
-  const needsMail = () => !state.safety && (state.delayed || (state.mailAt && Date.now() >= state.mailAt))
-  const notReady = () => needsMail() ? { status: 'atrasada' } as const : pending
+  const notReady = () => !state.safety && (state.delayed || (state.mailAt && Date.now() >= state.mailAt)) ? { status: 'atrasada' } as const : pending
   async function failed(reason: string, keepRender = false) {
     const now = Date.now()
     // A send or a poll already owns its attempt until it resolves.
@@ -107,8 +107,28 @@ async function advance(db: SupabaseClient, user: string, film: string, wait: num
     return notReady()
   }
   if (state.phase === 'stopped') return notReady()
-  if (state.phase === 'mail' && Date.now() - state.at < 60000) {
-    return entitled ? guardarCopiaLimpa0712(db, user, film, 0, state.render) : notReady()
+  if (state.phase === 'mail') {
+    if (entitled) return guardarCopiaLimpa0712(db, user, film, 0, state.render)
+    if (Date.now() < (state.due ?? 0) || !state.video || state.safety) return pending
+    const delivery = await row().select('id').eq('name', EVENTO_ENTREGUE_0712).eq('user_id', user)
+      .in('session_id', [state.video, film]).limit(1)
+    if (delivery.error) return pending
+    if (delivery.data?.length) {
+      await move({ phase: 'stored', due: undefined })
+      return pending
+    }
+    const mailAttempts = (state.mailAttempts ?? 0) + 1
+    if (!await move({ mailAttempts, due: Date.now() + 600000 })) return pending
+    const sent = await import('@/lib/avisoCopia0101').then(m => m.readyCopy(db, user, film, state.video)).catch(() => false)
+    if (sent || mailAttempts >= 6) {
+      if (await move({ phase: 'stored', due: undefined }) && !sent) {
+        await import('@/lib/founderAlert').then(m => m.alertFounderOnce({
+          kind: 'clean_copy_mail_failed', stripeSessionId: id, path, subject: 'Kineo · Falha no aviso da cópia limpa',
+          text: 'Conta ' + user + '\nFilme ' + state.video,
+        }))
+      }
+    }
+    return pending
   }
   if (state.phase === 'waiting') {
     if (Date.now() < (state.due ?? 0)) return notReady()
@@ -158,12 +178,11 @@ async function advance(db: SupabaseClient, user: string, film: string, wait: num
   }
   const saved = await guardarCopiaLimpa0712(db, user, film, wait, state.render)
   if (saved.status === 'guardada') {
-    if (needsMail() && state.phase !== 'stored') {
-      if (await move({ phase: 'mail' })) {
-        const delivered = await import('@/lib/avisoCopia0101').then(m => m.readyCopy(db, user, film, state.video)).catch(() => false)
-        if (delivered) await move({ phase: 'stored' })
-      }
-    } else if (state.phase !== 'stored') await move({ phase: 'stored' })
+    if (state.phase !== 'stored') {
+      await move(state.video && !state.safety
+        ? { phase: 'mail', due: Date.now() + 180000 }
+        : { phase: 'stored' })
+    }
   } else if (saved.status === 'falhou') return failed('render')
   else if (saved.retry || saved.status === 'sem_vinculo') return failed('storage', true)
   else if (state.phase === 'sent') {
@@ -182,8 +201,8 @@ async function drainJobs(db: SupabaseClient) {
   const jobs = (phases: string[]) => db.from('events').select('id,user_id,session_id').eq('name', JOB)
     .in('metadata->>phase', phases)
   const [active, due] = await Promise.all([
-    jobs(['queued','sending','sent','review','mail']).order('metadata->>at').limit(12),
-    jobs(['waiting']).lte('metadata->>due', String(Date.now())).order('metadata->>due').limit(8),
+    jobs(['queued','sending','sent','review']).order('metadata->>at').limit(12),
+    jobs(['waiting','mail']).lte('metadata->>due', String(Date.now())).order('metadata->>due').limit(8),
   ])
   await Promise.all([...(active.data ?? []), ...(due.data ?? [])].map(async row => {
     const user = row.user_id, film = row.session_id
@@ -258,7 +277,7 @@ async function processPage(db: SupabaseClient, page: Settlement[], deadline: num
   if (receipts.error) return false
   const jobs = await db.from('events').select('id,metadata').eq('name', JOB).in('id', batch.map(s => s.job))
   if (jobs.error) return false
-  const queued = new Set(jobs.data?.filter(j => !j.metadata.safety).map(j => j.id))
+  const queued = new Set(jobs.data?.filter(j => !j.metadata.safety && j.metadata.video).map(j => j.id))
   const { registrarReciboPago0712 } = await import('@/lib/copiaLimpa0712Server')
   for (const s of batch) {
     if (Date.now() >= deadline) return false
