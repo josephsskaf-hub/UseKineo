@@ -335,7 +335,8 @@ for(const [longa,prazoMs,esperado,inicio=0,antigo=0,voltar=false] of [[false,350
 console.log('PASS janela curta, longa e prazo reduzido')
 
 const falaGratis='lib/cinematic/falaLongaGratis2212.ts'
-const base=new Map([mod,rota,'lib/pastedScript.ts'].map(f=>[f,execFileSync('git',['show','origin/main:'+f],{encoding:'utf8',maxBuffer:4e6})]))
+// A última produção sem a história longa. Fixa, para a prova continuar valendo depois de publicar.
+const base=new Map([mod,rota,'lib/pastedScript.ts'].map(f=>[f,execFileSync('git',['show','2e88aee7b:'+f],{encoding:'utf8',maxBuffer:4e6})]))
 const casa=load('lib/internalAccounts.ts').INTERNAL_EXACT_EMAILS[0]
 const fora={id:'u-guardiao',email:'outside@example.org'}
 const velho='HOOK: [Pexels: morning] The baker walks down the street and sets a loaf by the door.\nMICRO REWARD 1: [Pexels: bag] He ties the bag to the knob so it swings in the wind.\nPAYOFF: [Pexels: man] An old man opens the door and takes the bread inside.'
@@ -376,7 +377,7 @@ for(const topic of [ideia,bancada.itens[17].ideia,limite(2001),'A baker carries 
     assert.equal(bytes(x),bytes(y))
   }
 }
-console.log('PASS cliente, como_cliente e casa sem ensaio contra origin/main')
+console.log('PASS cliente, como_cliente e casa sem ensaio contra 2e88aee7b')
 const original=await antes()
 for(const op of [{leituraIdeia:'{"kind":"story","minor":true}'},{leituraHistoria:'{"minor":true}'}]){
   const x=await agora({},op)
