@@ -987,7 +987,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
     }
     if (moldura && !opcoesDuracao.includes(duracao)) return recusar(translateEngine('Select an available length for this engine.'))
     if (palavraPorPalavra && effectiveVoice !== 'characters') {
-      const limiteDoTexto = medirRoteiro({ texto: idea, motor, duracao, lingua, opcoes: opcoesDuracao, extra: s => paths.length ? estrelaSobretaxa(motor, s) : sobretaxaHd1080_2412(creditCostForDuration('cinematic_ai', true, s), s, hd1080LigadoEm(s)), aoGerar: true })
+      const limiteDoTexto = medirRoteiro({ texto: idea, aoGerar: true, motor, duracao, lingua, opcoes: opcoesDuracao, extra: s => paths.length ? estrelaSobretaxa(motor, s) : sobretaxaHd1080_2412(creditCostForDuration('cinematic_ai', true, s), s, hd1080LigadoEm(s)) })
       if (limiteDoTexto) { setAviso(null); setLongo({ limite: limiteDoTexto, paths, atual: selectionIsCurrent }); return }
     }
     if (firstFilmFree) {
