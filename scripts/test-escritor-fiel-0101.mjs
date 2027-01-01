@@ -9,7 +9,7 @@ const mod = 'lib/historia3112.ts'
 const arquivo = readFileSync(mod, 'utf8').replaceAll('\r', '')
 const atual = modos0101('internal')(mod, arquivo)
 const antes = execFileSync('git', ['show', '3add37f78:' + mod], { encoding: 'utf8' }).replaceAll('\r', '')
-const dependencias = createOfflineLoader()
+const dependencias = createOfflineLoader({ source: modos0101('off') })
 const mocks = Object.fromEntries([...atual.matchAll(/from '(\.\/[^']+)'/g)].map(([,id]) => [id, dependencias('lib/' + id.slice(2))]))
 const ideia = "An old man secretly shovels the snow from his neighbor's path every morning. Today his own path is already clear."
 const given = 'Old man clears the path next door in secret. His own is clear.'

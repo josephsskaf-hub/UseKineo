@@ -83,7 +83,7 @@ async function montar({r,fontes}) {
   return {eventos:r.evento('som_de_cena_0101'),faixas:fontes[0].elements.filter(e=>e.type==='audio' && e.track===16)}
 }
 if(!process.argv.includes('--rapido')) {
-const atual=await filme()
+const atual=await filme({source:modo('internal')})
 assert.ok(atual.omni)
 assert.match(atual.omni.prompt,/ONE single continuous shot/)
 assert.ok(atual.omni.prompt.includes(P.PEDIDO_SOM_0101))
@@ -113,7 +113,7 @@ for(const email of [casa,cliente]) {
     const esperado=v.traduzirVidu3112(anterior.omni)
     assert.equal(esperado.pedido.input.audio,false)
     assert.deepEqual(v.traduzirVidu3112(v.entradaVidu0101(ativo.omni,marca)),esperado)
-    const caiu=await filme({queda:true})
+    const caiu=await filme({queda:true,source:modo('internal')})
     assert.equal(caiu.vidu?.prompt,esperado.pedido.input.prompt)
     assert.equal(caiu.vidu.audio,false)
     const antes=await montar(anterior)
