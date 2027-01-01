@@ -345,6 +345,48 @@ for (const n of [240,241]) {
 }
 console.log('PASS longa, voz, 240/241, exclusões e curta da casa byte a byte contra e45385c40')
 
+// O resumo given continua correto mesmo quando o nome foi trocado nas falas e nas pistas.
+const marta='Marta, a waitress with long black hair and a yellow apron, drops a tray beside her chair in a busy restaurant. Marta tries to catch it, but a cook comes through the kitchen door and picks it up first.'
+const ficha=nome=>escrever('person',{given:marta,
+  l1:nome+' drops a silver tray on the floor beside her chair.',
+  l2:'She reaches down and tries to grab it with her left hand.',
+  s1:nome+', '+(nome==='Rita'?'a bald waitress in a red apron':'a waitress with long black hair and a yellow apron')+' drops a tray',
+  s2:nome+' reaches out for the tray',
+})
+const antesDoNome=execFileSync('git',['show','62a518f96:'+historia],{encoding:'utf8'})
+const semConferencia=sala(modoQuemChega0101('internal',(f,t)=>f===historia?antesDoNome:t))
+const trocada=await semConferencia({topic:marta},ficha('Rita'))
+assert.equal(trocada.meta.historia.ok,true)
+assert.match(trocada.res.body.script,/Rita/)
+for(const nome of ['Marta','Rita']){
+  let chamadas=0
+  const r=await casaHoje({topic:marta},{nova:()=>ficha(++chamadas<=2?'Rita':nome).nova()})
+  assert.equal(chamadas,3)
+  const pedidos=r.luna.filter(([c])=>c.response_format.json_schema.name==='historia_3112')
+  assert.match(pedidos.at(-1)[0].messages.at(-1).content,/Keep the original names/)
+  assert.equal(r.meta.historia.segunda.motivo,'nome')
+  assert.equal(r.meta.historia.segunda.salvou,nome==='Marta')
+  assert.equal(r.meta.historia.motivo,nome==='Marta'?'ok':'nome')
+  assert.doesNotMatch(r.res.body.script,/Rita/)
+  if(nome==='Marta') assert.match(r.res.body.script,/Marta/)
+}
+const {trocouNome0101}=carregar()('lib/quemChegaLonga0101.ts')
+assert.ok(trocouNome0101('Marta waits. Marta leaves.',['Rita waits.','Rita leaves.']))
+assert.ok(trocouNome0101('The cook sees Érica.',['The cook sees Júlia.']))
+assert.ok(trocouNome0101('A cozinheira ajuda Paulo em São Paulo.',['A cozinheira ajuda Francisco em São Paulo.']))
+for(const [origem,falas,pistas] of [
+  [marta,'The waitress drops a tray.','The cook picks it up.'],
+  [marta,'Marta drops a tray.','The cook helps Rita.'],
+  [marta,'The cook helps Rita.','Marta drops a tray.'],
+  [marta,'On Monday I leave for Paris in January.','The train reaches London.'],
+  [marta,'The waitress drops a tray.','The cook sees Marta and Rita.'],
+  ['A train leaves Paris on Friday in March.','The cook sees Rita.','A train arrives.'],
+  ['A train leaves São Paulo.','The cook sees Rita.','A train arrives.'],
+  ['Marta waits for a train.','The cook sees Rita.','A train arrives.'],
+  ['تنتظر مارتا القطار في المحطة','The cook sees Rita.','A train arrives.'],
+]) assert.equal(trocouNome0101(origem,[falas,pistas]),false,falas)
+console.log('PASS Marta trocada por Rita em 62a518f96, correção única, falha repetida e nove inocentes')
+
 // Mesmos relógio, sementes e identificadores nas duas revisões. Compare os recibos inteiros.
 async function filme(r,email=casa,corpo={},source=fechada,prova=r.prova) {
   const executar = vm.runInNewContext, data = Date, uuid = crypto.randomUUID

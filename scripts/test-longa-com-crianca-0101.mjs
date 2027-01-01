@@ -197,7 +197,7 @@ async function corrida(api,atraso,retorno=filtro,extra={},inicio=2300){
 }
 
 // A leitura leva 2,5 s. A escrita com aparência precisa largar junto com ela.
-async function corridaAparencia(api,minor,{primeira=9000,segunda=3000,inicio=0}={}){
+async function corridaAparencia(api,minor,{primeira=9000,segunda=3000,inicio=0,topic=adulto.topic}={}){
   const escritas=[]
   const depois=(ms,valor,signal,registro)=>new Promise(resolve=>{
     const id=tempoSimulado.setTimeout(()=>resolve(valor),ms)
@@ -216,9 +216,9 @@ async function corridaAparencia(api,minor,{primeira=9000,segunda=3000,inicio=0}=
     const registro={cara,t:agora,ms,system:c.messages[0].content}
     escritas.push(registro)
     const visual={...JSON.parse(textoAdulto),arrival:'person',s3:'A tall bald sailor in a red coat helps the boat come home'}
-    return depois(cara?primeira:segunda,cara?JSON.stringify(visual):texto,signal,registro)
+    return depois(cara?primeira:segunda,cara?JSON.stringify(visual):minor?texto:textoAdulto,signal,registro)
   }
-  const x=await corrida(api,500,escolha(velho),{ideia:adulto.topic,chamar},inicio)
+  const x=await corrida(api,500,escolha(velho),{ideia:topic,chamar},inicio)
   return {...x,escritas}
 }
 const rapida=await corridaAparencia(hoje,false)
@@ -229,6 +229,39 @@ assert.equal(rapida.valor.historia.aparencia_desfeita,undefined)
 assert.match(rapida.valor.script,/red coat/)
 const emSerie=comRelogio((f,t)=>f===mod?t.replace('let plano = preparar(', 'await leitura; let plano = preparar('):t)
 assert.equal((await corridaAparencia(emSerie,false)).t,11500)
+const anteriorIdade=execFileSync('git',['show','62a518f96:'+mod],{encoding:'utf8'})
+const semPista=comRelogio((f,t)=>f===mod?anteriorIdade:t)
+const leo={topic:ideia.replace('A boy takes','On his ninth birthday Leo brings').replace('the boy','Leo'),primeira:14300,segunda:14300}
+const perdeu=await corridaAparencia(semPista,true,leo)
+assert.equal(perdeu.t,16000)
+assert.equal(perdeu.valor.script,null)
+assert.equal(perdeu.valor.historia.aparencia_desfeita,true)
+const ganhou=await corridaAparencia(hoje,true,leo)
+assert.equal(ganhou.t,14300)
+assert.ok(ganhou.valor.script)
+assert.equal(ganhou.valor.historia.menor_ideia,true)
+assert.equal(ganhou.valor.historia.aparencia_desfeita,undefined)
+assert.deepEqual(ganhou.escritas.map(c=>[c.cara,c.t]),[[false,0],[false,0]])
+const {semAparenciaPorIdade0101}=load('lib/quemChegaLonga0101.ts')
+for(const frase of [
+  'his ninth birthday','his 9th birthday','seventeenth birthday','turned nine','turns nine','nine years old','aged nine',
+  'aniversário de nove anos','fez nove anos','décimo sétimo aniversário','9.º aniversário',
+  'noveno cumpleaños','cumplió nueve','decimoséptimo cumpleaños','9º cumpleaños',
+  'neuvième anniversaire','9e anniversaire','dix-septième anniversaire','âgée de neuf ans',
+  'am neunten Geburtstag','17. Geburtstag','siebzehnter Geburtstag','wird neun',
+  'nono compleanno','9° compleanno','diciassettesimo compleanno','ha compiuto nove anni',
+]) assert.ok(semAparenciaPorIdade0101(frase),frase)
+// A pista não transforma a leitura negativa em veto ou moderação adicional.
+const soPista=await corridaAparencia(hoje,false,{topic:leo.topic})
+assert.equal(soPista.escritas[0].cara,false)
+assert.ok(soPista.valor.script && !soPista.valor.historia.menor_ideia)
+for(const frase of ['ninth floor','nine years later','nine years ago','nove anos depois','18th birthday','twenty-ninth birthday','turns eighteen']){
+  const x=await corridaAparencia(hoje,false,{topic:frase+'. '+adulto.topic})
+  assert.equal(x.escritas[0].cara,true,frase)
+  assert.equal(x.t,9000,frase)
+  assert.ok(x.valor.script,frase)
+}
+console.log('PASS Leo em 14,3 s contra reserva aos 16 s em 62a518f96, seis idiomas, sete inocentes em 9 s')
 for(const primeira of [9000,1000]){
   const x=await corridaAparencia(hoje,true,{primeira})
   assert.equal(x.t,5500)
