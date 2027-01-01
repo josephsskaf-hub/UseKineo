@@ -292,7 +292,7 @@ for (const [teste,mod,de,para] of [
   [nucleos,E,'PEQUENO.test(dupla ? semTamanhoDeAdulto3012(trecho) : trecho)','false'],
   [vocativos,Q,'return semPredicado.replace',"return semPredicado.replace(/little friend/gi, 'friend').replace"],
   [vocativos,Q,'if (linha.trim() !== vozes[i])','if (false)'],
-  [vocativos,'dialogoVira2412','semVocativoNasFalas3012(textoDoFilme, vozes)','textoDoFilme'],
+  [vocativos,'dialogoVira2412','semVocativoNasFalas3012(textoDeIdade, vozes)','textoDeIdade'],
   [adultos,Q,'grown-up|(?:1[89]|[2-9]\\d)-year-old)\\s+)|','grown-up|(?:1[0-9]|[2-9]\\d)-year-old)\\s+)|'],
   [adultos,E,'PEQUENO.test(dupla ? semTamanhoDeAdulto3012(trecho) : trecho)','PEQUENO.test(trecho)'],
   [tamanhos,E,'Number(x.age) >= 18','false'],

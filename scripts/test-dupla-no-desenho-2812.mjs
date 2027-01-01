@@ -722,7 +722,7 @@ const mutantes = [
   ['E', 'if (bicho && soaDeCrianca2412(', 'if (false && soaDeCrianca2412(', recusas],
   ['D', 'if (rotulos.length > 2)', 'if (rotulos.length > 3)', recusas],
   ['D', 'if (dupla && lidas.falas.some', 'if (false && lidas.falas.some', recusas],
-  ['D', 'formasDaIdeia2412(semVocativoNasFalas3012(textoDoFilme, vozes)).some(f => dizFilhote2412(semTamanhoDeBicho2812(f)))', 'false', recusas],
+  ['D', 'formasDaIdeia2412(semVocativoNasFalas3012(textoDeIdade, vozes)).some(f => dizFilhote2412(semTamanhoDeBicho2812(f)))', 'false', recusas],
   ['D', 'lidas.falas.flat().some((l) => soaDeCrianca2412(l.texto))', 'false', recusas],
   ['D', "descricao?.split(',', 2).join(',')", 'descricao', pares],
   ['R', 'if (filme.dupla && filme.estilizado)', 'if (false)', folhas],
