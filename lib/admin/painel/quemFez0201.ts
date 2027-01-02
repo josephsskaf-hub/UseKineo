@@ -1,6 +1,5 @@
 import { isPayingPlan } from '@/app/api/admin/_shared/mrr'
 import { isInternalEmail } from '@/lib/internalAccounts'
-import { engineLabelFor } from '@/lib/engineLabel'
 import { firstPaidSubscriptions } from '../fluxoPaisComprador'
 import { nomeDoPlano } from '../pessoaTelaRegras'
 import { COMECOU_FILME, DIA_MS, diaDe, ehPagamentoAberto, nomeDoPais } from './contas'
@@ -25,9 +24,9 @@ export const SINAIS_FILME = [
 
 function motorEntregue(valor: string | null) {
   const codigo = valor?.trim().toLowerCase() ?? ''
-  if (/^(?:meta\/)?muse(?:[_-]?video)?[_-]?2(?:\/(?:image|text)-to-video)?$/.test(codigo) || codigo === 'muse') return 'Muse'
-  if (['omni', 'gemini_omni_flash', 'gemini'].includes(codigo)) return 'Gemini'
-  return engineLabelFor(null, codigo) ?? 'Motor não registrado'
+  if (codigo === 'muse2') return 'Muse'
+  if (codigo === 'omni') return 'Gemini'
+  return codigo ? 'outro motor' : 'Motor não registrado'
 }
 
 type Acao = 'abriu' | 'viu' | 'baixou' | 'compartilhou' | 'pediu' | 'pronto' | 'planos' | 'pagamento' | 'pagou' | 'voltou' | 'saiu'
@@ -157,7 +156,9 @@ export function quemFez(filmes: FilmeEntregue[], sinais: SinalFilme[], agora: nu
   }
   const todos = [...porConta.values()].flatMap(c => porPessoa(c.filmes, c.sinais, corte, agora))
   const lista = todos.filter(f => f.em >= corte).sort((a, b) => b.em - a.em)
-  return { em: agora, lista, atual: resumo(lista), anterior: resumo(todos.filter(f => f.em < corte)),
-    motores: ['Muse', 'Gemini'].map(motor => ({ motor, ...resumo(lista.filter(f => f.motor === motor)) })) }
+  const motores = ['Muse', 'Gemini', 'outro motor']
+    .map(motor => ({ motor, ...resumo(lista.filter(f => f.motor === motor)) }))
+    .filter(m => m.motor !== 'outro motor' || m.filmes > 0)
+  return { em: agora, lista, atual: resumo(lista), anterior: resumo(todos.filter(f => f.em < corte)), motores }
 }
 export type QuemFez = ReturnType<typeof quemFez>
