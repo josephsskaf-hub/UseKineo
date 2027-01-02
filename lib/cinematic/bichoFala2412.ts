@@ -81,8 +81,18 @@ const DESENHO_FAMOSO = new RegExp('(?<![\\p{L}\\p{N}])(?:' + ['mickey', 'minnie 
 const PARES_FAMOSOS: ReadonlyArray<readonly [RegExp, string]> = [[/\b(?:Donald|Daisy|Howard)\b/, 'duck'], [/\b(?:Bugs|Judy|Roger|Peter|Thumper)\b/, 'rabbit bunny hare'], [/\b(?:Tom|Sylvester|Felix|Salem)\b/, 'cat'], [/\b(?:Jerry|Minnie|Remy|Stuart)\b/, 'mouse rat'],
   [/\b(?:Pluto|Goofy|Brian|Toto)\b/, 'dog'], [/\b(?:Nala|Scar|Alex|Aslan)\b/, 'lion'], [/\b(?:Nemo|Dory|Marlin)\b/, 'fish clownfish'], [/\b(?:Po)\b/, 'panda'], [/\b(?:Yogi|Winnie|Ted)\b/, 'bear'], [/\b(?:Porky|Peppa)\b/, 'pig'], [/\b(?:Bender|Bumblebee)\b/, 'robot'],
   [/\b(?:Rocket)\b/, 'raccoon'], [/\b(?:Casper)\b/, 'ghost'], [/\b(?:Sebastian)\b/, 'crab'], [/\b(?:Mushu|Spyro|Smaug|Drogon)\b/, 'dragon'], [/\b(?:Sid)\b/, 'sloth'], [/\b(?:Woody)\b/, 'woodpecker'], [/\b(?:Sonic)\b/, 'hedgehog'], [/\b(?:Kaa)\b/, 'snake'], [/\b(?:Timon)\b/, 'meerkat']]
+// "A toothless old man" e "a gumball machine" são palavras comuns: saem da conta antes da lista, e todo outro uso continua valendo como nome.
+const PALAVRA_COMUM_0101 = [
+  /(?<![\p{L}\p{N}])[Tt]oothless(?:,?\s+(?:old|elderly|ag(?:e)?ing|bald|thin|lean|skinny|short|tall|stout|stocky|chubby|poor|smiling|grinning|laughing|(?:[\p{L}]+-)?[\p{L}]+-(?:haired|bearded|skinned)))*\s+(?:man|men|woman|women|gentlem[ae]n|lady|ladies|grand(?:pa|ma|father|mother|dad)|granny|person|villager|sailor|fisherman|farmer|beggar|king|queen|pirate|witch|neighbou?r)(?![\p{L}\p{N}])/gu,
+  /(?<=(?<![\p{L}])(?:[Aa]n?|[Hh]is|[Hh]er|[Tt]heir|[Mm]y|[Yy]our|wide|big|warm|happy)\s)toothless\s+(?:smile|grin|mouth|jaw|gums|laugh)(?![\p{L}\p{N}])/gu,
+  /(?<=(?<![\p{L}])(?:(?:man|woman|king|queen|grandpa|grandma|grandfather|grandmother|[Hh]e|[Ss]he)\s+(?:is|was)|completely|nearly|almost|bald\s+and|old\s+and)\s)toothless(?=\s*(?:[.,;!?]|$))/gu,
+  /(?<=(?<![\p{L}])(?:man|woman|grandpa|grandma)\s(?:laughs|smiles|grins|waves),\s)toothless(?=\s*(?:[.,;!?]|$))/gu,
+  /(?<![\p{L}\p{N}])gumball\s+(?:vending\s+)?(?:machines?|dispensers?)(?![\p{L}\p{N}])/giu,
+]
+const MESMA_OBRA_0101 = /(?<![\p{L}])(?:berk|hiccup|astrid|stormfly|dragons?|(?:night|light)\s+fury|hidden\s+world|darwin|watterson|elmore|anais)(?![\p{L}])/iu
 export const desenhoFamoso2412 = (texto: string): boolean => {
-  if (DESENHO_FAMOSO.test(texto)) return true
+  const semComuns = MESMA_OBRA_0101.test(texto) ? texto : PALAVRA_COMUM_0101.reduce((t, re) => t.replace(re, ' '), texto)
+  if (DESENHO_FAMOSO.test(semComuns)) return true
   const especies = new Set(palavrasDe(texto).map((w) => naoHumano2412(w)?.palavra).filter(Boolean))
   return PARES_FAMOSOS.some(([nome, quais]) => nome.test(texto) && quais.split(' ').some((q) => especies.has(q)))
 }
