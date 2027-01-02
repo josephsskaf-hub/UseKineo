@@ -223,7 +223,11 @@ const comVeto = `  const recusa = (pedido.longa || pedido.lerVisual) && criancaN
     if (recusa && recusaDeSeguranca(completion)) recusa.abort()
     return { completion }
   }, erro => ({ erro }))
-  const historia = escreverHistoria3112({ ...pedido, signal: nova.signal, recusa: recusa?.signal }, relato)
+  const confirmarAtual = async () => {
+    const resposta = await normal
+    return 'completion' in resposta && !recusaDeSeguranca(resposta.completion)
+  }
+  const historia = escreverHistoria3112({ ...pedido, signal: nova.signal, recusa: recusa?.signal, confirmarAtual }, relato)
   const vetada = (completion: T) => ({ completion, script: null,
     historia: { ...relato, ok: false, motivo: 'menor', trava_menor: 'recusa' as const, ms: Date.now() - inicio } })`
 const semVeto = `  const normal = atual(antigo.signal).then(completion => ({ completion }), erro => ({ erro }))

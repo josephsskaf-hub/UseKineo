@@ -2,7 +2,7 @@ import { casalLigado0101 } from '@/lib/cinematic/estiloNoTexto0101'
 import { decidirRomanceAdulto } from '@/lib/cinematic/romanceGuard'
 import { iniciarEstilo0101, permitido0101, leiturasInternas0101 } from '@/lib/cinematic/estiloNoTextoServer0101'
 import { emPe0101 } from '@/lib/emPe0101'
-import { admiteVisual0101, disputar3112, entraHistoria3112, faixaHistoria3112, marcarCenas3112, pisoPorLetras, permiteMarcaCrua0201 } from '@/lib/historia3112'
+import { admiteVisual0101, disputar3112, entraHistoria3112, faixaHistoria3112, marcarCenas3112, pisoPorLetras, permiteMarcaCrua0201, violenciaNaSaida0201 } from '@/lib/historia3112'
 import { pedidoVisual0101 } from '@/lib/pedidoVisual0101'
 import { lerMenor3112 } from '@/lib/safety/resgate3112'
 import { recusaAtiva3112, origem3112, WRITER_MESSAGE_3112 } from '@/lib/safety/recusa3112'
@@ -942,12 +942,15 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
           }
           if (palavrasDoFilmeCurto(text) > faixaHistoria.max ||
               parseUserScript(text).segments.length !== 3) return 'formato'
-          let aviso = false
+          let aviso: 'moderacao' | 'violencia' | null = null
           const orcamentoMs = Math.min(4000, resta())
           if (orcamentoMs <= 0 || signal.aborted) return 'prazo'
           const m = await moderateContent({ surface: 'script', stage: 'output', text, userId: user.id,
-            minorContext: true, omitEvidenceText: true, orcamentoMs, signal, onWarning: () => { aviso = true } })
-          if (!m.ok || aviso || signal.aborted) return 'moderacao'
+            minorContext: true, omitEvidenceText: true, orcamentoMs, signal, onWarning: resultado => {
+              aviso = !menor && typeof violenciaNaSaida0201 === 'function' && violenciaNaSaida0201(resultado, text) ? 'violencia' : 'moderacao'
+            } })
+          if (!m.ok || signal.aborted) return 'moderacao'
+          if (aviso) return aviso
           if (menor) {
             const { leitura_menor } = await lerMenor3112(openaiDireto2512, topicOriginal, text, signal, Math.min(4000, resta()))
             if (leitura_menor !== 'ok') {

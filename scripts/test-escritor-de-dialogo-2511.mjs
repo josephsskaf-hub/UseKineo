@@ -463,6 +463,13 @@ async function suite(change) {
     assert.equal(local(ROTA).split(casaFiel).length, 2, 'conta do escritor fiel')
     // A leitura do estilo chegou depois do pedido visual. Retire só os acréscimos conhecidos.
     const semEstilo = [
+      ["permiteMarcaCrua0201, violenciaNaSaida0201 } from '@/lib/historia3112'", "permiteMarcaCrua0201 } from '@/lib/historia3112'"],
+      ["let aviso: 'moderacao' | 'violencia' | null = null", "let aviso = false"],
+      [`onWarning: resultado => {
+              aviso = !menor && typeof violenciaNaSaida0201 === 'function' && violenciaNaSaida0201(resultado, text) ? 'violencia' : 'moderacao'
+            } })
+          if (!m.ok || signal.aborted) return 'moderacao'
+          if (aviso) return aviso`, "onWarning: () => { aviso = true } })\n          if (!m.ok || aviso || signal.aborted) return 'moderacao'"],
       ["pisoPorLetras, permiteMarcaCrua0201 } from '@/lib/historia3112'", "pisoPorLetras } from '@/lib/historia3112'"],
       ["      !temaModerado.wouldBlock?.length && (!temaModerado.flagged || (typeof permiteMarcaCrua0201 === 'function' &&\n        permiteMarcaCrua0201(temaModerado, body, casa2912, topicOriginal, language)))", "      !temaModerado.flagged && !temaModerado.wouldBlock?.length"],
       ['    const recusaFiel0201 = faixaHistoria && temaModerado.flagged ? new AbortController() : null\n', ''],

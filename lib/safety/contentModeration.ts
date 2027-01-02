@@ -190,7 +190,7 @@ export async function moderateContent(args: {
   imageUrls?: string[]
   meta?: Record<string, unknown>
   omitEvidenceText?: boolean
-  onWarning?: () => void
+  onWarning?: (result: ModerationResult) => void
   minorContext?: boolean
   /** KINEO-MODERACAO-REVISAO-3-1411 — o orçamento da moderação deste pedido inteiro (padrão MODERATION_ORCAMENTO_MS). */
   orcamentoMs?: number
@@ -223,7 +223,7 @@ export async function moderateContent(args: {
       if (sinal?.aborted) throw new ModerationBudgetExceeded()
       const hasText = batch.some((p) => p.type === 'text')
       const hasImage = batch.some((p) => p.type === 'image_url')
-      if (result.flagged) args.onWarning?.()
+      if (result.flagged) args.onWarning?.(result)
       const decision = decideModeration(result, hasText ? text : null, { hasImage, minorContext: args.minorContext })
       if (decision.block && (!worst || (decision.minors && !worst.minors))) worst = decision
       if (worst?.minors) break
