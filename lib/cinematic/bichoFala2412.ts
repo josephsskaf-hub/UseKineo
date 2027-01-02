@@ -81,10 +81,15 @@ const DESENHO_FAMOSO = new RegExp('(?<![\\p{L}\\p{N}])(?:' + ['mickey', 'minnie 
 const PARES_FAMOSOS: ReadonlyArray<readonly [RegExp, string]> = [[/\b(?:Donald|Daisy|Howard)\b/, 'duck'], [/\b(?:Bugs|Judy|Roger|Peter|Thumper)\b/, 'rabbit bunny hare'], [/\b(?:Tom|Sylvester|Felix|Salem|Gumball)\b/, 'cat'], [/\b(?:Jerry|Minnie|Remy|Stuart)\b/, 'mouse rat'],
   [/\b(?:Pluto|Goofy|Brian|Toto)\b/, 'dog'], [/\b(?:Nala|Scar|Alex|Aslan)\b/, 'lion'], [/\b(?:Nemo|Dory|Marlin)\b/, 'fish clownfish'], [/\b(?:Po)\b/, 'panda'], [/\b(?:Yogi|Winnie|Ted)\b/, 'bear'], [/\b(?:Porky|Peppa)\b/, 'pig'], [/\b(?:Bender|Bumblebee)\b/, 'robot'],
   [/\b(?:Rocket)\b/, 'raccoon'], [/\b(?:Casper)\b/, 'ghost'], [/\b(?:Sebastian)\b/, 'crab'], [/\b(?:Mushu|Spyro|Smaug|Drogon|Toothless)\b/, 'dragon'], [/\b(?:Sid)\b/, 'sloth'], [/\b(?:Woody)\b/, 'woodpecker'], [/\b(?:Sonic)\b/, 'hedgehog'], [/\b(?:Kaa)\b/, 'snake'], [/\b(?:Timon)\b/, 'meerkat']]
-// "A toothless old man" e "a gumball machine" são palavras comuns. Com maiúscula no meio da frase, ou ao lado da espécie, são o personagem.
-const NOME_QUE_E_PALAVRA_0101 = /(?<=[\p{Ll},;]\s)(?:Toothless|Gumball)(?![\p{L}\p{N}])/u
+// "A toothless old man" e "a gumball machine" são palavras comuns. Com maiúscula, rótulo de fala, "the dragon" ou alguém da mesma obra por perto, é o personagem.
+const PALAVRA_QUE_E_NOME_0101 = [
+  /(?<![\p{L}\p{N}])(?:toothless|gumball)\s*(?::|,?\s+the\s+(?:[\p{L}-]+\s+){0,2}(?:dragon|cat|night\s+fury)(?![\p{L}]))/iu,
+  /(?=[\s\S]*(?<![\p{L}])(?:[Tt]oothless|[Gg]umball)(?![\p{L}]))[\s\S]*(?<![\p{L}])(?:Berk|Hiccup|Watterson|Elmore|[Nn]ight\s+[Ff]ury)(?![\p{L}])/u,
+  /(?<=[\p{Ll},;]\s)(?:Toothless|Gumball)(?![\p{L}\p{N}])(?!\s+(?:machines?|vending|dispensers?)(?![\p{L}]))/u,
+  /(?<![\p{L}\p{N}])(?:Toothless|Gumball)(?![\p{L}\p{N}])(?!\s*,|\s+(?:and|but|yet|or|old|elderly|ag(?:e)?ing|bald|man|men|woman|women|grand\p{L}*|granny|smiles?|grins?|mouths?|jaws?|machines?|vending|dispensers?)(?![\p{L}]))/u,
+]
 export const desenhoFamoso2412 = (texto: string): boolean => {
-  if (DESENHO_FAMOSO.test(texto) || NOME_QUE_E_PALAVRA_0101.test(texto)) return true
+  if (DESENHO_FAMOSO.test(texto) || PALAVRA_QUE_E_NOME_0101.some(re => re.test(texto))) return true
   const especies = new Set(palavrasDe(texto).map((w) => naoHumano2412(w)?.palavra).filter(Boolean))
   return PARES_FAMOSOS.some(([nome, quais]) => nome.test(texto) && quais.split(' ').some((q) => especies.has(q)))
 }

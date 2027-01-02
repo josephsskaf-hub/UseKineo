@@ -15,11 +15,23 @@ const comuns = [
   'Gumball machines line the wall of the old shop.',
   'A dragon wakes up with a toothache in a quiet cave.',
   'A toothless dragon eats soup with a wooden spoon.',
+  'Toothless, the old man still bites into the apple.',
+  'Toothless old men play dominoes in the square.',
+  'The baker fills the Gumball machine with red candy.',
 ]
 const nomes = [
   'A dragon called Toothless lands on the roof.',
   'Toothless the dragon naps on the roof.',
   'The boy rides Toothless over the sea.',
+  'The boy hugs Toothless and smiles.',
+  'Toothless flies over Berk with Hiccup.',
+  'Toothless lands on the roof at night.',
+  'toothless the dragon flies over the village.',
+  'A toothless night fury lands beside Hiccup.',
+  'toothless flies over Berk with Hiccup.',
+  'Gumball Watterson runs home with Darwin.',
+  'Gumball: Where is Darwin?',
+  'TOOTHLESS: Hello there.',
   'Gumball the cat runs across the yard.',
   'A blue cat named Gumball opens the fridge.',
   'Donald the duck drops a cake.',
@@ -43,10 +55,12 @@ console.log('OK palavra comum passa, nome de personagem continua barrado')
 const troca = (a, b) => { assert.equal(fonte.split(a).length, 2, 'âncora: ' + a); return fonte.replace(a, () => b) }
 const mutantes = {
   'volta a barrar a palavra': troca("'baymax', ", "'baymax', 'toothless', "),
-  'esquece o meio da frase': troca(' || NOME_QUE_E_PALAVRA_0101.test(texto)', ''),
-  'esquece o dragão': troca('|Drogon|Toothless)', '|Drogon)'),
-  'esquece o gato': troca('|Salem|Gumball)', '|Salem)'),
-  'ignora a maiúscula': troca('(?![\\p{L}\\p{N}])/u\nexport const desenhoFamoso2412', '(?![\\p{L}\\p{N}])/iu\nexport const desenhoFamoso2412'),
+  'esquece o nome': troca(' || PALAVRA_QUE_E_NOME_0101.some(re => re.test(texto))', ''),
+  'esquece o rótulo': troca('\\s*(?::|,?\\s+the', '\\s*(?:,?\\s+the'),
+  'esquece a obra': troca('(?:Berk|Hiccup|Watterson|Elmore|', '(?:'),
+  'esquece o meio da frase': troca('(?<=[\\p{Ll},;]\\s)(?:Toothless|Gumball)', '(?<=[\\p{Ll},;]\\s)(?:Xoothless)'),
+  'maiúscula no começo nunca é nome': troca('/(?<![\\p{L}\\p{N}])(?:Toothless|Gumball)(?![\\p{L}\\p{N}])(?!\\s*,', '/(?<![\\p{L}\\p{N}])(?:Xoothless)(?![\\p{L}\\p{N}])(?!\\s*,'),
+  'esquece o uso comum': troca('(?!\\s*,|\\s+(?:and|but', '(?!\\s+(?:xand|xbut'),
 }
 for (const [nome, codigo] of Object.entries(mutantes)) assert.throws(() => conferir(codigo), undefined, 'mutante sobreviveu: ' + nome)
 console.log('PASS PALAVRA-COMUM-0101 ' + Object.keys(mutantes).length + ' mutantes mortos')
