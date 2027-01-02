@@ -15,6 +15,7 @@ const comuns = [
   'The white-haired man laughs, toothless, holding his dentures.',
   'The old king is toothless, and the apple is hard.',
   'Her toothless smile lights the kitchen.',
+  'The grandfather shows a wide toothless grin.',
   'A gumball machine tips over and the gumballs roll down the stairs.',
   'Gumball machines line the wall of the old shop.',
   'A dragon wakes up with a toothache in a quiet cave.',
@@ -26,6 +27,8 @@ const nomes = [
   'The boy rides Toothless over the sea.',
   'The boy hugs Toothless and smiles.',
   'Toothless smiles and spreads his wings before taking off.',
+  'Hiccup and Toothless smile at each other.',
+  'Hiccup makes Toothless laugh.',
   'Toothless flies over Berk with Hiccup.',
   'toothless flies over berk with hiccup.',
   'TOOTHLESS FLIES OVER BERK',
@@ -61,7 +64,7 @@ const mutantes = {
   'volta a barrar a palavra': troca('PALAVRA_COMUM_0101.reduce((t, re) => t.replace(re, \' \'), texto)', 'texto'),
   'libera todo toothless': troca("'baymax', 'toothless', ", "'baymax', "),
   'libera todo gumball': troca("'bender rodriguez', 'gumball', ", "'bender rodriguez', "),
-  'libera o verbo sorrir': troca('|smile|grin|', '|smiles?|grin|'),
+  'libera o verbo rir': troca('(?<=(?<![\\p{L}])(?:an?|his|her|their|my|your|wide|big|warm|happy)\\s)toothless\\s+(?:smile', '[Tt]oothless\\s+(?:smile'),
   'libera depois de and': troca('|bald\\s+and|old\\s+and)', '|and)'),
 }
 for (const [nome, codigo] of Object.entries(mutantes)) assert.throws(() => conferir(codigo), undefined, 'mutante sobreviveu: ' + nome)
