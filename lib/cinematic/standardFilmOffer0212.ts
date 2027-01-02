@@ -8,7 +8,8 @@ export function standardFilm15Offer(
   language: 'en' | 'pt' | 'fr' | 'de' = 'en',
 ): string | null {
   if (mode !== 'public' || duration !== 15 || aspect !== '9:16') return null
-  const backup = engineLabelFor(null, 'kling4')
+  const omni = engineLabelFor(null, 'omni')
+  const backup = FILME_15S_MOTOR_NOME_0212 === omni ? engineLabelFor(null, 'kling4') : omni
   switch (language) {
     case 'pt': return `${FILME_15S_MOTOR_NOME_0212} primeiro, com ${backup} como reserva`
     case 'fr': return `${FILME_15S_MOTOR_NOME_0212} en premier, puis ${backup} en secours`

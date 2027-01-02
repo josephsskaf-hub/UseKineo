@@ -222,7 +222,8 @@ export const ESTRELA_PUBLIC = false
 // KINEO-S25-ABRE-2026-10-06: seis — o Seedance 2.5 volta ao catálogo público (S25_PUBLIC e fora da pausa) com o aviso
 // de que é dos planos pagos, porque é isso que o servidor cobra (lib/s25Access.ts): a lista diz o que existe E o que
 // precisa para apertar. Virar S25_PUBLIC=false (ou pausar o motor) devolve 'Five' sozinho.
-const PUBLIC_VIDEO_ENGINE_NAMES: readonly string[] = [GEMINI_OMNI_NOME_PUBLICO_2511, PREMIUM_FILM_ENGINE_OFFER_NAME]
+import { nomePadrao0201 } from './cinematic/motorPadrao0201'
+const PUBLIC_VIDEO_ENGINE_NAMES: readonly string[] = [...new Set([nomePadrao0201(GEMINI_OMNI_NOME_PUBLICO_2511), GEMINI_OMNI_NOME_PUBLICO_2511, PREMIUM_FILM_ENGINE_OFFER_NAME])]
 const ENGINE_COUNT_WORDS = ['Zero', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'] as const
 export const VIDEO_ENGINE_COUNT_WORD: string = ENGINE_COUNT_WORDS[PUBLIC_VIDEO_ENGINE_NAMES.length]
 export const VIDEO_ENGINE_COUNT_SENTENCE_START = VIDEO_ENGINE_COUNT_WORD

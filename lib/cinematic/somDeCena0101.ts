@@ -90,16 +90,19 @@ type Origem = {
 
 // O nome histórico da esteira é kling4 mesmo no Omni. Conferir o vencedor
 // assinado, não só o motor que aceitou o primeiro pedido.
+import { peloModelo0201 } from './motorPadrao0201'
 export function clipeComSom0101(c: Origem, urls: readonly string[]): string | null {
   const r = c.response
   const m = r?.kling4_trial as Record<string, unknown> | undefined
+  const modelo = peloModelo0201(c.falModels[0])
+  const direto = modelo && m?.motor_0201 && m.engine_used === modelo && m.motor_do_clipe === modelo
   const corrida = m?.motor_2912 as { vencedor?: unknown } | undefined
   if (!r || !somLigado0101(r.casa_2612 === true && !r.como_cliente) || r.duration !== 15 ||
       (r.requested_duration ?? 15) !== 15 || r.quality !== 'cinematic_ai' || r.kids_cartoon || r.omni_multibloco_0612 || r.fala_exigida_2412 ||
-      m?.som_de_cena_0101 !== true || m.fala_2511 || m.engine_used !== 'kling4' ||
-      m.motor_do_clipe !== 'gemini_omni_flash' || m.fallback_started || m.gemini_queda ||
+      m?.som_de_cena_0101 !== true || m.fala_2511 || (!direto && (m.engine_used !== 'kling4' ||
+      m.motor_do_clipe !== 'gemini_omni_flash')) || m.fallback_started || m.gemini_queda ||
       (corrida?.vencedor && corrida.vencedor !== 'omni') || (m.clip_duration ?? 15) !== 15 ||
-      c.falModels.length !== 1 || !ehModeloGeminiDoGratis(c.falModels[0]) ||
+      c.falModels.length !== 1 || (!direto && !ehModeloGeminiDoGratis(c.falModels[0])) ||
       urls.length !== 1 || c.authorizedCompletedUrls.length !== 1 ||
       c.authorizedCompletedUrls[0] !== urls[0] || !/^https:\/\//.test(urls[0])) return null
   return urls[0]

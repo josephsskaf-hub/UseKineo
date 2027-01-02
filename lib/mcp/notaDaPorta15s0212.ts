@@ -14,7 +14,10 @@ export function portaPublica15s0212(i: { engine: string; seconds: number; aspect
   return modo === 'public' && i.engine === 'seedance' && i.seconds === 15 && i.aspect === '9:16' && (i.format ?? 'film') === 'film'
 }
 /** A ordem real da porta, com os nomes públicos de lib/engineLabel. */
+import { nomePadrao0201 } from '@/lib/cinematic/motorPadrao0201'
 export function rotuloDaPorta15s0212(): string {
+  const omni = engineLabelFor(null, 'omni')!
+  if (nomePadrao0201(omni) !== omni) return `${nomePadrao0201(omni)} when eligible (falls back to ${omni})`
   return `${engineLabelFor(null, 'omni')} (falls back to ${engineLabelFor(null, 'kling4')})`
 }
 // KINEO-ROTULO-PORTA-15S-0212 [revisão 03/12, achado 2] — a OFERTA (kineo_account e tools/list) diz a porta: com a chave 'public', o motor 'seedance' leva a nota de

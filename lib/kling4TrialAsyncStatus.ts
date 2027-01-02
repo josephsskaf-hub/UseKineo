@@ -66,6 +66,7 @@ export async function advanceKling4TrialStatus(
     } catch { /* The signed frozen fallback is already authoritative. */ }
     return { kind: current.falRequestIds.some(Boolean) ? 'ordinary' : 'fallback_empty', claim: current }
   }
+  if (storedMarker?.motor_0201 && engine === 'kling4') return (await import('./cinematic/filaMotor0201')).avancar0201(args)
   if (engine !== 'kling4') return { kind: 'ordinary', claim: args.claim }
   const vidu = storedMarker?.vidu_3112 as MarcaVidu | undefined
   if (vidu && !filmeNoGemini2511(args.claim) && (args.now ?? Date.now()) >= prazoVidu3112(args.claim.response)) return encerrarNoPrazo3112(args)

@@ -2,11 +2,14 @@
 export type Kling4TrialEngine = 'kling4' | 'seedance15_fallback' | 'seedance15_cap'
 
 export function kling4TrialEngineFromClaim(response: Record<string, unknown> | null | undefined): Kling4TrialEngine | null {
-  if (response?.duration !== 15 || response.quality !== 'cinematic_ai' || response.aspect !== '9:16') return null
+  const origem = response?.kling4_trial as { motor_0201?: { motor?: string }; reserva_0201?: string }
+  const direto = origem?.motor_0201
+  if (response?.duration !== 15 || response.quality !== 'cinematic_ai' || (response.aspect !== '9:16' && !(response.aspect === '16:9' && (direto || origem?.reserva_0201)))) return null
   const marker = response.kling4_trial
   if (!marker || typeof marker !== 'object' || Array.isArray(marker)) return null
   const trial = marker as Record<string, unknown>
   if (trial.version !== 'kling4_trial_2810') return null
+  if (direto?.motor && direto.motor === trial.engine_used) return 'kling4'
   return trial.engine_used === 'kling4' || trial.engine_used === 'seedance15_fallback' || trial.engine_used === 'seedance15_cap'
     ? trial.engine_used : null
 }

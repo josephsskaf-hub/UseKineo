@@ -1,0 +1,37 @@
+export const MOTORES_0201 = {
+  muse2: { nome: 'Muse Video 2', modelo: 'meta/muse-video-2/image-to-video', micros: 80000 },
+  pixverse7: { nome: 'PixVerse V7', modelo: 'pixverse/v7/image-to-video', micros: 71040 },
+  kling45: { nome: 'Kling 4.5 Preview', modelo: 'kling/v4.5-preview/image-to-video', micros: 246000 },
+  happywan: { nome: 'Happy Wan', modelo: 'alibaba/happy-wan/image-to-video', micros: 100000 },
+  magi2: { nome: 'Magi 2', modelo: 'sand-ai/magi-2/image-to-video', micros: 100000 },
+} as const
+export type Direto0201 = keyof typeof MOTORES_0201
+export type Motor0201 = 'gemini' | Direto0201
+export const MOTOR_DO_FILME_0201: { padrao: Motor0201; casa: Motor0201 } = { padrao: 'gemini', casa: 'gemini' }
+
+export function direto0201(x: unknown): x is Direto0201 {
+  return typeof x === 'string' && Object.hasOwn(MOTORES_0201, x)
+}
+export function escolher0201(casa: boolean, pedido?: unknown): Motor0201 | null {
+  if (pedido !== undefined) return casa && (pedido === 'gemini' || direto0201(pedido)) ? pedido : null
+  return casa ? MOTOR_DO_FILME_0201.casa : MOTOR_DO_FILME_0201.padrao
+}
+export function peloModelo0201(modelo: string) {
+  return (Object.keys(MOTORES_0201) as Direto0201[]).find(k => MOTORES_0201[k].modelo === modelo)
+}
+export function nomePadrao0201(omni: string) {
+  const k = MOTOR_DO_FILME_0201.padrao
+  return k === 'gemini' ? omni : MOTORES_0201[k].nome
+}
+export const custo0201 = (k: Direto0201) => MOTORES_0201[k].micros * 15 / 1e6
+export function entradaDireta0201(k: Direto0201, foto: string, prompt: string, aspect_ratio: '9:16' | '16:9') {
+  const base = { prompt, duration: 15 }
+  const hd = { ...base, resolution: '720p' }
+  switch (k) {
+    case 'muse2': return { ...hd, image_url: foto, aspect_ratio }
+    case 'pixverse7': return { ...hd, image_url: foto, generate_audio_switch: true }
+    case 'kling45': return { ...base, resolution: '1080p', start_image_url: foto }
+    case 'happywan': return { ...hd, start_image_url: foto, aspect_ratio, audio: true }
+    case 'magi2': return { ...base, image_url: foto, aspect_ratio, generate_audio: true, enable_prompt_expansion: false }
+  }
+}

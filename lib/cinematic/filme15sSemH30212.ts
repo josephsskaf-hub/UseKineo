@@ -16,7 +16,8 @@ export type ModoFilme15sSemH30212 = 'off' | 'internal' | 'public'
 export const FILME_15S_SEM_H3_0212: ModoFilme15sSemH30212 = 'public' // KINEO-GEMINI-15S-PUBLICO-0212 [dono 02/12 23:22: "eu quero colocar para os clientes o Gemini, não o H3"] — era 'internal'
 export const FILME_15S_SEM_H3_0212_VERSAO = 'filme15_sem_h3_0212_v1'
 /** O nome público do motor que o filme de 15 s tenta primeiro (o mesmo da ficha da fal: google/gemini-omni-flash/v1.2). */
-export const FILME_15S_MOTOR_NOME_0212 = GEMINI_OMNI_NOME_PUBLICO_2511
+import { custo0201, direto0201, nomePadrao0201 } from './motorPadrao0201'
+export const FILME_15S_MOTOR_NOME_0212 = nomePadrao0201(GEMINI_OMNI_NOME_PUBLICO_2511)
 /** Quedas para o Kling 4.0 por dia UTC nesta porta (US$ 2,355 cada: no máximo US$ 23,55 por dia). Estourou = a reserva H3 de hoje. */
 export const FILME_15S_KLING4_TETO_DIA_0212 = 10
 /** Evento gravado ANTES de cada POST do Kling 4 desta porta (nascimento ou queda do Gemini): é o contador do teto acima. */
@@ -78,6 +79,9 @@ export function seloDoFilme15s0212(marker: Record<string, unknown> | null | unde
   if (!marker || typeof marker !== 'object' || typeof marker.porta_0212 !== 'string') return null
   const gemini = Math.round(15 * FILME_15S_USD_POR_S_0212.gemini * 10000) / 10000
   const kling4 = Math.round(15 * FILME_15S_USD_POR_S_0212.kling4 * 1000) / 1000
+  if (marker.motor_0201 && direto0201(marker.engine_used)) return {
+    generation_id: i.generationId, porta: i.porta, engine_used: marker.engine_used, modelo: falModels[0],
+    cost_usd: custo0201(marker.engine_used), cost_basis: 'assumed_per_second', seconds: 15, versao: FILME_15S_SEM_H3_0212_VERSAO }
   const v = marker.vidu_3112 as { cost_usd: number } | undefined
   if (v && marker.engine_used === 'kling4') return { generation_id: i.generationId, porta: i.porta,
     engine_used: marker.motor_do_clipe, modelo: falModels[0], cost_usd: v.cost_usd,
