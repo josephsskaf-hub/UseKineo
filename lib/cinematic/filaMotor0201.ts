@@ -97,15 +97,25 @@ function falhaDaFila(erro: unknown, concluido = false, fila = false) {
               !Object.entries(v).every(([key, n]) => key === 'inference_time' && typeof n === 'number' && Number.isFinite(n) && n >= 0)) conhecido = false
           break
         case 'logs':
+          if (envelope && v === null) break
           if (!envelope || !Array.isArray(v)) { conhecido = false; break }
           for (const log of v) {
-            if (typeof log === 'string') motivos.push(normalizar(log))
-            else if (log && typeof log === 'object' && !Array.isArray(log)) {
-              for (const [key, texto] of Object.entries(log)) {
-                if (!['message', 'level', 'source', 'timestamp'].includes(key) || typeof texto !== 'string') conhecido = false
-                else motivos.push(normalizar(texto))
-              }
-            } else conhecido = false
+            const item = typeof log === 'string' ? { message: log } : log
+            if (!item || typeof item !== 'object' || Array.isArray(item)) { conhecido = false; continue }
+            for (const [key, texto] of Object.entries(item)) {
+              if (typeof texto !== 'string') { conhecido = false; continue }
+              if (key === 'message') {
+                // Só mensagens inteiras de andamento são neutras, mesmo no nível INFO.
+                const mensagem = normalizar(texto)
+                if (mensagem && !/^(?:ok|done|queued|processing(?: request)?|(?:request |job )?(?:started|completed|finished)|(?:starting|running) inference|inference (?:started|completed|finished)|model loaded|generating video)$/.test(mensagem)) motivos.push(mensagem)
+              } else if (key === 'level') {
+                if (!/^(?:DEBUG|INFO|WARN|WARNING|ERROR|STDOUT|STDERR)$/.test(texto)) conhecido = false
+              } else if (key === 'source') {
+                if (!/^(?:USER|SYSTEM|WORKER|RUNNER|FAL|STDOUT|STDERR)$/i.test(texto)) conhecido = false
+              } else if (key === 'timestamp') {
+                if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(texto) || !Number.isFinite(Date.parse(texto))) conhecido = false
+              } else conhecido = false
+            }
           }
           break
         case 'loc':

@@ -578,6 +578,8 @@ const envelope={status:'COMPLETED',request_id:'direto',error_type:politica,
   response_url:enderecoFila,status_url:enderecoFila+'/status',cancel_url:enderecoFila+'/cancel',
   queue_position:0,logs:[],metrics:{inference_time:47.5}}
 const famoso={detail:[{...simples,msg:'celebrity'}]}
+const info={message:'Processing request',level:'INFO',source:'USER',timestamp:'2027-01-02T13:05:07.123456Z'}
+const ignoraMensagem=['motivos.push(mensagem)','continue']
 const casaGemini={w:interno,inicio:structuredClone(interno.tabelas.events),claim:await interno.ler(),motor:'gemini'}
 for(const c of [casaGemini,padraoBancada]){
   assert.equal(c.claim.response.kling4_trial.motor_0201.motor,'muse2')
@@ -597,11 +599,25 @@ for(const c of [casaGemini,padraoBancada]){
   for(const [nome,extra,para,mutante] of [
     ['famoso',{},false,["case 'response_url':","case 'response_url': conhecido = false; break"]],
     ['idade',{age:16},true,ignoraCampo],
-    ['logs',{logs:[{message:'nudity'}]},true,['else motivos.push(normalizar(texto))','else continue']],
+    ['logs',{logs:[{message:'nudity'}]},true,ignoraMensagem],
     ['campo novo',{nova_regra:'celebrity'},true,ignoraCampo],
   ]){
     await caso('4.1 '+c.motor+' '+nome,mut=>conferir(extra,famoso,para,mut?mutante:[]),/reserva com envelope/)
   }
+  for(const [nome,logs,para,mutante] of [
+    ['nulo',null,false,['if (envelope && v === null) break','if (false) break']],
+    ['INFO',[info],false,["if (key === 'level') {","if (key === 'level') { motivos.push(normalizar(texto))"]],
+    ['idade',[info,{...info,message:'Person aged 16'}],true,ignoraMensagem],
+    ['nudez',[{...info,message:'Processing request: nudity'}],true,ignoraMensagem],
+    ['chave nova',[{...info,extra:'celebrity'}],true,['} else conhecido = false','} else continue']],
+  ]){
+    await caso('5 '+c.motor+' '+nome,mut=>conferir({logs},famoso,para,mut?mutante:[]),/reserva com envelope/)
+  }
+  await conferir({logs:[{}, {level:'INFO'}, {source:'SYSTEM'}, {timestamp:info.timestamp}]},famoso,false)
+  for(const log of [{level:'unknown'},{source:'age 16'},{timestamp:'invalid'},{message:16},{message:'unknown reason'}]){
+    await conferir({logs:[log]},famoso,true)
+  }
+  await conferir({}, {...famoso,logs:null},true)
   await conferir({logs:['nudity']},famoso,true)
   await conferir({error_type:undefined,logs:['nudity']},famoso,true)
   await conferir({logs:[{message:'celebrity'}]},famoso,false)
