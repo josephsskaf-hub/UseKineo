@@ -45,6 +45,7 @@ const formas: Record<NarrationLanguage, RegExp> = {
 }
 const padrao = '^(?:' + Object.values(formas).map(re => re.source).join('|') + ')'
 const ordemInteira = new RegExp(padrao + '$', 'iu')
+const literalSemVerbo = /^(?:word[ -]for[ -]word|palavra por palavra|palabra por palabra|mot (?:à|pour) mot|wort für wort|parola per parola|дословно|слово в слово|一字一句)$/iu
 const ordemSemLimite = new RegExp(padrao, 'iu')
 
 // Um objeto concreto depois de um pedido de alteração pertence à cena.
@@ -58,9 +59,10 @@ export function separarOrdem0201(ideia: string): string | null {
   for (const trecho of ideia.matchAll(/[^.:：!！。।۔\r\n]+/gu)) {
     const frase = trecho[0].normalize('NFC').replace(/\*\*|__/g, '').trim().replace(/\s+/gu, ' ').replace(/’/g, "'")
       .replace(/^(?:please|por favor|bitte|s'il vous plaît),? /iu, '')
-    if (ordemInteira.test(frase)) {
+    if (ordemInteira.test(frase) || literalSemVerbo.test(frase)) {
       const antes = ideia.slice(0, trecho.index).trim()
       const depois = ideia.slice(trecho.index + trecho[0].length).replace(/^[.:：!！。।۔]+/u, '').trim()
+      if (!antes && !depois && literalSemVerbo.test(frase)) return null
       if (fala || (antes && depois)) return ideia
       fala = antes || depois || ideia
     } else if (ordemSemLimite.test(frase) || pedidoIncompleto.test(frase)) {

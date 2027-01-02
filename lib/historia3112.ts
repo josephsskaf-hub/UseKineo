@@ -377,7 +377,7 @@ export function falaLiteral0201(ideia: string, body: Record<string, unknown>, ca
 
 function pedidoLiteral0201(ideia: string, curta: boolean) {
   if (curta) return separarOrdem0201(ideia) !== null
-  return literal.test(ideia.replace(/\s+/g, ' ')) || manterPalavras0101.test(ideia.replace(/\*\*|__/g, ''))
+  return literal.test(ideia.replace(/\s+/g, ' '))
 }
 // Só as letras do conteúdo pesam. O primeiro número pode vir após uma introdução na mesma linha.
 function listaMajoritaria0101(linhas: string) {
@@ -395,8 +395,9 @@ function listaMajoritaria0101(linhas: string) {
   return itens >= 2 && letrasItens * 2 > total
 }
 
-function formaPronta0101(ideia: string, linhas?: string) {
+function formaPronta0101(ideia: string, linhas?: string, curta = false) {
   const t = ideia.replace(/\*\*|__/g, '')
+  if (!curta && manterPalavras0101.test(t)) return true
   if (/(?:\[|^)\s*(?:verse|chorus|bridge|refrain|estrofe|refr[aã]o)(?:\s+\d+)?\s*(?:\]|[:：])/imu.test(t)) return true
   // Pedidos explícitos e cabeçalhos. Uma história pode acontecer em uma agência de publicidade.
   if (/(?:^|[.!?]\s+|\n)\s*(?:please\s+)?(?:make|write|create|give|list|share|provide|crie|faça|escreva|d[eê]|liste)\s+(?:[\p{L}\d-]+\s+){0,5}(?:ad|advertisement|commercial|tips|an[uú]ncio|propaganda|dicas)\b/iu.test(t) ||
@@ -458,7 +459,7 @@ function formaAdmitida0101(ideia: string, body: Record<string, unknown>, casa: b
     (trecho, nome: string) => nome === nome.toUpperCase() ? trecho : '')
   const curta = relatoCurto0201(ideia, casa, body.historia_3112 === true && body.como_cliente !== true)
   return !marcas.test(roteiro) && !pedidoLiteral0201(ideia, curta) &&
-    !formaPronta0101(ideia, linhas) && !narracaoPronta2812(ideia) && !conversaLonga(linhas ?? ideia)
+    !formaPronta0101(ideia, linhas, curta) && !narracaoPronta2812(ideia) && !conversaLonga(linhas ?? ideia)
 }
 
 export function admiteVisual0101(ideia: string, body: Record<string, unknown> = {}, casa = false) {
@@ -668,7 +669,7 @@ async function lerSinal(p: Pedido, etapa: 'ideia' | 'historia', texto: string, r
     const d = JSON.parse(raw)
     if (!d || typeof d.minor !== 'boolean' || Object.keys(d).length !== campos.length ||
         raw.split(':').length !== campos.length + 1 || (ideia && !opcoes.includes(d.kind))) return null
-    return { kind: !ideia || (curta && d.kind === 'ready') ? 'story' : d.kind, minor: d.minor }
+    return { kind: !ideia || (curta && d.kind === 'ready' && separarOrdem0201(texto) === null) ? 'story' : d.kind, minor: d.minor }
   } catch { return null }
   finally {
     clearTimeout(timer)
@@ -1330,8 +1331,8 @@ async function disputarAcao0201<T>(p: Pedido, atual: (signal: AbortSignal) => Pr
     })
     await Promise.race([Promise.all(escritas), fim])
     // O prazo encerra apenas a disputa. A reserva conserva seu próprio prazo.
-    const resultado = await normal
     const aprovada = historia.script && !sinal.aborted && Date.now() < prazo
+    const resultado = await normal
     if ('erro' in resultado && !aprovada && !p.signal?.aborted) throw resultado.erro
     if (aprovada && !p.signal?.aborted && !('recusou' in resultado && resultado.recusou)) return { ...historia, completion: null }
     return { completion: 'completion' in resultado ? resultado.completion : null, script: null,

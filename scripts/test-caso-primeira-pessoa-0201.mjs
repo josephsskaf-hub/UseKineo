@@ -1,5 +1,6 @@
 // node scripts/test-caso-primeira-pessoa-0201.mjs
 import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 import { modoCenaCompleta0201 } from './test-support/modos-historia-0101.mjs'
@@ -80,6 +81,14 @@ for(const c of casos) {
 console.log('PASS 20 relatos na rota, falas simuladas intactas, números, piso, teto e identidade')
 
 const literais = [
+  ['Word for word: ', 'I rode a train.', 'en'],
+  ['Palavra por palavra: ', 'Eu viajei de trem.', 'pt'],
+  ['Palabra por palabra: ', 'Viajé en tren.', 'es'],
+  ['Mot à mot: ', 'J’ai pris le train.', 'fr'],
+  ['Wort für Wort: ', 'Ich fuhr mit dem Zug.', 'de'],
+  ['Parola per parola: ', 'Ho preso il treno.', 'it'],
+  ['Дословно: ', 'Я ехал на поезде.', 'ru'],
+  ['一字一句：', '我坐了火车。', 'zh'],
   ['Do not paraphrase: ', 'I took my boots off and found a spoon inside the left one.', 'en'],
   ['use minhas palavras: ', 'Eu abri a mala e vi que tinha levado a roupa do meu avô.', 'pt'],
   ['Não reescreva. ', 'Eu pulei a poça e perdi meu chinelo na lama!', 'pt'],
@@ -91,7 +100,7 @@ function conferirLiteral(api) {
     assert.equal(entra(api,pedido),false,pedido)
     assert.equal(api.admiteVisual0101(pedido,body,true),false)
     assert.equal(api.falaLiteral0201(pedido,body,true),fala)
-    assert.equal(api.falaLiteral0201(fala+' '+ordem.replace(/[:. ]+$/,''),body,true),fala)
+    assert.equal(api.falaLiteral0201(fala+' '+ordem.replace(/[:：. ]+$/,''),body,true),fala)
   }
 }
 conferirLiteral(h)
@@ -245,6 +254,7 @@ for(const [language,topic] of relatos){
 const arquivoOrdem='lib/ordemLiteral0201.ts'
 const fonteOrdem=readFileSync(arquivoOrdem,'utf8')
 for(const [de,para,conferir=conferirFrases] of [
+  [' || literalSemVerbo.test(frase)','',conferirLiteral],
   ['palavras?|falas?|texto','palavras?|texto',conferirFalas],
   ['words?|lines?|text','words?|text',conferirFalas],
   ['pedidoIncompleto.test(frase)','pedidoIncompleto.test(frase) || /minhas palavras/iu.test(frase)',conferirFalas],
@@ -281,6 +291,10 @@ async function simular(api,ideia=sofa.ideia,op={},tipo=pronta,d=dados(sofa)) {
   return {...r,leitor:pedidos[0].messages[0].content,escritor:pedidos.find(p=>p.response_format.json_schema.name==='historia_3112')?.messages[0].content}
 }
 async function limites(api) {
+  for(const [ordem,fala] of literais) {
+    const r=await simular(api,ordem+fala)
+    assert.equal(r.historia.motivo,'leitura_ready',ordem)
+  }
   for (const n of [160,161,189,190,191,250]) {
     const ideia=sofa.ideia+' '+ 'a'.repeat(n-letras(sofa.ideia)-1)
     assert.equal(letras(ideia),n)
@@ -324,6 +338,7 @@ await limites(h)
 await isolamento(h)
 await teto(h)
 for(const [de,para,prova] of [
+  [' && separarOrdem0201(texto) === null','',limites],
   ['< pisoLetras','<= pisoLetras',limites],
   ["curta && d.kind === 'ready'",'false',limites],
   ["curta && d.kind === 'ready'",'curta',isolamento],
@@ -340,3 +355,48 @@ for(const [de,para,prova] of [
   await assert.rejects(prova(mutante),{name:'AssertionError'},de)
 }
 console.log('PASS 160/161, 189/190, 250/251, modos, exclusões e mutantes')
+
+// A porta curta do cliente preserva o critério anterior, inclusive no modo de ensaio.
+const barco='Não mude a cor do barco. Um pescador resgata um gato.'
+const rota='app/api/generate-script/route.ts'
+const base=new Map([mod,rota,'lib/cinematic/falaLongaGratis2212.ts'].map(f=>[f,
+  execFileSync('git',['show','07f0024aa:'+f],{encoding:'utf8'})]))
+const anterior=abrir(base.get(mod))
+function conferirCliente(api) {
+  for(const [b,casa] of [[{},false],[{como_cliente:true},true],[{historia_3112:false},true]]) {
+    for(const t of [barco,barco+' O barco azul cruza a pequena enseada enquanto o gato se encolhe junto aos remos. O pescador cobre o gato com a toalha.',
+      'Não mude uma palavra. Eu perdi meu chapéu.', 'Word for word: I rode a train.', 'Do not change my red coat. I ran.']) {
+      const portas=a=>[entra(a,t,b,casa),a.admiteVisual0101(t,{...body,...b},casa)]
+      assert.deepEqual(portas(api),portas(anterior),t)
+    }
+  }
+}
+conferirCliente(h)
+conferirCliente(off)
+for(const [de,para] of [
+  ['return literal.test(ideia.replace','return manterPalavras0101.test(ideia) || literal.test(ideia.replace'],
+  ['if (!curta && manterPalavras0101.test(t)) return true',''],
+]){
+  assert.ok(fonte.includes(de))
+  assert.throws(()=>conferirCliente(abrir(fonte.replace(de,para))),assert.AssertionError,de)
+}
+const agora=Date.now()
+const recibo=source=>salaHistoria({source,casa:deps('lib/internalAccounts.ts').INTERNAL_EXACT_EMAILS[0],
+  ligado:{...body,language:'pt'},ideia:barco,okIdeia:'{"kind":"story","minor":false}',okHistoria:final,
+  relogio:{Date:class extends Date {static now(){return agora}},performance:{now:()=>0}},
+  texto:JSON.stringify({...dados(sofa),given:'A fisherman rescues a cat.',object:'boat',
+    l1:'Um pescador avista um gato na água ao lado do barco.',
+    l2:'Ele estende a mão e puxa o gato para dentro do barco.',
+    l3:'O gato se enrola na toalha e descansa junto aos remos.',
+    place:'A calm bay in the morning light',
+    s1:'A fisherman in blue spots a wet cat beside the boat',
+    s2:'The fisherman in blue lifts the wet cat into the boat',
+    s3:'The cat curls up in a towel beside the oars'})})
+const antes=recibo((f,t)=>base.get(f)??t), depois=recibo()
+for(const args of [[{},{user:{id:'cliente',email:'cliente@example.test'}}],[{como_cliente:true},{}]]) {
+  const bytes=r=>JSON.stringify([r.res,r.luna,r.atuais,r.saidas,r.eventos])
+  const esperado=await antes(...args)
+  assert.equal(esperado.meta?.escritor,'historia_3112',JSON.stringify(esperado.meta?.historia))
+  assert.equal(bytes(await depois(...args)),bytes(esperado))
+}
+console.log('PASS barco, cliente e como_cliente, pedidos, resposta e eventos iguais a 07f0024aa')
