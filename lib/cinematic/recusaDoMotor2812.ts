@@ -80,7 +80,7 @@ export function semDetalheDaQueda(response: Record<string, unknown> | null) {
   if (response?.ativar_vidu_3112) { const { ativar_vidu_3112: _ativo, vidu_blocos_3112: _blocos, envios_blocos_3112: _envios, prazo_longo_3112: _prazo, ...resto } = response; response = resto }
   if (response?.reservas_3112) { const { reservas_3112: _reservas, ...publico } = response; response = publico }
   const trial = response?.kling4_trial as Record<string, unknown> | undefined
-  if (!trial?.gemini_queda && !trial?.motor_2912 && !trial?.vidu_3112 && !trial?.ativar_vidu_3112) return response
-  const { gemini_queda: _privado, motor_2912: _motor, motor_0201: _direto, vidu_3112: _vidu, ativar_vidu_3112: _ativo, ...publico } = trial
+  if (!trial?.origem_0201 && !trial?.gemini_queda && !trial?.motor_2912 && !trial?.vidu_3112 && !trial?.ativar_vidu_3112) return response
+  const { gemini_queda: _privado, motor_2912: _motor, motor_0201: _direto, origem_0201: _origem, vidu_3112: _vidu, ativar_vidu_3112: _ativo, ...publico } = trial
   return { ...response, kling4_trial: publico }
 }

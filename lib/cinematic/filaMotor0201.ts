@@ -1,4 +1,5 @@
 import { custo0201, entradaDireta0201, MOTORES_0201, type Direto0201 } from './motorPadrao0201'
+import { falha0201, motivo0201, type Origem0201 } from './registroMotor0201'
 import { filaComAviso3112 } from './filaComAviso3112'
 import { endereco3112 } from './aviso3112'
 import { submitGeminiTrialVideo, type EntradaGeminiSimples } from './geminiNaEsteira2511'
@@ -12,7 +13,11 @@ type Dados = {
   motor: Direto0201; gemini: string; gratis: boolean; id: string; fila?: string
   entrada: EntradaGeminiSimples; rascunho?: Estado; desde?: number; bloqueado?: boolean
 }
-export type Envio0201 = { dados?: Dados & { direta: ReturnType<typeof entradaDireta0201> }; bloqueado?: boolean }
+export type Envio0201 = {
+  dados?: Dados & { direta: ReturnType<typeof entradaDireta0201> }
+  origem?: Origem0201; recusado?: boolean; bloqueado?: boolean
+  inicioGemini?: string; falhaGemini?: boolean
+}
 
 async function teto(a: Conta, motor: Direto0201, acao: 'reservar' | 'soltar' | 'entregar') {
   try {
@@ -42,8 +47,12 @@ export async function enviar0201(a: Conta, estado: Envio0201, motor: Direto0201,
   }).catch(() => null)
   const data = resp?.ok ? await resp.json().catch(() => null) : await resp?.text().catch(() => '')
   if (!resp?.ok || !data?.request_id || typeof data.request_id !== 'string' || data.request_id.length > 512) {
-    if (resp && !resp.ok && resp.status < 500 && resp.status !== 408 && gratis) await teto(a, motor, 'soltar')
+    const recusado = !!resp && !resp.ok && resp.status < 500 && resp.status !== 408
+    if (recusado && gratis) await teto(a, motor, 'soltar')
     if (protegido(data)) estado.bloqueado = true
+    const motivo = estado.bloqueado ? 'recusa_conteudo' : motivo0201(data)
+    estado.origem = { motor, envio: submittedAt, motivo }
+    estado.recusado = recusado
     return
   }
   // A fila pode consolidar variantes em um mesmo endpoint de consulta.
@@ -59,6 +68,7 @@ export function marcar0201(m: Record<string, unknown>, dados: NonNullable<Envio0
   const corrida = m.motor_2912 as { rascunho_0101?: Estado }
   const { rascunho_0101, ...resto } = corrida
   const { direta, ...reserva } = dados
+  delete m.tentativa_0101
   Object.assign(m, { motor_0201: { ...reserva, rascunho: rascunho_0101 }, motor_2912: resto,
     engine_used: dados.motor, motor_do_clipe: dados.motor, reserva_usd_0201: m.cost_usd, cost_usd: custo0201(dados.motor) })
 }
@@ -71,7 +81,7 @@ async function consultar(d: Dados) {
   const base = enderecoDoPedido(d)
   const get = (s: string) => fetch(base + s, { headers: { Authorization: 'Key ' + process.env.FAL_KEY },
     signal: AbortSignal.timeout(8000), cache: 'no-store', redirect: 'error' })
-  const falha = (x: unknown) => protegido(x) ? 'bloqueado' : 'falhou'
+  const falha = (x: unknown) => protegido(x) ? 'bloqueado' : motivo0201(x)
   const status = await get('/status')
   if (!status.ok) return [400, 422].includes(status.status) ? falha(await status.text()) : null
   const s = await status.json()
@@ -115,20 +125,32 @@ export async function avancar0201(a: Args & { now?: number }): Promise<Kling4Tri
     redirect: 'error', cache: 'no-store',
   }).then(r => r.ok, () => false)
   if ((resultado || cancelado) && d.gratis) await teto(a, d.motor, 'soltar')
-  if (bloqueado) return parar(vez.claim, true)
+  const origem: Origem0201 = { motor: d.motor, envio: String(m.submitted_at),
+    motivo: resultado === 'bloqueado' ? 'recusa_conteudo' : resultado ?? 'prazo' }
+  if (bloqueado) {
+    await falha0201(a, d.motor, origem.motivo, 'fila', null)
+    return parar(vez.claim, true)
+  }
   const perfil = await Promise.resolve(a.db.from('profiles').select('email').eq('id', a.userId).maybeSingle()).catch(() => null)
   const aviso = endereco3112('fal', a.userId, a.generationId, perfil?.data?.email)
   const entrada = d.rascunho ? { ...d.entrada, resolution: '360p' as const } : d.entrada
-  const job = await submitGeminiTrialVideo(entrada, { apiKey: process.env.FAL_KEY ?? '', fetchImpl: (url, init) => {
+  let recusa: string | undefined
+  const job = await submitGeminiTrialVideo(entrada, { onRecusa: (_, texto) => { recusa = texto }, apiKey: process.env.FAL_KEY ?? '', fetchImpl: (url, init) => {
     const fila = new URL(String(url))
     if (aviso) fila.searchParams.set('fal_webhook', aviso)
     return fetch(fila.href, init)
   } }, d.gemini).catch(() => null)
-  if (!job) return parar(vez.claim, false)
+  if (!job) {
+    await falha0201(a, d.motor, origem.motivo, 'fila', null)
+    await falha0201(a, 'gemini', motivo0201(recusa), 'envio', null, recusa !== undefined)
+    return parar(vez.claim, false)
+  }
   const { motor_0201, reserva_usd_0201, ...antigo } = m
-  const reserva = { ...antigo, cost_usd: reserva_usd_0201, reserva_0201: d.id, gemini_modelo: d.gemini, engine_used: 'kling4', motor_do_clipe: 'gemini_omni_flash', original_request_id: job.requestId,
+  const reserva = { ...antigo, origem_0201: origem, ...(d.rascunho && { tentativa_0101: now }),
+    cost_usd: reserva_usd_0201, reserva_0201: d.id, gemini_modelo: d.gemini, engine_used: 'kling4', motor_do_clipe: 'gemini_omni_flash', original_request_id: job.requestId,
     submitted_at: job.submittedAt, motor_2912: { ...(m.motor_2912 as object), primeiro: job.requestId, anteriores: [d.id],
       ...(d.rascunho && { rascunho_0101: { ...d.rascunho, inicio: now } }) } }
   const salvo = await mudarMotor0201({ ...a, claim: vez.claim }, reserva, { job, entrada: d.entrada })
+  await falha0201(a, d.motor, origem.motivo, 'fila', 'gemini')
   return aguardar(salvo.ok ? salvo.claim : vez.claim)
 }

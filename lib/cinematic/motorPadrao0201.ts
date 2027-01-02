@@ -7,14 +7,16 @@ export const MOTORES_0201 = {
 } as const
 export type Direto0201 = keyof typeof MOTORES_0201
 export type Motor0201 = 'gemini' | Direto0201
-export const MOTOR_DO_FILME_0201: { padrao: Motor0201; casa: Motor0201 } = { padrao: 'gemini', casa: 'gemini' }
+export const MOTOR_DO_FILME_0201: { padrao: Motor0201; casa: Motor0201 } = { padrao: 'gemini', casa: 'muse2' }
 
 export function direto0201(x: unknown): x is Direto0201 {
   return typeof x === 'string' && Object.hasOwn(MOTORES_0201, x)
 }
-export function escolher0201(casa: boolean, pedido?: unknown): Motor0201 | null {
-  if (pedido !== undefined) return casa && (pedido === 'gemini' || direto0201(pedido)) ? pedido : null
-  return casa ? MOTOR_DO_FILME_0201.casa : MOTOR_DO_FILME_0201.padrao
+export function escolher0201(casa: boolean, pedido?: unknown, voz?: { voice_mode?: unknown; own_voiceover?: unknown; use_cloned_voice?: unknown }): Motor0201 | null {
+  if (pedido !== undefined && !(casa && (pedido === 'gemini' || direto0201(pedido)))) return null
+  // A voz dos personagens é gravada pelo próprio motor.
+  if (voz?.voice_mode === 'characters' || voz?.own_voiceover === true || voz?.use_cloned_voice === true) return 'gemini'
+  return pedido ?? (casa ? MOTOR_DO_FILME_0201.casa : MOTOR_DO_FILME_0201.padrao)
 }
 export function peloModelo0201(modelo: string) {
   return (Object.keys(MOTORES_0201) as Direto0201[]).find(k => MOTORES_0201[k].modelo === modelo)

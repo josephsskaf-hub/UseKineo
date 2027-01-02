@@ -330,15 +330,33 @@ async function bateria(over = {}) {
     if (delta === null) return false
     const politica = linha => DEBITO.test(linha) || FORA.test(linha) ||
       /0212|semH3|[Cc]redit|[Rr]efund|[Dd]ebit|\b[Rr]eserv|submitAllScenes|usedModel|retiredVideoModel|[Pp]ricing/.test(linha)
+    // A escolha do motor e o recibo de entrega também passam pela rota e pela consulta.
+    // Para separar essa edição, conferir todos os trechos dos dois arquivos compartilhados.
+    const entrega = 'app/api/compose/status/[renderId]/route.ts'
+    const motor = new Set([ROUTE, ASYNC, entrega, ...['motorPadrao0201','filaMotor0201','registroMotor0201','recusaDoMotor2812'].map(n => 'lib/cinematic/'+n+'.ts')])
+    const trechoMotor = diff => {
+      const blocos = diff?.split(/^@@ .*@@.*$/m).slice(1)
+      return !!blocos?.length && blocos.every(t => {
+        const linhas = t.split('\n').filter(l => /^[+-]/.test(l))
+        if (linhas.length === 2 && /^\+\s+await evento\(/.test(linhas[1]) &&
+            linhas[1].slice(1).replace('await evento(', 'evento(') === linhas[0].slice(1)) return true
+        return linhas.some(l => /^\+.*(?:escolha0201|envio0201|registroMotor0201)/.test(l)) && !linhas.some(politica)
+      })
+    }
     const mesmoEscopo = (lote, diff) => {
       if (!lote.some(f => esperados.includes(f)) || lote.every(f => esperados.includes(f))) return true
+      if (lote.every(f => motor.has(f)) && trechoMotor(diff) &&
+          [ASYNC, entrega].every(f => !lote.includes(f) || trechoMotor(git(['diff','-U0','HEAD','--',':(literal)'+f])))) return true
       const trechos = diff.split(/^@@ .*@@.*$/m).slice(1)
       const linhas = trechos.flatMap(t => t.split('\n').filter(l => /^[+-]/.test(l)))
       const soImagem = trechos.every(t => /[Ff]oto|[Ss]till|[Ii]magem|[Cc]ena|[Pp]rompt|[Bb]ichos/.test(t))
       return lote.includes(ROUTE) && lote.every(f => f === ROUTE || (f.startsWith('lib/cinematic/') && !esperados.includes(f))) &&
         soImagem && linhas.length > 0 && !linhas.some(politica)
     }
+    const escolha = '@@ -1 +1 @@\n+escolha0201()'
     return JSON.stringify(historico) === JSON.stringify(esperados) && mesmoEscopo(locais, delta) &&
+      trechoMotor(escolha) && !trechoMotor(escolha+'\n-debitVideoCredits()') &&
+      !trechoMotor(escolha+'\n@@ -8 +8 @@\n+outraMudanca()') && !mesmoEscopo([ROUTE, MOD, entrega], escolha) &&
       !mesmoEscopo([ROUTE, 'lib/checkoutPricing.ts'], '@@ -1 +1 @@\n+foto()') && !mesmoEscopo([MOD, 'components/Extra.tsx'], '@@ -1 +1 @@\n+foto()') &&
       mesmoEscopo([ROUTE, 'lib/cinematic/extra.ts'], '@@ -1 +1 @@\n+foto()') &&
       !mesmoEscopo([ROUTE, 'lib/cinematic/extra.ts'], '@@ -1 +1 @@\n-credito = await debitVideoCredits()\n+foto()')

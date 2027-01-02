@@ -75,7 +75,10 @@ export async function avancarGemini2511(args: Identity, deps: DepsDoGemini = {})
   const inicioFilme = Date.parse(String(marker.primeiro_envio_3112 ?? marker.submitted_at))
   const prazoFinal = ajustarCorrida && now - inicioFilme >= KLING4_TRIAL_TIMEOUT_MS + K4_ESPERA_EXTRA_MS
   if (now >= prazoVidu3112(claim.response)) return encerrarNoPrazo3112(args)
-  const evento = deps.evento ?? ((metadata: Record<string, unknown>) => { void writeServerEvent({ name: GEMINI_QUEDA_EVENTO, userId: args.userId, path: '/api/cinematic-clip-status', sessionId: args.generationId, metadata: { generation_id: args.generationId, ...metadata } }).catch(() => false) })
+  const evento = deps.evento ?? (async (metadata: Record<string, unknown>) => {
+    await import('./registroMotor0201').then(m => m.falha0201(args, 'gemini', m.motivo0201(metadata.motivo === 'prazo' ? 'prazo' : metadata.erro),
+      'fila', metadata.vidu_aceito ? 'vidu_q4' : metadata.kling4_aceito ? 'kling4' : null)).catch(() => {})
+    void writeServerEvent({ name: GEMINI_QUEDA_EVENTO, userId: args.userId, path: '/api/cinematic-clip-status', sessionId: args.generationId, metadata: { generation_id: args.generationId, ...metadata } }).catch(() => false) })
   const reserva = async (c: CinematicClaim): Promise<Avanco> => {
     let r: Awaited<ReturnType<typeof ensureKling4TrialFallback>>
     try { r = await (deps.fallback ?? ensureKling4TrialFallback)({ ...args, claim: c, reason: 'provider_failed' }) } catch { return { kind: 'pending', claim: c } }
@@ -129,7 +132,7 @@ export async function avancarGemini2511(args: Identity, deps: DepsDoGemini = {})
   if (queda?.estado === 'iniciada') {
     const desde = typeof queda.desde === 'string' ? Date.parse(queda.desde) : NaN
     if (Number.isFinite(desde) && now - desde < GEMINI_QUEDA_ORFA_MS) return { kind: 'pending', claim } // o dono da vez está enviando
-    evento({ motivo: 'dono_sumiu', gemini_request_id: gid, kling4_aceito: false })
+    await evento({ motivo: 'dono_sumiu', gemini_request_id: gid, kling4_aceito: false })
     if (motor && queda.erro === 'silencio_2912') {
       const r = await transicaoMotor2912(args, { ...motor, semKling: 'dono_sumiu' }).catch(() => null)
       return r?.ok ? { kind: 'pending', claim: r.claim } : { kind: 'pending', claim }
@@ -451,13 +454,13 @@ export async function avancarGemini2511(args: Identity, deps: DepsDoGemini = {})
   const cancelarNaQueda = async () => segunda ? null : cancelar(gid).catch(() => false)
   const geminiCancelado = corrida || d.motivo === 'recusa' ? null : await cancelarNaQueda()
   if (minha.estado === 'fala_parada') { // KINEO-DIALOGO-VIRA-FALA-2412 — pediu fala: nenhum POST do Kling 4 narrado
-    evento({ motivo: d.motivo, erro: d.erro, gemini_request_id: gid, gemini_cancelado: geminiCancelado, kling4_aceito: false, sem_kling4: 'fala_exigida' })
+    await evento({ motivo: d.motivo, erro: d.erro, gemini_request_id: gid, gemini_cancelado: geminiCancelado, kling4_aceito: false, sem_kling4: 'fala_exigida' })
     return { kind: 'fala_perdida', claim: ini.claim }
   }
   const guardada = marker.kling4_reserva as { model: string; input: Record<string, unknown> }
   // KINEO-FILME-15S-SEM-H3-0212 — o filme padrão de 15 s (porta_0212) tem teto próprio de Kling 4 por dia: estourou (ou a contagem falhou) = a reserva H3 de hoje, sem POST do Kling 4
   if (porta && !onda && !await reservarPorta(false)) {
-    evento({ motivo: d.motivo, erro: d.erro, gemini_request_id: gid, gemini_cancelado: geminiCancelado, kling4_aceito: false, sem_kling4: 'teto_kling4_0212' })
+    await evento({ motivo: d.motivo, erro: d.erro, gemini_request_id: gid, gemini_cancelado: geminiCancelado, kling4_aceito: false, sem_kling4: 'teto_kling4_0212' })
     if (corrida) return semCorrida('teto_kling4_0212', ini.claim)
     const r = await semKling4NaQuedaDoGemini2511({ db: args.db, secret: args.secret, userId: args.userId, generationId: args.generationId, geminiRequestId: gid, porque: 'teto_kling4_0212' }).catch(() => null)
     return r?.ok ? reserva(r.claim) : { kind: 'pending', claim: ini.claim }
@@ -500,7 +503,7 @@ export async function avancarGemini2511(args: Identity, deps: DepsDoGemini = {})
         }
         return pendente
       }
-      evento({ motivo: d.motivo, erro: d.erro, gemini_request_id: gid, vidu_aceito: !!envio.job, kling4_aceito: false })
+      await evento({ motivo: d.motivo, erro: d.erro, gemini_request_id: gid, vidu_aceito: !!envio.job, kling4_aceito: false })
       if (!envio.job) {
         await fecharVidu3112({ ...args, claim: t.claim }, vidu)
         if (corrida || vidu.motivo === 'incerto') return { ...pendente, claim: t.claim }
@@ -539,7 +542,7 @@ export async function avancarGemini2511(args: Identity, deps: DepsDoGemini = {})
       await medirVidu3112(args, custoVidu3112({ ...vidu, kling: e instanceof EnvioDoKling4Incerto && !e.ambiguo ? false : true }))
       if (usaTeto2912(marker)) await acertarTeto2912(args, 'both')
     }
-    evento({ motivo: d.motivo, erro: d.erro, gemini_request_id: gid, gemini_cancelado: geminiCancelado, kling4_aceito: false, sem_kling4: porque, ...(fotosNaQueda ? { fotos_na_queda: fotosNaQueda } : {}) })
+    await evento({ motivo: d.motivo, erro: d.erro, gemini_request_id: gid, gemini_cancelado: geminiCancelado, kling4_aceito: false, sem_kling4: porque, ...(fotosNaQueda ? { fotos_na_queda: fotosNaQueda } : {}) })
     if (vidu) {
       const fim = custoVidu3112({ ...vidu, fim: porque === 'kling4_conteudo' ? 'conteudo' : 'falha_tecnica',
         motivo: porque === 'kling4_incerto' ? 'kling_incerto' : porque, kling: porque === 'kling4_incerto' })
@@ -554,7 +557,7 @@ export async function avancarGemini2511(args: Identity, deps: DepsDoGemini = {})
     return r?.ok ? reserva(r.claim) : { kind: 'pending', claim: ini.claim }
   }
   const aceitoEm = agora()
-  evento({ motivo: d.motivo, erro: d.erro, gemini_request_id: gid, gemini_cancelado: geminiCancelado, kling4_aceito: true, kling4_request_id: kid, ...(fotosNaQueda ? { fotos_na_queda: fotosNaQueda } : {}) })
+  await evento({ motivo: d.motivo, erro: d.erro, gemini_request_id: gid, gemini_cancelado: geminiCancelado, kling4_aceito: true, kling4_request_id: kid, ...(fotosNaQueda ? { fotos_na_queda: fotosNaQueda } : {}) })
   // O token da queda tem um só dono. Reservar uma vez, após o aceite e fora da repetição do recibo.
   if (vidu) {
     await medirVidu3112(args, vidu)
