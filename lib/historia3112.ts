@@ -398,10 +398,12 @@ function listaMajoritaria0101(linhas: string) {
   return itens >= 2 && letrasItens * 2 > total
 }
 
+const letraDeMusica0101 = /(?:\[|^)\s*(?:verse|chorus|bridge|refrain|estrofe|refr[aã]o)(?:\s+\d+)?\s*(?:\]|[:：])/imu
+
 function formaPronta0101(ideia: string, linhas?: string, curta = false) {
   const t = ideia.replace(/\*\*|__/g, '')
   if (!curta && manterPalavras0101.test(t)) return true
-  if (/(?:\[|^)\s*(?:verse|chorus|bridge|refrain|estrofe|refr[aã]o)(?:\s+\d+)?\s*(?:\]|[:：])/imu.test(t)) return true
+  if (letraDeMusica0101.test(t)) return true
   // Pedidos explícitos e cabeçalhos. Uma história pode acontecer em uma agência de publicidade.
   if (/(?:^|[.!?]\s+|\n)\s*(?:please\s+)?(?:make|write|create|give|list|share|provide|crie|faça|escreva|d[eê]|liste)\s+(?:[\p{L}\d-]+\s+){0,5}(?:ad|advertisement|commercial|tips|an[uú]ncio|propaganda|dicas)\b/iu.test(t) ||
       /^\s*(?:ad|advertisement|commercial|tips?|an[uú]ncio|propaganda|dicas?|cta|call to action)(?:\s+\d+)?\s*[:：]/imu.test(t)) return true
@@ -448,8 +450,17 @@ export function admitePedidoLongo0201(body: Record<string, unknown>, ideia: stri
   if (!pedidoPronto0101(casa, ensaio, PEDIDO_LONGO_0201) || !filmeDeHistoria(body, segundos, casa, HISTORIA_3112) ||
       !escritorFiel0101(casa) || !pedidoPronto0101(casa, ensaio, HISTORIA_LONGA_0101)) return false
   const n = Array.from(ideia).length
-  return n >= 161 && n <= 4000 && !pedidoLiteral0201(ideia, false) && !manterPalavras0101.test(ideia) &&
-    !narracaoPronta2812(ideia) && !marcas.test(ideia.replace(/\b(hook|payoff)(?=\s*[:：])/giu,
+  if (n < 161 || n > 4000) return false
+  const texto = ideia.replace(/\*\*|__/g, '')
+  if (pedidoLiteral0201(texto, false) || separarOrdem0201(texto) !== null || manterPalavras0101.test(texto) ||
+      letraDeMusica0101.test(texto) || narracaoPronta2812(ideia)) return false
+  // O nome de uma cena ou um campo técnico não é o nome de um falante.
+  // Evita interpretar o primeiro ':' de um intervalo como separador de fala.
+  const limpas = linhasDoPedido0101(texto)
+  if (limpas === null || conversaLonga(limpas)) return false
+  const linhas = limpas.split('\n').map(conteudoLongo).join('\n').replace(/(\d):(?=\d)/g, '$1 ')
+  if (falasRotuladas2512(linhas)) return false
+  return !marcas.test(ideia.replace(/\b(hook|payoff)(?=\s*[:：])/giu,
       (trecho, nome: string) => nome === nome.toUpperCase() ? trecho : ''))
 }
 
@@ -525,6 +536,7 @@ const inicioDoRelato = () => ({
 })
 type Relato = ReturnType<typeof inicioDoRelato> & {
   acontecimentos?: NonNullable<ReturnType<typeof cobertura0201>>
+  tokens_ideia?: number
   visual?: true
   lettering?: string[]
   trava_menor?: 'conteudo' | 'recusa' | 'leitura' | 'dano' | 'exposicao' | 'romance'
@@ -814,8 +826,8 @@ async function duplaFiel(p: Pedido, corpo: Record<string, unknown>, ms: number, 
       const sinal = controles[numero - 1].signal
       let raw: string | null
       try {
-        // A escolha encerra a disputa, mas uma recusa ainda pode vetar a exceção da saída.
-        const resposta = p.chamar(pedido, ms, observar ? signal : sinal)
+        // A leitura estruturada conserva o sinal individual até a chamada ao fornecedor.
+        const resposta = p.chamar(pedido, ms, p.pedidoLongo ? sinal : observar ? signal : sinal)
         observar?.pendentes.push(resposta.catch(() => null))
         raw = await resposta
       } catch { raw = null }
@@ -970,7 +982,10 @@ export async function escreverHistoria3112(p: Pedido, relato: Relato = inicioDoR
     const leitura = p.pedidoLongo
       ? Promise.resolve({ kind: 'story' as const, minor: p.pedidoLongo.historia.minor })
       : lerSinal(p, 'ideia', ideia, resta, controle.signal, relato)
-    if (p.pedidoLongo) relato.ms_ideia = p.pedidoLongo.ms
+    if (p.pedidoLongo) {
+      relato.ms_ideia = p.pedidoLongo.ms
+      if (p.pedidoLongo.tokens !== undefined) relato.tokens_ideia = p.pedidoLongo.tokens
+    }
     const fiel = escritorFiel0101(p.casa)
     const texto = p.emPe0101 ? sistema0101 : sistema
     const escrito = p.longa ? sistemaFiel(narrativaLonga, true) + (p.emPe0101 ? '\n' + regraPose0101 : '')
@@ -1364,7 +1379,7 @@ async function disputarAcao0201<T>(p: Pedido, atual: (signal: AbortSignal) => Pr
       if (corpo.response_format?.json_schema?.name !== 'historia_3112')
         return p.chamar(corpo, ms, controle)
       // As outras escritas podem terminar durante as conferências finais.
-      const escrita = p.chamar(corpo, ms, sinal)
+      const escrita = p.chamar(corpo, ms, p.pedidoLongo ? controle : sinal)
       escritas.push(escrita.catch(() => null))
       return escrita
     } })

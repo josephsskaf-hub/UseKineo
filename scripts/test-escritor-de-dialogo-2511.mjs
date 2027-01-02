@@ -465,6 +465,8 @@ async function suite(change) {
     // Confira os trechos privados do Take 2 antes de desfazer as alterações anteriores.
     const baseTake = fonte('58e8374896e0b83dc3fb5534c592d4d1e69b441c').split('\n'), comTake = local(ROTA).split('\n')
     const basePedido = fonte('8f48eb64a55720fba70b8123b4f355403686a337').split('\n')
+    assert.equal(comTake[972],'        return { texto: c.choices[0].message.content, tokens: c.usage?.completion_tokens }')
+    comTake[972]='        return c.choices[0].message.content'
     const trechosPedido = [[6,2,6,0],[967,10,965,1],[984,2,973,1],[1039,2,1027,2],[1662,1,1650,1]]
     const pedido = trechosPedido.map(([i,n])=>comTake.slice(i-1,i-1+n))
     assert.equal(createHash('sha256').update(JSON.stringify(pedido)).digest('hex'), '7e2d39035bd3ea6a59bcbbd18718eda686a44ba6822b998b56fb69dfb45a0740')

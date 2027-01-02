@@ -970,7 +970,7 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
         const direto = openaiDireto2512()
         const c = await direto.chat.completions.create(corpo as unknown as Parameters<typeof direto.chat.completions.create>[0], { timeout, maxRetries: 0, signal })
         if (!('choices' in c) || c.choices[0]?.finish_reason !== 'stop' || recusou3112(c.choices[0])) return null
-        return c.choices[0].message.content
+        return { texto: c.choices[0].message.content, tokens: c.usage?.completion_tokens }
       }) : null
     const pedidoLongo = leituraPedido?.pedido
     const disputar = historia || lerVisual || !!pedidoLongo

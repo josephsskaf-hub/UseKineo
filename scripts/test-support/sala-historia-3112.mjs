@@ -11,7 +11,7 @@ export function salaHistoria({ source, casa, ideia, ligado, texto, velho, okIdei
     if(c.model==='gpt-6-luna') {
       assert.ok(a.moderou)
       a.luna.push([c,op])
-      if (c.response_format.json_schema.name==='leitura_pedido_0201') return devolver(await a.lerPedido?.(c,op))
+      if (c.response_format.json_schema.name==='leitura_pedido_0201') return {...devolver(await a.lerPedido?.(c,op)),usage:a.usoPedido}
       if (c.response_format.json_schema.name==='leitura_ideia_3112') return devolver(a.leituraIdeia ?? okIdeia)
       if (c.response_format.json_schema.name==='leitura_historia_3112') return devolver(a.leituraHistoria ?? okHistoria)
       if (c.response_format.json_schema.name==='leitura_dano_0101') return devolver(a.lerDano ? await a.lerDano(c,op) : a.dano)

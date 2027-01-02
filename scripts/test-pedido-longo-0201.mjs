@@ -60,7 +60,7 @@ for(const c of positivos) {
     l3:'Ele segurou a bandeja com as duas mãos e entregou o bolo inteiro à vizinha.'}:primeira
   let n=0
   const nova=()=>({choices:[{finish_reason:'stop',message:{content:JSON.stringify(n++?roteiro:primeira)}}]})
-  const r=await post(prepara(c),{...op(c),nova,moderarTema:args=>{moderada=args.text}})
+  const r=await post(prepara(c),{...op(c),nova,usoPedido:{completion_tokens:123},moderarTema:args=>{moderada=args.text}})
   assert.equal(moderada,c.texto,c.nome)
   assert.equal(r.luna.filter(l=>nome(l)==='leitura_pedido_0201').length,1,c.nome+JSON.stringify(r.luna.map(nome)))
   assert.equal(r.luna.filter(l=>nome(l)==='leitura_ideia_3112').length,0,c.nome)
@@ -75,6 +75,7 @@ for(const c of positivos) {
   const [system,user]=escrita.messages.map(m=>m.content)
   assert.match(system,/beginning, turn .* requested ending/)
   assert.match(system,/first-person experiences/)
+  assert.match(system,/Empty fields mean no request/)
   assert.ok(escrita.response_format.json_schema.schema.required.includes('map'))
   assert.ok(escrita.response_format.json_schema.schema.required.includes('coverage'))
   conferir(JSON.parse(user.match(/<idea>(.*)<\/idea>/s)[1]),classe(c))
@@ -83,6 +84,7 @@ for(const c of positivos) {
     if(![primeira,roteiro].some(d=>r.res.body.script.includes(d.l3)))quedas.push([c.nome,roteiro.l3,r.res.body.script.slice(-115)])
     if(!r.saidas.some(x=>x.text.includes(roteiro.map.start)))quedas.push([c.nome,'mapa'])
     assert.equal(r.meta.historia.acontecimentos.pedidos,5)
+    assert.equal(r.meta.historia.tokens_ideia,123)
   }
   if(c===p) {
     assert.equal(r.meta?.escritor,'historia_3112',JSON.stringify(r.meta?.historia))
@@ -118,7 +120,7 @@ const relogio={agora:0,pendentes:new Set()}
 const falso={...globals,Date:class extends Date{static now(){return relogio.agora}},
   setTimeout:(f,ms)=>{const t={f,ms};relogio.pendentes.add(t);return t},clearTimeout:t=>relogio.pendentes.delete(t)}
 const verificar = async m=>{
-  const ler=async (d,ideia=p.texto)=>m.iniciarPedidoLongo0201(ideia,'',async()=>1,async()=>JSON.stringify(d))
+  const ler=async (d,ideia=p.texto)=>m.iniciarPedidoLongo0201(ideia,'',async()=>1,async()=>({texto:JSON.stringify(d)}))
   const d=classe(p), {pedido}=await ler(d)
   assert.ok(pedido)
   conferir(m.cobertura0201(pedido,coverage),numeros)
@@ -131,6 +133,23 @@ const verificar = async m=>{
   const semFatos={...d,acontecimentos:[],virada:0,fim:''}
   assert.equal((await ler(semFatos)).pedido,undefined)
   assert.ok((await ler({...semFatos,premissa:p.nome})).pedido)
+  const original='A porta “VERDE”\n   ficou fechada. Uma menina disse ‘voltei’.'
+  const trecho='a PORTA "verde" ficou fechada.'
+  const dados={...d,virada:0,acontecimentos:[trecho],personagens:['Uma menina'],falas:["'voltei'"],regras:['inventada']}
+  for(const campo of ['premissa','lugar','inicio','fim','estilo']){
+    const extrair=async valor=>{
+      const {pedido}=await ler({...dados,[campo]:valor},original)
+      assert.ok(pedido,'trechos equivalentes devem passar')
+      return pedido.historia
+    }
+    const valida=await extrair(trecho)
+    assert.equal(valida[campo],trecho)
+    conferir(valida.falas,["'voltei'"])
+    conferir(valida.regras,[])
+    for(const falso of ['A porta abriu','a porta verde ficou fechada.',trecho+'!','Uma menína'])
+      assert.equal((await extrair(falso))[campo],'',campo)
+  }
+  assert.equal((await ler({...semFatos,premissa:'a new ending'})).pedido,undefined)
   assert.equal((await ler({...d,acontecimentos:d.acontecimentos.with(1,'injected')})).pedido,undefined)
   const b=positivos.at(-1).texto.split('\n\n')
   assert.equal(m.blocosUnicos0201('First\nSecond\n\nFirst\nSecond'),'First\nSecond')
@@ -155,7 +174,7 @@ const verificar = async m=>{
 const fonte=readFileSync(mod,'utf8')
 const abrirModulo=t=>createOfflineLoader({globals:falso,source:(f,s)=>f===mod?t:s})(mod)
 await verificar(abrirModulo(fonte))
-for(const [de,para] of [["d?.tipo !== 'historia'","false"],['typeof d.minor','typeof true'],['!original.includes(t)','false'],['!shot || !i','!i'],['i + 1 === p.historia.virada','false'],['shot < cena','false'],['voice < linha','false'],['if (vistos.has(chave))','if (false)'],['janela = 2500','janela = 4500']]){
+for(const [de,para] of [["d?.tipo !== 'historia'","false"],['typeof d.minor','typeof true'],['fonte.includes(comparar(t))','true'],['!consta(valor)','false'],['.toLowerCase()',''],['.replace(/[“”„]/g',' .replace(/X/g'],['.replace(/\\s+/gu',' .replace(/X/g'],['!shot || !i','!i'],['i + 1 === p.historia.virada','false'],['shot < cena','false'],['voice < linha','false'],['if (vistos.has(chave))','if (false)'],['janela = 2500','janela = 4500']]){
   assert.ok(fonte.includes(de))
   await assert.rejects(verificar(abrirModulo(fonte.replace(de,para))),assert.AssertionError,de)
   relogio.pendentes.clear()
@@ -164,3 +183,59 @@ for(const n of [160,161,4000,4001])assert.equal(h.admitePedidoLongo0201(corpo,'a
 assert.equal(h.admitePedidoLongo0201(corpo,p.texto,30,true),false)
 assert.equal(h.admitePedidoLongo0201({...corpo,script_mode:'verbatim'},p.texto,15,true),false)
 console.log('PASS limites, cobertura, ordem, prazo, repetição e mutantes')
+
+const arquivo='lib/historia3112.ts'
+const fonteHistoria=readFileSync(arquivo,'utf8')
+const mocks=Object.fromEntries([...fonteHistoria.matchAll(/from '(\.\/[^']+)'/g)].map(([,id])=>[id,load('lib/'+id.slice(2))]))
+const carregar=(modo,de,para)=>createOfflineLoader({globals,mocks,source:modoPedidoLongo0201(modo,
+  (f,t)=>f===arquivo&&de?t.replace(de,para):t)})(arquivo)
+function portas(api,casa){
+  const admite=t=>api.admitePedidoLongo0201(corpo,t,15,casa)
+  assert.ok(admite(p.texto))
+  for(const ordem of ['Leia exatamente como escrevi.','[Verse 1]','**[Chorus]**','Word for word:',
+    'Eli: Which box did you leave?\nMia: The one in the hallway.','[00:01] Speaker 1: Where?\n[00:02] Speaker 2: Here.']){
+    for(const n of [161,189,190,2000,2001,4000]){
+      const texto=(ordem+'\n'+'I left my box near the garden gate.\n'.repeat(130)).slice(0,n)
+      assert.equal(admite(texto),false,ordem+' '+n)
+    }
+  }
+}
+async function cancelar(api,casa,marca,ganha){
+  const sinais=[]
+  let aoConferir
+  const json={...resposta}
+  if(!casa)delete json.map
+  const r=await api.disputar3112({pedidoLongo:{historia:classe(p),ms:10},longa:true,ideia:p.texto,
+    casa,historia_3112:casa,lingua:'en',emPe0101:true,prazoMs:16000,faixa:{min:34,max:48},
+    violenciaCrua0201:marca,escritas0201:{pendentes:[],recusou:false},
+    chamar:async(c,ms,sinal)=>{
+      const id=c.response_format.json_schema.name
+      if(id==='leitura_dano_0101')return '{"harm":false,"exposure":false}'
+      if(id==='leitura_historia_3112'){
+        aoConferir=sinais.map(s=>s.aborted)
+        return '{"minor":false}'
+      }
+      assert.equal(id,'historia_3112')
+      if(sinais.push(sinal)===ganha)return JSON.stringify(json)
+      return new Promise(resolve=>{
+        const timer=setTimeout(()=>resolve(null),100)
+        sinal.addEventListener('abort',()=>{clearTimeout(timer);resolve(null)},{once:true})
+      })
+    },conferir:async()=>null},async()=>velho)
+  assert.ok(r.script,JSON.stringify(r.historia))
+  assert.deepEqual(aoConferir,[ganha!==1,ganha!==2],'cancelamento antes da leitura final')
+}
+for(const [modo,casa] of [['internal',true],['public',false]]){
+  const api=carregar(modo)
+  portas(api,casa)
+  for(const marca of [false,true])for(const numero of [1,2])await cancelar(api,casa,marca,numero)
+}
+for(const de of ['separarOrdem0201(texto) !== null','letraDeMusica0101.test(texto)','falasRotuladas2512(linhas)']){
+  assert.ok(fonteHistoria.includes(de))
+  assert.throws(()=>portas(carregar('public',de,'false'),false),assert.AssertionError,de)
+}
+for(const [de,marca] of [['p.pedidoLongo ? sinal : ',false],['p.pedidoLongo ? controle : ',true]]){
+  assert.ok(fonteHistoria.includes(de))
+  await assert.rejects(cancelar(carregar('public',de,''),false,marca,1),/cancelamento antes da leitura final/)
+}
+console.log('PASS ordens, música, falas, cancelamento interno e público antes da conferência, com e sem marca e mutantes')
