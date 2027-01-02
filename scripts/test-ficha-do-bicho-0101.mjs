@@ -1,5 +1,6 @@
 ﻿import crypto from 'node:crypto'
 import {syncBuiltinESMExports} from 'node:module'
+import { semPedidos0101 } from './test-support/modos-historia-0101.mjs'
 import vm from 'node:vm'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
@@ -109,7 +110,7 @@ for(const [casos,serve] of [[inocentes,true],[erradas,false]])for(const [canonic
 }
 console.log('OK espécie, contagem, meio, segunda leitura e marcas',inocentes.length,erradas.length)
 const data=Date, instante=Date.now(), uuid=crypto.randomUUID, executar=vm.runInNewContext
-async function rodar(h,{email=fora,look='animated3d',source,ruim=false,corpo={},atrasar=false}={}){
+async function rodar(h,{email=fora,look='animated3d',source,aberto=false,ruim=false,corpo={},atrasar=false}={}){
   const leituras=[],ordem=[]
   let seq=0, refacoes=0
   globalThis.Date=class extends data{constructor(...a){super(...(a.length?a:[instante]))}static now(){return instante}}
@@ -117,7 +118,7 @@ async function rodar(h,{email=fora,look='animated3d',source,ruim=false,corpo={},
   syncBuiltinESMExports()
   vm.runInNewContext=(code,ctx,opts)=>executar(code,{...ctx,Date,performance:{now:()=>0},Math:Object.assign(Object.create(Math),{random:()=>0.5})},opts)
   try{
-    const x=await filmar(h,{email,source,corpo:{duration:15,look,look_source:'create_film',dialogue_or_ask:false,dialogue_idea:null,...corpo},
+    const x=await filmar(h,{email,source:aberto?source:semPedidos0101(source),corpo:{duration:15,look,look_source:'create_film',dialogue_or_ask:false,dialogue_idea:null,...corpo},
       quebra:p=>{if(p.includes('Film visual medium:')&&!p.startsWith('Any person'))ordem.push('abertura');return false},
       le:n=>{
         ordem.push('folha')
@@ -200,6 +201,7 @@ if(grupos.includes(parte)){
   for(const [grupo,caso,h,op] of [
     ['mara','mara35_happy',mara,{}],['mara','mara35_juizReject1x',mara,{ruim:'juiz'}],
     ['adultoKids','adult3d',adulto,{ruim:'juiz'}],
+    ['adultoKids','adultoNaTelaInfantil',adulto,{corpo:{kids_cartoon:'lumi'},ruim:'juiz'}],
     ['adultoKids','kidsLumi',lumi,{corpo:{kids_cartoon:'lumi'},ruim:'juiz'}],
     ['episodios','child3d',personagem('The 7-year-old girl','child'),{}],
     ['episodios','serieVideo',mara,{corpo:{series_parent_video_id:'10000000-0000-4000-8000-000000000001'}}],
@@ -207,6 +209,13 @@ if(grupos.includes(parte)){
   ]){
     if(grupo!==parte)continue
     const x=await rodar(h,op),y=await rodar(h,{...op,source:main})
+    if(grupo==='adultoKids'){
+      const aberto=await rodar(h,{...op,aberto:true})
+      const leituras=aberto.r.mundo.registro.filter(e=>e.tipo==='ia'&&e.corpo.response_format?.json_schema?.name==='estilo_0101')
+      assert.equal(leituras.length,op.corpo?.kids_cartoon?0:1)
+      if(op.corpo?.kids_cartoon)igual(recibo(aberto),recibo(x))
+      else igual([aberto.r.pedidos,aberto.r.credito,aberto.r.saldo],[x.r.pedidos,x.r.credito,x.r.saldo])
+    }
     if(esperadas[caso]){
       const z=await rodar(h,{...op,source:base})
       const par=[z,x].map(v=>[...medidas(v),relogio(v).fim,relogio(v).mil])

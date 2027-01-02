@@ -3,6 +3,7 @@ import fs from 'node:fs'
 import ts from 'typescript'
 import { execFileSync } from 'node:child_process'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
+import { semPedidos0101 } from './test-support/modos-historia-0101.mjs'
 import { world } from './test-support/roteiro3012.mjs'
 import './test-support/grafo-cliente-3012.mjs'
 
@@ -302,9 +303,13 @@ console.log('Avisos, preço e evento fechado OK')
 // The first part already changed non-pasted long writer output. Isolate this
 // change for the idea control, and compare protected paths to the local HEAD.
 const previous=execFileSync('git',['show','HEAD:'+G],{encoding:'utf8',maxBuffer:1024*1024})
-const base=world({[G]:previous})
-const referencia=world({[G]:execFileSync('git',['show','02ee0e933:'+G],{encoding:'utf8'})})
-const zero=world({[G]:src(G).replace('const bordas3012 = alvoSegundos > 15','const bordas3012 = false && alvoSegundos > 15')})
+const fechar=semPedidos0101()
+const chaves=Object.fromEntries(['lib/pedidoVisual0101.ts','lib/cinematic/estiloNoTexto0101.ts'].map(f=>[f,fechar(f,src(f))]))
+const antigo=(changes={},plan)=>world({...chaves,...changes},plan)
+const atual=antigo()
+const base=antigo({[G]:previous})
+const referencia=antigo({[G]:execFileSync('git',['show','02ee0e933:'+G],{encoding:'utf8'})})
+const zero=antigo({[G]:src(G).replace('const bordas3012 = alvoSegundos > 15','const bordas3012 = false && alvoSegundos > 15')})
 const resposta='HOOK: [Pexels: blue ocean waves] '+sentence(13)+'\nMICRO REWARD 1: [Pexels: old sailboat] '+sentence(13)+'\nPAYOFF: [Pexels: sailor smiling] '+sentence(12)
 for(const [nome,seconds,extra] of [
   ['ideia curta',35,{topic:'A small boat'}],
@@ -322,8 +327,10 @@ for(const [nome,seconds,extra] of [
     return JSON.stringify({body,requests:calls.map(c=>c.req)})
   }
   const gratis=nome==='grátis'
-  const b=await comparar(gratis?world({[G]:previous},'free'):nome==='ideia curta'?zero:nome.startsWith('cinematic_')?referencia:base)
-  assert.equal(await comparar(gratis?world({},'free'):run),b,nome)
+  const b=await comparar(gratis?antigo({[G]:previous},'free'):nome==='ideia curta'?zero:nome.startsWith('cinematic_')?referencia:base)
+  assert.equal(await comparar(gratis?antigo({},'free'):atual),b,nome)
+  const aberto=JSON.parse(await comparar(gratis?world({},'free'):run))
+  assert.deepEqual(aberto.requests,JSON.parse(b).requests,nome+' com chaves abertas')
   console.log('Mesmos bytes de roteiro, resposta e pedidos ao modelo:',nome)
 }
 
