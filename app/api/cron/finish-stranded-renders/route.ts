@@ -732,6 +732,13 @@ async function rodadaDoResgate(req: NextRequest, montadosAgora3011: FilmeDoCron[
   const maxIso = new Date(now - MIN_AGE_MS).toISOString()
 
   const alvo = alvos3112.get(req)
+  // Inclui reservas sem claim settled e fora da janela normal de 20h do cron.
+  if (!alvo) {
+    try {
+      const { error } = await admin.rpc('second_free_expire_0201')
+      if (error) console.warn('[second-free] expiry unavailable', error.message)
+    } catch { console.warn('[second-free] expiry unavailable') }
+  }
   if (!alvo) {
     const resume = async () => Promise.allSettled([
       import('@/lib/filaLimpa0101').then(m => m.resumeCopies(admin)),
@@ -1050,6 +1057,12 @@ async function rodadaDoResgate(req: NextRequest, montadosAgora3011: FilmeDoCron[
     if (attemptCount >= MAX_COMPOSE_ATTEMPTS && attemptCount < attemptCap) {
       console.log(`[stranded] gen=${gen8} extra attempt after ${oc?.total ?? 0}x compose_error_4xx (cap ${attemptCap})`)
     }
+    if (attemptCount >= attemptCap && md.engine === 'second-free-0201' && !renderId) {
+      const { encerrarMontagem0201 } = await import('@/lib/cinematic/refundOnRejection')
+      const closed = await encerrarMontagem0201({ db: admin, secret, userId, generationId: genId })
+      results.push({ generation: gen8, outcome: closed ? 'second_free_released' : 'second_free_recheck' })
+      continue
+    }
     if (alvo && attemptCount >= attemptCap) continue
     if (attemptCount >= attemptCap) {
       // Fallback V1: e-mail de resgate (1× por geração, pra sempre)
@@ -1200,11 +1213,12 @@ async function rodadaDoResgate(req: NextRequest, montadosAgora3011: FilmeDoCron[
       }
       if (trialAdvance?.kind === 'fallback_empty') console.warn('[kling4-trial]', { generation_id: genId, reason: 'fallback_no_accepted_scenes' })
       const billingReference = typeof md.resolution_reference === 'string' ? md.resolution_reference : ''
+      const secondFree = sourceClaim.claim.creditCost === 0 && sourceClaim.claim.engine === 'second-free-0201'
       const paidPromo = paidAdvance?.claim.creditCost === 0 && paidAdvance.claim.engine === 'kling4-promo-v1' &&
         kling4PaidMarker(paidAdvance.claim)?.promo === true
       const remake = takeGeneration(genId) && (md.response as Record<string, unknown> | undefined)?.take2_0201 === true
-      const refunded = paidPromo || remake ? 0 : billingReference ? await refundRenderCredits(billingReference) : 0
-      let refundConfirmed = paidPromo || remake || refunded > 0
+      const refunded = secondFree || paidPromo || remake ? 0 : billingReference ? await refundRenderCredits(billingReference) : 0
+      let refundConfirmed = secondFree || paidPromo || remake || refunded > 0
       if (!refundConfirmed && billingReference) {
         const { data: debit } = await admin.from('credit_debits').select('refunded_at').eq('render_id', billingReference).maybeSingle()
         refundConfirmed = typeof debit?.refunded_at === 'string' && debit.refunded_at.length > 0
@@ -1228,12 +1242,12 @@ async function rodadaDoResgate(req: NextRequest, montadosAgora3011: FilmeDoCron[
       }
       if (refunded > 0 || released.ok) {
         if (!remake) await admin.from('events').insert({
-          user_id: userId, name: paidPromo ? 'kling4_promo_film_failed' : 'credits_refunded', path: '/api/cron/finish-stranded-renders', session_id: genId,
+          user_id: userId, name: secondFree ? 'second_free_failed' : paidPromo ? 'kling4_promo_film_failed' : 'credits_refunded', path: '/api/cron/finish-stranded-renders', session_id: genId,
           metadata: { render_id: billingReference, amount: refunded, reason: 'provider_failed_refunded', why: 'too_few', done: collected.done, total: collected.total, dead: collected.dead, released: released.ok },
         })
       }
       console.log(`[stranded] gen=${gen8} too_few ${collected.done}/${collected.total} → refunded ${refunded} cr, claim released=${released.ok}`)
-      results.push({ generation: gen8, outcome: `${paidPromo ? 'too_few_no_credits_charged' : 'too_few_refunded'}:${collected.done}/${collected.total}` })
+      results.push({ generation: gen8, outcome: `${secondFree || paidPromo ? 'too_few_no_credits_charged' : 'too_few_refunded'}:${collected.done}/${collected.total}` })
       continue
     }
     if (collected.state !== 'ready') {      // KINEO-STRANDED-DIAG-2026-08-19 — antes esta saída era MUDA: o render

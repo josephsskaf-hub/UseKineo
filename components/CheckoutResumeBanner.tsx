@@ -1,5 +1,6 @@
 'use client'
 
+import SegundoNaVolta0201 from '@/components/checkout/SegundoNaVolta0201'
 import { useMensagem, useTelaCoordenada } from '@/components/Maestro2912'
 
 import Link from 'next/link'
@@ -626,6 +627,7 @@ export default function CheckoutResumeBanner() {
       >
         ×
       </button>
+      {pathname !== '/studio/film-ready' && <SegundoNaVolta0201 surface="checkout" />}
     </aside>
   )
 }

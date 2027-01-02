@@ -15,7 +15,7 @@ const forbidden = () => { forbiddenCalls++; throw Error('Network/provider/write/
 const clone = x => JSON.parse(JSON.stringify(x))
 
 async function run(options = {}) {
-  const secret = 'offline-signing-fixture', userId = 'fixture-owner', generationId = 'fixture-generation-111'
+  const secret = 'offline-signing-fixture', userId = 'fixture-owner', generationId = options.extra ? 'second0201-11111111-1111-4111-8111-111111111111' : 'fixture-generation-111'
   const operations = [], logs = [], events = [], videos = [], debits = []
   const db = { from(table) {
     if (!['events', 'videos', 'credit_debits'].includes(table)) throw Error('Unexpected table ' + table)
@@ -56,7 +56,7 @@ async function run(options = {}) {
     globals: { console: { warn: (...args) => logs.push(args), error: (...args) => logs.push(args) }, fetch: forbidden },
   })
   const claims = load('@/lib/cinematic/claim'), compose = load('@/lib/composeClaim')
-  const quality = 'cinematic_h3', cost = 45
+  const quality = options.extra ? 'cinematic_ai' : 'cinematic_h3', cost = options.extra ? 0 : 45
   const composeId = compose.composeClaimId(userId, generationId)
   const birthId = claims.cinematicClaimId(userId, generationId)
   const billingReference = `cinematic-${birthId}`
@@ -84,7 +84,7 @@ async function run(options = {}) {
   const response = { generationId, quality, duration: options.duration ?? 60, fal_request_ids: ['fixture-request'], fal_models: ['fixture-model'], scene_seconds: [10] }
   const authority = {
     claimId: birthId, userId, generationId, status: options.pending ? 'settled' : 'released',
-    fingerprint: 'a'.repeat(64), creditCost: cost, quality, engine: 'fixture-model',
+    fingerprint: 'a'.repeat(64), creditCost: cost, quality, engine: options.extra ? 'second-free-0201' : 'fixture-model',
     falRequestIds: response.fal_request_ids, falModels: response.fal_models,
     authorizedCompletedUrls: ['https://fixture.invalid/clip.mp4'], responseHash: claims.cinematicValueHash(response),
     resolutionReason: options.pending ? 'provider_submitted' : 'provider_failed_refunded', resolutionReference: billingReference,
@@ -103,12 +103,19 @@ async function run(options = {}) {
   if (options.forgedBirth) birth.metadata.authority = '0'.repeat(64)
   if (!options.beforeCompose) events.push(mutex)
   events.push(birth)
-  debits.push({ user_id: userId, render_id: billingReference, kind: 'video', amount: cost, refunded_at: options.pending ? null : createdAt })
+  if (!options.extra) debits.push({ user_id: userId, render_id: billingReference, kind: 'video', amount: cost, refunded_at: options.pending ? null : createdAt })
   if (options.newerLive) events.unshift({ ...mutex, id: 'newer-compose', session_id: 'newer-generation-111', created_at: new Date(Date.now() - 1000).toISOString(), metadata: { status: 'pending', generation_id: 'newer-generation-111', render_id: 'newer-render', quality, duration: 60 } })
   if (options.newerVideo) videos.push({ user_id: userId, status: 'completed', id: 'video-ready', video_url: 'https://fixture.invalid/final.mp4', render_id: 'completed-render', created_at: new Date(Date.now() - 1000).toISOString() })
   const reply = await load('app/api/compose/active/route.ts').GET()
   return { reply: clone(reply), operations, logs }
 }
+
+const extra = await run({ extra: true, duration: 15 })
+eq(extra.reply.body.outcome, 'second_free_restored', 'Free film right restored')
+eq(extra.reply.body.refunded, false, 'No fictional refund')
+eq(extra.reply.body.refundConfirmed, false, 'No refund confirmation')
+eq(extra.reply.body.noDebit, true, 'Active probe confirms no charge')
+eq(extra.reply.body.message.includes('extra free film'), true, 'Active message keeps the extra film')
 
 for (const duration of [15,30,35,45,60,90,'15',0,[],[60],999]) {
   const expected = typeof duration === 'number' && duration > 0 && duration <= 90 ? duration : duration === '15' ? 15 : 45

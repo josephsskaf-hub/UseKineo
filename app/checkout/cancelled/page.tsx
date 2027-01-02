@@ -1,5 +1,6 @@
 'use client'
 
+import SegundoNaVolta0201 from '@/components/checkout/SegundoNaVolta0201'
 import StarterRetryTerms from './StarterRetryTerms'
 import { CAMINHO_DA_COMPRA_0312, planAction } from '@/lib/growth/purchasePath0312'
 
@@ -724,6 +725,7 @@ function StripeReturn() {
           )}
             </>
           )}
+        {cancelledPrimary === 'checkout' && <SegundoNaVolta0201 surface="cancelled" />}
         <div
           id={CHECKOUT_CANCEL_OBJECTION_TARGET_ID}
           style={{ marginTop: 16, display: cancelledPrimary === 'checkout' ? undefined : 'none' }}

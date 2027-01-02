@@ -24,7 +24,7 @@ function runtime(options = {}) {
     const file = path.resolve(root, relative)
     if (cache.has(file)) return cache.get(file).exports
     const module = { exports: {} }; cache.set(file, module)
-    const code = ts.transpileModule(fs.readFileSync(file, 'utf8'), { compilerOptions: { module: 1, target: 9 } }).outputText
+    const code = ts.transpileModule(relative.endsWith('/qualityRejection.ts') && options.source || fs.readFileSync(file, 'utf8'), { compilerOptions: { module: 1, target: 9 } }).outputText
     vm.runInNewContext(code, {
       module, exports: module.exports, Buffer, URL,
       process: { env: {} }, fetch: forbidden, console: { log: forbidden, warn: forbidden, error: forbidden },
@@ -50,14 +50,13 @@ function runtime(options = {}) {
     return module.exports
   }
   const claims = load('lib/cinematic/claim.ts'), compose = load('lib/composeClaim.ts')
-  const secret = 'offline-fixture-signature', userId = 'fixture-user', generationId = 'fixture-generation-111'
+  const secret = 'offline-fixture-signature', userId = 'fixture-user', generationId = options.extra ? 'second0201-11111111-1111-4111-8111-111111111111' : 'fixture-generation-111'
   const claimId = claims.cinematicClaimId(userId, generationId)
   state.billing = `cinematic-${claimId}`
-  const quality = 'h3', cost = 45
-  const response = { generationId, quality, fal_request_ids: ['request-fixture'], fal_models: ['fal-ai/fixture'], scene_seconds: [10] }
+  const quality = options.extra ? 'cinematic_ai' : 'h3', cost = options.extra ? 0 : 45
+  const response = { generationId, quality, ...(options.extra ? { duration: 15 } : {}), fal_request_ids: ['request-fixture'], fal_models: ['fal-ai/fixture'], scene_seconds: [10] }
   const authority = {
-    claimId, userId, generationId, status: 'settled', fingerprint: 'a'.repeat(64), creditCost: cost,
-    quality, engine: 'fal-ai/fixture', falRequestIds: response.fal_request_ids, falModels: response.fal_models,
+    claimId, userId, generationId, status: 'settled', fingerprint: 'a'.repeat(64), creditCost: cost, quality, engine: options.extra ? 'second-free-0201' : 'fal-ai/fixture', falRequestIds: response.fal_request_ids, falModels: response.fal_models,
     authorizedCompletedUrls: ['https://fixture.invalid/video.mp4'], responseHash: claims.cinematicValueHash(response),
     resolutionReason: 'provider_submitted', resolutionReference: state.billing,
   }
@@ -135,6 +134,25 @@ function runtime(options = {}) {
   const helper = load('lib/cinematic/qualityRejection.ts')
   return { state, input, helper, claims, compose, resignBirth }
 }
+
+async function extraFilm(source) {
+  const { state, helper, input } = runtime({ extra: true, source })
+  state.debit = null
+  const first = await helper.rejectCinematicQuality(input)
+  const replay = await helper.readVerifiedQualityRejection(input)
+  return state.refundCalls === 0 && state.mutex.metadata.quality_rejection?.refund_confirmed === false &&
+    [first, replay].every(r => r?.outcome === 'second_free_restored' && r.noDebit === true &&
+      r.claimReleased === true && r.refunded === false && r.refundConfirmed === false && r.message.includes('extra free film'))
+}
+const sourceExtra = fs.readFileSync(path.resolve(root, 'lib/cinematic/qualityRejection.ts'), 'utf8')
+ok(await extraFilm(sourceExtra), 'No refund on extra film rejection or replay')
+for (const change of [['refunded = !!confirmed', 'refunded = secondFree || !!confirmed'],
+  ['...intent, ...restored, claimReleased: true', '...intent, ...restored, refunded: true, claimReleased: true']]) {
+  ok(!await extraFilm(sourceExtra.replace(...change)), 'Reject false refund mutant ' + change[0])
+}
+const blocked = runtime({ extra: true, releaseFail: true })
+eq((await blocked.helper.rejectCinematicQuality(blocked.input)).noDebit, undefined, 'Failed release cannot promise restoration')
+eq((await blocked.helper.readVerifiedQualityRejection(blocked.input)).noDebit, undefined, 'Unconfirmed replay cannot promise restoration')
 
 const happy = runtime()
 const initial = await happy.helper.rejectCinematicQuality(happy.input)

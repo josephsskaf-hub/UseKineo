@@ -2,7 +2,7 @@
 
 import { useInterfaceLanguage } from '@/components/InterfaceLanguage'
 import { pickInterfaceCopy } from '@/lib/ui/interfaceLanguage'
-import { shortNarrationExit, type VideoQualityFailure } from '@/lib/cinematic/qualityFailureUi'
+import { secondFreeCopy, shortNarrationExit, type VideoQualityFailure } from '@/lib/cinematic/qualityFailureUi'
 import type { QualityFailureExit } from '@/lib/qualityFailureExit'
 
 const COPY = {
@@ -205,6 +205,7 @@ export default function VideoQualityFailurePanel({ failure, exit = null, onEdit,
   /** PEDIDO-FECHADO-2412 — a narração passou de 15 s: o encurtador, com o mesmo texto, a um clique. */
   shorten?: { label: string; onClick: () => void } | null }) {
   const language = useInterfaceLanguage('avisos')
+  const extra = failure.secondFreeRestored ? secondFreeCopy[language] : null
   const overrun = shortNarrationExit(failure, language)
   const defaults = pickInterfaceCopy(COPY, language)
   const unavailable = failure.canEdit && !onEdit ? pickInterfaceCopy(draftUnavailable, language) : null
@@ -234,11 +235,11 @@ export default function VideoQualityFailurePanel({ failure, exit = null, onEdit,
     <section role="alert" aria-labelledby="video-quality-failure-title" lang={language}
       style={{ background: '#181a20', border: '1px solid #756044', borderRadius: 16, padding: 24, marginBottom: 24, color: '#f5f5f7' }} data-legacy-block="falha">
       <p style={{ margin: '0 0 10px', color: '#e9bf79', fontSize: 12, fontWeight: 800, letterSpacing: '0.08em' }}>KINEO · QUALITY</p>
-      <h2 id="video-quality-failure-title" style={{ margin: '0 0 12px', fontSize: 21, lineHeight: 1.3 }}>{overrun ? overrun.title : engineExit ? copy.engineTitle : wordsToAdd !== null ? copy.wordsTitle : copy.title}</h2>
-      <p style={{ margin: '0 0 14px', color: '#c0c4ce', fontSize: 14, lineHeight: 1.6 }}>{overrun ? overrun.detail : engineExit ? copy.engineDetail : wordsToAdd !== null ? copy.wordsDetail(wordsToAdd) : copy.detail}</p>
+      <h2 id="video-quality-failure-title" style={{ margin: '0 0 12px', fontSize: 21, lineHeight: 1.3 }}>{extra ? extra[0] : overrun ? overrun.title : engineExit ? copy.engineTitle : wordsToAdd !== null ? copy.wordsTitle : copy.title}</h2>
+      {!extra && <p style={{ margin: '0 0 14px', color: '#c0c4ce', fontSize: 14, lineHeight: 1.6 }}>{overrun ? overrun.detail : engineExit ? copy.engineDetail : wordsToAdd !== null ? copy.wordsDetail(wordsToAdd) : copy.detail}</p>}
       {setAside > 0 ? <p data-quality-set-aside="" style={{ margin: '0 0 14px', color: '#c0c4ce', fontSize: 14, lineHeight: 1.6 }}>{copy.setAside(setAside)}</p> : null}
       <p style={{ margin: '0 0 18px', color: '#f5f5f7', fontSize: 14, lineHeight: 1.6 }}>
-        {overrun ? overrun.settled : failure.canEdit ? failure.noDebit ? settlement.noDebit : settlement.refunded : copy.pending}
+        {extra ? extra[1] : overrun ? overrun.settled : failure.canEdit ? failure.noDebit ? settlement.noDebit : settlement.refunded : copy.pending}
       </p>
       {failure.generationId ? <p style={{ margin: '0 0 16px', fontSize: 12, color: '#a9afbc', overflowWrap: 'anywhere' }}>
         {copy.reference}: <code>{failure.generationId}</code>

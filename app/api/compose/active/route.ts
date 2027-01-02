@@ -156,6 +156,9 @@ export async function GET(req: Request) {
           if (!birth.claim) return m ? incerto() : NextResponse.json({ generation_id: generationId, state: 'none', missing: true })
           if (m?.quality_rejection) {
             const rejection = await readVerifiedQualityRejection({ db: admin, secret: serviceKey, userId, generationId })
+            if (rejection?.outcome === 'second_free_restored') return NextResponse.json({
+              ...rejection, qualityCheckFailed: true, generationId, generation_id: generationId, error: rejection.message, state: 'failed',
+            })
             if (rejection) return NextResponse.json({ generation_id: generationId, refunded: rejection.refunded,
               error: 'This video did not pass its quality check. It will not restart automatically.', state: 'failed' })
           }
@@ -363,7 +366,8 @@ export async function GET(req: Request) {
             reason: rejection.reason, refunded: rejection.refunded,
             refundConfirmed: rejection.refundConfirmed, claimReleased: rejection.claimReleased,
             retryable: false,
-            message: 'This video did not pass its quality check. It will not restart automatically.',
+            ...(rejection.outcome === 'second_free_restored' ? { outcome: rejection.outcome, noDebit: true } : {}),
+            message: rejection.message ?? 'This video did not pass its quality check. It will not restart automatically.',
           })
         }
       }
