@@ -26,7 +26,8 @@ import { FREE_FILM_LABEL, GRANT_COUNTRY_CLAUSE, TRIAL_FIRST_FILM_SHORT } from '@
 // X puxam como prévia do link. O site dizia oito e o cartão de compartilhamento
 // do lançamento dizia nove.
 import { VIDEO_ENGINE_COUNT_WORD, VIDEO_ENGINE_LIST_COPY, AVATAR_PUBLIC } from '@/lib/engineLaunch'
-import { STANDARD_FILM_NAME } from '@/lib/seo/citacoesRotina1711' // KINEO-MOTORES-LIMPOS-0212
+import { SHORT_FILM_NAME, STANDARD_FILM_NAME as LONG_FILM_NAME } from '@/lib/seo/citacoesRotina1711'
+const STANDARD_FILM_NAME = SHORT_FILM_NAME === LONG_FILM_NAME ? LONG_FILM_NAME : `${SHORT_FILM_NAME} (eligible 15s), ${LONG_FILM_NAME}` // KINEO-MOTORES-LIMPOS-0212
 import { RENDER_TIME_TYPICAL } from '@/lib/pricingConfianca3011' // KINEO-PRICING-CONFIANCA-3011
 
 export const dynamic = 'force-static'

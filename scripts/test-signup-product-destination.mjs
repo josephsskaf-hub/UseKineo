@@ -38,6 +38,7 @@ const authRedirect = executeTs('lib/authRedirect.ts')
 const productIntent = executeTs('lib/growth/productSurfaceIntent.ts')
 const engineIntent = executeTs('lib/growth/engineLandingIntent.ts')
 const standard = executeTs('lib/seo/citacoesRotina1711.ts', {
+  '../cinematic/nomeMotor0201': executeTs('lib/cinematic/nomeMotor0201.ts'),
   '../cinematic/geminiNaEsteiraChave2511': executeTs('lib/cinematic/geminiNaEsteiraChave2511.ts'),
 })
 const preview = executeTs('lib/growth/signupProductDestinationPreview.ts', {

@@ -8,7 +8,7 @@ import React from 'react'
 import * as jsx from 'react/jsx-runtime'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { readFileSync, writeFileSync } from 'node:fs'
-import { semPedidos0101, modoEstilo0101, semEstilo0101 as off } from './test-support/modos-historia-0101.mjs'
+import { comReciboGemini0201, semPedidos0101, modoEstilo0101, semEstilo0101 as off } from './test-support/modos-historia-0101.mjs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 import { pedirFilme, mundoDaRota } from './test-support/rota-do-filme-2412.mjs'
 // Cada processo reaproveita só o código transpilado. Cada pedido carrega seus próprios módulos.
@@ -44,7 +44,8 @@ async function filme(style,{email=casa,source,extra={},ruim,roteiro=script,pedid
   let leituras=0
   const r=await pedirFilme({email,source,modera,script:roteiro,idea:pedido,segundosDaVoz:extra.duration?extra.duration-1.5:14,
     perfil:{plan:'creator',has_paid:true,video_credits:400,trial_status:null},
-    corpo:{script_mode:'verbatim',voice_mode:'narrator',dialogue_or_ask:false,dialogue_idea:null,look:'photoreal',look_source:'create_film',...extra},
+    corpo:{script_mode:'verbatim',voice_mode:'narrator',dialogue_or_ask:false,dialogue_idea:null,look:'photoreal',look_source:'create_film',
+      ...(email===casa && {motor_0201:'gemini'}),...extra},
     redeAntes:async url=>{if(url.includes('/requests/') && !url.includes('/status')) return Response.json({images:[{url:'https://v3.fal.media/files/opening.jpg',width:720,height:1280}]})},
     iaAntes:(t,p)=>{
       const resposta=responder?.(t,p)
@@ -112,7 +113,7 @@ async function escrever(style,extra={},source,saida=script,email=casa){
 const caminho=(p)=>readFileSync(p,'utf8').replaceAll('\r','')
 const arqs=['app/api/generate-video-cinematic/route.ts','app/api/generate-script/route.ts',...['sceneStyle','omniMultiBlocoDespacho0612','filmQuality'].map(f=>'lib/cinematic/'+f+'.ts')]
 const antigos=new Map(arqs.map(f=>[f,execFileSync('git',['show','283af3bac:'+f],{encoding:'utf8',maxBuffer:5e6}).replaceAll('\r','')]))
-const base=semPedidos0101((f,t)=>antigos.get(f)??t)
+const base=semPedidos0101(comReciboGemini0201(antigos))
 const {rotulo0101,estiloNosPlanos0101,ancora0101}=load(chave)
 const studio=caminho('app/(dashboard)/generate/GenerateClient.tsx')
 function tela(marca,aberta=false,rotulo=rotulo0101){
@@ -318,7 +319,7 @@ async function casal(lote,main,email=casa){
   }
 
   const linhas=[]
-  const historica=semPedidos0101((f,t)=>main.get(f)??t)
+  const historica=semPedidos0101(comReciboGemini0201(main))
   for(const estado of email===cliente?['main','cliente']:['main','off','internal']){
     let n=0
     crypto.randomUUID=()=>'00000000-0000-4000-8000-'+String(++n).padStart(12,'0')

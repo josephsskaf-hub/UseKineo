@@ -36,7 +36,7 @@ const shares=load('lib/videoShareLink.ts',{crypto})
 // GPT-5H: execute the real pure deployment-stamp helper; no authorization stub.
 const businessAdsAttribution=load('lib/growth/businessAdsAttribution.ts')
 // KINEO-PAIS-NA-VISITA-0312: the events route now imports the visit-country stamp; execute the real pure chain (no stub, no network).
-const freeFilmEngine=load('lib/freeFilmEngine.ts',{'./kling4TrialPolicy':load('lib/kling4TrialPolicy.ts'),'./cinematic/geminiNaEsteiraChave2511':load('lib/cinematic/geminiNaEsteiraChave2511.ts'),'./cinematic/trialOmni0212':load('lib/cinematic/trialOmni0212.ts')})
+const freeFilmEngine=load('lib/freeFilmEngine.ts',{'./kling4TrialPolicy':load('lib/kling4TrialPolicy.ts'),'./cinematic/nomeMotor0201': load('lib/cinematic/nomeMotor0201.ts'), './cinematic/geminiNaEsteiraChave2511':load('lib/cinematic/geminiNaEsteiraChave2511.ts'),'./cinematic/trialOmni0212':load('lib/cinematic/trialOmni0212.ts')})
 const paisDaVisita=load('lib/growth/paisDaVisita.ts',{'@/lib/freeFilmPolicy':load('lib/freeFilmPolicy.ts',{'@/lib/freeFilmEngine':freeFilmEngine})})
 const siteNovoSplit=load('lib/siteNovoSplit0812.ts',{'@/lib/siteNovoSalvia0712':load('lib/siteNovoSalvia0712.ts')})
 const internalAccounts=load('lib/internalAccounts.ts')
@@ -57,7 +57,7 @@ const eventImports={
  '@/lib/velocidade2912':load('lib/velocidade2912.ts'),
  '@/lib/esperaDoFilme2912':load('lib/esperaDoFilme2912.ts',{
    './velocidade2912':load('lib/velocidade2912.ts'),
-   './engineLabel':load('lib/engineLabel.ts',{'./cinematic/geminiNaEsteiraChave2511':load('lib/cinematic/geminiNaEsteiraChave2511.ts')}),
+   './engineLabel':load('lib/engineLabel.ts',{'./cinematic/nomeMotor0201': load('lib/cinematic/nomeMotor0201.ts'), './cinematic/geminiNaEsteiraChave2511':load('lib/cinematic/geminiNaEsteiraChave2511.ts')}),
  }),
  '@/lib/consent':consent,
  '@/lib/growth/downloadUpsell':load('lib/growth/downloadUpsell.ts'),

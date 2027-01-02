@@ -372,7 +372,10 @@ async function consultarCenas3112(req: NextRequest) {
           ? { sceneRetryIds: claim.falRequestIds } : { replacement: semDetalheDaQueda(claim.response) } : {}),
       })
     }
-    if (!claim.falModels.every((model) => ALLOWED_MODELS.has(model))) {
+    const direto0201 = (claim.response?.kling4_trial as { motor_0201?: { motor?: string } })?.motor_0201
+    if (!claim.falModels.every((model) => ALLOWED_MODELS.has(model)) &&
+        !(direto0201?.motor && claim.falModels.length === 1 && (trial.kind === 'kling_done' || trial.kind === 'fallback_empty') &&
+          (await import('@/lib/cinematic/motorPadrao0201')).peloModelo0201(claim.falModels[0]) === direto0201.motor)) {
       console.error('[cinematic-status] signed claim contains an unsupported model')
       return NextResponse.json({ error: 'Clip model could not be verified.' }, { status: 503 })
     }

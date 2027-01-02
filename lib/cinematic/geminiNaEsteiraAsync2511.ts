@@ -76,7 +76,10 @@ export async function avancarGemini2511(args: Identity, deps: DepsDoGemini = {})
   const inicioFilme = Date.parse(String(marker.primeiro_envio_3112 ?? marker.submitted_at))
   const prazoFinal = ajustarCorrida && now - inicioFilme >= KLING4_TRIAL_TIMEOUT_MS + K4_ESPERA_EXTRA_MS
   if (now >= prazoVidu3112(claim.response)) return encerrarNoPrazo3112(args)
-  const evento = deps.evento ?? ((metadata: Record<string, unknown>) => { void writeServerEvent({ name: GEMINI_QUEDA_EVENTO, userId: args.userId, path: '/api/cinematic-clip-status', sessionId: args.generationId, metadata: { generation_id: args.generationId, ...metadata } }).catch(() => false) })
+  const evento = deps.evento ?? ((metadata: Record<string, unknown>) => {
+    void import('./registroMotor0201').then(m => m.falha0201(args, 'gemini', m.motivo0201(metadata.motivo === 'prazo' ? 'prazo' : metadata.erro),
+      'fila', metadata.vidu_aceito ? 'vidu_q4' : metadata.kling4_aceito ? 'kling4' : null)).catch(() => {})
+    void writeServerEvent({ name: GEMINI_QUEDA_EVENTO, userId: args.userId, path: '/api/cinematic-clip-status', sessionId: args.generationId, metadata: { generation_id: args.generationId, ...metadata } }).catch(() => false) })
   const reserva = async (c: CinematicClaim): Promise<Avanco> => {
     let r: Awaited<ReturnType<typeof ensureKling4TrialFallback>>
     try { r = await (deps.fallback ?? ensureKling4TrialFallback)({ ...args, claim: c, reason: 'provider_failed' }) } catch { return { kind: 'pending', claim: c } }

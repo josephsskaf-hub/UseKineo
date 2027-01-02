@@ -2697,7 +2697,7 @@ export function buildCreatomateSource({
   // Three 6s clips supply enough image; short measured TTS used to shrink the film.
   // Preserve all speech and hold the existing final shot/music through the 14s floor.
   if (seedanceShortFilm === true && quality === 'cinematic_ai' && duration === 15 && !hasAvatar) totalDuration = Math.max(14, totalDuration)
-  const kling4TrialFilm = !!kling4TrialEngine && quality === 'cinematic_ai' && duration === 15 && frame.aspect === '9:16' && !hasAvatar
+  const kling4TrialFilm = !!kling4TrialEngine && quality === 'cinematic_ai' && duration === 15 && (frame.aspect === '9:16' || frame.aspect === '16:9') && !hasAvatar
   if (kling4TrialFilm) totalDuration = Math.max(15, totalDuration)
   // KINEO-FALA-DOS-PERSONAGENS-2511 — o filme falado dura o clipe (15 s): a fala é do motor, nenhuma narração a esperar; nada de sobra repetindo o fim com som
   const falaLongaAtiva = falaDoMotor === true && falaLonga && !hasAvatar && clipUrls.filter((u) => typeof u === 'string' && u.trim().length > 0).length === 2 ? falaLonga : null // KINEO-FALA-LONGA-30-2412
@@ -3091,7 +3091,7 @@ export function buildCreatomateSource({
     // (17,7 s no "planeta de gelo"), o laço ligado voltava ao quadro ZERO — o filme terminava na cena de ABERTURA e o
     // desfecho narrado ("a vida sob o gelo", o avião sumido) passava sobre o começo. Agora o filme toca uma vez e a sobra
     // fica no FIM: os últimos segundos da última cena (o piso de cena é 3 s) com um empurrão lento, nunca a abertura.
-    const K4_SEGUNDOS = typeof kling4TrialClipSeconds === 'number' && Number.isInteger(kling4TrialClipSeconds) && kling4TrialClipSeconds > 15 && kling4TrialClipSeconds <= 30 ? kling4TrialClipSeconds : 15 // KINEO-K4-FIM-SEM-VOLTA-0111 · KINEO-K4-GRATIS-20S-1711 — o clipe pode nascer do tamanho da voz (16–20 s); sem o campo, 15 como sempre
+    const K4_SEGUNDOS = kling4TrialClipSeconds === 14.95 ? 14.95 : typeof kling4TrialClipSeconds === 'number' && Number.isInteger(kling4TrialClipSeconds) && kling4TrialClipSeconds > 15 && kling4TrialClipSeconds <= 30 ? kling4TrialClipSeconds : 15 // KINEO-K4-FIM-SEM-VOLTA-0111 · KINEO-K4-GRATIS-20S-1711 — o clipe pode nascer do tamanho da voz (16–20 s); sem o campo, 15 como sempre
     const K4_CAUDA = 3 // KINEO-K4-FIM-SEM-VOLTA-0111 — dentro da última cena (kling4TrialSceneDurations: piso de 3 s)
     const k4Base = { type: 'video' as const, track: 2, source: cleanClips[0], fit: 'cover' as const, loop: false, x: '50%', y: '50%', width: '100%', height: '100%', volume: falaDoMotorAtiva ? volumeDoClipe2612(0) : '0%' } // KINEO-K4-FIM-SEM-VOLTA-0111 · KINEO-FALA-DOS-PERSONAGENS-2511: o som do motor
     const k4Lento2612 = falaDoMotorAtiva ? null : velocidadeDoClipe2612(totalDuration, K4_SEGUNDOS, folga2612) // KINEO-FOLGA-NO-FIM-2612 — o clipe cobre o filme todo numa peça só, sem repetir o fim

@@ -32,7 +32,7 @@ import { filmeGratisParaContaNova, FREE_FILM_COUNTRY_CLAUSE, paisDoRequest } fro
 import { TRIAL_FREE_FILM_SECONDS } from '@/lib/freeTierOffer' // KINEO-POUSO-AFILIADO-CELULAR-1311
 import { CARD_ENTRY_ONLY } from '@/lib/entryPolicy'
 import { engineLabelFor } from '@/lib/engineLabel'
-import { GEMINI_OMNI_NOME_PUBLICO_2511 } from '@/lib/cinematic/geminiNaEsteiraChave2511'
+import { FIRST_FILM_ENGINE_0201 } from '@/lib/freeFilmEngine'
 import { FREE_FILM_ENGINE_NAME, FREE_FILM_TRIES_GEMINI } from '@/lib/freeFilmEngine'
 import { SHORTS_TOP_RELEASE, SHORTS_TOP_REVIEWED } from '@/lib/seo/shortsTop0612'
 import { REGIAO_PAGA_BANNER_COPY } from '@/lib/growth/regiaoPaga1011' // KINEO-POUSO-AFILIADO-CELULAR-1311 (revisão da CEO)
@@ -42,7 +42,7 @@ import { Topo5FreeShortsHero } from '@/components/seo/Topo5ZeroContasHero0712'
 // [KINEO-TRIAL-SWAP-2026-08-07] — oferta do free tier (flag OFF = copy atual).
 const OFFER = getFreeTierOffer()
 const TRIAL_LEAD_ENGINE_LABEL = FREE_FILM_TRIES_GEMINI
-  ? (GEMINI_OMNI_NOME_PUBLICO_2511 || engineLabelFor('cinematic_omni') || FREE_FILM_ENGINE_NAME)
+  ? (FIRST_FILM_ENGINE_0201 || engineLabelFor('cinematic_omni') || FREE_FILM_ENGINE_NAME)
   : FREE_FILM_ENGINE_NAME
 const SHORTS_TOP_LIVE = SHORTS_TOP_RELEASE === 'public'
 const SHOW_TRIAL_FACTS = OFFER.reverseTrial && !CARD_ENTRY_ONLY && Boolean(FREE_FILM_COUNTRY_CLAUSE)

@@ -225,7 +225,9 @@ await test('versão completa: falas expandidas usam imagens originais nos payloa
   runQualityReferenceChecks()
   assert.match(route, /approvedStillUrl: ancoraHerdadaDaCena\(qualidadeHerdada/)
   assert.match(route, /const inheritedUrl = ancoraHerdadaDaCena\(qualidadeHerdada, scenes\[idx\]\.voiceover/)
-  assert.match(route, /const url = inheritedUrl \?\? await generateCinematicSceneStill\(/)
+  assert.match(route, /const primeira0201 = .*&& !ancoraHerdadaDaCena\(qualidadeHerdada, scenes\[0\]\.voiceover/)
+  assert.match(route, /const inicial0201 = idx === 0 && typeof primeira0201 !== 'undefined' && primeira0201/)
+  assert.match(route, /const url = inicial0201 \? await inicial0201 : inheritedUrl \?\? await generateCinematicSceneStill\(/)
   assert.match(route, /generated: !inheritedUrl/)
 })
 await test('conector Claude/ChatGPT compartilha o endpoint de filmes', () => {

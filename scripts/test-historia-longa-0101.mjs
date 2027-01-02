@@ -528,7 +528,7 @@ for(const [prova,antes] of [[false,false],[true,false],[true,true]]){
 const script=escrito.res.body.script
 const filme=await pedirFilme({email:casa,script,idea:ideia,segundosDaVoz:14,
   perfil:{plan:'creator',has_paid:true,video_credits:400,trial_status:null},
-  corpo:corpoFilme,
+  corpo:{...corpoFilme,motor_0201:'gemini'},
   tabelas:{events:[{user_id:uid,name:'script_proof_2212',metadata:escrito.prova}]},
   iaAntes:(t,p)=>{
     if(p.response_format?.json_schema?.name==='abertura_3112')return JSON.stringify({main:'Ivo in a blue coat',kind:'human',gender:'man'})

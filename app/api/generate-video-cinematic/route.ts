@@ -1960,6 +1960,10 @@ async function manipularPost(req: NextRequest): Promise<NextResponse> {
       body = { prompt: body.prompt, generationId: body.generationId, duration: 15, engine: 'seedance', script_mode: 'ai', language: 'auto' }
     }
     // A server-to-server render sees the server's IP, not the connecting browser.
+    const escolha0201 = (body as { motor_0201?: unknown })?.motor_0201
+    const motor0201 = (await import('@/lib/cinematic/motorPadrao0201')).escolher0201(
+      !isServiceJob && contaDaCasaExata2511(user.email), escolha0201, body as { voice_mode?: unknown })
+    if (!motor0201) return NextResponse.json({ error: 'Invalid film engine.', charged: false }, { status: !isServiceJob && contaDaCasaExata2511(user.email) ? 400 : 403 })
     if (req.headers.has('x-kineo-film-country')) {
       const headers = filmRequestHeaders(req.headers, user.id, body.generationId)
       if (!headers) return NextResponse.json({ error: 'Reconnect Kineo to confirm the region.' }, { status: 403 })
@@ -3908,7 +3912,7 @@ ${prompt}`) } catch { return null } })()
       if (trialEngine && (claim.status === 'done' || claim.status === 'settled') && typeof (response.kling4_trial as { porta_0212?: unknown } | undefined)?.porta_0212 !== 'string') { // KINEO-FILME-15S-SEM-H3-0212 — a porta nova nunca escreve no razão do grátis
         const marker = response.kling4_trial as { country?: string | null; cost_usd: number }
         await recordKling4TrialFilm(cinematicAdmin, { jobId: generationId, userId: user.id,
-          country: marker.country, engineUsed: trialEngine, costUsd: marker.cost_usd })
+          country: marker.country, engineUsed: trialEngine, costUsd: (marker as { reserva_usd_0201?: number }).reserva_usd_0201 ?? marker.cost_usd })
         if (typeof gravarSeloDoFilmeGratis2511 === 'function') await gravarSeloDoFilmeGratis2511(cinematicAdmin, { jobId: generationId, userId: user.id, marker }) // KINEO-GEMINI-NA-ESTEIRA-2511 [revisora 25/11, conserto 1] — o evento diz o motor e o custo de quem entregou; sem Gemini, nada
       }
       if (claim.status === 'released') {
@@ -4778,6 +4782,8 @@ ${prompt}`) } catch { return null } })()
       return NextResponse.json({ error: 'Review the narration and confirm the new duration first.', reason: 'plugin_quote_changed', charged: false }, { status: 409 })
     }
     const requestedFilmAspect = aspectRequested
+    const museLargo0201 = typeof motor0201 !== 'undefined' && motor0201 === 'muse2' && aspectRequested === '16:9' &&
+      duration === 15 && !estrelaAtiva && !desenhoInfantil.ativo && !kidsPedidoAdmitido
     const seedanceShortFilm = duration === SEEDANCE_SHORT_SECONDS && isSeedance15(typeof body.engine === 'string' ? body.engine : null) && !wantsKling && !wantsVeo && !wantsSora
     let kling4TrialCandidate = segundo0201
     let retomadaSemH3_1012 = false // KINEO-RETOMADA-SEM-H3-1012 — a retomada do robô do filme grátis: esteira Gemini → Kling 4 sem o razão do grátis e NUNCA o H3 (lib/kling4GratisTeto.ts)
@@ -4810,7 +4816,7 @@ ${prompt}`) } catch { return null } })()
       const passouNaTrava1412 = kling4TrialCandidate // KINEO-NOVA-TENTATIVA-GRATIS-1412 — só quem passou na trava antifraude pode ganhar a nova tentativa (abaixo, depois do teto)
       retomadaSemH3_1012 = kling4TrialCandidate && retomadaDoGratisSemH3_1012(kling4TetoEhRobo({ modoServico: isServiceJob, generationId })); if (kling4TrialCandidate) kling4TrialCandidate = await kling4GratisDentroDoTeto(cinematicAdmin, { userId: user.id, email: user.email, generationId, modoServico: isServiceJob, pago: isPaidUser }); retomadaSemH3_1012 = retomadaSemH3_1012 && !kling4TrialCandidate; if (retomadaSemH3_1012) kling4TrialCandidate = true // KINEO-RETOMADA-SEM-H3-1012 — o robô passou na trava e o teto o tirou do razão (regra (a)): segue candidato à esteira do grátis, com a reserva sem razão abaixo e sem H3 · KINEO-TETO-K4-GRATIS-1111 — retomada do robô da fila ou 2º envio em 24 h (conta ou aparelho): o MESMO filme grátis, no motor barato (lib/kling4GratisTeto.ts)
       if (!kling4TrialCandidate && passouNaTrava1412 && !retomadaSemH3_1012 && typeof novaTentativaDoGratis1412 === 'function') { novaTentativa1412 = await novaTentativaDoGratis1412(cinematicAdmin, { userId: user.id, email: user.email, generationId, modoServico: isServiceJob, pago: isPaidUser, refDoDebito: refDoDebito1412 }); if (novaTentativa1412) kling4TrialCandidate = true } // KINEO-NOVA-TENTATIVA-GRATIS-1412 — o teto de 24 h barrou e TODA reserva da janela foi estornada (falha nossa): o MESMO filme grátis, até 2 novas tentativas por conta, com a reserva no razão do dia (US$ 60) · typeof: as fatias dos guardiões
-      if (kling4TrialCandidate) aspectRequested = '9:16'
+      if (kling4TrialCandidate && !museLargo0201) aspectRequested = '9:16'
     }
     // ═══ KINEO-FILME-15S-SEM-H3-0212 [dono 02/12, "Caminho A"] — o filme padrão de 15 s que ia direto ao H3 Turbo entra na esteira do grátis (Gemini → Kling 4 → reserva H3),
     // SEM o razão do filme grátis (a reserva desta porta não toca kling4_trial_films) e com o MESMO débito do filme padrão de 15 s (o `cost` acima não muda: 10 créditos desde 02/12). Chave 'off' = nada aqui.
@@ -4858,6 +4864,7 @@ ${prompt}`) } catch { return null } })()
       desenhoInfantil: kidsPedidoAdmitido || desenhoInfantil.ativo /* KINEO-GEMINI-15S-PUBLICO-0212 [revisão 03/12, achado 3] — o template /kids-cartoon também fica fora da porta (só o preço mudou, não o motor) */, ensaioK4: k4GratisEnsaio, estrela: estrelaAtiva, aspecto: aspectRequested, casaExata: casaExata0212, pago: isPaidUser || currentProfile.has_paid === true || PAID_PLANS.has(currentPlan), // KINEO-FILME-15S-SEM-H3-0212
       admitidoGratis: trialActive || regionFreeFilmAdmitted || freeWeeklyAdmitted, filmesAntes: prior0212.filmes, debitosAntes: prior0212.debitos, barradoNaTrava: prior0212.barrado }) : null // KINEO-FILME-15S-SEM-H3-0212
     const fatia16s0612: PortaFatia16s0612 | null = !segundo0201 && !porta0212Base && KLING4_TRIAL_LIVE ? portaFatia16s0612({
+      ...(typeof museLargo0201 !== 'undefined' && museLargo0201 && { modo: 'public' as const }),
       cartoonNarradoAssinante: desenhoInfantil.ativo && !kidsPedidoAdmitido && isPayingPlan(planVal) &&
         vozPedida2511(body) === 'narrador' && filme15sSemH3Ligado(FILME_15S_SEM_H3_0212, casaExata0212),
       casaExata: casaExata0212, filme15s: seedanceShortFilm, candidatoGratis: kling4TrialCandidate,
@@ -5533,7 +5540,8 @@ ${prompt}`) } catch { return null } })()
     const abertura0201 = typeof provaMapa0201 !== 'undefined' && provaMapa0201 ? await provaMapa0201 : null
     const mapaProva0201 = abertura0201 && lerMapa0201(abertura0201.mapa)
     const gratis3012 = segundo0201 || !porta0212 && !retomadaSemH3_1012 && !casaExata0212 && !isPaidUser
-    const conta0201 = { url: null as string | null, ...contaFotos3112({ generationId, userId: user.id }, gratis3012 ? paisDoRequest(req.headers) : false) }
+    const fotosNoTeto0201 = gratis3012 || !porta0212 && !retomadaSemH3_1012 && motor0201 !== 'gemini'
+    const conta0201 = { url: null as string | null, ...contaFotos3112({ generationId, userId: user.id }, fotosNoTeto0201 ? paisDoRequest(req.headers) : false) }
     const usarQwen0201 = typeof admiteMapa0201 !== 'undefined' && admiteMapa0201 && mapaAtivo0201(casaExata0212, ensaioMapa0201, FOTO_QWEN_0201)
     const quadro0201 = mapaProva0201 && cenaAutor3112 ? fotoMapa0201(mapaProva0201, cenaAutor3112.lugar, styleAnchor.lookPhrase) : null
     const pedirQwen0201 = (scenePrompt: string, seed: number) =>
@@ -8617,7 +8625,7 @@ ${prompt}`) } catch { return null } })()
       voiceoverScript: verbatim && parsedScript.narration ? parsedScript.narration : scenes.map((s) => s.voiceover).filter(Boolean).join(' '), verbatim, voz: vozCurta, language: narrationLanguage.language, quality: String(claimQuality), genero: typeof generoPedido0112 !== 'undefined' ? generoPedido0112 : null, log: `gen=${generationId.slice(0, 8)} ao lado`,
       scriptSpeed: velocidadeFixadaParaMedir({ candidato: kling4TrialCandidate, verbatim, speed: parsedScript.speed }) ? 1 : (seedanceShortFilm && verbatim && verbatimDoCliente2011 ? approvedShortPace({ seconds: duration, clipLimit: k4GratisMaxSeconds, text: parsedScript.narration, language: narrationLanguage.language, speed: parsedScript.speed, voice: vozCurta, dialogue: Boolean(faladoPedido2511) }) : null) ?? parsedScript.speed,
     }).catch(() => null) : null
-    const kling4Timing: { manualShots?: boolean; fixedCharacter?: Kling4CharacterReference; referenciaUnica?: ReferenciaUnica2411 /* KINEO-REFERENCIA-UNICA-2411 */; referenciaUnicaRecusa?: MotivoClienteSemReferencia2411 /* KINEO-REFERENCIA-UNICA-HUMANO-2411 — só o código, para o claim */; referenciaUnicaDoCliente?: true /* [revisora 24/11, volta 3] admitido pela guarda: o claim conta quando o montador recusa */; voiceovers: string[]; wordsPerSecond: number; pelaVoz?: { segundosDaVoz: number; palavras?: readonly PalavraDaVoz2612[] } | null; clipSeconds?: number; aspectRatio?: '9:16' | '16:9' /* KINEO-KLING4-16X9-SEM-H3-0612 */; casaExata0812?: boolean /* KINEO-MOTORES-GUIAS-0812 */ } = { manualShots, voiceovers: scenes.map(s => s.voiceover ?? ''), wordsPerSecond: narrationRate.wordsPerSecond, ...(fatia16s0612?.aspecto === '16:9' && kling4Reserva16x9Ligada0612(KLING4_16X9_RESERVA_0612, casaExata0212) ? { aspectRatio: '16:9' as const } : {}) } // KINEO-K4-DURACAO-PELA-VOZ-1311: + pelaVoz
+    const kling4Timing: { manualShots?: boolean; fixedCharacter?: Kling4CharacterReference; referenciaUnica?: ReferenciaUnica2411 /* KINEO-REFERENCIA-UNICA-2411 */; referenciaUnicaRecusa?: MotivoClienteSemReferencia2411 /* KINEO-REFERENCIA-UNICA-HUMANO-2411 — só o código, para o claim */; referenciaUnicaDoCliente?: true /* [revisora 24/11, volta 3] admitido pela guarda: o claim conta quando o montador recusa */; voiceovers: string[]; wordsPerSecond: number; pelaVoz?: { segundosDaVoz: number; palavras?: readonly PalavraDaVoz2612[] } | null; clipSeconds?: number; aspectRatio?: '9:16' | '16:9' /* KINEO-KLING4-16X9-SEM-H3-0612 */; casaExata0812?: boolean /* KINEO-MOTORES-GUIAS-0812 */ } = { manualShots, voiceovers: scenes.map(s => s.voiceover ?? ''), wordsPerSecond: narrationRate.wordsPerSecond, ...((typeof museLargo0201 !== 'undefined' && museLargo0201) || fatia16s0612?.aspecto === '16:9' && kling4Reserva16x9Ligada0612(KLING4_16X9_RESERVA_0612, casaExata0212) ? { aspectRatio: '16:9' as const } : {}) } // KINEO-K4-DURACAO-PELA-VOZ-1311: + pelaVoz
     // KINEO-K4-SEMPRE-0511 [TRAVA 8.2 — fundador 05/11 "vai"] — Kling 4 para todo filme grátis, sempre em 15 s. Dentro deste bloco, medirFalaDoKling4Trial mede e, se precisar, encaixa:
     // sem medida, uma nova tentativa; fala longa, encurta e mede de novo, antes do POST pago. Só o que a voz confirmou troca a fala; falhou, o texto fica inteiro e o filme vai à reserva, como antes.
     const kling4Encaixe: { r: EncaixeK4 | null } = { r: null }
@@ -10995,6 +11003,14 @@ ${prompt}`) } catch { return null } })()
         return original.replace(antes, () => acao)
       })
       if (relatoRoteirista3112) relatoRoteirista3112.mapa_foto = ajusteFoto0201.relato
+      // A leitura descreve a abertura aprovada, que pode ter mudado depois da imagem-chave.
+      const ref = kling4Timing.referenciaUnica
+      const foto = kling4ApprovedStills[0]
+      if (motor0201 === 'muse2' && ajusteFoto0201.relato.motivo === 'lida' &&
+          foto && foto === sceneStills[0] && fotosDeTexto3112?.has(foto) &&
+          ref?.origem === 'imagem_chave' && !ref.segundo && !kling4Timing.fixedCharacter) {
+        kling4Timing.referenciaUnica = { ...ref, imageUrl: foto }
+      }
     }
     const reservaMapa0201 = typeof mapa0201 !== 'undefined' && mapa0201
       ? reservarMapa0201(mapa0201, impressaoDoRoteiro2212(ideiaNoEscritor.roteiro || prompt), ajusteFoto0201?.linhas) : undefined
@@ -11073,6 +11089,7 @@ ${prompt}`) } catch { return null } })()
     // KINEO-GEMINI-NA-ESTEIRA-2511 [CEO 25/11 11:05] — só a casa exata e só com a referência admitida: o pedido do Kling 4 já montado vira o do Gemini (um texto só,
     // os planos byte a byte); a entrada EXATA do Kling 4 fica guardada no claim para a queda. 4xx no envio = o Kling 4 na hora, com a mesma entrada; 5xx ou prazo
     // = ambíguo, sem reenviar (como o Kling 4 hoje). Cliente e 'off': nenhum pedido ao Gemini, nada muda.
+    const envio0201: import('@/lib/cinematic/filaMotor0201').Envio0201 = {}
     let tentativa0101: ReturnType<typeof import('@/lib/cinematic/rascunho0101').preparar0101>
     const gemini2511: { som0101?: string; entrada: EntradaDoGemini | EntradaGeminiSimples | EntradaGemini16x9_0612['entrada'] /* KINEO-TRIAL-OMNI-0212 · KINEO-FATIA-16S-SEM-H3-0612 */ | null; kling4: { model: string; input: Record<string, unknown> } | null; recusaNoEnvio: number | null } = { entrada: null, kling4: null, recusaNoEnvio: null }
     // KINEO-FALA-DOS-PERSONAGENS-2511 [CEO 25/11 18:00, dono: nota 10] o modo "personagens falam": só com a chave (casa exata) E o corpo pedindo voz 'personagens'.
@@ -11097,15 +11114,15 @@ ${prompt}`) } catch { return null } })()
     const tentarGemini2511 = async () => {
       // KINEO-TOMADA-DO-MOTOR-2511 [CEO 25/11 16:25] a chave sem deploy (tabela chaves_de_motor): 'kling4'/'reserva' = nenhum pedido ao Gemini; 'gemini' = o Gemini
       // mesmo com a constante desligada; sem a chave (ou erro) = o código, como antes
-      const eh16x9Fatia0612 = typeof fatia16s0612 !== 'undefined' && fatia16s0612?.aspecto === '16:9' // KINEO-FATIA-16S-SEM-H3-0612
-      const reservaK416x9_0612 = eh16x9Fatia0612 && typeof kling4Reserva16x9Ligada0612 === 'function' && typeof KLING4_16X9_RESERVA_0612 !== 'undefined' && kling4Reserva16x9Ligada0612(KLING4_16X9_RESERVA_0612, casaExata0212) // KINEO-KLING4-16X9-SEM-H3-0612
+      const eh16x9Fatia0612 = (typeof museLargo0201 !== 'undefined' && museLargo0201) || typeof fatia16s0612 !== 'undefined' && fatia16s0612?.aspecto === '16:9' // KINEO-FATIA-16S-SEM-H3-0612
+      const reservaK416x9_0612 = (typeof museLargo0201 !== 'undefined' && museLargo0201) || eh16x9Fatia0612 && typeof kling4Reserva16x9Ligada0612 === 'function' && typeof KLING4_16X9_RESERVA_0612 !== 'undefined' && kling4Reserva16x9Ligada0612(KLING4_16X9_RESERVA_0612, casaExata0212) // KINEO-KLING4-16X9-SEM-H3-0612
       const motor2511 = typeof motorDoFilmeGratis2511 === 'function' ? await motorDoFilmeGratis2511(cinematicAdmin) : null
       if (eh16x9Fatia0612 && !reservaK416x9_0612 && (motor2511 === 'kling4' || motor2511 === 'reserva' || (motor2511 !== 'gemini' && !geminiNaEsteiraLigado(GEMINI_NA_ESTEIRA_2511, user.email)))) throw new Kling4TrialRefusedError(0) // KINEO-FATIA-16S-SEM-H3-0612: 16:9 nunca cai em Kling 4 9:16
       if (reservaK416x9_0612 && motor2511 === 'reserva') throw new Kling4TrialRefusedError(0) // KINEO-KLING4-16X9-SEM-H3-0612: só 'reserva' força H3; 'kling4' cai em Kling 4 16:9
       if (motor2511 === 'kling4' || motor2511 === 'reserva') return null
       if (motor2511 !== 'gemini' && !geminiNaEsteiraLigado(GEMINI_NA_ESTEIRA_2511, user.email)) return null
       // Dentro do submit já reservado. Só desviar uma entrada aceita pelo adaptador do Omni.
-      const consultarOnda = typeof ONDA_DO_MOTOR_3112 !== 'undefined' && ONDA_DO_MOTOR_3112 === 'public' &&
+      const consultarOnda = (typeof motor0201 === 'undefined' || motor0201 === 'gemini') && typeof ONDA_DO_MOTOR_3112 !== 'undefined' && ONDA_DO_MOTOR_3112 === 'public' &&
         disputa2912 && !motor2511 && !estrelaAtiva && !falaExigida2412 && !fala2511.marcador &&
         !eh16x9Fatia0612 && (typeof aspectRequested === 'undefined' || aspectRequested !== '16:9')
       const nascerNoKling = async () => {
@@ -11127,6 +11144,20 @@ ${prompt}`) } catch { return null } })()
       const semPistas0101 = typeof pistasConferidas0101 !== 'undefined' && !!pistasConferidas0101 && !pistasConferidas0101.some(Boolean)
       const salto0101 = typeof fecharSalto0101 === 'function' ? fecharSalto0101() : null
       if (salto0101 && typeof relatoRoteirista3112 !== 'undefined') relatoRoteirista3112.salto = salto0101
+      const direto0201 = async (modelo: string, entrada: unknown) => {
+        if (typeof motor0201 === 'undefined' || motor0201 === 'gemini' || !tentativa0101) return
+        const ref = kling4Timing.referenciaUnica
+        const abertura = kling4ApprovedStills[0]
+        if (!abertura || abertura !== sceneStills[0] || !fotosDeTexto3112?.has(abertura) || kling4Timing.fixedCharacter ||
+            (ref && (ref.origem !== 'imagem_chave' || ref.segundo || ref.imageUrl !== abertura))) return
+        const job = await (await import('@/lib/cinematic/filaMotor0201')).enviar0201(
+          { db: cinematicAdmin, userId: user.id, generationId }, envio0201, motor0201, modelo,
+          entrada as EntradaGeminiSimples, !porta0212 && !retomadaSemH3_1012,
+          () => { tempos2912.envio(); kling4Posts++; ctxDespacho().totalPosts++ }, abertura,
+          typeof reservaMapa0201 !== 'undefined' ? reservaMapa0201?.expandir : undefined, paisDoRequest(req.headers))
+        if (envio0201.bloqueado) throw new Kling4TrialRefusedError(422)
+        return job
+      }
       const usarTomada3112 = (texto: string) => typeof pistasAutor3112 !== 'undefined' && pistasAutor3112 && !(typeof semPistas0101 !== 'undefined' && semPistas0101) &&
         typeof cenaAutor3112 !== 'undefined' && cenaAutor3112 && typeof umaTomada3112 === 'function'
         ? umaTomada3112(texto, cenaAutor3112, typeof elencoDoAjuste !== 'undefined' ? elencoDoAjuste[0]?.nucleo : null, typeof andando0101 !== 'undefined' && andando0101,
@@ -11151,6 +11182,7 @@ ${prompt}`) } catch { return null } })()
           tentativa0101 = (await import('@/lib/cinematic/rascunho0101')).preparar0101(user.email, undefined, typeof cenaAutor3112 !== 'undefined' && typeof body !== 'undefined' && !body.como_cliente ? cenaAutor3112 : null,
             typeof prompt === 'string' ? prompt : '', typeof body !== 'undefined' ? body.original_idea : undefined)
         }
+        if (typeof envio0201 !== 'undefined') envio0201.inicioGemini = new Date(Date.now()).toISOString()
         return typeof tentativa0101 !== 'undefined' && tentativa0101 ? tentativa0101.entrada(entrada) : entrada
       }
       let originalVidu0101: EntradaDoGemini | EntradaGeminiSimples | undefined
@@ -11263,14 +11295,15 @@ ${prompt}`) } catch { return null } })()
           const entrada720 = g16x9.entrada
           if (typeof entrada0101 === 'function' && reservaK416x9_0612) g16x9.entrada = await entrada0101(entrada720) as typeof entrada720
           if (typeof reservaMapa0201 !== 'undefined' && reservaMapa0201) g16x9.entrada = { ...g16x9.entrada, prompt: reservaMapa0201.expandir(g16x9.entrada.prompt) }
-          const job = await submitGeminiTrialVideo(g16x9.entrada as unknown as EntradaGeminiSimples, { apiKey: process.env.FAL_KEY ?? '', onPost: () => { tempos2912.envio(); kling4Posts++; ctxDespacho().totalPosts++ }, ...(typeof anotarRecusa2512 === 'function' ? { onRecusa: anotarRecusa2512 } : {}) }, g16x9.model)
+          const job = (typeof motor0201 !== 'undefined' && motor0201 !== 'gemini' && typeof direto0201 === 'function' && await direto0201(g16x9.model, entrada720)) || await submitGeminiTrialVideo(g16x9.entrada as unknown as EntradaGeminiSimples, { apiKey: process.env.FAL_KEY ?? '', onPost: () => { tempos2912.envio(); kling4Posts++; ctxDespacho().totalPosts++ }, ...(typeof anotarRecusa2512 === 'function' ? { onRecusa: anotarRecusa2512 } : {}) }, g16x9.model)
           g16x9.entrada = entrada720
           gemini2511.entrada = g16x9.entrada; gemini2511.kling4 = null // KINEO-FATIA-16S-SEM-H3-0612: 16:9 nunca guarda reserva 9:16 para /status
           if (reservaK416x9_0612 && typeof validarReservaKling4_16x9_0612 === 'function') gemini2511.kling4 = validarReservaKling4_16x9_0612(wire) // KINEO-KLING4-16X9-SEM-H3-0612: guarda reserva Kling 4 16:9 (rejeita 9:16) para queda assíncrona no /status
           if (casa0812K4 && gemini2511.kling4) gemini2511.kling4 = validarReservaKling4_16x9_0612(buildKling4TrialInput(e.prompts, e.approvedStills, { ...e.timing, casaExata0812: true })) ?? gemini2511.kling4 // KINEO-MOTORES-GUIAS-0812 K1..K7 na reserva 16:9 da casa: só troca a reserva já guardada (os guias mudam o texto, não o aspecto); sem reserva guardada, nada nasce aqui
-          void writeServerEvent({ name: GEMINI_ENVIO_EVENTO, userId: user.id, path: '/api/generate-video-cinematic', sessionId: generationId, metadata: { generation_id: generationId, request_id: job.requestId, aceito: true, modelo: g16x9.model, aspecto: '16:9', fotos: 'image_urls' in g16x9.entrada ? g16x9.entrada.image_urls.length : 'image_url' in g16x9.entrada ? 1 : 0, planos: (wire.input.multi_prompt as unknown[]).length, ...(audit ? { acao_final: audit } : {}), acao_cobertura_v1: coverageReason(audit), ...marcaAcaoInteira2412(), caracteres: g16x9.entrada.prompt.length } }).catch(() => false)
+          if (typeof envio0201 === 'undefined' || !envio0201.dados) void writeServerEvent({ name: GEMINI_ENVIO_EVENTO, userId: user.id, path: '/api/generate-video-cinematic', sessionId: generationId, metadata: { generation_id: generationId, request_id: job.requestId, aceito: true, modelo: g16x9.model, aspecto: '16:9', fotos: 'image_urls' in g16x9.entrada ? g16x9.entrada.image_urls.length : 'image_url' in g16x9.entrada ? 1 : 0, planos: (wire.input.multi_prompt as unknown[]).length, ...(audit ? { acao_final: audit } : {}), acao_cobertura_v1: coverageReason(audit), ...marcaAcaoInteira2412(), caracteres: g16x9.entrada.prompt.length } }).catch(() => false)
           return job
         } catch (err) {
+          if (typeof envio0201 !== 'undefined' && !envio0201.bloqueado && !envio0201.dados) envio0201.falhaGemini = true
           if (!(err instanceof GeminiRecusadoNoEnvio)) throw err
           gemini2511.recusaNoEnvio = err.http
           void writeServerEvent({ name: GEMINI_ENVIO_EVENTO, userId: user.id, path: '/api/generate-video-cinematic', sessionId: generationId, metadata: { generation_id: generationId, aceito: false, http: err.http, modelo: g16x9.model, aspecto: '16:9' } }).catch(() => false)
@@ -11305,13 +11338,14 @@ ${prompt}`) } catch { return null } })()
           const entrada720 = simples0212.entrada
           if (typeof entrada0101 === 'function') simples0212.entrada = await entrada0101(entrada720) as typeof entrada720
           if (typeof reservaMapa0201 !== 'undefined' && reservaMapa0201) simples0212.entrada = { ...simples0212.entrada, prompt: reservaMapa0201.expandir(simples0212.entrada.prompt) }
-          const job = await submitGeminiTrialVideo(simples0212.entrada, { apiKey: process.env.FAL_KEY ?? '', onPost: () => { tempos2912.envio(); kling4Posts++; ctxDespacho().totalPosts++ }, ...(typeof anotarRecusa2512 === 'function' ? { onRecusa: anotarRecusa2512 } : {}) }, simples0212.model)
+          const job = (typeof motor0201 !== 'undefined' && motor0201 !== 'gemini' && typeof direto0201 === 'function' && await direto0201(simples0212.model, entrada720)) || await submitGeminiTrialVideo(simples0212.entrada, { apiKey: process.env.FAL_KEY ?? '', onPost: () => { tempos2912.envio(); kling4Posts++; ctxDespacho().totalPosts++ }, ...(typeof anotarRecusa2512 === 'function' ? { onRecusa: anotarRecusa2512 } : {}) }, simples0212.model)
           simples0212.entrada = entrada720
           gemini2511.entrada = simples0212.entrada; gemini2511.kling4 = { model: wire.model, input: wire.input }
           if (casa0812K4) { const wK4 = buildKling4TrialInput(e.prompts, e.approvedStills, { ...e.timing, casaExata0812: true }); gemini2511.kling4 = { model: wK4.model, input: wK4.input } } // KINEO-MOTORES-GUIAS-0812 K1..K7 na reserva Kling 4 da casa
-          void writeServerEvent({ name: GEMINI_ENVIO_EVENTO, userId: user.id, path: '/api/generate-video-cinematic', sessionId: generationId, metadata: { generation_id: generationId, request_id: job.requestId, aceito: true, modelo: simples0212.model, fotos: 'image_url' in simples0212.entrada ? 1 : 0, planos: (wire.input.multi_prompt as unknown[]).length, ...(audit ? { acao_final: audit } : {}), acao_cobertura_v1: coverageReason(audit), ...marcaAcaoInteira2412(), caracteres: simples0212.entrada.prompt.length } }).catch(() => false)
+          if (typeof envio0201 === 'undefined' || !envio0201.dados) void writeServerEvent({ name: GEMINI_ENVIO_EVENTO, userId: user.id, path: '/api/generate-video-cinematic', sessionId: generationId, metadata: { generation_id: generationId, request_id: job.requestId, aceito: true, modelo: simples0212.model, fotos: 'image_url' in simples0212.entrada ? 1 : 0, planos: (wire.input.multi_prompt as unknown[]).length, ...(audit ? { acao_final: audit } : {}), acao_cobertura_v1: coverageReason(audit), ...marcaAcaoInteira2412(), caracteres: simples0212.entrada.prompt.length } }).catch(() => false)
           return job
         } catch (err) {
+          if (typeof envio0201 !== 'undefined' && !envio0201.bloqueado && !envio0201.dados) envio0201.falhaGemini = true
           if (!(err instanceof GeminiRecusadoNoEnvio)) throw err
           gemini2511.recusaNoEnvio = err.http
           void writeServerEvent({ name: GEMINI_ENVIO_EVENTO, userId: user.id, path: '/api/generate-video-cinematic', sessionId: generationId, metadata: { generation_id: generationId, aceito: false, http: err.http, modelo: simples0212.model } }).catch(() => false)
@@ -11381,14 +11415,15 @@ ${prompt}`) } catch { return null } })()
         const entrada720 = entrada2511
         if (typeof entrada0101 === 'function' && !falado2511) entrada2511 = await entrada0101(entrada720) as typeof entrada720
         if (typeof reservaMapa0201 !== 'undefined' && reservaMapa0201) entrada2511 = { ...entrada2511, prompt: reservaMapa0201.expandir(entrada2511.prompt) }
-        const job = await submitGeminiTrialVideo(entrada2511, { apiKey: process.env.FAL_KEY ?? '', onPost: () => { tempos2912.envio(); kling4Posts++; ctxDespacho().totalPosts++ }, ...(typeof anotarRecusa2512 === 'function' ? { onRecusa: anotarRecusa2512 } : {}) })
+        const job = (typeof motor0201 !== 'undefined' && motor0201 !== 'gemini' && typeof direto0201 === 'function' && await direto0201(GEMINI_OMNI_REF_MODEL, entrada720)) || await submitGeminiTrialVideo(entrada2511, { apiKey: process.env.FAL_KEY ?? '', onPost: () => { tempos2912.envio(); kling4Posts++; ctxDespacho().totalPosts++ }, ...(typeof anotarRecusa2512 === 'function' ? { onRecusa: anotarRecusa2512 } : {}) })
         entrada2511 = entrada720
         gemini2511.entrada = entrada2511; gemini2511.kling4 = { model: wire.model, input: wire.input }
         if (casa0812K4) { const wK4 = buildKling4TrialInput(e.prompts, e.approvedStills, { ...e.timing, casaExata0812: true }); gemini2511.kling4 = { model: wK4.model, input: wK4.input } } // KINEO-MOTORES-GUIAS-0812 K1..K7 na reserva Kling 4 da casa
         if (fm2511 && falado2511) Object.assign(fm2511, { modo: 'falado', motivo: null, falas: falado2511, ...(cortes3112 ? { cortes_3112: cortes3112 } : {}) }) // KINEO-FALA-DOS-PERSONAGENS-2511 — o Gemini aceitou o pedido falado
-        void writeServerEvent({ name: GEMINI_ENVIO_EVENTO, userId: user.id, path: '/api/generate-video-cinematic', sessionId: generationId, metadata: { generation_id: generationId, request_id: job.requestId, aceito: true, fotos: entrada.image_urls.length, planos: cortes3112?.length ?? (wire.input.multi_prompt as unknown[]).length, ...(audit ? { acao_final: audit } : {}), acao_cobertura_v1: coverageReason(audit, !!falado2511), ...(falado2511 ? {} : marcaAcaoInteira2412()), caracteres: cortes3112 ? entrada2511.prompt.length : entrada.prompt.length } }).catch(() => false)
+        if (typeof envio0201 === 'undefined' || !envio0201.dados) void writeServerEvent({ name: GEMINI_ENVIO_EVENTO, userId: user.id, path: '/api/generate-video-cinematic', sessionId: generationId, metadata: { generation_id: generationId, request_id: job.requestId, aceito: true, fotos: entrada.image_urls.length, planos: cortes3112?.length ?? (wire.input.multi_prompt as unknown[]).length, ...(audit ? { acao_final: audit } : {}), acao_cobertura_v1: coverageReason(audit, !!falado2511), ...(falado2511 ? {} : marcaAcaoInteira2412()), caracteres: cortes3112 ? entrada2511.prompt.length : entrada.prompt.length } }).catch(() => false)
         return job
       } catch (err) {
+        if (typeof envio0201 !== 'undefined' && !envio0201.bloqueado && !envio0201.dados) envio0201.falhaGemini = true
         if (!(err instanceof GeminiRecusadoNoEnvio)) throw err
         gemini2511.recusaNoEnvio = err.http
         if (fm2511) fm2511.motivo = 'gemini_recusou_no_envio' // KINEO-FALA-DOS-PERSONAGENS-2511 — o Kling 4 vai na hora, narrado
@@ -11451,6 +11486,14 @@ ${prompt}`) } catch { return null } })()
           tentar: tentarGemini2511, recusouNoEnvio: () => gemini2511.recusaNoEnvio !== null, recusa: () => new Kling4TrialRefusedError(0),
         }) } : {}),
       })
+      if (typeof envio0201 !== 'undefined' && (envio0201.origem || envio0201.falhaGemini))
+        await import('@/lib/cinematic/registroMotor0201').then(m => m.aoEnviar0201({ db: cinematicAdmin, userId: user.id, generationId }, envio0201,
+          kling4Trial?.job?.model, ctxDespacho().recusasDoEnvio)).catch(() => {})
+      if (typeof envio0201 !== 'undefined' && envio0201.bloqueado) {
+        const refunded = await releaseBirthClaim('provider_rejected').catch(() => false)
+        Object.assign(ctxDespacho(), { claimAction: refunded ? 'released' : 'release_failed', refundConfirmed: refunded })
+        return NextResponse.json({ generationId, refunded, retryable: false, motivo: 'conteudo', ...MOTOR_RECUSOU_2912 }, { status: refunded ? 422 : 503 })
+      }
       if (typeof nascimentoVidu !== 'undefined' && nascimentoVidu.envio?.marca.kling) {
         const marca = nascimentoVidu.envio.marca
         await medirVidu3112({ userId: user.id, generationId }, kling4Trial.reason === 'provider_refused'
@@ -12164,7 +12207,7 @@ ${prompt}`) } catch { return null } })()
       else if (kling4Trial.job && (kling4Trial.job.model === GEMINI_OMNI_REF_MODEL || (typeof ehModeloGeminiDoGratis === 'function' && ehModeloGeminiDoGratis(kling4Trial.job.model))) && gemini2511.entrada && fatia16s0612?.aspecto === '16:9') Object.assign(response.kling4_trial as Record<string, unknown>, { motor_do_clipe: 'gemini_omni_flash', gemini_versao: GEMINI_NA_ESTEIRA_2511_VERSAO,
         gemini_est_usd: Math.round(15 * GEMINI_OMNI_REF_USD_PER_S_720P * 10000) / 10000, gemini_caracteres: gemini2511.entrada.prompt.length, gemini_fotos: 'image_urls' in gemini2511.entrada ? gemini2511.entrada.image_urls.length : 'image_url' in gemini2511.entrada ? 1 : 0,
         ...(kling4Trial.job.model !== GEMINI_OMNI_REF_MODEL ? { gemini_modelo: kling4Trial.job.model, trial_omni: TRIAL_OMNI_0212_VERSAO } : {}) }) // KINEO-FATIA-16S-SEM-H3-0612 — 16:9 sem kling4_reserva 9:16 no claim
-      if (gemini2511.som0101 && gemini2511.entrada && kling4Trial.job && ehModeloGeminiDoGratis(kling4Trial.job.model)) {
+      if (gemini2511.som0101 && gemini2511.entrada && kling4Trial.job && ((typeof envio0201 !== 'undefined' && envio0201.dados) || ehModeloGeminiDoGratis(kling4Trial.job.model))) {
         Object.assign(response.kling4_trial as Record<string, unknown>, {
           som_de_cena_0101: true,
           ...(vidu3112.ativo && disputa2912 && gemini2511.kling4 ? { prompt_vidu_0101: gemini2511.som0101 } : {}),
@@ -12187,8 +12230,22 @@ ${prompt}`) } catch { return null } })()
             motor_2912: { primeiro: marca.id, conta: true, porta: !!retomadaSemH3_1012 } }) })
         else if (gemini2511.entrada && gemini2511.kling4) (response.kling4_trial as Record<string, unknown>).ativar_vidu_3112 = true
       }
+      if (typeof envio0201 !== 'undefined' && envio0201.dados) {
+        Object.assign(response.kling4_trial as Record<string, unknown>, {
+          motor_2912: { primeiro: envio0201.dados.id, conta: true, porta: !!retomadaSemH3_1012 },
+          motor_do_clipe: 'gemini_omni_flash', kling4_reserva: gemini2511.kling4,
+          gemini_versao: GEMINI_NA_ESTEIRA_2511_VERSAO, gemini_modelo: envio0201.dados.gemini,
+        })
+      }
       if (typeof tentativa0101 !== 'undefined') tentativa0101?.marcar(response.kling4_trial as Record<string, unknown>)
       if (kling4Encaixe.r) (response.kling4_trial as Record<string, unknown>).narration_refit = kling4Encaixe.r.rastro // KINEO-K4-SEMPRE-0511 — quanto foi encurtada
+      if (typeof envio0201 !== 'undefined' && kling4Trial.job && !envio0201.dados) {
+        const origem0201 = envio0201.origem ?? ((envio0201.falhaGemini || kling4Trial.job.model.includes('gemini-omni')) &&
+          { motor: 'gemini', envio: envio0201.falhaGemini ? envio0201.inicioGemini : kling4Trial.job.submittedAt })
+        if (origem0201) Object.assign(response.kling4_trial as Record<string, unknown>, { origem_0201: origem0201 })
+      }
+      if (typeof envio0201 !== 'undefined' && envio0201.dados)
+        (await import('@/lib/cinematic/filaMotor0201')).marcar0201(response.kling4_trial as Record<string, unknown>, envio0201.dados)
       if (kling4Trial.job) (response.kling4_trial as Record<string, unknown>).fallback_scenes = promptsDaReserva.map((prompt, i) => ({ prompt, duration: scenes[i].clipSeconds ?? 6, ...(kling4ApprovedStills[i] ? { image_url: kling4ApprovedStills[i] } : {}) })) // KINEO-RESERVA-H3-0611 — a imagem aprovada viaja assinada para a reserva
       if (kling4Trial.job) {
         const shotSeconds = kling4TrialSceneDurations(kling4Timing.voiceovers, kling4Timing.wordsPerSecond, kling4TrialClipTotal(kling4Timing.clipSeconds)) // KINEO-K4-GRATIS-20S-1711: + o total do clipe (15 = hoje)
@@ -12219,6 +12276,7 @@ ${prompt}`) } catch { return null } })()
           ...((() => { const e = kling4EnvioDoFilme(); const w = buildKling4TrialInput(e.prompts, e.approvedStills, e.timing); const ru = relatoReferenciaUnica(e.timing, w); const sem = ru ? null : relatoClienteSemReferencia2411(kling4Timing, w); return ru ? { kling4_referencia_unica: ru } : sem ? { kling4_referencia_unica_cliente: sem } : {} })()), // KINEO-REFERENCIA-UNICA-2411 — para medir (desligado = nenhum campo novo) · KINEO-REFERENCIA-UNICA-HUMANO-2411: cliente sem a referência = só o código do motivo
           clip_seconds: [kling4TrialClipTotal(kling4Timing.clipSeconds)], clip_word_starts: [0], // KINEO-K4-GRATIS-20S-1711 — [15] como sempre sem o caminho de até 20 s
         })
+        if (typeof envio0201 !== 'undefined' && envio0201.dados) response.scene_fal_inputs = [envio0201.dados.direta]
         if (typeof nascimentoVidu !== 'undefined' && nascimentoVidu.envio?.job) response.scene_fal_inputs = [nascimentoVidu.envio.input]
         if ((kling4Trial.job.model === GEMINI_OMNI_REF_MODEL || (typeof ehModeloGeminiDoGratis === 'function' && ehModeloGeminiDoGratis(kling4Trial.job.model))) && gemini2511.entrada) response.scene_fal_inputs = [gemini2511.entrada] // KINEO-GEMINI-NA-ESTEIRA-2511: o que foi à fal · KINEO-TRIAL-OMNI-0212: + i2v e t2v
       }

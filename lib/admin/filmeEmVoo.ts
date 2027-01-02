@@ -4,6 +4,7 @@
 // Motor: o evento do filme grátis manda; depois o despacho ao fornecedor. Antes disso, "motor sendo definido", porque o filme
 // grátis pode trocar o motor escolhido na tela e o painel não pode afirmar o que ainda não aconteceu.
 // Nomes públicos: lib/engineLabel.ts e lib/admin/motorEntregue.ts. Falta de dado nunca vira selo inventado.
+import { peloModelo0201 } from '@/lib/cinematic/motorPadrao0201'
 import { engineLabelFor, isLegacyFreeFilmFallback, recordedFilmEngine, verifiedFilmEngine } from '@/lib/engineLabel'
 
 export type EventoDoFilme = { name: string; metadata?: unknown }
@@ -23,6 +24,8 @@ function motorDe(free: EventoDoFilme | undefined, despacho: EventoDoFilme | unde
   if (isLegacyFreeFilmFallback(codigo)) return 'Reserva do filme grátis · motor sem recibo'
 
   const model = texto(dados(despacho).engine)
+  const motor = peloModelo0201(model)
+  if (motor) return engineLabelFor(null, motor)!
   if (model.startsWith('fal-ai/vidu/q4/')) return engineLabelFor(null, 'vidu_q4')!
   if (/kling\/v4/i.test(model)) return engineLabelFor(null, 'kling4')!
   if (/minimax\/h3-max-turbo\//i.test(model)) return engineLabelFor(null, 'h3_max_turbo')!

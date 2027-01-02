@@ -2,11 +2,14 @@
 export type Kling4TrialEngine = 'kling4' | 'seedance15_fallback' | 'seedance15_cap'
 
 export function kling4TrialEngineFromClaim(response: Record<string, unknown> | null | undefined): Kling4TrialEngine | null {
-  if (response?.duration !== 15 || response.quality !== 'cinematic_ai' || response.aspect !== '9:16') return null
+  const origem = response?.kling4_trial as { motor_0201?: { motor?: string }; reserva_0201?: string; origem_0201?: { motor?: string }; tentativa_0101?: number }
+  const direto = origem?.motor_0201
+  if (response?.duration !== 15 || response.quality !== 'cinematic_ai' || (response.aspect !== '9:16' && !(response.aspect === '16:9' && (direto || origem?.reserva_0201 || origem?.origem_0201?.motor === 'muse2' || origem?.tentativa_0101)))) return null
   const marker = response.kling4_trial
   if (!marker || typeof marker !== 'object' || Array.isArray(marker)) return null
   const trial = marker as Record<string, unknown>
   if (trial.version !== 'kling4_trial_2810') return null
+  if (direto?.motor && direto.motor === trial.engine_used) return 'kling4'
   return trial.engine_used === 'kling4' || trial.engine_used === 'seedance15_fallback' || trial.engine_used === 'seedance15_cap'
     ? trial.engine_used : null
 }
@@ -29,10 +32,12 @@ export function kling4TrialFalaEncurtada(response: Record<string, unknown> | nul
 }
 
 /** KINEO-K4-GRATIS-20S-1711 — segundos do clipe único do Kling 4 grátis: o `clip_duration` assinado no marcador (16–30, só gravado
- *  quando o clipe nasceu do tamanho da voz acima de 15 s); todo outro claim = 15, como sempre. */
+ *  quando o clipe nasceu do tamanho da voz acima de 15 s). A montagem do Muse usa os primeiros 14,95 s. */
 export function kling4TrialClipSecondsFromClaim(response: Record<string, unknown> | null | undefined): number {
   if (kling4TrialEngineFromClaim(response) !== 'kling4') return 15
-  const n = (response!.kling4_trial as Record<string, unknown>).clip_duration
+  const trial = response!.kling4_trial as Record<string, unknown>
+  if (trial.engine_used === 'muse2' && (trial.motor_0201 as { motor?: string })?.motor === 'muse2') return 14.95
+  const n = trial.clip_duration
   return typeof n === 'number' && Number.isInteger(n) && n > 15 && n <= 30 ? n : 15
 }
 

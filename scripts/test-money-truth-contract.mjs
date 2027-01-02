@@ -60,10 +60,11 @@ const marketing = loadTs('lib/marketingPrice.ts', {
 // A porta de entrada (VERSAO B, 08/09) virou dependencia REAL de freeTierOffer.
 // Carregamos o modulo de verdade, nunca um stub: um stub faria o contrato
 // aprovar uma politica que a casa nao aplica.
+const nomes = loadTs('lib/cinematic/nomeMotor0201.ts')
 const omni = loadTs('lib/cinematic/geminiNaEsteiraChave2511.ts')
 const freeFilm = loadTs('lib/freeFilmEngine.ts', {
   './kling4TrialPolicy': loadTs('lib/kling4TrialPolicy.ts'),
-  './cinematic/geminiNaEsteiraChave2511': omni,
+  './cinematic/nomeMotor0201': nomes, './cinematic/geminiNaEsteiraChave2511': omni,
   './cinematic/trialOmni0212': loadTs('lib/cinematic/trialOmni0212.ts'),
 })
 const entryPolicy = loadTs('lib/entryPolicy.ts', { './freeFilmEngine': freeFilm })
@@ -72,8 +73,8 @@ const freeTier = loadTs('lib/freeTierOffer.ts', {
   './credits/engineCost': engine,
   './entryPolicy': entryPolicy,
 })
-const engineLaunch = loadTs('lib/engineLaunch.ts', { './cinematic/geminiNaEsteiraChave2511': omni })
-const standard = loadTs('lib/seo/citacoesRotina1711.ts', { '../cinematic/geminiNaEsteiraChave2511': omni })
+const engineLaunch = loadTs('lib/engineLaunch.ts', { './cinematic/nomeMotor0201': nomes, './cinematic/geminiNaEsteiraChave2511': omni })
+const standard = loadTs('lib/seo/citacoesRotina1711.ts', { '../cinematic/nomeMotor0201': nomes, '../cinematic/geminiNaEsteiraChave2511': omni })
 const publicRule = loadTs('lib/credits/regraDaVitrine2612.ts', { '@/lib/credits/regraDoCredito2701': creditRule })
 const publicCredits = loadTs('lib/credits/vitrine2701.ts', {
   '@/lib/credits/engineCost': engine,

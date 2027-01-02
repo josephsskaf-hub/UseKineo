@@ -13,7 +13,8 @@ type Claim = { id: string; user_id: string; path: string; session_id: string; me
   render_id?: string; generation_id?: string; duration?: number; status?: string; quality?: string
 } }
 type Event = { id: string; user_id: string; path: string; session_id: string; metadata: Record<string, unknown> | null }
-export type Film15Receipt = { engine: 'vidu_q4' | 'omni' | 'kling4' | 'h3_max_turbo'; costUsd: number | null; reserve: boolean }
+import { direto0201, type Direto0201 } from '@/lib/cinematic/motorPadrao0201'
+export type Film15Receipt = { engine: Direto0201 | 'vidu_q4' | 'omni' | 'kling4' | 'h3_max_turbo'; costUsd: number | null; reserve: boolean }
 
 const validDoor = new Set(['pago', 'gratis_repetido', 'casa'])
 
@@ -25,7 +26,7 @@ function readReceipt(row: Event, claim: Claim, film: Film): Film15Receipt | null
     md.versao !== FILME_15S_SEM_H3_0212_VERSAO || md.seconds !== 15 ||
     typeof md.porta !== 'string' || !validDoor.has(md.porta) || md.cost_basis !== 'assumed_per_second') return null
   const engine = md.engine_used === 'gemini_omni_flash' ? 'omni' : md.engine_used
-  if (engine !== 'vidu_q4' && engine !== 'omni' && engine !== 'kling4' && engine !== 'h3_max_turbo') return null
+  if (!direto0201(engine) && engine !== 'vidu_q4' && engine !== 'omni' && engine !== 'kling4' && engine !== 'h3_max_turbo') return null
 
   // Persisted completed media wins over a birth/attempt event or legacy marker.
   const delivered = verifiedFilmEngine(film.engine_used)

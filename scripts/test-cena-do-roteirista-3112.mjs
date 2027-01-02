@@ -5,7 +5,7 @@ import vm from 'node:vm'
 import assert from 'node:assert/strict'
 import { pedirFilme } from './test-support/rota-do-filme-2412.mjs'
 import { filmar as filmarComFicha, G, PESSOA, img } from './test-support/filme-com-ficha-2712.mjs'
-import { modos0101, desligado0101, mainDesligada0101, fichaHistorica0101 } from './test-support/modos-historia-0101.mjs'
+import { comReciboGemini0201, modos0101, desligado0101, mainDesligada0101, fichaHistorica0101 } from './test-support/modos-historia-0101.mjs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 import { readFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
@@ -38,8 +38,13 @@ async function filmar(c, {resposta=c,extra={},source,email=cliente,perfil,oferta
   const r=await pedirFilme({email,perfil,tabelas,script:script(c),idea:'A '+c.main.split(',')[0].replace(/^The /,'')+' with a secret', segundosDaVoz:14,
     corpo:{script_mode:'verbatim',voice_mode:'narrator',dialogue_or_ask:false,dialogue_idea:null,look:'photoreal',look_source:'create_film',...extra},
     source:(f,t)=>{
-      const texto=(abertura ? source : modoRascunho('internal',modos0101('off','off','off',source)))?.(f,t) ?? t
+      let texto=(abertura ? source : modoRascunho('internal',modos0101('off','off','off',source)))?.(f,t) ?? t
       // Complete só o registro histórico antes da assinatura. Compare inclusive o hash.
+      if(f==='lib/cinematic/recusaDoMotor2812.ts') return t // o campo novo do recibo é privado também na base
+      if(f===rota && texto!==t && !texto.includes('origem_0201')) {
+        assert.ok(t.includes('origem_0201'))
+        texto=comReciboGemini0201(new Map([[rota,texto]]))(f,t)
+      }
       if(f!==rota || texto.includes('tomada_0101')) return texto
       return texto.replace('response = { ...response, cena_do_roteirista: relatoRoteirista3112 }',
         "response = { ...response, cena_do_roteirista: { ...relatoRoteirista3112, tomada_0101: response.scene_fal_inputs?.[0]?.prompt?.includes('ONE single continuous shot') ? 'uma' : 'desligada' } }")
@@ -62,6 +67,7 @@ async function filmar(c, {resposta=c,extra={},source,email=cliente,perfil,oferta
       if (/continuity supervisor/.test(t)) return '{"scenes":[]}'
       if (/You are the casting director/.test(t)) return '{"characters":[]}'
     }})
+  assert.equal(r.json?.kling4_trial?.origem_0201,undefined)
   const motor=r.pedidos.find(x=>/queue\.fal\.run\/google\/gemini/.test(x.url))
   const enviado=typeof motor?.corpo==='string'?JSON.parse(motor.corpo):motor?.corpo
   return {r,chamadas,enviado,fotos}
@@ -299,7 +305,7 @@ if(lote==='casa'||lote==='cliente'){
     return (f,t)=>base.get(f)??t
   }
   const interno=modos0101('internal'), publico=modos0101('public')
-  const gerar=(source,email=casa,extra={},pose)=>recibo(robo,extra,source,{abertura:true,email,tabelas:prova(pose)})
+  const gerar=(source,email=casa,extra={},pose)=>recibo(robo,email===casa?{motor_0201:'gemini',...extra}:extra,source,{abertura:true,email,tabelas:prova(pose)})
   const foto=z=>z.r.pedidos.filter(x=>x.url.includes('/flux/')).map(x=>(typeof x.corpo==='string'?JSON.parse(x.corpo):x.corpo).prompt).find(t=>t.includes('Opening shot:'))
   if(lote==='cliente'){
   const anteriorCliente=await gerar(modoRascunho('internal',desligado0101),cliente)

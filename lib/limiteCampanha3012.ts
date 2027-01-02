@@ -1,3 +1,4 @@
+import { direto0201, custo0201 } from './cinematic/motorPadrao0201'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { paisQueCompra } from '@/lib/admin/painel/paisQueCompra'
 import { kling4TrialReserveMilliusd } from '@/lib/kling4TrialBudget'
@@ -87,7 +88,7 @@ export async function cabemPerdas3112(db: SupabaseClient, pais: string | null, d
     }
     const reservas = await paginas3112((de, ate) => {
       const q = db.from('kling4_trial_films')
-        .select('job_id,country,reserved_milliusd,settled_milliusd,released_at,race_reserved', { count: 'exact' })
+        .select('job_id,country,reserved_milliusd,settled_milliusd,released_at,race_reserved,motor_0201,estado_motor_0201', { count: 'exact' })
         .eq('request_day', dia).gt('reserved_milliusd', 0)
       return typeof q.range === 'function' ? q.order('job_id').order('user_id').range(de, ate) : q
     })
@@ -95,8 +96,15 @@ export async function cabemPerdas3112(db: SupabaseClient, pais: string | null, d
     const porFilme = new Map<string, number>()
     for (const { filme, valor } of pedidos.values()) porFilme.set(filme, (porFilme.get(filme) ?? 0) + valor)
     const fotos = (id: string) => (inicio.get(id) ?? 0) + (queda.get(id) ?? 0) + (porFilme.get(id) ?? 0)
-    const filmes = reservas.map(f => ({ ...f, released_at: null, settled_milliusd: fotos(f.job_id) + Math.max(custos.get(f.job_id) ?? 0,
-      f.released_at ? 0 : f.settled_milliusd ?? (f.race_reserved ? 3584 : f.reserved_milliusd)) }))
+    const filmes = reservas.map(f => {
+      const { motor_0201, estado_motor_0201, ...filme } = f
+      const direto = direto0201(motor_0201) ? Math.ceil(custo0201(motor_0201) * 1000) : 0
+      // A reserva do motor direto é adicional até a entrega, quando substitui a anterior.
+      const reserva = estado_motor_0201 === 'entregar' && direto ? direto
+        : (f.race_reserved ? 3584 : f.reserved_milliusd) + (estado_motor_0201 === 'reservar' ? direto : 0)
+      const video = f.released_at ? 0 : f.settled_milliusd ?? reserva
+      return { ...filme, released_at: null, settled_milliusd: fotos(f.job_id) + Math.max(custos.get(f.job_id) ?? 0, video) }
+    })
     // A foto pode ter sido paga antes de o teto impedir a criação da reserva.
     for (const f of reservas) paisDasFotos.delete(f.job_id)
     for (const [job_id, country] of paisDasFotos) {

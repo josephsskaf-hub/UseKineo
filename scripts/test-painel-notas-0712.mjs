@@ -56,7 +56,7 @@ function load(file, mocks = {}, sourceTransform) {
 const notesMod = load('lib/admin/filmNotes.ts')
 const monitorMod = load('lib/admin/filmMonitor.ts', {
   './filmNotes': notesMod,
-  '../engineLabel': load('lib/engineLabel.ts', { './cinematic/geminiNaEsteiraChave2511': load('lib/cinematic/geminiNaEsteiraChave2511.ts') }),
+  '../engineLabel': load('lib/engineLabel.ts', { './cinematic/nomeMotor0201': load('lib/cinematic/nomeMotor0201.ts'), './cinematic/geminiNaEsteiraChave2511': load('lib/cinematic/geminiNaEsteiraChave2511.ts') }),
 })
 const countryNames = JSON.parse(fs.readFileSync('lib/admin/countryNames.pt-BR.json', 'utf8'))
 

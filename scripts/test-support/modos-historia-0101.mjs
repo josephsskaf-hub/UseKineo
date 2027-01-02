@@ -2,6 +2,21 @@ import assert from 'node:assert/strict'
 import { fonteGit } from './dupla-abre-3012.mjs'
 import { fichaNaCasa } from './filme-com-ficha-2712.mjs'
 
+// As revisões de 01/01 ainda não assinavam a origem. Complete apenas o recibo
+// histórico, depois do envio, para comparar inclusive o hash e a assinatura.
+export function comReciboGemini0201(fontes) {
+  const rota = 'app/api/generate-video-cinematic/route.ts'
+  const antes = fontes.get(rota)
+  const ponto = '      if (kling4Trial.job) (response.kling4_trial as Record<string, unknown>).fallback_scenes ='
+  assert.equal(antes.split(ponto).length, 2)
+  assert.ok(!antes.includes('origem_0201'))
+  const historica = antes.replace(ponto, `      if (kling4Trial.job?.model.includes('gemini-omni')) {
+        Object.assign(response.kling4_trial, { origem_0201: { motor: 'gemini', envio: kling4Trial.job.submittedAt } })
+      }
+` + ponto)
+  return (f,t) => f === rota ? historica : fontes.get(f) ?? t
+}
+
 // Aplique o modo depois de escolher a revisão. Só a declaração da chave muda.
 function definir(codigo, chave, modo) {
   const regra = new RegExp("^(export const " + chave + ": .* = )'(off|internal|public)'$", 'gm')

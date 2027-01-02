@@ -29,6 +29,7 @@ mkdirSync(sourceDir, { recursive: true })
 
 const files = [
   ['lib/standardDurations.ts', 'standardDurations.ts'],
+  ['lib/cinematic/nomeMotor0201.ts', 'nomeMotor0201.ts'],
   ['lib/seo/citacoesRotina1711.ts', 'citacoesRotina1711.ts'],
   ['lib/cinematic/geminiNaEsteiraChave2511.ts', 'geminiNaEsteiraChave2511.ts'],
   ['lib/growth/planFit.ts', 'planFit.ts'],
@@ -46,6 +47,7 @@ const files = [
 for (const [source, destination] of files) {
   const content = readFileSync(join(root, source), 'utf8')
     .replaceAll("from '../standardDurations'", "from './standardDurations'")
+    .replaceAll("from '../cinematic/nomeMotor0201'", "from './nomeMotor0201'")
     .replaceAll("from '../seo/citacoesRotina1711'", "from './citacoesRotina1711'")
     .replaceAll("from '../cinematic/geminiNaEsteiraChave2511'", "from './geminiNaEsteiraChave2511'")
     .replace(/from '@\/lib\/checkoutPricing'/g, "from './checkoutPricing'")

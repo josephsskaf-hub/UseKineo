@@ -1369,6 +1369,8 @@ export async function GET(
           if (cinematicAdmin && prepaidCinematicClaim?.generationId) {
             catalogarNaEntrega3112(cinematicAdmin, user.id, prepaidCinematicClaim.generationId, renderId, result)
           }
+          if (result.ok && !result.duplicate && cinematicAdmin && prepaidCinematicClaim?.response?.kling4_trial)
+            await import('@/lib/cinematic/registroMotor0201').then(m => m.entrega0201(cinematicAdmin!, prepaidCinematicClaim!, deliveredEngine)).catch(() => {})
           if (typeof montagem0101 !== 'undefined' && result.ok && !result.duplicate && cinematicAdmin && prepaidCinematicClaim &&
               (prepaidCinematicClaim.response?.kling4_trial as { tentativa_0101?: number } | undefined)?.tentativa_0101)
             await import('@/lib/cinematic/rascunho0101').then(m => m.medir0101(cinematicAdmin!, prepaidCinematicClaim!, montagem0101!)).catch(() => {})

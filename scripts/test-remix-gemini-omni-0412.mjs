@@ -19,6 +19,7 @@ function loadRemix(srcOverride) {
     const js = ts.transpileModule(raw, { compilerOptions: { module: 1, target: 9 } }).outputText
     const exports = {}
     const req = (id) => {
+      if (id === './cinematic/nomeMotor0201') return compile('lib/cinematic/nomeMotor0201.ts')
       if (id === './engineLabel') return compile('lib/engineLabel.ts')
       if (id === './cinematic/geminiNaEsteiraChave2511') return compile('lib/cinematic/geminiNaEsteiraChave2511.ts')
       throw new Error(`import inesperado: ${id}`)

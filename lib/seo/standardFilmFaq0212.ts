@@ -1,12 +1,14 @@
 import { standardFilm15Offer } from '@/lib/cinematic/standardFilmOffer0212'
 import { creditCostForDuration } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
-import { STANDARD_FILM_NAME, STANDARD_FILM_ROUTE } from '@/lib/seo/citacoesRotina1711'
+import { SHORT_FILM_NAME, STANDARD_FILM_NAME, STANDARD_FILM_ROUTE } from '@/lib/seo/citacoesRotina1711'
 
 /** Engine answer for the paid standard workflow. The free trial and manually selected engines have separate offers. */
 export function standardFilmFaq0212(language: 'en' | 'fr' | 'de' = 'en'): string | null {
   switch (language) {
-    case 'fr': return `Pour les nouveaux films Standard, Kineo utilise d’abord ${STANDARD_FILM_NAME}, avec Kling 4.0 en solution de secours.`
-    case 'de': return `Neue Standardfilme verwenden zuerst ${STANDARD_FILM_NAME}. Bei Bedarf übernimmt Kling 4.0.`
+    case 'fr': if (SHORT_FILM_NAME !== STANDARD_FILM_NAME) return `Films Standard de 15 s admissibles — ${SHORT_FILM_NAME}, puis ${STANDARD_FILM_NAME} en secours.`
+      return `Pour les nouveaux films Standard, Kineo utilise d’abord ${STANDARD_FILM_NAME}, avec Kling 4.0 en solution de secours.`
+    case 'de': if (SHORT_FILM_NAME !== STANDARD_FILM_NAME) return `Passende Standardfilme mit 15 Sekunden verwenden zuerst ${SHORT_FILM_NAME}, bei Bedarf ${STANDARD_FILM_NAME}.`
+      return `Neue Standardfilme verwenden zuerst ${STANDARD_FILM_NAME}. Bei Bedarf übernimmt Kling 4.0.`
     default: return `New Standard films use ${STANDARD_FILM_ROUTE}.`
   }
 }

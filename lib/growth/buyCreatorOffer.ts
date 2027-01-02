@@ -18,6 +18,7 @@ import { monthlyFirstMonthMinor } from '@/lib/billing/monthlyFirstMonthOffer'
 import { TIER_CREDITS, creditCostForDuration } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import { WELCOME20_PERCENT_OFF, WELCOME20_SITE_OFFER_LIVE } from '@/lib/growth/publicPromoTruth'
 import { engineLabelFor } from '@/lib/engineLabel'
+import { nomePadrao0201 } from '@/lib/cinematic/nomeMotor0201'
 import { GEMINI_NA_ESTEIRA_2511, GEMINI_OMNI_NOME_PUBLICO_2511 } from '@/lib/cinematic/geminiNaEsteiraChave2511'
 
 export const BUY_CREATOR_VERSION = 'buy_creator_cta_v1' as const
@@ -47,7 +48,7 @@ export function botaoComprarPublico0812Ativo(
 export function buyCreatorPublicEngineLabel(): string {
   const kling = engineLabelFor(null, 'kling4') ?? 'Kling 4.0'
   return GEMINI_NA_ESTEIRA_2511 === 'public'
-    ? `${GEMINI_OMNI_NOME_PUBLICO_2511} & ${kling}`
+    ? `${nomePadrao0201(GEMINI_OMNI_NOME_PUBLICO_2511)} & ${kling}`
     : kling
 }
 
