@@ -6,6 +6,7 @@ export interface VideoQualityFailure {
   refundConfirmed: boolean
   claimReleased: boolean
   noDebit: boolean
+  secondFreeRestored?: true
   narrationSeconds?: number
   suggestedWords?: number
   canEdit: boolean
@@ -73,6 +74,8 @@ export function parseVideoQualityFailure(value: unknown, expectedGenerationId?: 
     generationId: expected || received,
     reason: typeof data.reason === 'string' && /^[a-z0-9_:-]{1,80}$/i.test(data.reason) ? data.reason : 'quality_check_failed',
     refunded, refundConfirmed, claimReleased, noDebit,
+    ...(received.startsWith('second0201-') && data.outcome === 'second_free_restored' && claimReleased &&
+      noDebit && !refunded && !refundConfirmed ? { secondFreeRestored: true as const } : {}),
     ...(financialResult && data.reason === 'narration_over_short_clip' && typeof data.suggestedWords === 'number' &&
       Number.isSafeInteger(data.suggestedWords) && data.suggestedWords > 0 && data.suggestedWords <= 80 ? { suggestedWords: data.suggestedWords } : {}),
     ...(financialResult && data.reason === 'narration_over_short_clip' && typeof data.narrationSeconds === 'number' &&
@@ -89,4 +92,25 @@ export function qualityFailureOwnsSnapshot(failure: VideoQualityFailure, value: 
   const payload = snapshot.composePayload
   return !!payload && typeof payload === 'object' && !Array.isArray(payload) &&
     (payload as Record<string, unknown>).generationId === failure.generationId
+}
+
+// A vaga é restituída pelo gatilho da recusa. Nunca houve débito de créditos.
+export const secondFreeCopy: Record<import('@/lib/ui/interfaceLanguage').MenuLanguage, [string, string]> = {
+  en: ['Your film didn’t turn out as it should.', 'You weren’t charged. Your extra free film is still available.'],
+  pt: ['Seu filme não saiu como devia.', 'Nada foi cobrado. Seu filme grátis extra continua valendo.'],
+  es: ['Tu película no salió como debía.', 'No se te cobró nada. Tu película extra gratis sigue disponible.'],
+  fr: ['Votre film n’a pas donné le résultat attendu.', 'Rien ne vous a été facturé. Votre film gratuit supplémentaire reste disponible.'],
+  it: ['Il tuo film non è riuscito come doveva.', 'Non ti è stato addebitato nulla. Il tuo film gratuito extra è ancora disponibile.'],
+  de: ['Dein Film ist nicht wie erwartet gelungen.', 'Dir wurde nichts berechnet. Dein zusätzlicher Gratisfilm ist weiterhin verfügbar.'],
+  nl: ['Je film is niet geworden zoals het hoort.', 'Er is niets in rekening gebracht. Je extra gratis film is nog beschikbaar.'],
+  pl: ['Twój film nie wyszedł tak, jak powinien.', 'Nie pobraliśmy żadnej opłaty. Twój dodatkowy darmowy film jest nadal dostępny.'],
+  ru: ['Фильм получился не таким, как должен был.', 'Мы ничего не списали. Вам по-прежнему доступен дополнительный бесплатный фильм.'],
+  uk: ['Фільм вийшов не таким, як мав би.', 'Ми нічого не списали. Вам досі доступний додатковий безкоштовний фільм.'],
+  tr: ['Filminiz olması gerektiği gibi çıkmadı.', 'Ücret alınmadı. Ek ücretsiz film hakkınız hâlâ geçerli.'],
+  hi: ['आपकी फ़िल्म वैसी नहीं बनी जैसी बननी चाहिए थी।', 'कोई शुल्क नहीं लिया गया। आप अब भी एक और फ़िल्म मुफ़्त में बना सकते हैं।'],
+  ar: ['لم يخرج فيلمك كما ينبغي.', 'لم نفرض عليك أي رسوم. لا يزال بإمكانك إنشاء فيلم إضافي مجانًا.'],
+  ur: ['آپ کی فلم ویسی نہیں بنی جیسی بننی چاہیے تھی۔', 'کوئی رقم وصول نہیں کی گئی۔ آپ اب بھی ایک اضافی فلم مفت بنا سکتے ہیں۔'],
+  he: ['הסרט שלכם לא יצא כמו שצריך.', 'לא חויבתם בתשלום. עדיין אפשר ליצור סרט נוסף בחינם.'],
+  id: ['Film Anda tidak jadi seperti seharusnya.', 'Anda tidak dikenai biaya apa pun. Film gratis tambahan Anda masih tersedia.'],
+  vi: ['Phim của bạn chưa đạt yêu cầu.', 'Bạn không bị tính phí. Bạn vẫn có thể tạo thêm một phim miễn phí.'],
 }

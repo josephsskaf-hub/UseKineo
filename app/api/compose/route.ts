@@ -945,7 +945,7 @@ async function submitCompose(req: NextRequest, sendPreview?: import('@/lib/previ
     } // KINEO-FILME15-FIEL-2610
     const qualityFailureResponse =(facts: Record<string, unknown>, message?: string): NextResponse => NextResponse.json({
       ...facts, qualityCheckFailed: true, generationId, retryable: false,
-      error: message ?? 'This generation did not pass the final quality check. No final video was submitted. Review the recovery details below.',
+      error: facts.outcome === 'second_free_restored' ? facts.message : message ?? 'This generation did not pass the final quality check. No final video was submitted. Review the recovery details below.',
     }, { status: 422 })
     const cinematicQualities = new Set<Quality>([
       'cinematic_ai', 'cinematic_kling', 'cinematic_veo',

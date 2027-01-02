@@ -26,6 +26,7 @@ assert.equal(flag.SEGUNDO_NA_VOLTA_0201,'internal')
 assert.equal(flag.segundoAberto(),true)
 const server = 'lib/segundoNaVolta0201Server.ts'
 const mocks = {
+  './voltaStripe0201':{voltouSemPagar:async()=>true},
   './segundoNaVolta0201':{ SEGUNDO_NA_VOLTA_0201:'public' },
   '@/lib/freeFilmPolicy':load('lib/freeFilmPolicy.ts'),
   '@/lib/admin/painel/paisQueCompra':load('lib/admin/painel/paisQueCompra.ts'),
@@ -73,6 +74,138 @@ await kill(policy,read(server),"=== 'internal' && contaDaCasaExata(conta.email)"
 await kill(policy,read(server),'!paisQueCompra(pais)','false')
 await kill(policy,read(server),'!await kling4GratisPassaNaTrava','false && !await kling4GratisPassaNaTrava')
 await kill(policy,read(server),'!await cabemPerdas3112','false && !await cabemPerdas3112')
+
+const proofFile = 'lib/voltaStripe0201.ts'
+const proofSource = read(proofFile)
+async function checkReturn(src, policySource = read(server)) {
+  const created = Date.now() - 3600000
+  const event = (name,path,dt) => ({name,path,user_id:user.id,session_id:'browser',created_at:new Date(created+dt).toISOString()})
+  const first = {...event('checkout_started','/api/stripe/checkout',0),metadata:{stripe_session_id:'cs_test_checkout'}}
+  const cancel = event('checkout_cancelled','/checkout/cancelled',30000)
+  const away = event('visit_tab_hidden','/pricing',1000)
+  const back = event('visit_page_seen','/studio/film-ready',30000)
+  let reads=0, reservations=0, events=[], session
+  const db = {
+    from(table) {
+      let rows = [...events]
+      return {
+        select(){return this},
+        eq(k,v){rows=rows.filter(x=>x[k]===v);return this},
+        gt(k,v){rows=rows.filter(x=>x[k]>v);return this},
+        in(k,values){rows=rows.filter(x=>values.includes(x[k]));return this},
+        order(k,{ascending}){rows.sort((a,b)=>a[k].localeCompare(b[k])*(ascending?1:-1));return this},
+        limit(n){rows=rows.slice(0,n);return this},
+        maybeSingle(){return {data:rows[0]}},
+        then(resolve){resolve({data:rows})},
+      }
+    },
+    rpc:async(name,params)=>{if(params.p_job) reservations++;return {data:true}},
+  }
+  const stripe = { checkout:{ sessions:{retrieve:async(id,params,config)=>{
+    reads++
+    assert.equal(id,first.metadata.stripe_session_id)
+    assert.equal(config.maxNetworkRetries,0)
+    assert.ok(config.timeout>0 && config.timeout<=2000)
+    if(session.offline) throw Error('stripe offline')
+    if(session.stalled) return new Promise(()=>{})
+    return session
+  }}}}
+  const proof = load(proofFile,{'@/lib/stripe':{stripe}},src)
+  const helper = load(server,{...mocks,'./voltaStripe0201':proof},policySource)
+  const get = load('app/api/second-free/route.ts',{
+    'next/server':{NextResponse:{json:body=>body}},
+    '@/lib/supabase/server':{createClient:()=>({auth:{getUser:async()=>({data:{user}})}})},
+    '@/lib/safety/accountSuspension':{accountSuspended:()=>false},
+    '@/lib/filmComplete/server':{filmCompleteAdmin:()=>db},
+    '@/lib/segundoNaVolta0201':flag,'@/lib/segundoNaVolta0201Server':helper,
+  }).GET
+  async function attempt(rows,changes,eligible,count) {
+    events=[first,...rows]
+    session={id:'cs_test_checkout',metadata:{supabase_user_id:user.id},created:Math.floor(created/1000),
+      status:'open',payment_status:'unpaid',...changes}
+    reads=reservations=0
+    const request=headers('US')
+    assert.deepEqual(await get({headers:request}),eligible?{actor:user.id}:{})
+    assert.equal(reads,count)
+    const post=headers('US')
+    assert.equal(await helper.segundoNaVolta(db,user,post),eligible)
+    assert.equal(await helper.segundoNaVolta(db,user,post,'second0201-job'),eligible)
+    assert.equal(reads,count*2,'single retrieve per request')
+    assert.equal(reservations,Number(eligible))
+  }
+  await attempt([],{},false,0)
+  await attempt([back],{},false,0)
+  await attempt([away],{},false,0)
+  await attempt([event('checkout_cancelled',cancel.path,-1)],{},false,0)
+  await attempt([{...cancel,session_id:'other'}],{},false,0)
+  await attempt([{...cancel,user_id:'other'}],{},false,0)
+  await attempt([away,{...back,path:'/account'}],{},false,0)
+  await attempt([away,event('visit_page_seen','/account',20000),back],{},false,0)
+  await attempt([cancel],{payment_status:'paid'},false,1)
+  await attempt([cancel],{status:'complete'},false,1)
+  await attempt([cancel],{created:Math.floor(Date.now()/1000)-10},false,1)
+  await attempt([cancel],{metadata:{supabase_user_id:'other'}},false,1)
+  await attempt([cancel],{offline:true},false,1)
+  await attempt([cancel],{},true,1)
+  session.payment_status='paid'
+  assert.equal(await helper.segundoNaVolta(db,user,headers('US'),'direct'),false,'paid after display')
+  for (const path of ['/pricing','/studio','/studio/create','/studio/film-ready','/create/film','/generate']) {
+    assert.equal(load('lib/visitPage.ts').visitPage(path),path)
+    await attempt([away,{...back,path}],{status:'expired'},true,1)
+  }
+  if(src===proofSource && policySource===read(server)) {
+    session.stalled=true
+    const start=Date.now()
+    assert.deepEqual(await get({headers:headers('US')}),{})
+    assert.ok(Date.now()-start<3500)
+  }
+}
+await checkReturn(proofSource)
+for(const [from,to] of [
+  ['if (!await houveVolta()) {','if (false) {'],
+  ['quando > saida','true'],
+  ['        saida = Infinity',''],
+  [".gt('created_at', inicio.created_at)",''],
+  ["session.payment_status === 'unpaid'",'true'],
+  ["session.status === 'open'","session.status !== 'expired'"],
+  ["session.status === 'expired'",'false'],
+  ['session.created * 1000 <= Date.now() - 20_000','true'],
+  ['.catch(() => false)','.catch(() => true)'],
+  ['if (anterior?.user === user)','if (false)'],
+  ["session.metadata?.supabase_user_id === user",'true'],
+]) await kill(checkReturn,proofSource,from,to)
+await kill(s=>checkReturn(proofSource,s),read(server),'!await comprovada()', 'false')
+await kill(s=>checkReturn(proofSource,s),read(server),'job !== null || await comprovada()', 'true')
+console.log('OK ida e volta, pagamento, tempo limite e falha fechada da Stripe')
+
+const qualityUi = 'lib/cinematic/qualityFailureUi.ts'
+const panelFile = 'components/VideoQualityFailurePanel.tsx'
+async function panelTest(src) {
+  const ui=load(qualityUi)
+  const languages=load('lib/ui/interfaceLanguage.ts')
+  const React=require('react'), {renderToStaticMarkup}=require('react-dom/server')
+  const input={generationId:'second0201-film',qualityCheckFailed:true,claimReleased:true,noDebit:true,
+    outcome:'second_free_restored',refunded:false,refundConfirmed:false}
+  const failure=ui.parseVideoQualityFailure(input)
+  assert.ok(failure.secondFreeRestored)
+  for(const changed of [{noDebit:false},{refunded:true},{claimReleased:false},{generationId:'ordinary-film'}])
+    assert.equal(ui.parseVideoQualityFailure({...input,...changed}).secondFreeRestored,undefined)
+  const translations=new Set()
+  for(const language of [...languages.INTERFACE_LANGUAGE_OPTIONS.map(x=>x.code),'he']){
+    const Panel=load(panelFile,{react:React,'@/lib/cinematic/qualityFailureUi':ui,
+      '@/lib/ui/interfaceLanguage':languages,'@/components/InterfaceLanguage':{useInterfaceLanguage:()=>language}},
+      "import * as React from 'react'\n"+src).default
+    const html=renderToStaticMarkup(React.createElement(Panel,{failure}))
+    const [title,detail]=ui.secondFreeCopy[language]
+    assert.ok(html.includes(title)&&html.includes(detail),language)
+    assert.doesNotMatch(html,/credits were returned|credits were refunded/i)
+    translations.add(detail)
+  }
+  assert.equal(translations.size,17)
+}
+await panelTest(read(panelFile))
+await kill(panelTest,read(panelFile),'extra ? extra[1]','extra ? copy.refunded')
+console.log('OK recusa sem estorno em 17 idiomas')
 
 async function rules(sql) {
   const d = new DatabaseSync(':memory:')
@@ -519,7 +652,7 @@ else {
     return await p.evaluate(()=>document.getElementById('app').innerHTML)
   }
   const frames=[]
-  for(const width of [390,1440]){
+  for(const width of [390,1440,1920]){
     await p.setViewportSize({width,height:width===390?844:900})
     await mount({open:false})
     assert.equal(await p.evaluate(()=>window.sent.length),0)
@@ -565,6 +698,6 @@ else {
   await close(read(ui))
   await kill(close,read(ui),'aria-label="Close"','aria-label="missing"')
   await kill(close,read(ui),"localStorage.setItem(key(actor), '1')","void 0")
-  console.log('OK Edge, 390/1440, plano, vaga, compra, X e reload. Total de mutantes mortos:',mutations)
+  console.log('OK Edge, 390/1440/1920, plano, vaga, compra, X e reload. Total de mutantes mortos:',mutations)
  }finally{await browser.close()}
 }

@@ -1,3 +1,4 @@
+import { secondFreeCopy } from '@/lib/cinematic/qualityFailureUi'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { createHmac, timingSafeEqual } from 'node:crypto'
 import { COMPOSE_CLAIM_EVENT, COMPOSE_CLAIM_PATH, composeClaimId, verifyComposeClaim } from '@/lib/composeClaim'
@@ -25,8 +26,12 @@ const RELEASE_REASON = 'provider_failed_refunded'
 const qualityRefundJobsAreTerminal = (claim: CinematicClaim): boolean =>
   claim.response?.submission_uncertain !== true && cinematicJobsAreTerminal(claim)
 
+const restored = { outcome: 'second_free_restored', noDebit: true, message: secondFreeCopy.en.join(' ') } as const
+
 export interface CinematicQualityRejection {
-  outcome: 'quality_rejected_refunded' | 'quality_rejection_support_pending'
+  outcome: 'quality_rejected_refunded' | 'quality_rejection_support_pending' | 'second_free_restored'
+  noDebit?: true
+  message?: string
   reason: CinematicQualityReason
   refunded: boolean
   refundConfirmed: boolean
@@ -124,13 +129,15 @@ export async function readVerifiedQualityRejection(args: Identity): Promise<Cine
       if (intent.claimReleased) { intent.outcome = 'quality_rejected_refunded'; intent.supportReason = null }
       return intent
     }
-    intent.supportReason = 'refund_unconfirmed'
-    if (!isSecondFreeClaim(birth.claim)) {
-      const { data, error } = await args.db.from('credit_debits').select('render_id,user_id,kind,amount,refunded_at')
-        .eq('render_id', billingReference).eq('user_id', args.userId).eq('kind', 'video').maybeSingle()
-      if (error || !data || data.render_id !== billingReference || data.user_id !== args.userId || data.kind !== 'video' ||
-        data.amount !== birth.claim.creditCost || typeof data.refunded_at !== 'string' || !Number.isFinite(Date.parse(data.refunded_at))) return intent
+    if (isSecondFreeClaim(birth.claim)) {
+      if (birth.claim.status !== 'released') return { ...intent, supportReason: 'birth_release_unconfirmed' }
+      return { ...intent, ...restored, claimReleased: true, supportReason: null }
     }
+    intent.supportReason = 'refund_unconfirmed'
+    const { data, error } = await args.db.from('credit_debits').select('render_id,user_id,kind,amount,refunded_at')
+      .eq('render_id', billingReference).eq('user_id', args.userId).eq('kind', 'video').maybeSingle()
+    if (error || !data || data.render_id !== billingReference || data.user_id !== args.userId || data.kind !== 'video' ||
+      data.amount !== birth.claim.creditCost || typeof data.refunded_at !== 'string' || !Number.isFinite(Date.parse(data.refunded_at))) return intent
     intent.refunded = intent.refundConfirmed = true
     if (birth.claim.status !== 'released') { intent.supportReason = 'birth_release_unconfirmed'; return intent }
     intent.claimReleased = true
@@ -158,12 +165,14 @@ export async function readVerifiedQualityRejection(args: Identity): Promise<Cine
  * or automatic retry. No schema change, raw error logging or provider calls.
  */
 export async function rejectCinematicQuality(args: Input): Promise<CinematicQualityRejection> {
+  let secondFree = false
   let refunded = false
   let released = false
   let mutexRetained = false
   const result = (supportReason: string | null): CinematicQualityRejection => ({
     outcome: supportReason ? 'quality_rejection_support_pending' : 'quality_rejected_refunded',
     reason: REASONS.has(args.reason) ? args.reason : 'cinematic_scene_metadata_invalid',
+    ...(secondFree && released ? restored : {}),
     refunded, refundConfirmed: refunded, claimReleased: released,
     composeClaimRetained: mutexRetained, retryable: false, supportReason,
   })
@@ -178,7 +187,7 @@ export async function rejectCinematicQuality(args: Input): Promise<CinematicQual
     const birth = await loadVerifiedCinematicClaim(args)
     if (!birth.ok || !birth.claim) return result('birth_unverified')
     const claim = birth.claim
-    const secondFree = isSecondFreeClaim(claim)
+    secondFree = isSecondFreeClaim(claim)
     const billingReference = `cinematic-${cinematicClaimId(args.userId, args.generationId)}`
     if (claim.resolutionReference !== billingReference || claim.quality !== owned.metadata.quality ||
       claim.creditCost !== owned.metadata.cost || (!secondFree && claim.creditCost <= 0) ||
@@ -232,9 +241,9 @@ export async function rejectCinematicQuality(args: Input): Promise<CinematicQual
       try { await refundRenderCredits(billingReference) } catch { /* confirm below */ }
     }
     const confirmed = withoutDebit ? null : await readDebit()
-    refunded = secondFree || !!confirmed && !confirmed.error && !!confirmed.data && exactDebit(confirmed.data) &&
+    refunded = !!confirmed && !confirmed.error && !!confirmed.data && exactDebit(confirmed.data) &&
       typeof confirmed.data.refunded_at === 'string' && Number.isFinite(Date.parse(confirmed.data.refunded_at))
-    if (!remake && !refunded) return result('refund_unconfirmed')
+    if (!withoutDebit && !refunded) return result('refund_unconfirmed')
 
     // A concurrent change is not permission to delete/overwrite another state.
     const stillOwned = await loadOwnedPending(args)
@@ -257,7 +266,7 @@ export async function rejectCinematicQuality(args: Input): Promise<CinematicQual
     // Reuse the existing allowed financial release reason; distinguish quality
     // in the compose tombstone rather than inventing a reason older readers reject.
     if (!await markIntent(args, stillOwned, {
-      ...intent, phase: 'resolved', refund_confirmed: true, birth_released: true,
+      ...intent, phase: 'resolved', refund_confirmed: !secondFree, birth_released: true,
       resolved_at: new Date().toISOString(),
     })) return result('terminal_marker_unconfirmed')
     return result(null)
