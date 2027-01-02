@@ -66,3 +66,9 @@ export const gerador = async (m, { texto = IDEIA, modo = 'ai', segundos = 60, ma
 }
 export const FILMES = '/api/generate-video-cinematic', ESCRITOR = '/api/generate-script', ANALISE = '/api/analyze-idea', CLIQUE = 'kineo:studio:go:v1'
 
+export function roteiros0101(t, leituras = []) {
+  const pedidos = t.de(ESCRITOR)
+  assert.deepEqual(pedidos.filter(p => p.estilo_apenas_0101 === true), leituras, 'leituras avulsas de estilo')
+  return pedidos.filter(p => p.estilo_apenas_0101 !== true)
+}
+

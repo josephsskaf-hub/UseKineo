@@ -200,9 +200,11 @@ const PARENTE_RE = palavras(
   "мат(?:ь|ери|ерью)|мам\\p{L}*|от(?:ец|ц\\p{L}*)|пап\\p{L}*|родител\\p{L}*|бабушк\\p{L}*|дедушк\\p{L}*|дед|сестр\\p{L}*|сестёр|брат\\p{L}*|т[ёе]т\\p{L}*|дяд\\p{L}*|кузен\\p{L}*|кузин\\p{L}*"), PARENTE_SEM_ESPACO_RE = /אמא|אבא|אימא|הורי|אמה|אמו|אביה|אביו|סבת|סבא|אחות|אחי|דוד|母|父|両親|祖父|兄|弟|姉|妹|妈|媽|爸|奶奶|爷爷|姐|哥|엄마|아빠|어머니|아버지|할머니|할아버지|والد|والدة|أخت|أخي|جدة|माँ|माता|पिता|दादी|नानी|बहन|भाई/u
 export const temParente = (texto: string): boolean => PARENTE_RE.test(texto) || PARENTE_SEM_ESPACO_RE.test(texto)
 const menorEscrito = (dela: string): boolean => MENOR_ESCRITO_RE.test(dela) || MENOR_ESCRITO_SEM_ESPACO_RE.test(dela) || PEQUENO_OU_NASCIDO_RE.test(dela) || temNumeroDeMenor(dela)
-/** O romance do pedido é sempre o de antes, lido do roteiro. O que a peça acrescenta é só a licença para trocar um par: quando há romance no roteiro ou na ideia, e a pessoa não escreveu nenhum menor nem parente. Na dúvida, nada. */
-export function romanceDoPedido2812(roteiro: string | null | undefined, ideia: string | null | undefined): RomanceAdulto {
-  const antes = decidirRomanceAdulto(roteiro); if (ADULTOS_NA_CENA_2812 !== 'public') return antes
+/** O roteiro decide por padrão. Com o estilo de casal, a ideia também pode ativar a proteção. A licença para trocar um par só vale quando há romance no roteiro ou na ideia, e a pessoa não escreveu nenhum menor nem parente. Na dúvida, nada. */
+export function romanceDoPedido2812(roteiro: string | null | undefined, ideia: string | null | undefined, incluirIdeia = false): RomanceAdulto {
+  const peloRoteiro = decidirRomanceAdulto(roteiro)
+  const antes = incluirIdeia && !peloRoteiro.ativo ? decidirRomanceAdulto(ideia) : peloRoteiro
+  if (ADULTOS_NA_CENA_2812 !== 'public') return antes
   const tudo = [roteiro, ideia].filter(Boolean).join('\n').slice(0, 24000), dela = tudo.replace(/\[\s*pexels\s*:[^\]]*\]/gi, ' ') // a etiqueta de imagem é do nosso gerador de roteiro: criança só na etiqueta ninguém pediu
   if (menorEscrito(dela) || temParente(dela)) return antes
   const todo = decidirRomanceAdulto(tudo); return todo.ativo ? { ...antes, parFrase: todo.parFrase, semCrianca: true } : antes

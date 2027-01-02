@@ -21,7 +21,7 @@ for(const choice of ['original','enhanced',undefined]){
 const video={id:'demo',video_url:'original.mp4',topic:'A demonstration title'}
 for(const outcome of ['blob','fallback_opened','popup_blocked','unavailable','coalesced',null,'throw']){
   const calls=[],notes=[],toasts=[]
-  const ctx={ui:x=>x,downloadingId:null,setDownloadingId:()=>{},setDownloadNotes:f=>notes.push(f({}).demo),fileVersions:{demo:'original'},enhUrls:{demo:'enhanced.mp4'},extractTitle:x=>x,filmSource,isWatermarkedFastAsset:()=>false,downloadVideoFile:async o=>{calls.push(o);if(outcome==='throw')throw Error('offline');return outcome},downloadOutcomeMessage,showToast:m=>toasts.push(m)}
+  const ctx={ui:x=>x,downloadingId:null,setDownloadingId:()=>{},setDownloadNotes:f=>notes.push(f({}).demo),fileVersions:{demo:'original'},enhUrls:{demo:'enhanced.mp4'},cleanReceipts:{},extractTitle:x=>x,filmSource,isWatermarkedFastAsset:()=>false,downloadVideoFile:async o=>{calls.push(o);if(outcome==='throw')throw Error('offline');return outcome},downloadOutcomeMessage,showToast:m=>toasts.push(m)}
   vm.runInNewContext(fn('handleDownload'),ctx)
   await ctx.handleDownload(video)
   check(calls[0].url==='original.mp4','handler downloads selected original')

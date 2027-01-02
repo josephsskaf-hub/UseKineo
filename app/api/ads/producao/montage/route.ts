@@ -13,7 +13,7 @@
 // (PRODUCAO_PUBLIC=false), a montagem não cobra — as peças já cobraram nos endpoints de sempre. O GET só responde a quem
 // enviou: o envio grava `producao_montage_submitted` (evento só de servidor) com o render_id e a conta; sem ele, 404.
 import { NextRequest, NextResponse } from 'next/server'
-import { pollCreatomateRender, submitCreatomateRender } from '@/lib/compose'
+import { pollCreatomateRender, submitCreatomateRender as submitRender } from '@/lib/compose'
 import { persistRenderAssets } from '@/lib/renderAssets'
 import { writeServerEvent } from '@/lib/serverEvents'
 import { findBrandLogoUrl } from '@/lib/brandLogo'
@@ -47,6 +47,8 @@ export async function POST(req: NextRequest) {
     const g = await producaoGate()
     if (!g.ok) return g.res
     const { user, admin } = g
+    const submitCreatomateRender = (source: Record<string, unknown>) =>
+      submitRender(source, undefined, { userId: user.id, email: user.email })
     // Preço "a definir": aberta ao público, a montagem não pode sair de graça nem cobrar um número inventado.
     if (PRODUCAO_PUBLIC && PRODUCAO_MONTAGE_CREDITS === null) return producaoFail('price_not_set', 403)
 

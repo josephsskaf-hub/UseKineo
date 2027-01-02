@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 import { loader } from './test-support/recreate-loader-2912.mjs'
-import { pessoa, tela, GERADOR, FILMES, ANALISE, ESCRITOR, CLIQUE, IDEIA, PRONTO } from './test-support/pessoa-na-tela-2712.mjs'
+import { roteiros0101, pessoa, tela, GERADOR, FILMES, ANALISE, ESCRITOR, CLIQUE, IDEIA, PRONTO } from './test-support/pessoa-na-tela-2712.mjs'
 
 const studio = 'app/(dashboard)/studio/', client = studio + 'create/PedidoLocal.tsx'
 const active = '/api/compose/active', origin = 'https://offline.invalid', userId = 'u1'
@@ -96,7 +96,7 @@ async function dispatch(o) {
   globalThis.requestAnimationFrame = window.requestAnimationFrame
   try {
     await t.ate(()=>t.botao(/create my/i),'script')
-    assert.equal(t.de(ESCRITOR).length,1)
+    assert.equal(roteiros0101(t).length,1)
     o.url = location.pathname + location.search
     assert.equal(q(o.url).has('autoanalyze'),false)
     o.review = [...t.aba.log.sessao]

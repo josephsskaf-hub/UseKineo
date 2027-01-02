@@ -42,7 +42,13 @@ export const cartao0101 = (style: Estilo0101): FilmLook | undefined =>
 
 export function rotulo0101(marca: Marca0101 | undefined, padrao: FilmLook = 'photoreal') {
   if (!marca || marca.venceu !== 'texto' || cartao0101(marca.style) === padrao) return null
-  return { real: 'Realistic', '3d': '3D animation', anime: 'Anime', '2d': '2D illustration', other: 'Illustration', none: null }[marca.style]
+  if (marca.style === 'other') {
+    if (marca.technique.includes('watercolor painting')) return 'Watercolor'
+    if (marca.technique.includes('claymation')) return 'Claymation'
+    const tecnica = marca.technique[0]
+    return tecnica ? tecnica[0].toUpperCase() + tecnica.slice(1) : 'Stylized'
+  }
+  return { real: 'Realistic', '3d': '3D animation', anime: 'Anime', '2d': '2D illustration', none: null }[marca.style]
 }
 
 export function detalhes0101(l: Leitura0101) {

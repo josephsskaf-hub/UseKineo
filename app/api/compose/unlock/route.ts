@@ -53,7 +53,7 @@ export const dynamic = 'force-dynamic'
 type UnlockSubmissionCacheEntry = { promise: Promise<string>; expiresAt: number }
 const unlockSubmissionCache = new Map<string, UnlockSubmissionCacheEntry>()
 
-function submitUnlockOnce(source: Record<string, unknown>, key: string): Promise<string> {
+function submitUnlockOnce(source: Record<string, unknown>, key: string, email?: string | null): Promise<string> {
   const now = Date.now()
   for (const [cachedKey, entry] of unlockSubmissionCache) {
     if (entry.expiresAt <= now) unlockSubmissionCache.delete(cachedKey)
@@ -64,7 +64,7 @@ function submitUnlockOnce(source: Record<string, unknown>, key: string): Promise
     promise: Promise.resolve(''),
     expiresAt: now + 30_000,
   }
-  entry.promise = submitCreatomateRender(source).then(
+  entry.promise = submitCreatomateRender(source, undefined, { email }).then(
     (renderId) => {
       entry.expiresAt = Date.now() + 10 * 60 * 1000
       return renderId
@@ -666,7 +666,7 @@ export async function POST(req: NextRequest) {
     try {
       if (musicUrl && pontoAnterior) source = entrarNaMusica2712(source, musicUrl, await pontoAnterior)
       if (musicUrl && inicioTrilha3112) source = restaurarInicio3112(source, musicUrl, inicioTrilha3112)
-      renderId = await submitUnlockOnce(source, submissionCacheKey)
+      renderId = await submitUnlockOnce(source, submissionCacheKey, user.email)
     } catch (err) {
       console.error('[compose/unlock] Creatomate submit failed:', err instanceof Error ? err.message : String(err))
       if (err instanceof CreatomateSubmitError && err.ambiguous) {

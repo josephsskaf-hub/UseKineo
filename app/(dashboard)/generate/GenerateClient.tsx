@@ -226,7 +226,7 @@ import { decideCleanDownloadTwin, cleanDownloadTwinLabel } from '@/lib/growth/cl
 // KINEO-DOWNLOAD-OFERTA-2810 — "Remove watermark + HD" no instante do download; "Make it HD" para filme limpo pago.
 import { decideDownloadUpsell, decideMakeItHd, downloadUpsellCopy, rememberRebuildInputs, type DownloadUpsellOption } from '@/lib/growth/downloadUpsell'
 import { DownloadUpsellCard, MakeItHdButton } from '@/components/growth/DownloadUpsell'
-import { SameFilmDownloadOffer } from '@/components/growth/SameFilmDownloadOffer'
+import { SameFilmDownloadOffer, useCanOfferCleanCopy } from '@/components/growth/SameFilmDownloadOffer'
 import { READY_CARD_2312, readyEpisodeTitle } from '@/lib/growth/telaPronta2212'
 import { SAME_FILM_EVENTS, SAME_FILM_VERSION, sameFilmCopy, sameFilmPriceMetadata, type SameFilmImpression } from '@/lib/growth/ofertaMesmoFilme0712'
 import { monthlyFirstMonthMinor } from '@/lib/billing/monthlyFirstMonthOffer'
@@ -1589,7 +1589,7 @@ export default function GenerateClient({
   const trocaEstilo0101 = restoredPreview.look
   const setTrocaEstilo0101 = (look: FilmLook) => setRestoredPreview(prev => ({ ...prev, look }))
   const [abrirEstilo0101, setAbrirEstilo0101] = useState(false)
-  const [previaEstilo0101, setPreviaEstilo0101] = useState<{ roteiro: string; pedido: string; estilo_0101: Marca0101; prova_estilo_0101?: unknown }>()
+  const [previaEstilo0101, setPreviaEstilo0101] = useState<{ roteiro: string; pedido: string; estilo_0101?: Marca0101; prova_estilo_0101?: unknown }>()
   const filmLook = trocaEstilo0101 ?? restoredFilmDraft?.look ?? filmReturn?.look ?? initialFilmLook
   const publicLookEntry = restoredFilmDraft?.look ? restoredFilmDraft.look_source === 'create_film' : initialPublicLookEntry
   const aspectRequested = restoredFilmDraft?.aspect ?? normalizeAspect(searchParams.get('aspect'))
@@ -2279,12 +2279,6 @@ export default function GenerateClient({
   const [premiereClips, setPremiereClips] = useState<{ status: string; url: string | null }[]>([])
   const [renderId, setRenderId] = useState<string | null>(null)
   const firstLook = useFirstLook(renderId, phase)
-  const estiloDisponivel0101 = estiloLigado0101(internalWait3112) && !pedidoComoCliente3112().como_cliente
-  const estiloCasal0101 = estiloDisponivel0101 && casalLigado0101(internalWait3112)
-  const estiloAtivo0101 = estiloDisponivel0101 && (estiloCasal0101 || !decidirRomanceAdulto(prompt).ativo)
-  const escolhaEstilo0101 = !!trocaEstilo0101 || (restoredFilmDraft?.look ? restoredFilmDraft.look_changed === true
-    : filmReturn?.look ? filmReturn.look_changed === true : searchParams?.get('look_changed') === '1')
-  const cliqueEstilo0101 = estiloAtivo0101 && escolhaEstilo0101
   const podeLer0101 = ligado0101(casa3112) && mode === 'cinematic_ai' && aiEngine === 'seedance' &&
     voiceMode === 'narrator' && !kidsCartoonId && !myVoiceUrl && !useClonedVoice
   const newWait = espera3112 && fluxoA && mode === 'cinematic_ai' && !avatarImageUrl
@@ -2971,6 +2965,17 @@ export default function GenerateClient({
   // KINEO-K4-SUJEITO-0111 — a ideia que a pessoa digitou e o roteiro que o /api/generate-script escreveu a partir DELA. Vai ao servidor
   // (original_idea) só quando o roteiro despachado é exatamente esse: o sujeito obrigatório do Kling 4 sai do pedido, nunca do roteiro.
   const ideiaDoRoteiroRef = useRef<{ ideia: string; roteiro: string; segundos?: number; pronta?: boolean; palavras3012?: boolean; postagem?: string; inteira?: string; fora?: string; look?: FilmLook } | null>(null) // KINEO-FILME-GRATIS-COMECA-0211b: + a duração para a qual o escritor mediu o roteiro
+
+  const casaEstilo0101 = internalWait3112 && !pedidoComoCliente3112().como_cliente
+  const estiloDisponivel0101 = estiloLigado0101(casaEstilo0101)
+  const estiloCasal0101 = casalLigado0101(casaEstilo0101)
+  const roteiroEstilo0101 = structuredScriptRef.current
+  const ideiaEstilo0101 = ideiaDoRoteiroRef.current?.roteiro === roteiroEstilo0101 ? ideiaDoRoteiroRef.current.ideia : ''
+  const estiloAtivo0101 = estiloDisponivel0101 && (estiloCasal0101 ||
+    ![prompt, roteiroEstilo0101, ideiaEstilo0101].some(t => t && decidirRomanceAdulto(t).ativo))
+  const escolhaEstilo0101 = !!trocaEstilo0101 || (restoredFilmDraft?.look ? restoredFilmDraft.look_changed === true
+    : filmReturn?.look ? filmReturn.look_changed === true : searchParams?.get('look_changed') === '1')
+  const cliqueEstilo0101 = estiloAtivo0101 && escolhaEstilo0101
 
   function resumedStyle(text: string) {
     return restoredPreview.prompt.trim() === text.trim() ? restoredPreview.style : undefined
@@ -6285,8 +6290,13 @@ export default function GenerateClient({
   })
   const useUnifiedDeliveryOffer = deliveryOfferSlot === 'full_version' || deliveryOfferSlot === 'next_film'
   const fullVersionOfferEligible = deliveryOfferSlot === 'legacy' ? legacyFullVersionOfferEligible : deliveryOfferSlot === 'full_version'
+  const useLegacyCleanCopy = typeof useCanOfferCleanCopy !== 'undefined' ? useCanOfferCleanCopy : () => false
+  const legacyCleanReady = useLegacyCleanCopy(offerOwner && typeof initialUserId !== 'undefined' ? initialUserId : null,
+    phase === 'done' && finalVideoUrl && typeof currentResultHasWatermark !== 'undefined' && currentResultHasWatermark &&
+    !hasPaid && !wmUnlocking &&
+    !useUnifiedDeliveryOffer && lastFastRenderRef.current ? publicVideoId : null)
   const showPostVideoExportChoice =
-    !useUnifiedDeliveryOffer && phase === 'done' && Boolean(finalVideoUrl) && currentResultHasWatermark &&
+    legacyCleanReady && !useUnifiedDeliveryOffer && phase === 'done' && Boolean(finalVideoUrl) && currentResultHasWatermark &&
     !trialActive && !wmUnlocking && trialPostVideoPhase === null && !fullVersionOfferEligible
   // KINEO-VENDER-NO-DOWNLOAD-2026-09-18 (jogada 7, fundador: "pode ir") — ver
   // lib/growth/cleanDownloadTwin.ts. Diferente da caixa acima, NÃO exclui o
@@ -6298,7 +6308,7 @@ export default function GenerateClient({
     hasWatermark: currentResultHasWatermark,
     hasPaid,
     unlocking: wmUnlocking,
-    rebuildReady: Boolean(lastFastRenderRef.current),
+    rebuildReady: legacyCleanReady,
   })
   // KINEO-DOWNLOAD-OFERTA-2810 — ver lib/growth/downloadUpsell.ts. O gatilho é o CLIQUE no download deste filme; o
   // download não espera por nada daqui. Vale para trial e para a coorte do Filme15 (o bloco da versão completa segue
@@ -8804,6 +8814,7 @@ export default function GenerateClient({
       })
       if (autoAlvo && scriptMode === 'ai' && data.outcome === 'authored_ready' &&
           data.fits === true && data.targetSeconds === duration) expandedReady.current = data.script.trim()
+      if (typeof setPreviaEstilo0101 === 'function') setPreviaEstilo0101({ roteiro: data.script.trim(), pedido: ideia, estilo_0101: data.estilo_0101, prova_estilo_0101: data.prova_estilo_0101 })
       setAuthoredScript(data.script.trim())
     } catch (error) {
       if (staleIdea()) return
@@ -9113,7 +9124,7 @@ export default function GenerateClient({
         narracaoPronta: { ...pronta, escolha: undefined, ...(corte && { plano: corte.plano, inteira: data.script }) } }, pedido)
     }, corte: !!escolha.corte } : null)
     ideiaDoRoteiroRef.current = { ideia: pronta.direcao, roteiro: pronta.plano, segundos, pronta: true, inteira: pronta.inteira, fora: pronta.fora, look: pronta.look }
-    if (typeof setPreviaEstilo0101 === 'function' && data.estilo_0101) setPreviaEstilo0101({ roteiro: pronta.plano.trim(), pedido, estilo_0101: data.estilo_0101, prova_estilo_0101: data.prova_estilo_0101 })
+    if (typeof setPreviaEstilo0101 === 'function') setPreviaEstilo0101({ roteiro: pronta.plano.trim(), pedido, estilo_0101: data.estilo_0101, prova_estilo_0101: data.prova_estilo_0101 })
     structuredScriptRef.current = pronta.plano
     expandBaseRef.current = pronta.plano
     ideiaDoPlanoRef.current = pedido
@@ -9980,7 +9991,7 @@ export default function GenerateClient({
             // A base honesta a partir daqui e o roteiro que ela LE e ACEITA na
             // tela — o teto continua existindo, medido contra o texto certo.
             expandBaseRef.current = source
-            if (typeof setPreviaEstilo0101 === 'function' && sgData.estilo_0101) setPreviaEstilo0101({ roteiro: source.trim(), pedido: rawSource, estilo_0101: sgData.estilo_0101, prova_estilo_0101: sgData.prova_estilo_0101 })
+            if (typeof setPreviaEstilo0101 === 'function') setPreviaEstilo0101({ roteiro: source.trim(), pedido: rawSource, estilo_0101: sgData.estilo_0101, prova_estilo_0101: sgData.prova_estilo_0101 })
             setPrompt(cleanScriptPreview(source))
           }
         } else {
@@ -10059,6 +10070,10 @@ export default function GenerateClient({
         })
       }
 
+      // Mesmo quando a escrita recua para a ideia original, o clique já passou pelo escritor.
+      if (typeof setPreviaEstilo0101 === 'function' && source === rawSource) {
+        setPreviaEstilo0101(anterior => anterior?.roteiro === source.trim() ? anterior : { roteiro: source.trim(), pedido: rawSource })
+      }
       // Push #311 — show script preview for manual flow unless caller requests
       // skip (autoanalyze from Viral Now cards, where the script is pre-written).
       if (colado3012 || (!opts?.skipPreview && source !== rawSource)) {
@@ -14796,7 +14811,7 @@ export default function GenerateClient({
   // ganhar o slot prometendo um limpo que ela nao sabe entregar.
   const postDeliverySlotOwner = decidePostDeliverySlot({
     askEligible: showTrialPostVideoOffer,
-    deliveredFilmWatermarked: currentResultHasWatermark,
+    deliveredFilmWatermarked: currentResultHasWatermark && legacyCleanReady,
     bridgeEligible: trialBalanceBridge.eligible,
     repeatEligible: trialRepeatDecision.action === 'episode',
   })
@@ -15044,7 +15059,7 @@ export default function GenerateClient({
     : null
   // END COMPRA-CLAREZA-2610 capacity
   const trialPrimaryUnlocksCurrentFilm =
-    trialPostVideoPhase !== null && currentResultHasWatermark
+    trialPostVideoPhase !== null && currentResultHasWatermark && legacyCleanReady
   const prepareTrialCleanCheckout = (surface: 'monthly' | 'one_time'): boolean => {
     const checkout = surface === 'monthly' ? trialPostVideoCheckout : wmCheckout
     checkout.setError(null)
@@ -15142,7 +15157,7 @@ export default function GenerateClient({
   // (Eu declarei este buraco no PEDIDOS ao montar a porta de $1 ao lado dele e
   // deixei para o dono; ninguém pegou, e prometer arquivo que não volta é a
   // definição de copy que mente.)
-  const cleanExportRebuildReady = Boolean(lastFastRenderRef.current)
+  const cleanExportRebuildReady = legacyCleanReady
   // KINEO-VENDER-NO-DOWNLOAD-2026-09-18 — o botão gêmeo. Um só nó, montado logo
   // abaixo do download nos DOIS ramos irmãos (caixa de export limpo e download
   // simples do trial) — eles nunca renderizam juntos, então o ref é um só.
@@ -15197,7 +15212,7 @@ export default function GenerateClient({
         onDismiss={() => setDownloadUpsellDismissedKey(downloadUpsellKey)}
         extra={{ quality_mode: planFitNormalizedQuality, films: cleanUpsell.films, ...(intentCampaign ? { intent_campaign: intentCampaign } : {}), ...(postVideoGeoConfirmed && postVideoCurrency ? { display_currency: postVideoCurrency } : {}) }}
       />
-    ) : !useUnifiedDeliveryOffer && downloadUpsell.visible && downloadUpsellClick?.anchor === anchor ? (
+    ) : !useUnifiedDeliveryOffer && (legacyCleanReady || !lastFastRenderRef.current) && downloadUpsell.visible && downloadUpsellClick?.anchor === anchor ? (
       <DownloadUpsellCard
         copy={downloadUpsellCopyNow}
         surface={anchor === 'top' ? 'done_screen_top' : 'done_screen_main'}
@@ -15562,22 +15577,25 @@ export default function GenerateClient({
   const showScriptPreview = phase === 'script_preview'
   const showDialoguePlan = filmVoiceEnabled() && mode === 'cinematic_ai' && voiceForFilm(duration, prompt) === 'characters'
   const filmPlanSource = showScriptPreview ? structuredScriptRef.current ?? '' : ''
-  const verEstilo0101 = estiloAtivo0101 && (estiloCasal0101 || !decidirRomanceAdulto(filmPlanSource).ativo) && showScriptPreview && mode === 'cinematic_ai' && voiceMode === 'narrator' &&
+  const verEstilo0101 = estiloAtivo0101 && showScriptPreview && mode === 'cinematic_ai' && voiceMode === 'narrator' &&
     !kidsCartoonId && !estrelaRef.current && !avatarImageUrl && !(searchParams && filmeDeOrigemDoLink(searchParams)) && duration >= 15 && duration <= 60
   const roteiro0101 = filmPlanSource.trim()
   const leituraEstilo0101 = previaEstilo0101?.roteiro === roteiro0101 ? previaEstilo0101 : undefined
   const nomeEstilo0101 = verEstilo0101 && !cliqueEstilo0101 && rotulo0101(leituraEstilo0101?.estilo_0101, filmLook)
   useEffect(() => {
-    // Texto colado que abriu o plano sem passar pelo escritor.
+    // Só o texto que abriu o plano sem passar pelo escritor precisa de leitura avulsa.
+    if (filmReturn?.kind === 'review' && filmReturn.scriptMode === 'ai' && filmReturn.script.trim() === roteiro0101) return
     if (!verEstilo0101 || !roteiro0101 || leituraEstilo0101 || cliqueEstilo0101) return
     const abort = new AbortController()
-    void fetch('/api/generate-script', { method: 'POST', signal: abort.signal, headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ estilo_apenas_0101: true, topic: roteiro0101, targetSeconds: duration }) })
-      .then(r => r.ok ? r.json() : null).then(d => {
-        if (!abort.signal.aborted && d?.estilo_0101) setPreviaEstilo0101({ roteiro: roteiro0101, pedido: roteiro0101, estilo_0101: d.estilo_0101, prova_estilo_0101: d.prova_estilo_0101 })
-      }).catch(() => {})
-    return () => abort.abort()
-  }, [verEstilo0101, roteiro0101, leituraEstilo0101, cliqueEstilo0101, duration])
+    const pausa = setTimeout(() => {
+      void fetch('/api/generate-script', { method: 'POST', signal: abort.signal, headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ estilo_apenas_0101: true, topic: roteiro0101, targetSeconds: duration, ...pedidoComoCliente3112() }) })
+        .then(r => r.ok ? r.json() : null).then(d => {
+          if (!abort.signal.aborted && d?.estilo_0101) setPreviaEstilo0101({ roteiro: roteiro0101, pedido: roteiro0101, estilo_0101: d.estilo_0101, prova_estilo_0101: d.prova_estilo_0101 })
+        }).catch(() => {})
+    }, 400)
+    return () => { clearTimeout(pausa); abort.abort() }
+  }, [verEstilo0101, roteiro0101, leituraEstilo0101, cliqueEstilo0101, duration, filmReturn])
   const origemColada = ideiaDoRoteiroRef.current?.palavras3012 && ideiaDoRoteiroRef.current.roteiro === filmPlanSource
     ? ideiaDoRoteiroRef.current : null
   function medirPalavras3012(script: string, segundos: number) {
@@ -20058,7 +20076,7 @@ export default function GenerateClient({
                 )}
                 {(umQuadro || !showPostVideoExportChoice) && currentResultHasWatermark && (/* KINEO-PRONTO-NO-AR-0112 [revisor] — no quadro único o aviso da marca fica (o download do topo baixa o arquivo marcado) */
                   <p className="text-center" style={{ color: 'var(--muted2)', fontSize: '0.7rem', lineHeight: 1.45, marginTop: -4 }}>
-                    {trialPostVideoPhase !== null && !useUnifiedDeliveryOffer
+                    {trialPostVideoPhase !== null && legacyCleanReady && !useUnifiedDeliveryOffer
                       ? 'Trial copy — includes a small Kineo watermark. The clean version is available below.'
                       : 'Free copy — carries a small Kineo watermark. Yours to post anywhere.'}
                   </p>

@@ -1,4 +1,4 @@
-// KINEO-COPIA-LIMPA-0712 — a cópia limpa do filme grátis, guardada no render (missão docs/semana-3/
+// KINEO-COPIA-LIMPA-0712 — a cópia limpa do filme grátis (missão docs/semana-3/
 // MISSAO-COPIA-LIMPA-NO-RENDER-0712.md; dono escolheu a opção A em 07/12: "Este filme, sem a marca" no Download).
 //
 // O filme grátis sai do Creatomate com UM elemento de texto a mais: a plaqueta 'usekineo.com/free' na trilha 9
@@ -7,7 +7,7 @@
 // lib/copiaLimpa0712Server.ts. O guardião (scripts/test-copia-limpa-no-render-0712.mjs) executa os dois.
 //
 // Chave: 'off' = nada roda, o compose e o status ficam iguais à main. 'internal' (passo 1 de LIGAR-OFERTA-0712) = só contas da casa
-// (lib/internalAccounts). 'public' (passo 2 de LIGAR-OFERTA-0712) = todo filme grátis. Ligar custa um 2º render do Creatomate por filme grátis.
+// (lib/internalAccounts). 'public' (passo 2 de LIGAR-OFERTA-0712) = todo filme grátis. Com COPIA_LIMPA_NA_HORA_0101 em 'off', a montagem volta a ser antecipada.
 import { createHmac, timingSafeEqual } from 'node:crypto'
 
 export type ModoCopiaLimpa0712 = 'off' | 'internal' | 'public'
@@ -17,6 +17,7 @@ export type ModoCopiaLimpa0712 = 'off' | 'internal' | 'public'
  * em e195310d7). Reversão: voltar a 'off' ou 'internal' em um commit.
  */
 export const COPIA_LIMPA_NO_RENDER_0712: ModoCopiaLimpa0712 = 'public'
+export const COPIA_LIMPA_NA_HORA_0101: 'off' | 'on' = 'on'
 
 export const MARCA_COPIA_LIMPA_0712 = 'KINEO-COPIA-LIMPA-0712'
 /** Mesmo texto de `WATERMARK_TEXT` em lib/compose.ts (o guardião confere que os dois não se separam). */

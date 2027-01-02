@@ -1,73 +1,8 @@
 // KINEO-CREATOMATE-QUOTA-METER-2026-08-10 — o medidor de cota que o
 // fornecedor não nos dá.
 //
-// O QUE ACONTECEU (medido, com as duas pontas conferidas):
-//
-//   · Painel do Creatomate em 10/08 22:0xZ, textual: "Credit Usage — 10.0K of
-//     10.0K credits used — 100%".
-//   · Último vídeo concluído da empresa: 09/08 16:21:08Z. Produto parado por
-//     30 horas, 173 eventos `generation_stage_error`, 30 cadastros novos
-//     durante o apagão — nenhum deles conseguiu um vídeo.
-//   · Ninguém foi avisado, porque NÃO EXISTIA aviso: o `lib/creatomateAlert.ts`
-//     (nascido no mesmo dia) dispara quando o fornecedor JÁ está recusando.
-//     Ou seja, o melhor alarme que tínhamos toca depois do incidente começar.
-//
-// A diferença que este arquivo faz: o teto de cota é o ÚNICO modo de falha do
-// render que é 100% previsível. Ele não acontece — ele CHEGA, num ritmo que
-// medimos todo dia. Um alarme em 80% teria tocado em 08/08 de manhã, com o
-// produto ainda de pé e 2 dias de folga para agir.
-//
-// COMO ELE MEDE SEM API DE COTA (o fornecedor não expõe saldo por API — a
-// verificação foi feita: GET /v1/renders devolve 404, não há endpoint de conta):
-//
-//   Reconstruímos a conta do fornecedor a partir da NOSSA tabela `videos`, com
-//   a fórmula pública dele (lib/renderProfile.ts):
-//       créditos = width × height × fps × segundos / 1e8
-//
-//   Validação contra a verdade conhecida, ciclo de agosto (01/08 → 09/08):
-//       309 vídeos `completed`, 14.415 segundos
-//       1080×1920×30×14.415/1e8 = 8.967,3 créditos estimados
-//       painel do fornecedor no mesmo instante ................ 10.000
-//       razão real/estimado ................................... 1,115
-//
-//   A diferença de 11,5% NÃO é erro de fórmula — é o que a nossa tabela não vê:
-//   renders que falharam depois de consumir pixels, jobs abandonados, a rota
-//   legada `/api/render` e os testes internos. Por isso o medidor multiplica
-//   pelo OVERHEAD_FACTOR medido (1,115) em vez de fingir precisão. Um medidor
-//   que subestima em 11,5% é um medidor que toca tarde demais — e tarde demais
-//   é o defeito que estamos consertando.
-//
-// ⚠️ ESTE MÓDULO NUNCA LANÇA E NUNCA BLOQUEIA UM RENDER. Ele é chamado depois
-// de uma submissão BEM-SUCEDIDA, fire-and-forget. Um medidor com bug não pode
-// ser o motivo de um vídeo não sair — seria a segunda vez que a instrumentação
-// causa o dano que veio medir.
-//
-// POR QUE EXISTE UM HIGH-WATER MARK (defeito pego na revisão adversarial desta
-// mesma sprint, antes do deploy):
-//
-//   A estimativa é recalculada do zero a cada leitura, multiplicando TODOS os
-//   segundos do ciclo pelo custo/segundo do perfil ATUAL. Isso quer dizer que,
-//   no minuto em que alguém baixa a resolução — que é literalmente a ação nº 2
-//   que este alarme recomenda por e-mail — o percentual DESABA
-//   retroativamente: 9.000 créditos já queimados em 1080p passam a ser
-//   contados como se tivessem sido feitos em 720p, o medidor lê 40% em vez de
-//   90%, o patamar de 95% nunca é cruzado e a cota estoura em silêncio.
-//
-//   O remédio recomendado desativava o instrumento. A correção certa de longo
-//   prazo é carimbar o custo de cada render na linha de `videos` no momento em
-//   que ele nasce (fila). A correção que cabe hoje é uma marca d'água por
-//   ciclo: o consumo do ciclo NUNCA decresce, então guardamos o maior valor já
-//   visto e reportamos `max(estimativa, marca)`. Um ciclo só volta a zero
-//   quando o ciclo vira de verdade.
-//
-// ⚠️ LIMITE CONHECIDO, DITO AQUI PARA NINGUÉM SE ILUDIR DEPOIS: como o gancho
-// vive no caminho de SUCESSO do compose, o patamar de 100% praticamente nunca
-// dispara por ele — quando a cota zera, nenhuma submissão dá certo e o gancho
-// deixa de ser alcançado. Isso é aceitável porque o 100% já tem dono
-// (`lib/creatomateAlert.ts`, que toca na recusa). Os patamares que este arquivo
-// existe para entregar são o de 80% e o de 95%, e esses tocam com o produto
-// ainda de pé — que é o ponto inteiro. `readQuota` é exportada justamente para
-// que um cron possa cobrir o 100% sem depender de um render bem-sucedido.
+// Cada montagem aceita registra dimensões, taxa de quadros e duração.
+// Antes da leitura inicial, estimamos pelo histórico dos vídeos entregues.
 
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { creditsForSeconds, renderProfile, creditsPerSecond } from '@/lib/renderProfile'
@@ -130,6 +65,7 @@ export function cycleStart(now: Date = new Date()): Date {
 }
 
 export type QuotaReading = {
+  incomplete?: number
   cycleStartIso: string
   videos: number
   seconds: number
@@ -150,6 +86,29 @@ export type QuotaReading = {
 type QuotaDb = Pick<SupabaseClient, 'from'>
 
 const VIDEO_ROW_LIMIT = 20_000
+// Leitura do painel em 01/01 às 18h de Brasília. Não atravessa a renovação.
+const INITIAL_READING = Date.UTC(2027, 0, 1, 21)
+
+async function acceptedUsage(db: QuotaDb, start: Date, now: Date) {
+  const since = new Date(Math.max(start.getTime(), INITIAL_READING))
+  let estimatedCredits = start.getTime() <= INITIAL_READING ? 7500 : 0
+  let videos = 0, seconds = 0, incomplete = 0
+  const batch = 500
+  for (;;) {
+    const { data, error } = await db.from('events').select('metadata').eq('name', 'creatomate_accepted_0101')
+      .gte('created_at', since.toISOString()).lte('created_at', now.toISOString())
+      .order('created_at').order('id').range(videos, videos + batch - 1)
+    if (error || !data) throw new Error('usage unavailable')
+    for (const row of data) {
+      const { width, height, fps, seconds: duration } = row.metadata ?? {}
+      videos++
+      if (![width, height, fps, duration].every(n => Number.isFinite(n) && n > 0)) { incomplete++; continue }
+      seconds += duration
+      estimatedCredits += creditsForSeconds(duration, { width, height, fps })
+    }
+    if (data.length < batch) return { videos, seconds, estimatedCredits, incomplete }
+  }
+}
 
 /**
  * Lê o consumo do ciclo. Somente leitura, nunca lança — devolve `null` se não
@@ -159,6 +118,29 @@ export async function readQuota(db: QuotaDb, now: Date = new Date()): Promise<Qu
   try {
     const start = cycleStart(now)
     const planCredits = intFromEnv('KINEO_CREATOMATE_PLAN_CREDITS', DEFAULT_PLAN_CREDITS, 100, 10_000_000)
+    const usage = now.getTime() >= INITIAL_READING
+      ? await acceptedUsage(db, start, now)
+      : await historicalUsage(db, start)
+    const { estimatedCredits } = usage
+    const percentUsed = (estimatedCredits / planCredits) * 100
+    const msElapsed = Math.max(now.getTime() - start.getTime(), 60_000)
+    const daysElapsed = msElapsed / 86_400_000
+    const creditsPerDay = estimatedCredits / daysElapsed
+    const nextCycle = new Date(start)
+    nextCycle.setUTCMonth(nextCycle.getUTCMonth() + 1)
+    const daysLeftInCycle = Math.max((nextCycle.getTime() - now.getTime()) / 86_400_000, 0)
+    return {
+      cycleStartIso: start.toISOString(), ...usage, planCredits, percentUsed, creditsPerDay, daysElapsed,
+      daysOfRunwayLeft: creditsPerDay > 0 ? Math.max(planCredits - estimatedCredits, 0) / creditsPerDay : Infinity,
+      daysLeftInCycle,
+    }
+  } catch {
+    console.warn('[creatomate-quota] leitura indisponível')
+    return null
+  }
+}
+
+async function historicalUsage(db: QuotaDb, start: Date) {
     const overhead = Number(process.env.KINEO_CREATOMATE_OVERHEAD_FACTOR ?? DEFAULT_OVERHEAD_FACTOR)
     const factor = Number.isFinite(overhead) && overhead >= 1 && overhead <= 3 ? overhead : DEFAULT_OVERHEAD_FACTOR
 
@@ -171,7 +153,7 @@ export async function readQuota(db: QuotaDb, now: Date = new Date()): Promise<Qu
 
     if (error || !Array.isArray(data)) {
       console.warn('[creatomate-quota] leitura falhou:', error?.message ?? 'sem dados')
-      return null
+      throw new Error('videos unavailable')
     }
 
     if (data.length >= VIDEO_ROW_LIMIT) {
@@ -190,32 +172,7 @@ export async function readQuota(db: QuotaDb, now: Date = new Date()): Promise<Qu
     }
 
     const estimatedCredits = creditsForSeconds(seconds) * factor
-    const percentUsed = (estimatedCredits / planCredits) * 100
-
-    const msElapsed = Math.max(now.getTime() - start.getTime(), 60_000)
-    const daysElapsed = msElapsed / 86_400_000
-    const creditsPerDay = estimatedCredits / daysElapsed
-
-    const nextCycle = new Date(start)
-    nextCycle.setUTCMonth(nextCycle.getUTCMonth() + 1)
-    const daysLeftInCycle = Math.max((nextCycle.getTime() - now.getTime()) / 86_400_000, 0)
-
-    return {
-      cycleStartIso: start.toISOString(),
-      videos: data.length,
-      seconds,
-      estimatedCredits,
-      planCredits,
-      percentUsed,
-      creditsPerDay,
-      daysElapsed,
-      daysOfRunwayLeft: creditsPerDay > 0 ? Math.max(planCredits - estimatedCredits, 0) / creditsPerDay : Infinity,
-      daysLeftInCycle,
-    }
-  } catch (e) {
-    console.warn('[creatomate-quota] readQuota lançou:', e instanceof Error ? e.message : String(e))
-    return null
-  }
+    return { videos: data.length, seconds, estimatedCredits }
 }
 
 let LAST_CHECK = 0
@@ -267,7 +224,7 @@ async function runCheck(db: QuotaDb, now: Date): Promise<void> {
       .from('events')
       .select('name, metadata')
       .in('name', [ALERT_EVENT, HWM_EVENT])
-      .gte('created_at', raw.cycleStartIso)
+      .gte('created_at', now.getTime() >= INITIAL_READING ? new Date(Math.max(INITIAL_READING, Date.parse(raw.cycleStartIso))).toISOString() : raw.cycleStartIso)
       .limit(200)
 
     type PriorRow = { name: string; metadata: { threshold?: number; estimated_credits?: number } | null }
@@ -355,7 +312,7 @@ async function runCheck(db: QuotaDb, now: Date): Promise<void> {
 async function sendQuotaAlert(q: QuotaReading, threshold: number): Promise<void> {
   try {
     const key = process.env.RESEND_API_KEY
-    if (!key || key === 'your_resend_api_key_here') return
+    if (!key || key === 'your_resend_api_key_here') throw new Error('quota alert unavailable')
     const from = process.env.RESEND_FROM_EMAIL || 'Kineo <support@usekineo.com>'
 
     const p = renderProfile()
@@ -370,10 +327,10 @@ async function sendQuotaAlert(q: QuotaReading, threshold: number): Promise<void>
           ? `🚨 Kineo: ${q.percentUsed.toFixed(0)}% da cota do Creatomate — horas até parar`
           : `⚠️ Kineo: ${q.percentUsed.toFixed(0)}% da cota do Creatomate consumida`
 
-    await fetch('https://api.resend.com/emails', {
+    const response = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       signal: AbortSignal.timeout(5000),
-      headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+      headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', 'Idempotency-Key': `creatomate-${q.cycleStartIso}-${threshold}` },
       body: JSON.stringify({
         from,
         to: ['josephsskaf@gmail.com'],
@@ -381,7 +338,7 @@ async function sendQuotaAlert(q: QuotaReading, threshold: number): Promise<void>
         text:
           `Cota do Creatomate no ciclo iniciado em ${q.cycleStartIso.slice(0, 10)}:\n\n` +
           `  consumido (estimado) .... ${Math.round(q.estimatedCredits).toLocaleString('pt-BR')} de ${q.planCredits.toLocaleString('pt-BR')} créditos (${q.percentUsed.toFixed(1)}%)\n` +
-          `  vídeos entregues ........ ${q.videos} (${Math.round(q.seconds).toLocaleString('pt-BR')} s)\n` +
+          `  montagens medidas ....... ${q.videos} (${Math.round(q.seconds).toLocaleString('pt-BR')} s)\n` +
           `  queima .................. ${Math.round(q.creditsPerDay).toLocaleString('pt-BR')} créditos/dia\n` +
           `  autonomia restante ...... ${runway} dias\n` +
           `  faltam no ciclo ......... ${q.daysLeftInCycle.toFixed(1)} dias\n` +
@@ -407,15 +364,15 @@ async function sendQuotaAlert(q: QuotaReading, threshold: number): Promise<void>
           `~${(q.daysOfRunwayLeft === Infinity ? 0 : q.daysOfRunwayLeft / 0.16).toFixed(0)} dias de autonomia.\n` +
           '     Atenção: baixar o perfil NÃO devolve crédito já gasto. Com a cota em\n' +
           '     100% nenhum perfil renderiza; aí a única saída é subir o plano.\n\n' +
-          'A estimativa vem da nossa tabela `videos` com a fórmula pública do fornecedor,\n' +
-          'multiplicada pelo fator de overhead medido (renders falhos e testes que a\n' +
-          'nossa tabela não vê). Em 10/08 a estimativa deu 8.967 e o painel marcava\n' +
-          '10.000 — o fator existe por causa dessa diferença.\n\n' +
-          'Um alarme por patamar por ciclo (80% / 95% / 100%).',
+          'Cada envio aceito usa as dimensões, a duração e a taxa de quadros da montagem.\n' +
+          'Um alarme por patamar por ciclo (70% / 80% / 95% / 100%).',
       }),
     })
+    if (!response.ok) throw new Error('quota alert rejected')
     console.error(`[creatomate-quota] ALERTA ${threshold}% enviado — ${q.percentUsed.toFixed(1)}% consumido`)
   } catch (e) {
     console.error('[creatomate-quota] envio do alerta falhou:', e instanceof Error ? e.message : String(e))
+    ALERTED_IN_PROCESS.delete(`${q.cycleStartIso}:${threshold}`)
+    throw e
   }
 }

@@ -718,6 +718,15 @@ async function rodadaDoResgate(req: NextRequest, montadosAgora3011: FilmeDoCron[
   const maxIso = new Date(now - MIN_AGE_MS).toISOString()
 
   const alvo = alvos3112.get(req)
+  if (!alvo) {
+    const resume = async () => Promise.allSettled([
+      import('@/lib/filaLimpa0101').then(m => m.resumeCopies(admin)),
+      import('@/lib/creatomateUsage0101').then(m => m.repairUsage(admin)),
+    ])
+    await import('@/lib/posResposta').then(m => {
+      if (!m.depoisDaResposta('clean-copy', resume)) void resume()
+    }).catch(() => console.warn('[clean-copy] resume unavailable'))
+  }
   const { data: claims, error: claimErr } = alvo
     ? { data: Date.parse(alvo.linha.created_at) >= Date.parse(minIso) ? [alvo.linha] : [], error: null }
     : await admin

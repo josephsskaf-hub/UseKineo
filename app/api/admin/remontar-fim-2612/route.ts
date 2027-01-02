@@ -69,7 +69,7 @@ export async function POST(req: NextRequest) {
     const clipes = (nasceu?.authorized_completed_urls as string[]) ?? [], fora = (await Promise.all(clipes.map(async (u) => { try { return (await fetch(u, { method: 'HEAD', cache: 'no-store', signal: AbortSignal.timeout(8000) })).ok } catch { return true } }))).filter((ok) => !ok).length
     if (fora) return diz({ erro: 'clipe_fora_do_ar', quantos: fora }, 409)
     estado.enviadas++
-    const novo = await submitCreatomateRender(r.source)
+    const novo = await submitCreatomateRender(r.source, undefined, { userId: conta, verifiedHouse: true })
     return diz({ render_id: novo, acompanhar: `/api/admin/remontar-fim-2612?render=${novo}&prova=${prova(chave, conta, novo)}`, video_id: videoId, ...r.resumo }, 202)
   } catch (e) {
     console.error('[remontar-fim-2612]', e instanceof Error ? e.message.slice(0, 200) : String(e))

@@ -217,7 +217,7 @@ async function consultarPortao(a: ConsultaDoPortao, webhook?: string): Promise<G
     submitStillSemFolha0311: (scene, refaz0311) => postarStillSemFolha0311(a, scene, refaz0311), // KINEO-GRATIS-REFAZ-IMAGEM-0311 — época/pessoa em cena i2v sem folha
     pollStillSemFolha0311: (_scene, requestId) => lerStillSemFolha0311(requestId), // KINEO-GRATIS-REFAZ-IMAGEM-0311
     pollScene: (scene, requestId) => pollScene(scene.model, requestId),
-    submitRender: source => submitCreatomateRender(source, webhook),
+    submitRender: source => submitCreatomateRender(source, webhook, { userId: a.userId }),
     pollRender: async id => {
       const result = await pollCreatomateRender(id)
       return { ...result, durationSeconds: result.exactDurationSeconds ?? null }
@@ -234,6 +234,9 @@ async function consultarPortao(a: ConsultaDoPortao, webhook?: string): Promise<G
       path: '/api/compose', session_id: a.claim.generationId, metadata,
     }, { onConflict: 'id', ignoreDuplicates: true })
     if (saved.error) return { status: 'pending' }
+    const approved = outcome.source
+    await import('@/lib/fonteLimpa0101').then(m => m.archiveFilm(a.db, a.userId, a.renderId, approved, true))
+      .catch(() => console.warn('[clean-copy] approved archive unavailable', a.renderId))
   }
   return outcome
 }

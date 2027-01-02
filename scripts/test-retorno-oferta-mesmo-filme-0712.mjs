@@ -120,7 +120,7 @@ function boundary(s,props,{holder=owner,post,bytes,wait,swapSilently}={}){
     assert.ok(button&&!button.props.disabled,'Available action: '+label)
     button.props.onClick()
     render()
-  },async settle(){await flush();return render().html},retryTimer,downloads,calls,
+  },async settle(){await flush();return render().html},retryTimer,downloads,calls,timers,
     account(value){holder=value;authCallback?.('SIGNED_IN',holder?{user:{id:holder}}:null)},dispose(){for(const x of state)x?.cleanup?.()}}
 }
 async function expectedDownload(el,id){
@@ -157,12 +157,12 @@ async function check(s){
   externalReturn.dispose()
   const recovering=boundary(s,first.props,{post:async(session,_holder,n)=>{
     assert.equal(session,sA)
-    return n===1?{status:503,body:{error:'offline'}}:{status:200,body:{video_id:a,url:urlFor(a)}}
+    return n===1?{status:503,body:{error:'offline',retry_after_ms:3000}}:{status:200,body:{video_id:a,url:urlFor(a)}}
   }})
   recovering.render()
-  assert.match(await recovering.settle(),/couldn’t retrieve the file/)
+  await recovering.settle()
   assert.equal(recovering.downloads.length,0)
-  recovering.click('Check again')
+  recovering.retryTimer()
   await recovering.settle()
   await expectedDownload(recovering,a)
   recovering.dispose()
@@ -174,11 +174,29 @@ async function check(s){
   await expectedDownload(tabB,b);assert.equal(tabA.downloads.length,0)
   release();await tabA.settle();await expectedDownload(tabA,a);tabA.dispose();tabB.dispose()
   const pending=boundary(s,first.props,{post:async(_session,_actor,n)=>n===1?{status:202,body:{status:'awaiting_payment',retry_after_ms:1000}}:
-    n===2?{status:202,body:{status:'pending',retry_after_ms:1000}}:{status:200,body:{video_id:a,url:urlFor(a)}}})
+    n===2?{status:202,body:{status:'pending',on_demand:true,retry_after_ms:1000}}:{status:200,body:{video_id:a,url:urlFor(a)}}})
   pending.render();assert.match(await pending.settle(),/Waiting for payment confirmation/,'Waiting for payment')
-  pending.retryTimer();assert.match(await pending.settle(),/clean copy is being prepared/,'Waiting for file')
+  pending.retryTimer();assert.match(await pending.settle(),/Preparing your film without the watermark, about a minute/,'Waiting for file')
   assert.equal(pending.downloads.length,0,'Pending is never treated as delivery')
   pending.retryTimer();await pending.settle();await expectedDownload(pending,a);pending.dispose()
+  for (const on_demand of [true,false]) {
+    const stuck=boundary(s,first.props,{post:async()=>({status:202,body:{status:'pending',on_demand}})})
+    stuck.render()
+    await stuck.settle()
+    stuck.retryTimer()
+    await stuck.settle()
+    const limit=[...stuck.timers.values()].find(t=>t.ms===120000)
+    assert.ok(limit,'The receipt always has a deadline')
+    limit.fn()
+    assert.match(await stuck.settle(),/longer than usual.*email you/)
+    assert.equal(stuck.timers.size,0,'No polling after the deadline')
+    stuck.dispose()
+  }
+  const delayed=boundary(s,first.props,{post:async()=>({status:202,body:{status:'pending',on_demand:true,delayed:true}})})
+  delayed.render()
+  assert.match(await delayed.settle(),/Your film without the watermark is taking longer than usual\. We.*ll email you as soon as it.*s ready\./)
+  assert.equal(delayed.downloads.length,0)
+  delayed.dispose()
   for(const [label,result] of [['Mismatched film',{status:200,body:{video_id:b,url:urlFor(b)}}],['Foreign file path',{status:200,body:{video_id:a,url:urlFor(a).replace(owner,other)}}],['Read failure',{status:503,body:{error:'read_failed'}}],['Not found',{status:404,body:{error:'unavailable'}}]]){
     const ui=boundary(s,first.props,{post:async()=>result});ui.render();await ui.settle();assert.equal(ui.downloads.length,0,label);ui.dispose()
   }
