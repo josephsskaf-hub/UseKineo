@@ -4,7 +4,7 @@ import { fichaNaCasa } from './filme-com-ficha-2712.mjs'
 
 // As revisões de 01/01 ainda não assinavam a origem. Complete apenas o recibo
 // histórico, depois do envio, para comparar inclusive o hash e a assinatura.
-export function comReciboGemini0201(fontes) {
+export function comReciboGemini0201(fontes, { escolha = false } = {}) {
   const rota = 'app/api/generate-video-cinematic/route.ts'
   const antes = fontes.get(rota)
   const ponto = '      if (kling4Trial.job) (response.kling4_trial as Record<string, unknown>).fallback_scenes ='
@@ -23,6 +23,18 @@ export function comReciboGemini0201(fontes) {
   ]) {
     assert.equal(historica.split(fim).length, 2, fim)
     historica = historica.replace(fim, '    await Promise.resolve()\n' + fim)
+  }
+  if (escolha) {
+    // Estes filmes antigos usam Gemini por padrão ou por escolha explícita.
+    // Complete a gravação na mesma posição, sem remover eventos nem renumerar IDs.
+    const ponto = '    let despachoFalaLongaAssinante0712:'
+    assert.equal(historica.split(ponto).length, 2)
+    assert.ok(!historica.includes('semMuse0201'))
+    historica = historica.replace(ponto, `    if (duration === 15) {
+      void import('@/lib/cinematic/registroMotor0201').then(m => m.semMuse0201({ db: cinematicAdmin, userId: user.id, generationId },
+        body.motor_0201 === 'gemini' ? 'escolha' : 'padrao'))
+    }
+` + ponto)
   }
   return (f,t) => f === rota ? historica : fontes.get(f) ?? t
 }

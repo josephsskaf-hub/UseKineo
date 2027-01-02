@@ -113,7 +113,7 @@ async function escrever(style,extra={},source,saida=script,email=casa){
 const caminho=(p)=>readFileSync(p,'utf8').replaceAll('\r','')
 const arqs=['app/api/generate-video-cinematic/route.ts','app/api/generate-script/route.ts',...['sceneStyle','omniMultiBlocoDespacho0612','filmQuality'].map(f=>'lib/cinematic/'+f+'.ts')]
 const antigos=new Map(arqs.map(f=>[f,execFileSync('git',['show','283af3bac:'+f],{encoding:'utf8',maxBuffer:5e6}).replaceAll('\r','')]))
-const base=semPedidos0101(comReciboGemini0201(antigos))
+const base=semPedidos0101(comReciboGemini0201(antigos,{escolha:true}))
 const {rotulo0101,estiloNosPlanos0101,ancora0101}=load(chave)
 const studio=caminho('app/(dashboard)/generate/GenerateClient.tsx')
 function tela(marca,aberta=false,rotulo=rotulo0101){
@@ -319,7 +319,7 @@ async function casal(lote,main,email=casa){
   }
 
   const linhas=[]
-  const historica=semPedidos0101(comReciboGemini0201(main))
+  const historica=semPedidos0101(comReciboGemini0201(main,{escolha:true}))
   for(const estado of email===cliente?['main','cliente']:['main','off','internal']){
     let n=0
     crypto.randomUUID=()=>'00000000-0000-4000-8000-'+String(++n).padStart(12,'0')

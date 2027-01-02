@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { fotosGemini, conferirFotos, noAr } from './test-support/fotos-gemini-0201.mjs'
 import { execFileSync } from 'node:child_process'
 import ts from 'typescript'
 import crypto from 'node:crypto'
@@ -162,7 +163,7 @@ const curta = { ...CURTA, falas: ['Nadia, the driver, leaves the terminal every 
 const par = { ...ORIN, falas:[...ORIN.falas.slice(0,2),'When the sky clears, the kite lands softly beside Orin.'], visuais:[ORIN.visuais[0],ORIN.visuais[2],ORIN.visuais.at(-1)] }
 const dupla = { le: n => ({medium:'3d_animation', who:B(/kite/.test(n)?'thing':'bear')}), olha:()=>({medium:'3d_animation',people_visible:0,figures:[B('bear'),B('thing')]}) }
 const rodar = (h, { foto = false, interno = false, source = (f,t)=>t, ...o }={}) =>
-  filmar(h,{ corpo:{duration:15,...(interno && {como_cliente:true})}, ...(interno && {email:casa}),
+  filmar(h,{ corpo:{duration:15,...(interno && {como_cliente:true,motor_0201:'gemini'})}, ...(interno && {email:casa}),
     source:(f,t)=>f === referencia && foto ? semReferencia(source(f,t)) : source(f,t), ...(h === par && dupla), ...o })
 const { fotosAprovadas2712 } = load('lib/growth/fotosDaEspera2712.ts')
 mostrar(retrato)
@@ -226,6 +227,7 @@ if (!parte || parte==='base') {
   console.log('Base',resumo(ensaio,true))
   assert.deepEqual(ensaio.de('cena'),[],JSON.stringify([ensaio.refs,ensaio.leituras,ensaio.r.json.quality_snapshot?.characters]))
   assert.equal(entrada(ensaio).image_url,primeira)
+  conferirFotos(fotosGemini((await rodar(curta,{foto:true,interno:true,source:noAr})).r),fotosGemini(ensaio.r))
   assert.deepEqual(assinado(ensaio).abertura_3112,{url:primeira,de:'texto'})
   assert.equal(ensaio.r.json.abertura_3112, undefined)
   assert.equal(tela(ensaio).some(x=>x.metadata.cena===0),false)
@@ -236,11 +238,13 @@ if (!parte || parte==='base') {
     const x = await rodar(curta,{foto:true,interno:true,...op})
     assert.ok(x.de('cena').length >= 1)
     assert.notEqual(entrada(x).image_url,primeira)
+    conferirFotos(fotosGemini((await rodar(curta,{foto:true,interno:true,...op,source:noAr})).r),fotosGemini(x.r))
   }
 }
 if (!parte || parte==='historia') for(const [h,foto] of [[curta,true],[curta,false],[par,false]]) {
   const x = await rodar(h,{foto}), y = await rodar(h,{foto,source:fechadas})
   console.log('Simulação',resumo(y,false),resumo(x,true))
+  conferirFotos(fotosGemini((await rodar(h,{foto,source:noAr})).r),fotosGemini(x.r))
   const r = assinado(x), u = entrada(x), v = traduzirVidu3112(u)
   assert.equal(v.ok,true,JSON.stringify(v.ok || v.motivo))
   assert.deepEqual(puro(v.pedido.input.reference_image_urls ?? [v.pedido.input.image_url]),u.image_urls ?? [u.image_url])

@@ -1,6 +1,7 @@
 // Sem rede nem dados reais. node scripts/test-dois-bichos-2912.mjs
 // BASE_Z=1 usa a rota do SHA da missão, GRAVAR_Z=1 guarda os pedidos locais.
 import assert from 'node:assert/strict'
+import { fotosGemini, conferirFotos, noAr } from './test-support/fotos-gemini-0201.mjs'
 import fs from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { execFileSync } from 'node:child_process'
@@ -34,7 +35,7 @@ async function filme([language, dupla, fala, plano], { email = CASA, corpo = {},
     return J({ images: [{ url: 'https://fal.media/' + info.id + '.png' }], has_nsfw_concepts: [false] })
   }
   const r = await pedirFilme({
-    email, perfil, redeAntes, idea: fala, script, source: (p, t) => f[p] ?? t, folha: { medium: '3d_animation', characters: 1, traits: [] }, corpo: { language, duration: 15, voice_mode: 'narrator', dialogue_or_ask: undefined, dialogue_idea: undefined, script_mode: 'verbatim', look: 'animated3d', look_source: 'create_film', juiz_do_pedido_2712: false, ...corpo },
+    email, perfil, redeAntes, idea: fala, script, source: typeof f === 'function' ? f : (p, t) => f[p] ?? t, folha: { medium: '3d_animation', characters: 1, traits: [] }, corpo: { language, duration: 15, voice_mode: 'narrator', dialogue_or_ask: undefined, dialogue_idea: undefined, script_mode: 'verbatim', look: 'animated3d', look_source: 'create_film', juiz_do_pedido_2712: false, ...(email === CASA && { motor_0201: 'gemini' }), ...corpo },
     iaAntes: (t, c) => {
       if (t.includes('Count visible characters in each picture')) throw Error('juiz de espécies inesperado')
       if (t.includes('Two pictures of this same shot were made')) {
@@ -58,7 +59,7 @@ async function filme([language, dupla, fala, plano], { email = CASA, corpo = {},
   assert.equal(r.body.prompt, script)
   assert.ok(!r.pedidos.some(p => p.url.includes('seedream')), 'não pedir terceira foto')
   // Não manter vivo o contexto inteiro da rota entre casos.
-  return JSON.parse(JSON.stringify({ imagens, pedidos, evento, motor, banco: r.json.banco_prova, critico: r.evento('cinematic_still_critic'), body: r.body }))
+  return JSON.parse(JSON.stringify({ imagens, pedidos, evento, motor, enviadas: fotosGemini(r), banco: r.json.banco_prova, critico: r.evento('cinematic_still_critic'), body: r.body }))
 }
 const off = { [LIB]: fonte(LIB).replace("DOIS_BICHOS_2912: Modo = 'casa'", "DOIS_BICHOS_2912: Modo = 'off'") }
 const resto = [
@@ -260,7 +261,10 @@ async function variacoes() {
     assert.equal(b.banco.detalhe[0].url, b.evento.escolhida === 2 ? b.evento.segunda : b.evento.primeira)
   }
   const cliente = { email: 'externo@example.org', perfil: { plan: 'creator', has_paid: true, trial_status: null, video_credits: 150 }, corpo: { duas_fotos_2812: true } }
-  assert.deepEqual(imagens(await filme(cesta, cliente)), imagens(await filme(cesta, { ...cliente, f: antes })))
+  const atual = await filme(cesta, cliente), publicado = await filme(cesta, { ...cliente, f: noAr })
+  assert.deepEqual(imagens(atual), imagens(await filme(cesta, { ...cliente, f: antes })))
+  assert.deepEqual(imagens(atual), imagens(publicado))
+  conferirFotos(publicado.enviadas, atual.enviadas)
   confere(await filme(cesta, { ...cliente, f: { [LIB]: fonte(LIB).replace("DOIS_BICHOS_2912: Modo = 'casa'", "DOIS_BICHOS_2912: Modo = 'public'") } }), ['cat', 'dog'])
 }
 async function contraprovas() {
