@@ -417,11 +417,11 @@ import { FilmReadyNotice, useFilmReadyPermission, useFilmReadyReveal } from '@/c
 import OutrosFilmesEmVoo, { useOutrosFilmesEmVoo } from '@/components/video/OutrosFilmesEmVoo' // KINEO-FILME-PRONTO-0912
 import { progressoDaEspera, tituloDaEspera } from '@/lib/growth/filmeProntoAviso0912' // KINEO-FILME-PRONTO-0912
 import { useHistoria2912 } from '@/components/fluxoA/OuveHistoria2912'
-import { motor3112 } from '@/lib/espera3112'
+import { motor3112, esperaAtiva3112, AVISO_DESDE_O_COMECO_0201 } from '@/lib/espera3112'
 import { isNdjson3112, readCompose3112 } from '@/lib/preview3112'
 import { Espera3112, useNormal3112, useReadyTitle3112 } from '@/components/fluxoA/Espera3112'
 import { FOTOS_DA_ESPERA_2712, SEM_FOTOS_2712, fotosNitidas2712, juntaFotos2712, vigiaDasFotos2712, confirmed3112, restorePhotos3112, type FotosDoPedido } from '@/lib/growth/fotosDaEspera2712' // FOTO-NA-ESPERA-2712
-import { PremiereStage, type PremiereItem } from '@/components/premiere/Premiere' // KINEO-ESTREIA-3110
+import { PremiereNotify, PremiereStage, type PremiereItem } from '@/components/premiere/Premiere' // KINEO-ESTREIA-3110
 import { firstLookBrowser, useFirstLook } from '@/components/premiere/FirstLook2912'
 import { ESTREIA_NA_HORA_2912 } from '@/lib/firstLook2912'
 import FirstFilmWaitOffer, { firstFilmWaitOfferVisible } from '@/components/premiere/FirstFilmWaitOffer'
@@ -1286,7 +1286,7 @@ export default function GenerateClient({
   cartoonTalk = false,
   sameFilmOfferEnabled = false,
   fluxoA = false,
-  espera3112 = false, internalWait3112 = false,
+  espera3112 = false, internalWait3112 = false, readyEmail = false,
 }: {
   localRequest?: string
   requestId?: string
@@ -1324,6 +1324,7 @@ export default function GenerateClient({
   /** O fluxo em tela cheia (FLUXO_A_RELEASE), resolvido no servidor. Muda só o desenho. */
   fluxoA?: boolean
   espera3112?: boolean; internalWait3112?: boolean
+  readyEmail?: boolean
 }) {
   // [KINEO-TRIAL-SWAP-2026-08-07] — oferta do free tier via contexto (client).
   const OFFER = useFreeTierOffer()
@@ -2285,6 +2286,9 @@ export default function GenerateClient({
   const podeLer0101 = ligado0101(casa3112) && mode === 'cinematic_ai' && aiEngine === 'seedance' &&
     voiceMode === 'narrator' && !kidsCartoonId && !myVoiceUrl && !useClonedVoice
   const newWait = espera3112 && fluxoA && mode === 'cinematic_ai' && !avatarImageUrl
+  const earlyNotice = newWait && esperaAtiva3112(internalWait3112, AVISO_DESDE_O_COMECO_0201)
+  const renderEarlyNotice = earlyNotice && initialUserId ? (id: string, start: number) =>
+    <PremiereNotify surface="film" steady timing={{ id, start, email: readyEmail && !id.startsWith('kids-') }} /> : undefined
   // Phase 3 — B-roll Intelligence / Creator Mode
   const [brollPlan, setBrollPlan] = useState<BrollPlan | null>(null)
   const [brollPlanLoading, setBrollPlanLoading] = useState(false)
@@ -5940,7 +5944,7 @@ export default function GenerateClient({
     attempt: generationAttemptRef.current,
     active: phase !== 'failed',
   })
-  useReadyBeacon(filmReadyReveal.canSignal, '● Your film is ready', undefined, { som: !escutandoNoPronto, surface: 'film', badgeFavicon: true, steady: newWait })
+  useReadyBeacon(filmReadyReveal.canSignal, '● Your film is ready', undefined, { som: !escutandoNoPronto, surface: 'film', badgeFavicon: true, steady: newWait, pushOnly: earlyNotice })
   useReadyTitle3112(newWait && phase === 'done' && !!finalVideoUrl)
 
   // sprint-v1v4 #6 — KINEO-SAIDA-DA-ESPERA-2026-08-31. O irmao do hook acima:
@@ -16605,7 +16609,7 @@ export default function GenerateClient({
       return <main className="fluxo-filme render-workspace" data-fluxo-a-filme="filming">
         <TopoDoFilme passo="Filming" />
         <SalaDoFilme>
-          <Espera3112 key={generationAttemptRef.current} surface="film" photos={[]} wait={{
+          <Espera3112 key={generationAttemptRef.current} surface="film" photos={[]} earlyNotify={renderEarlyNotice} wait={{
             id: generationAttemptRef.current, start: confirmouNaRevisaoRef.current, duration, motor: motorEspera,
             script: structuredScriptRef.current ?? prompt, retry: false, pending: true, sent: false, normal: normalEspera,
           }} />
@@ -18932,6 +18936,7 @@ export default function GenerateClient({
                 } : undefined}
                 firstLook={firstLook.panel}
                 pronto={escutandoNoPronto}
+                earlyNotify={renderEarlyNotice}
                 notify={Boolean(initialUserId && generationAttemptRef.current && !pendingFilm)}
                 layout={fluxoA ? 'fluxo' : 'palco'}
                 wait={recuperandoLongo ? null : timingOrder ? linhaDoFilme2812({ comecouEm: geracaoInicioRef.current!, agora: waitNow, segundos: duration,

@@ -57,6 +57,23 @@ html body [data-dashboard-moldura][data-dashboard-moldura]:has(.la) { position:r
 .la :is(.la-redondo,.la-menu button):disabled { opacity:.4; cursor:default; }
 .la .la-texto { min-height:44px; padding:0; border:0; background:none; color:var(--ink); font-size:17px; font-weight:600; text-align:start; cursor:pointer; }
 .la .la-texto:hover { color:var(--acao); }
+
+.la .la-written {
+  position:relative; z-index:1; display:grid; gap:16px; align-items:center;
+  padding:20px; margin:16px auto; max-width:1180px;
+  border:1px solid #ffc48c45; border-radius:20px;
+  background:linear-gradient(115deg,#281f19,#151516 72%); color:var(--ink);
+}
+.la .la-written h2 { padding-inline-end:30px; font-size:clamp(20px,2vw,28px); font-weight:750; letter-spacing:-.035em; line-height:1.2; }
+.la .la-written p { margin:9px 0; font-size:clamp(16px,1.2vw,19px); line-height:1.45; overflow-wrap:anywhere; }
+.la .la-written small { display:block; font-size:14px; color:#d8c9bb; }
+.la .la-written button { position:absolute; inset-block-start:6px; inset-inline-end:6px; width:44px; height:44px; display:grid; place-items:center; border:none; background:transparent; color:var(--soft); cursor:pointer; }
+.la .la-written button:hover { color:white; }
+.la .la-written a.la-claro { color:#190e07; background:var(--acao); min-height:46px; }
+.la .la-written a.la-claro:hover { background:#ffd19b; }
+@media (min-width:760px) {
+  .la .la-written { grid-template-columns:minmax(0,1fr) auto; gap:30px; padding:26px 32px; padding-inline-end:64px; }
+}
 .la :is(.la-vai,.la-vidro,.la-claro)[aria-disabled=true] { opacity:.6; cursor:progress; }
 .la .la-acoes { display:flex; flex-wrap:wrap; align-items:center; gap:14px; }
 .la .la-erro { display:flex; flex-wrap:wrap; align-items:center; gap:16px 24px; font-size:20px; }

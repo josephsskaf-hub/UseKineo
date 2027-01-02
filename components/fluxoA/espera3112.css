@@ -17,6 +17,30 @@
 }
 .ew-room button:focus-visible { outline:3px solid white; outline-offset:4px; }
 .ew-room .ew-note { font-size:15px; line-height:1.35; color:#ddd; }
+.ew-room[data-early] .ew-note { position:relative; align-self:center; height:52px; display:flex; align-items:center; }
+.ew-room .ew-context { position:absolute; bottom:100%; inset-inline:0; padding-bottom:8px; font-size:14px; line-height:1.25; color:#d0cbc8; }
+.ew-room .ew-context p { margin:0; }
+.ew-room .ew-enabled { font-weight:650; color:#b1e9ce; }
+.ew-room .ew-fallback { font-size:14px; text-wrap:pretty; }
+.fa .ew-room[data-early] [data-notify-invite] { display:inline-flex; align-items:center; gap:10px; flex-wrap:nowrap; }
+.fa .ew-room[data-early] [data-notify-invite] button {
+  min-height:44px; padding:5px 4px; font:600 14px/1.25 Manrope,Arial,sans-serif;
+  border:0; color:#d0cbc8; background:none; cursor:pointer; text-decoration:none;
+}
+.fa .ew-room[data-early] [data-notify-invite] button:first-child {
+  display:inline-flex; align-items:center; justify-content:center; gap:7px; border:1px solid #ffac7077;
+  box-shadow:none; color:#ffbd92; font-weight:750; padding-inline:16px; border-radius:24px; background:#ff934e10;
+}
+.fa .ew-room[data-early] [data-notify-invite] svg { flex:none; }
+.fa .ew-room[data-early] [data-notify-invite] button:hover { color:#fff; }
+@media(max-width:760px) {
+  .ew-room[data-early] .ew-note { justify-content:center; padding-inline:8px; }
+  .ew-room .ew-context { font-size:13px; padding:0 8px 8px; }
+  .ew-room .ew-fallback { font-size:13px; line-height:1.25; }
+  .fa .ew-room[data-early] [data-notify-invite] { gap:12px; }
+  .fa .ew-room[data-early] [data-notify-invite] button { font-size:13px; }
+  .fa .ew-room[data-early] [data-notify-invite] button:first-child { font-size:14px; padding-inline:14px; }
+}
 .ew-room .ew-frame {
   width:min(100%,43svh); aspect-ratio:9/16; position:relative; overflow:hidden; isolation:isolate;
   justify-self:center; border-radius:24px; box-shadow:0 16px 56px #0007;
@@ -75,6 +99,10 @@
 .fa .ew-room h1[data-stage] { font-size:clamp(20px,2.45vw,36px); letter-spacing:-.04em; }
 @media(max-width:760px) {
   .fa .ew-room { gap:8px; grid-template-rows:38px min(145vw,max(236px,calc(100svh - 344px))) 44px 64px 52px; }
+  /* The mobile header and the step take 140px. Keep the entire tap target above the fold. */
+  .fa .ew-room[data-early] { grid-template-rows:38px min(145vw,max(150px,calc(100svh - 404px))) 44px 64px 52px; }
+  .ew-room[data-early] .ew-action:has(+ .ew-note .ew-context p) { align-content:start; font-size:13px; line-height:1.2; }
+  .ew-room[data-early] .ew-action:has(+ .ew-note .ew-context p) button { min-height:38px; padding-block:6px; }
   .ew-room .ew-frame { height:100%; width:auto; max-width:96vw; }
   .ew-room[data-motion] .ew-frame { width:100vw; max-width:none; border-radius:0; aspect-ratio:auto; }
   .fa .ew-room h1[data-stage] { font-size:clamp(17px,5.3vw,24px); }
