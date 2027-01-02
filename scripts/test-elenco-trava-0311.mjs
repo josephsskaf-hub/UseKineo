@@ -13,6 +13,7 @@
 //   (b) PORTÃO — troca de identidade refaz a cena SEM referência (a 2, não a 3), refaz o still com a folha, o clipe sai desse still;
 //       ainda trocando → failed + identityUnresolved (nunca "passed"); sem folha no claim → o caminho de sempre.
 //   M. MUTANTES — cada regra fica vermelha quando quebrada.
+import { trechosDaRota } from './test-support/trechos-rota-cinematica.mjs'
 import fs from 'node:fs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 
@@ -138,7 +139,7 @@ const v = trava.vizinhaDoElenco(1, ['the young girl'], cenas4, [...stillsYoubykh
 checa('a6 com vizinha do mesmo elenco a cena usa o still aprovado mais próximo (vizinha)', v && v.indice === 3 && v.url === 'https://f.invalid/s4-menina.png')
 checa('a7 empate de distância = a cena anterior', trava.vizinhaDoElenco(1, ['a'], [{ indice: 0, nomes: ['a'] }, { indice: 1, nomes: ['a'] }, { indice: 2, nomes: ['a'] }], ['u0', null, 'u2']).indice === 0)
 checa('a8 garantirFichasNoPrompt é idempotente', trava.garantirFichasNoPrompt(cena2ComFicha, [meninaA]) === cena2ComFicha)
-const rota = rd('app/api/generate-video-cinematic/route.ts')
+const rota = trechosDaRota(rd('app/api/generate-video-cinematic/route.ts'))
 const pos = (s) => rota.indexOf(s)
 checa('a9 a rota decide a 2ª tentativa pelo plano (prazo do lote − agora) e usa a janela/retomar dele', rota.includes('planoDaRetentativa(r, prazoP - Date.now())') && rota.includes('pollWindowMs: planoR.janelaMs, fichas: fichasDaCena(c), retomar: planoR.retomar') && rota.includes("referenciaP[c.indice] = 'retry_ok'") && !rota.includes('MOTIVOS_QUE_REFAZEM'))
 checa('a9b o juiz que escolhe o texto puro marca a cena texto_ficha (o portão a refaz primeiro)', pos("if (semFolha.url && semFolha.escolha === 'sem_folha') referenciaP[c.indice] = 'texto_ficha'") > 0 && pos("if (semFolha.url && semFolha.escolha === 'sem_folha') referenciaP[c.indice] = 'texto_ficha'") < pos("if (semFolha.url && semFolha.escolha === 'sem_folha') stillsP[c.indice] = semFolha.url"))

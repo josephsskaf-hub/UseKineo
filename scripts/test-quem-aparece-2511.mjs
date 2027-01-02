@@ -52,7 +52,7 @@ async function rodarTrecho(route, mods, { email, filme, conteudo = null, status 
     classicScenePrompts, scenes, console: { log() {}, warn() {} }, generationId: 'g', ORDEM_DO_PROTAGONISTA: f15.ORDEM_DO_PROTAGONISTA, cenasDoElenco: pa.cenasDoElenco,
     quemApareceLigado: q?.quemApareceLigado, QUEM_APARECE_2511: q?.QUEM_APARECE_2511, user: { email }, qualidadeHerdada: null, verbatim: true, parsedScript: { hasMarkers: true },
     lerQuemAparece: q ? (e, pl) => q.lerQuemAparece(e, pl, { apiKey: 'k', fetchImpl, timeoutMs: 20 }) : undefined, presencaDe2511: q?.presencaDe, pisoDaPresenca: q?.pisoDaPresenca, citadosPeloNome: q?.citadosPeloNome }
-  const fatia = trecho(route, '    const elencoDoAjuste = elencoFilme15 && ', '    if (personagemCenas && protagonista15 && elencoFilme15)')
+  const fatia = trecho(route, '  const elencoDoAjuste = elencoFilme15 && ', '  if (personagemCenas && protagonista15 && elencoFilme15)')
   const temLeitura = fatia.includes('chamadaQuemAparece2511')
   const corpo = ts.transpile('return (async () => {\n' + fatia + `\nreturn { prompts: classicScenePrompts, forcadas: protagonista15 ? protagonista15.forcadas : null, cenas: personagemCenas ? personagemCenas.cenas : null, presenca: ${temLeitura ? 'presenca2511' : 'null'}, mudou: ${temLeitura ? 'mudou2511' : '[]'}, chamada: ${temLeitura ? 'chamadaQuemAparece2511' : 'null'}, piso: ${temLeitura ? 'pisoQuemAparece2511' : 'null'} } })()`, { target: ts.ScriptTarget.ES2022 })
   const r = await Function(...Object.keys(escopo), corpo)(...Object.values(escopo))

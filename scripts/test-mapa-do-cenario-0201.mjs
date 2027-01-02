@@ -3,7 +3,8 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 import { salaHistoria } from './test-support/sala-historia-3112.mjs'
-import { pedirFilme, bancoFalso, ENV_FALSO } from './test-support/rota-do-filme-2412.mjs'
+import { bancoFalso, ENV_FALSO } from './test-support/rota-do-filme-2412.mjs'
+import { ideia, ceia, gato, filmarCeia } from './test-support/ceia-0201.mjs'
 
 const globals = { AbortController, AbortSignal, setTimeout, clearTimeout }
 const load = createOfflineLoader({globals})
@@ -12,21 +13,6 @@ const historia = load('lib/historia3112.ts')
 const mapa = {...historia,...load(modulo)}
 const autor = load('lib/cinematic/cenaDoRoteirista3112.ts')
 const casa = load('lib/internalAccounts.ts').INTERNAL_EXACT_EMAILS[0]
-const ideia = 'A gray tabby jumps onto the dinner table, steals a ham and races between the chairs with the whole family chasing the cat.'
-const ceia = {
-  start:'One small gray tabby cat faces the near edge of the table, paws on the floor',
-  props:['one rectangular dining table in the middle', 'one white platter at the near edge', 'one glazed ham on the platter', 'four chairs around the table'],
-  present:'the family seated at the table',counts:'exactly one cat and exactly one ham',
-  states:['','the white platter stays empty. The only ham stays in the cat’s mouth',''],changes:[]
-}
-const gato = {kind:'story',why:'The cat wants dinner first.',given:ideia,object:'ham',arrival:'none',pose:'moving',
-  place:'in the dining room under a warm lamp',
-  s1:'The small gray tabby cat jumps onto the same dining table',
-  s2:'The same cat lifts the whole ham off the white platter with its teeth',
-  s3:'The same cat runs between the same chairs carrying the ham as the family gives chase',
-  l1:'Our cat never used to join us at the table until tonight.',
-  l2:'We blinked just once and the whole ham was gone before we could eat.',
-  l3:'Now we all have to catch our dinner before the cat gets away.',map:ceia}
 const provas = [
   ['workshop','clockmaker','brass key','workbench','box','locks the box'],
   ['kitchen','baker','wooden spoon','counter','pot','stirs the soup'],
@@ -160,30 +146,8 @@ const conjunta=await escritor(publico)({historia_3112:undefined},{user:cliente})
 semTexto(conjunta)
 assert.ok(pedidos(conjunta).length && pedidos(conjunta).every(p=>p.messages[0].content.includes('self-contained picture')&&p.messages[0].content.includes('personal account is a story')))
 async function filmar(falhar=false,source,obra=escrita) {
-  const fotos = new Map()
-  const leitura = { set_read:[
-    [0,1,'rectangular dining table','right',4,'ok'],[1,1,'white platter','on',0,'ok'],
-    [2,1,'glazed ham','on',1,'ok'],[3,4,'chairs','beside',0,'ok'],
-    [4,1,'small gray tabby cat','frame_left',-1,'ok'],[5,1,'family','behind',0,'ok']
-  ],set_extra:['one bowl on the left'],set_at:[],set_skip:[] }
-  const r=await pedirFilme({arquivos,source,email:source?cliente.email:casa,perfil:{plan:'creator',has_paid:true,video_credits:400,trial_status:null},
-    tabelas:{events:[{name:'script_proof_2212',user_id:id,metadata:obra.prova}]},
-    script:obra.res.body.script,idea:ideia,segundosDaVoz:14,
-    corpo:{script_mode:'verbatim',voice_mode:'narrator',dialogue_or_ask:false,dialogue_idea:null,look:'photoreal',look_source:'create_film',...(source?{}:{historia_3112:true})},
-    redeAntes:async url=>{
-      if (!url.includes('/requests/') || url.endsWith('/status')) return null
-      if(falhar==='sem-url'||falhar && url.includes('qwen-image'))return Response.json({images:[]})
-      if(!fotos.has(url)) fotos.set(url,'https://v3.fal.media/files/'+(url.includes('qwen-image')?'qwen':'flux')+fotos.size+'.jpg')
-      return Response.json({images:[{url:fotos.get(url),width:720,height:1280}]})
-    },
-    iaAntes:(t,p)=>{
-      if(t.includes('fal.media/files/'))return JSON.stringify({verdict:'PASS',issues:[],reason:'clear',score:95,...leitura})
-      if(p.response_format?.json_schema?.name==='abertura_3112') return '{"main":"The small gray tabby cat","kind":"animal","gender":"unknown"}'
-      if(/return its CAST/.test(t)) return '{"protagonist":null,"supporting":[],"places_and_orgs":[]}'
-      if(/props master of a short film/.test(t)) return '{"object":null}'
-      if(/continuity supervisor/.test(t)) return '{"scenes":[]}'
-      if(/You are the casting director/.test(t)) return '{"characters":[]}'
-    }})
+  const r=await filmarCeia({arquivos,source,email:source?cliente.email:casa,perfil:{plan:'creator',has_paid:true,video_credits:400,trial_status:null},
+    id,obra,falhar,corpo:source?{}:{historia_3112:true,motor_0201:'gemini'}})
   assert.equal(r.status,200,JSON.stringify(r.json).slice(0,300))
   const enviado=re=>r.pedidos.filter(x=>re.test(x.url)&&!x.url.includes('/requests/')).map(x=>typeof x.corpo==='string'?JSON.parse(x.corpo):x.corpo)
   const q=enviado(/qwen-image-3.5\/text-to-image/)

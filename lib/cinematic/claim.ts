@@ -1153,6 +1153,24 @@ function geminiDoClaim2511(current: CinematicClaim, geminiRequestId: string): Re
 }
 // A autoridade lida ANTES da consulta é a condição da gravação. Nenhum
 // resultado de uma consulta atrasada pode reabrir a disputa ou mudar o vencedor.
+export async function mudarMotor0201(a: { db: SupabaseClient; secret: string; userId: string; generationId: string; claim: CinematicClaim },
+  marker: Record<string, unknown>, mudanca: { job?: { requestId: string; model: string }; url?: string; entrada?: unknown } = {}): Promise<CinematicClaimMutation> {
+  const c = a.claim, { job, url } = mudanca
+  const erro = { ok: false as const, error: 'invalid film transition' }
+  if (c.userId !== a.userId || c.generationId !== a.generationId || c.status !== 'settled' || c.falRequestIds.length !== 1 ||
+      c.authorizedCompletedUrls.some(Boolean) || !(c.response?.kling4_trial as { motor_0201?: unknown })?.motor_0201 ||
+      !validCompletedUrl(url ?? null) || (job && (!validRequestId(job.requestId) || !MODELOS_GEMINI_DO_GRATIS.includes(job.model)))) return erro
+  const falRequestIds = job ? [job.requestId] : c.falRequestIds
+  const falModels = job ? [job.model] : c.falModels
+  const response = normalizeResponse({ ...c.response, kling4_trial: marker, ...(job && { scene_fal_inputs: [mudanca.entrada] }),
+    fal_request_ids: falRequestIds, fal_model: falModels[0], ...(Array.isArray(c.response?.fal_models) && { fal_models: falModels }) })
+  if (!response) return erro
+  const next = withSignature(a.secret, { ...c, response, responseHash: cinematicValueHash(response), falRequestIds, falModels,
+    authorizedCompletedUrls: [url ?? null] })
+  if (!validResponseBinding(next)) return erro
+  return updateClaim({ db: a.db, secret: a.secret, previous: c, next })
+}
+
 export async function transicaoMotor2912(args: {
   db: SupabaseClient; secret: string; userId: string; generationId: string; claim: CinematicClaim
 }, motor: import('./motorCaiu2912').Motor2912, mudanca: { omni?: string; url?: string; reserva?: string; custoRascunho?: number } = {}): Promise<CinematicClaimMutation> {

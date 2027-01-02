@@ -373,9 +373,9 @@ async function suite(over = {}) {
   no(/debitVideoCredits|debit\(/.test(read(A)) || /debitVideoCredits/.test(read(M)), 'R10 a queda não debita')
   no(/contaDaCasaExata|geminiNaEsteiraLigado|isDryRunAccount|isInternalEmail|\.email\b/.test(over[A] ?? read(A)), 'R15 [25/11, para todos] o acompanhamento, a queda e o selo não olham quem é a conta: as travas de dinheiro valem igual para o cliente')
   { const compose = over[COMPOSE] ?? read(COMPOSE), asy = over[A] ?? read(A)
-    const depois = (txt, antes, linha) => { const i = txt.indexOf(antes); return i >= 0 && txt.indexOf(linha, i) > i && txt.indexOf(linha, i) - i < antes.length + 40 }
-    no(!depois(rota, '          country: marker.country, engineUsed: trialEngine, costUsd: marker.cost_usd })\n', "        if (typeof gravarSeloDoFilmeGratis2511 === 'function') await gravarSeloDoFilmeGratis2511(cinematicAdmin, { jobId: generationId, userId: user.id, marker })"), 'R12 o nascimento regrava o selo logo depois do razão')
-    no(!depois(compose, '        country: marker.country, engineUsed: trialEngine, costUsd: marker.cost_usd })\n', "      if (typeof gravarSeloDoFilmeGratis2511 === 'function') await gravarSeloDoFilmeGratis2511(composeAdmin, { jobId: generationId, userId: authenticatedUserId, marker })"), 'R13 o compose regrava o selo logo depois do razão')
+    const depois = (txt, antes, linha) => txt.includes(antes + linha)
+    no(!depois(rota, '        await recordKling4TrialFilm(cinematicAdmin, { jobId: generationId, userId: user.id,\n          country: marker.country, engineUsed: trialEngine, costUsd: (marker as { reserva_usd_0201?: number }).reserva_usd_0201 ?? marker.cost_usd })\n', "        if (typeof gravarSeloDoFilmeGratis2511 === 'function') await gravarSeloDoFilmeGratis2511(cinematicAdmin, { jobId: generationId, userId: user.id, marker })"), 'R12 o nascimento regrava o selo logo depois do razão')
+    no(!depois(compose, '      await recordKling4TrialFilm(composeAdmin, { jobId: generationId, userId: authenticatedUserId,\n        country: marker.country, engineUsed: trialEngine, costUsd: (marker as { reserva_usd_0201?: number }).reserva_usd_0201 ?? marker.cost_usd })\n', "      if (typeof gravarSeloDoFilmeGratis2511 === 'function') await gravarSeloDoFilmeGratis2511(composeAdmin, { jobId: generationId, userId: authenticatedUserId, marker })"), 'R13 o compose regrava o selo logo depois do razão')
     no(!asy.includes('    if (t?.ok) { await gravarSeloDoFilmeGratis2511(args.db, { jobId: args.generationId, userId: args.userId, marker: t.claim.response?.kling4_trial }); return { kind: \'pending\', claim: t.claim } }'), 'R14 a queda regrava o selo (Kling 4.0 com os dois custos)') }
   // o selo: o modelo que entregou
   try {
@@ -445,7 +445,7 @@ const MUTANTES = [
   [B, "engine_used: 'omni', motor_do_clipe: 'gemini_omni_flash'", "engine_used: 'kling4', motor_do_clipe: 'gemini_omni_flash'"],
   [B, "cost_usd: est, cost_basis: 'estimado_gemini_sem_tokens'", "cost_usd: m.cost_usd, cost_basis: 'estimado_gemini_sem_tokens'"],
   [B, "gemini_cobrado: recusaNoEnvio ? 'nao' : 'possivel'", "gemini_cobrado: 'possivel'"],
-  [B, "    if (atual.engine_used !== 'kling4' && atual.engine_used !== 'omni') return null", ''],
+  [B, "    if (atual.engine_used !== 'kling4' && atual.engine_used !== 'omni' && !(direto0201(anterior) && atual.engine_used === anterior)) return null", ''],
   [B, '    if (!novo || JSON.stringify(novo) === JSON.stringify(atual)) return !!novo\n', '    if (!novo) return false\n'],
   [B, "(m.motor_do_clipe !== 'gemini_omni_flash' && m.reserva_de !== 'gemini_omni_flash') || ", ''],
   [B, 'engine_used: motor, cost_usd: custoDoMotor,', 'engine_used: motor, cost_usd: atual.cost_usd ?? null,'],

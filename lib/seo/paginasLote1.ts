@@ -29,7 +29,7 @@ import { publicFreeFirstFilmOfferSentence, TRIAL_FREE_FILM_SECONDS } from '@/lib
 import { TRIAL_FREE_FILM_CREDITS, videosPerMonth, creditCostForDuration } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import { APPROVED_HOME_VIDEOS_REAL_0812 } from '@/lib/homeVideoCuration'
 import { GEMINI_OMNI_NOME_PUBLICO_2511 as OMNI } from '@/lib/cinematic/geminiNaEsteiraChave2511'
-import { FREE_FILM_ALL_GEMINI } from '@/lib/freeFilmEngine'
+import { FREE_FILM_ALL_GEMINI, FIRST_FILM_ENGINE_0201 } from '@/lib/freeFilmEngine'
 import { FREE_FILM_ENGINE_NAME } from '@/lib/freeFilmEngine' // KINEO-LLMS-K4-2910
 import { FREE_ENTRY_COUNTRY_CLAUSE_MIRROR } from '@/lib/entryPolicy'
 import { STARTER_PRICE, STUDIO_PRICE, STUDIO_HOLLYWOOD_FILMS } from '@/lib/marketingPrice'
@@ -45,7 +45,7 @@ const CREATOR_FILMS = creatorSeedanceFilms()
 const FREE_S = TRIAL_FREE_FILM_SECONDS
 const filmLengths = new Intl.ListFormat('en', { type: 'disjunction' }).format(STANDARD_DURATIONS.map(String))
 const cartoonEpisodeCredits = creditCostForDuration('cinematic_ai', true, 35)
-const FIRST_ENGINE = FREE_FILM_ALL_GEMINI ? ' on ' + OMNI : ''
+const FIRST_ENGINE = FREE_FILM_ALL_GEMINI ? ' on ' + FIRST_FILM_ENGINE_0201 : ''
 const WHERE = FREE_ENTRY_COUNTRY_CLAUSE_MIRROR
 const WHERE_ES = FREE_ENTRY_COUNTRY_CLAUSE_MIRROR ? ' en los países habilitados' : ''
 const CREATOR_DEAL = PRICE.firstMonth

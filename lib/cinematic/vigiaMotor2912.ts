@@ -19,7 +19,7 @@ export async function vigiaMotor2912(args: Parameters<typeof loadVerifiedCinemat
     const m = claim.response?.kling4_trial as Record<string, unknown> | undefined
     const corte = (m?.motor_2912 as { rascunho_0101?: { pronto?: number; fim?: number } })?.rascunho_0101
     if (corte?.fim && claim.status === 'settled') return (await import('./rascunho0101')).retomar0101(args)
-    if (claim.status !== 'settled' || !m?.motor_2912 || m.motor_do_clipe !== 'gemini_omni_flash' ||
+    if (claim.status !== 'settled' || !m?.motor_2912 || (!m.motor_0201 && m.motor_do_clipe !== 'gemini_omni_flash') ||
         claim.authorizedCompletedUrls.some(Boolean) || m.fallback_started) return
     const r = await advanceKling4TrialStatus({ ...args, claim })
     if (corte) {

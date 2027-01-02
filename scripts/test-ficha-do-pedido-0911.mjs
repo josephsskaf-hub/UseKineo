@@ -22,6 +22,7 @@
 //   (M) mutantes: cada estrago no conserto é pego por esta mesma bateria;
 //   (R) recibo exato: desfazer os trechos devolve a base.
 // Rodar: node scripts/test-ficha-do-pedido-0911.mjs
+import { trechosDaRota } from './test-support/trechos-rota-cinematica.mjs'
 import fs from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
@@ -32,7 +33,7 @@ const ROTA = 'app/api/generate-video-cinematic/route.ts'
 const LEITOR = 'lib/cinematic/fichaDoPedido.ts'
 const BASE = '6e6afd0c52b57cb543840ae21c85966050617a06' // origin/main em que este conserto nasceu
 const lf = (t) => String(t).replace(/\r\n/g, '\n')
-const R = lf(fs.readFileSync(ROTA, 'utf8'))
+const R = trechosDaRota(lf(fs.readFileSync(ROTA, 'utf8')))
 const FONTE = lf(fs.readFileSync(LEITOR, 'utf8'))
 let ok = 0, falhas = 0
 const checa = (n, c, extra = '') => { if (c) { ok++; console.log('  ok  ' + n) } else { falhas++; console.log('  FALHA ' + n + (extra ? ' — ' + extra : '')) } }

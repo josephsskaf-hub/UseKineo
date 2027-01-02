@@ -9,6 +9,7 @@
 //   (C) o texto que vai ao Kling 4 (promptDaCenaKling4) leva o atributo nos 3 planos;
 //   (D) a rota chama a camada antes das imagens-chave, diz se o pedido é a ideia e grava a conferência no evento;
 //   (M) mutantes ficam vermelhos.
+import { trechosDaRota } from './test-support/trechos-rota-cinematica.mjs'
 import fs from 'node:fs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 
@@ -82,7 +83,7 @@ function provas(L) {
 
 const base = provas(carrega())
 checa(`A, N, B e C verdes${base.length ? ': ' + base.join(' · ') : ''}`, base.length === 0)
-const rota = lf(fs.readFileSync('app/api/generate-video-cinematic/route.ts', 'utf8'))
+const rota = trechosDaRota(lf(fs.readFileSync('app/api/generate-video-cinematic/route.ts', 'utf8')))
 const iCamada = rota.indexOf("atributosEmTodoPlano(classicScenePrompts, pedidoDoCliente, { ehIdeia: typeof body.original_idea === 'string' && body.original_idea.trim().length > 0 })")
 const iFicha = rota.indexOf('if (kling4TrialCandidate && fichaAntesDoRenderLigada() && !qualidadeHerdada) {')
 const iStills = rota.indexOf('const sceneStills: (string | null)[] = new Array(scenes.length).fill(null)')

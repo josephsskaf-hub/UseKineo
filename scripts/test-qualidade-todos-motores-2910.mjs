@@ -1,4 +1,5 @@
 // KINEO-QUALIDADE-TODOS-MOTORES-2910 — runtime das fontes reais + ligações de todos os caminhos; sem rede ou fornecedor.
+import { trechosDaRota } from './test-support/trechos-rota-cinematica.mjs'
 import assert from 'node:assert/strict'
 import { readFileSync, existsSync } from 'node:fs'
 import { dirname, join, posix } from 'node:path'
@@ -32,7 +33,7 @@ async function test(name, run) {
   try { await run(); passed++; console.log(`ok ${name}`) } catch (error) { failures.push(name); console.error(`FAIL ${name}: ${String(error.message).slice(0, 1200)}`) }
 }
 const copy = (x) => JSON.parse(JSON.stringify(x))
-const route = read('app/api/generate-video-cinematic/route.ts')
+const route = trechosDaRota(read('app/api/generate-video-cinematic/route.ts'))
 const Q = load('lib/cinematic/filmQuality.ts')
 const style = load('lib/cinematic/sceneStyle.ts').deriveStyleAnchor('stylized 3D animated film')
 const falas = ['This robot had one day left to live… and one final gift to give.',
@@ -224,7 +225,9 @@ await test('versão completa: falas expandidas usam imagens originais nos payloa
   runQualityReferenceChecks()
   assert.match(route, /approvedStillUrl: ancoraHerdadaDaCena\(qualidadeHerdada/)
   assert.match(route, /const inheritedUrl = ancoraHerdadaDaCena\(qualidadeHerdada, scenes\[idx\]\.voiceover/)
-  assert.match(route, /const url = inheritedUrl \?\? await generateCinematicSceneStill\(/)
+  assert.match(route, /const primeira0201 = .*&& !ancoraHerdadaDaCena\(qualidadeHerdada, scenes\[0\]\.voiceover/)
+  assert.match(route, /const inicial0201 = idx === 0 && typeof primeira0201 !== 'undefined' && primeira0201/)
+  assert.match(route, /const url = inicial0201 \? await inicial0201 : inheritedUrl \?\? await generateCinematicSceneStill\(/)
   assert.match(route, /generated: !inheritedUrl/)
 })
 await test('conector Claude/ChatGPT compartilha o endpoint de filmes', () => {

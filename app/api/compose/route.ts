@@ -925,14 +925,14 @@ async function submitCompose(req: NextRequest, sendPreview?: import('@/lib/previ
     if (falaPedida2611 && !faladoPrevisto2611 && typeof semRotulosDaFala2611 === 'function') voiceoverScript = semRotulosDaFala2611(voiceoverScript) || voiceoverScript
     const trialEngine = kling4TrialEngineFromClaim(cinematicBirthClaim?.response)
     if (trialEngine !== null) {
-      aspectRequested = '9:16'
+      aspectRequested = cinematicBirthClaim?.response?.aspect === '16:9' ? '16:9' : '9:16'
       // Recovery can reach compose without replaying birth; restore its one-per-film event too.
       const marker = cinematicBirthClaim!.response!.kling4_trial as { country?: string | null; cost_usd: number }
       const porta0212 = (marker as { porta_0212?: unknown }).porta_0212 // KINEO-FILME-15S-SEM-H3-0212 — o filme padrão de 15 s na esteira do grátis: nada no razão do grátis; o evento próprio
       if (typeof porta0212 === 'string') await gravarSeloDoFilme15s0212(composeAdmin, { userId: authenticatedUserId, generationId, metadata: seloDoFilme15s0212(marker as unknown as Record<string, unknown>, cinematicBirthClaim!.falModels ?? [], { generationId, porta: porta0212 }) }) // KINEO-FILME-15S-SEM-H3-0212
       else { // KINEO-FILME-15S-SEM-H3-0212 — o grátis de sempre, byte a byte
       await recordKling4TrialFilm(composeAdmin, { jobId: generationId, userId: authenticatedUserId,
-        country: marker.country, engineUsed: trialEngine, costUsd: marker.cost_usd })
+        country: marker.country, engineUsed: trialEngine, costUsd: (marker as { reserva_usd_0201?: number }).reserva_usd_0201 ?? marker.cost_usd })
       if (typeof gravarSeloDoFilmeGratis2511 === 'function') await gravarSeloDoFilmeGratis2511(composeAdmin, { jobId: generationId, userId: authenticatedUserId, marker }) // KINEO-GEMINI-NA-ESTEIRA-2511 [revisora 25/11, conserto 1]
       } // KINEO-FILME-15S-SEM-H3-0212
     }
@@ -3103,7 +3103,7 @@ async function submitCompose(req: NextRequest, sendPreview?: import('@/lib/previ
       (await import('@/lib/espera3112')).esperaAtiva3112(contaDaCasaExata(user.email))
     let approved: { veredito: string; ms: number; usd: number } | null = null
     if (early && previewClip && sendPreview) {
-      const seconds = kling4TrialClipSecondsFromClaim(cinematicBirthClaim?.response)
+      const seconds = Math.max(15, kling4TrialClipSecondsFromClaim(cinematicBirthClaim?.response))
       const { earlyCheck3112 } = await import('@/lib/preview3112')
       const { renderOutputSpecFor } = await import('@/lib/renderProfile')
       const { aspectSpec } = await import('@/lib/aspect')
@@ -3121,7 +3121,7 @@ async function submitCompose(req: NextRequest, sendPreview?: import('@/lib/previ
     }
     const previewCheck = previewClip && !early ? (async () => {
       const started = Date.now()
-      const seconds = kling4TrialClipSecondsFromClaim(cinematicBirthClaim?.response)
+      const seconds = Math.max(15, kling4TrialClipSecondsFromClaim(cinematicBirthClaim?.response))
       let timer: ReturnType<typeof setTimeout> | undefined
       try {
         const check = import('@/lib/safety/videoNudity').then(({ conferirNudezDoVideo, extrairQuadrosParaNudez }) =>

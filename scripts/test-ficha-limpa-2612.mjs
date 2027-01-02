@@ -1,4 +1,5 @@
 // KINEO-FICHA-LIMPA-2612 — a ficha de gente para na pessoa: sem a cena, sem papel que não é gente e, em filme de foto, sem palavra de desenho. Só frases nossas; nada sai para a rede.
+import { trechosDaRota } from './test-support/trechos-rota-cinematica.mjs'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
@@ -46,7 +47,7 @@ const suite = async (m) => {
   for (const x of ['Leo, a 45-year-old man', 'Leo, a boyish man', 'Leo, a 35-year-old woman wearing a baby blue coat', 'Leo, a baby-faced man', 'Leo, a man with a boy on his shoulders', 'Leo, a mother in a kid leather jacket', 'Leo, a 40-year-old boy band singer', 'Leo, a teenage girl']) assert.equal(crua(x, 'Leo', 'man'), x, x)
   assert.equal(F.promptDaFolha(ficha('Leo, a boy', 'Leo'), { lookPhrase: 'photorealistic' }).includes(REAL), false, 'o pedido do retrato é o de sempre')
   // 6. a rota: depois de todo leitor, antes do snapshot e do retrato; nunca na ficha herdada, na estrela, no desenho infantil nem no personagem do cliente
-  const rota = m && m[0] === ROTA ? ler(ROTA).split(m[1]).join(m[2]) : ler(ROTA), i = (x) => { const k = rota.indexOf(x); assert.ok(k > 0, 'rota: ' + x); return k }
+  const rota = trechosDaRota(m && m[0] === ROTA ? ler(ROTA).split(m[1]).join(m[2]) : ler(ROTA)), i = (x) => { const k = rota.indexOf(x); assert.ok(k > 0, 'rota: ' + x); return k }
   assert.ok(i('withOwnIdentity(personagemElenco.elenco, customLead)') < i('const limpo2612 = elencoLimpo2612(personagemElenco.elenco, { foto: filmeFotorreal(styleAnchor), pedido:') && i('const limpo2612 =') < i('qualitySnapshot = { version: FILM_QUALITY_VERSION'))
   i('if (!qualidadeHerdada && !customLead && !estrelaFicha && !desenhoInfantil.ativo && personagem.ativo && personagemElenco.elenco.length > 0) {\n      const limpo2612')
 }
@@ -55,7 +56,7 @@ const MUTANTES = [
   [LIMPA, 'if (!p || GENTE.test(p)) return false', 'if (!p) return false'], [LIMPA, 'if (aparenciaNaFrase0312(p)) return false', ''], [LIMPA, 'if (COISA_OU_LUGAR.has(n)) return true', ''], [LIMPA, 'return ESTADO.has(n) || ', 'return '], [LIMPA, 'PARTICIPIO.test(n) || ', ''], [LIMPA, "if (papel && papelNaoEGente2612(papel[2]))", 'if (papel)'],
   [LIMPA, "new RegExp(item, 'iu') }", "/x^/ }"], [LIMPA, ".filter((w) => dele.has(w.toLowerCase()))", '.filter(() => false)'], [LIMPA, 'a.foto ? semDesenho(junta, a.pedido) : junta', 'semDesenho(junta, a.pedido)'], [LIMPA, 'return fica ? m.replace(t, () => fica) : ', 'return '], [LIMPA, 'fica ? m.replace(t, () => fica) : ', 'fica ? m : '], [LIMPA, 'fica.length >= 2 && ', ''], [LIMPA, ".replace(/\\s+and\\s+eyes\\b(?=\\s*(?:[,;.]|$))/giu, '')", ''], [LIMPA, "f.tipo !== 'humano' || ", ''], [LIMPA, "(f.origem as string) === 'mitica' || ", ''],
   [FOLHA, '!NUNCA_QUALIFICA_2612.test(w) && ', ''], [FOLHA, " && (/^[A-Z]/.test(w) || !/s$/.test(w) || /(?:ous|less|ss|us)$/.test(w))", ''], [FOLHA, 'while (k + 1 < ws.length && SER_2612.test(ws[k + 1])) k++', ''], [FOLHA, "+ '\\\\b' + DEPOIS_DO_SER_2612, 'i').test(texto.slice(a.index))", "+ '\\\\b', 'i').test(texto.slice(a.index))"], [LIMPA, " && !semTraco.includes(CRIANCA_DE_VERDADE_2612)", ''], [LIMPA, 'a.foto && ehCrianca2612(', 'ehCrianca2612('], [FOLHA, 'if (n) return Number(n) <= 12', ''], [FOLHA, ".split(/,|;|\\s(?:with|wearing|in|holding|and|who|from)\\s/i)[0]", ''], 
-  [ROTA, 'if (!qualidadeHerdada && !customLead && !estrelaFicha && !desenhoInfantil.ativo && personagem.ativo && personagemElenco.elenco.length > 0) {\n      const limpo2612', 'if (personagemElenco.elenco.length > 0) {\n      const limpo2612'],
+  [ROTA, 'if (!qualidadeHerdada && !customLead && !estrelaFicha && !desenhoInfantil.ativo && personagem.ativo && personagemElenco.elenco.length > 0) {\n    const limpo2612', 'if (personagemElenco.elenco.length > 0) {\n    const limpo2612'],
 ]
 for (const m of MUTANTES) assert.equal(ler(m[0]).split(m[1]).length, 2, 'mutante sem alvo único: ' + m[1])
 await suite(); console.log('ok suíte')

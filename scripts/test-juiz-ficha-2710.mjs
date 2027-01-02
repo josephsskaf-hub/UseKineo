@@ -11,6 +11,7 @@
 //      a cena segue o texto puro; teto por filme, prazo, still que falha e julgamento ausente; custo ≤ 1 still por cena; metadado sem URL.
 //   D. ROTA — as linhas novas existem, na ordem certa, só acrescentam (nenhuma linha da base mudou) e nenhuma carrega marca de camada antiga.
 //   M. MUTANTES — cada regra fica vermelha quando quebrada (decisão, escolha, extração, origem, folha errada, rota).
+import { trechosDaRota } from './test-support/trechos-rota-cinematica.mjs'
 import { readFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -177,7 +178,7 @@ async function cenaCompleta({ respostas, flux = 'https://f/texto-1.jpg', restant
 }
 
 console.log('== D. a rota ==')
-const rota = rd(ROTA)
+const rota = trechosDaRota(rd(ROTA))
 const linhasMarcadas = rota.split('\n').filter((l) => l.includes(MARCA))
 {
   checa('D1 import do módulo novo com o selo da trava', rota.includes(`from '@/lib/cinematic/juizFicha' // ${MARCA} [TRAVA 8.2 — vai do fundador 27/10 "faz todos esses consertos de 1 a 6"]`))

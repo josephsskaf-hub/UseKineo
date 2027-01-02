@@ -1,6 +1,7 @@
 // KINEO-OMNI15-NOTA95-0812 — guardião offline + mutantes dos consertos do texto do Omni 15 s (um bloco por defeito do revisor).
 // Zero rede, zero banco, zero gasto. Os roteiros são os de filmes reais com nota baixa (film_review_notes, 7 dias até 08/12); o texto do plano
 // é reconstruído no formato do planejador (o banco não guarda o texto exato enviado ao motor). Normaliza CRLF.
+import { trechosDaRota } from './test-support/trechos-rota-cinematica.mjs'
 import fs from 'node:fs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 
@@ -294,7 +295,7 @@ function checagens(M, GEM, ROUTE_SRC, SP) {
   return falhas
 }
 
-const ROUTE_SRC = fs.readFileSync(ROUTE, 'utf8').replace(/\r\n/g, '\n')
+const ROUTE_SRC = trechosDaRota(fs.readFileSync(ROUTE, 'utf8'))
 const GEM = carrega(MOD_GEM)
 const SP = carrega('lib/scriptParser.ts')
 const original = checagens(carrega(MOD), GEM, ROUTE_SRC, SP)

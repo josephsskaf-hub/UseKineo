@@ -84,7 +84,7 @@ function prova(w, rota) {
     '"use strict"; return (async () => {' + js + '})()')(f.ensaioDaFala2611, f.vozPedida2511, body, async () => motor, {}, () => chaveGemini, 'internal', { email: 'casa@example.org' },
     () => true, 'internal', { language: 'en' }, () => false, '', { ativo: false }, planos.map((v) => ({ voiceover: v })), { elenco, casting: 'ajuste' }, rp.mentionsRealPerson, ['Maria', 'Thomas'])
   // ── B2 · (2) a troca da ficha na rota, executada: só no falado; fora dele, o mesmo elenco (byte a byte) ──
-  const i2 = rota.indexOf('    const descritos2611: string[] = []\n'), f2 = rota.indexOf('    // The founder may already have a subscription and previous films. Only opt this\n', i2)
+  const i2 = rota.indexOf('  const descritos2611: string[] = []\n'), f2 = rota.indexOf('  // The founder may already have a subscription and previous films. Only opt this\n', i2)
   assert.ok(i2 > 0 && f2 > i2 && f2 - i2 < 2500, 'B2 a troca está na rota, logo antes do retrato assinado (âncora)')
   assert.ok(rota.indexOf('    qualitySnapshot = { version: FILM_QUALITY_VERSION, sourceGenerationId: generationId, characters: personagemElenco.elenco,', f2) > f2, 'B2 o retrato assinado lê o elenco já trocado')
   const js2 = ts.transpileModule(rota.slice(i2, f2) + '\nreturn { descritos2611, personagemElenco, classicVisualPolicy }', { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText

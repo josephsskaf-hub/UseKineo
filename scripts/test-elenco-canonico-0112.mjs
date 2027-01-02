@@ -9,13 +9,14 @@
 // Mostra o plano ANTES e DEPOIS (com IMPRIME=1, imprime os planos inteiros) e prova: negativos (não funde 2 pessoas de verdade, "banana seller"
 // num filme real é gente, diorama com gente não vira "sem gente"), idempotência, interruptor, a fiação dos 4 ganchos na rota e MUTANTES que
 // deixam cada regra vermelha.
+import { trechosDaRota } from './test-support/trechos-rota-cinematica.mjs'
 import fs from 'node:fs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 
 const lf = (t) => String(t).replace(/\r\n/g, '\n')
 const MOD = 'lib/cinematic/elencoCanonico0112.ts'
 const ROTA = 'app/api/generate-video-cinematic/route.ts'
-const rotaReal = lf(fs.readFileSync(ROTA, 'utf8'))
+const rotaReal = trechosDaRota(lf(fs.readFileSync(ROTA, 'utf8')))
 const imprime = process.env.IMPRIME === '1'
 const carrega = (mutar = null) => createOfflineLoader({ globals: {}, source: (rel, text) => (mutar && rel.replace(/\\/g, '/').endsWith(MOD) ? mutar(text) : text) })(MOD)
 const troca = (src, de, para) => { if (!src.includes(de)) throw new Error('mutante: trecho ausente — ' + de.slice(0, 80)); return src.replace(de, para) }

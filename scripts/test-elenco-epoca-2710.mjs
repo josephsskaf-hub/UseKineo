@@ -8,6 +8,7 @@
 //   F. narração moderna em inglês sem nome, sem ano, sem falso amigo: prompts byte a byte; resolução 1080×1920 e "1950 dollars" não são ano; época mista (1985 + 2024) não trava.
 //   G. a rota liga tudo no lugar certo (depois da ordem do protagonista, antes da moderação) e a diretriz chega ao escritor/descritor.
 //   H. mutantes: sem a tabela da década, sem o guarda da geleia, sem a inserção do elenco, sem a chamada na rota → o guardião tem de ficar vermelho.
+import { trechosDaRota } from './test-support/trechos-rota-cinematica.mjs'
 import { readFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -159,7 +160,7 @@ console.log('== F. nada a fazer = byte a byte ==')
 
 console.log('== G. a rota e a diretriz ==')
 {
-  const rota = rd('app/api/generate-video-cinematic/route.ts')
+  const rota = trechosDaRota(rd('app/api/generate-video-cinematic/route.ts'))
   const policy = rd('lib/cinematic/visualPromptPolicy.ts')
   checa('G1 a rota usa a camada comum, que importa e executa aplicarElencoEEpoca', /prepararQualidadeDoFilme/.test(rota) && /import \{ aplicarElencoEEpoca, type ModoVisualDoElenco \} from '@\/lib\/cinematic\/elencoEpoca'/.test(rd('lib/cinematic/filmQuality.ts')) && /const cast = aplicarElencoEEpoca\(\{ \.\.\.args, prompts: withRoom(?:, \.\.\.\(FICHA_DO_AUTOR_MANDA_1411 === 'all' \? \{ fichasDoAutor: .+? \} : \{\}\))? \}\)/.test(rd('lib/cinematic/filmQuality.ts'))) /* reancorado (KINEO-FICHA-DO-AUTOR-MANDA-1411): a mesma chamada, que pode levar as fichas do autor */ // KINEO-QUALIDADE-TODOS-MOTORES-2910
   const chamada = rota.indexOf('prepararQualidadeDoFilme({ prompts: classicScenePrompts') // KINEO-QUALIDADE-TODOS-MOTORES-2910 — o elenco agora é executado dentro do contrato comum.

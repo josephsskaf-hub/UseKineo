@@ -110,7 +110,7 @@ function build(S, st) {
   const lib = modulo(S.lib)
   const eventos = []
   const teto = modulo(FIXO.teto)
-  const budget = modulo(FIXO.budget)
+  const budget = modulo(FIXO.budget, { './cinematic/motorPadrao0201': createOfflineLoader()('lib/cinematic/motorPadrao0201.ts') })
   const server = modulo(S.server, {
     '@/lib/kling4GratisNovaTentativa1412': lib,
     '@/lib/kling4GratisTeto': teto,
@@ -361,7 +361,7 @@ async function suite(S) {
   const iCap = R.indexOf('const passouNaTrava1412 = kling4TrialCandidate')
   const iTeto = R.indexOf('kling4TrialCandidate = await kling4GratisDentroDoTeto(')
   const iNova = R.indexOf("if (!kling4TrialCandidate && passouNaTrava1412 && !retomadaSemH3_1012 && typeof novaTentativaDoGratis1412 === 'function')")
-  const i916 = R.indexOf("if (kling4TrialCandidate) aspectRequested = '9:16'", iTeto)
+  const i916 = R.indexOf("if (kling4TrialCandidate && !museLargo0201) aspectRequested = '9:16'", iTeto)
   t(iTrava > 0 && iTrava < iCap && iCap < iTeto && iTeto < iNova && iNova < i916, 'F1 ordem na rota: trava → captura → teto → nova tentativa → proporção 9:16')
   t(R.includes("import { novaTentativaDoGratis1412, reservarNovaTentativaDoGratis1412 } from '@/lib/kling4GratisNovaTentativa1412Server'") && (R.match(/novaTentativaDoGratis1412\(/g) || []).length === 1 && (R.match(/reservarNovaTentativaDoGratis1412\(/g) || []).length === 1, 'F2 as duas funções importadas e chamadas uma vez cada')
   t((R.match(/kling4GratisDentroDoTeto/g) || []).length === 2, 'F3 o teto de 24 h continua chamado uma vez (nada foi tirado)')
