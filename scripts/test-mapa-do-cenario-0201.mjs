@@ -1,0 +1,247 @@
+// node scripts/test-mapa-do-cenario-0201.mjs
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
+import { salaHistoria } from './test-support/sala-historia-3112.mjs'
+import { pedirFilme } from './test-support/rota-do-filme-2412.mjs'
+
+const globals = { AbortController, AbortSignal, setTimeout, clearTimeout }
+const load = createOfflineLoader({globals})
+const modulo = 'lib/mapaDoCenario0201.ts'
+const historia = load('lib/historia3112.ts')
+const mapa = {...historia,...load(modulo)}
+const autor = load('lib/cinematic/cenaDoRoteirista3112.ts')
+const casa = load('lib/internalAccounts.ts').INTERNAL_EXACT_EMAILS[0]
+const ideia = 'A gray tabby jumps onto the dinner table, steals a ham and races between the chairs with the whole family chasing the cat.'
+const ceia = {
+  start:'One small gray tabby cat faces the near edge of the table, paws on the floor',
+  props:['one rectangular dining table in the middle', 'one white platter at the near edge', 'one glazed ham on the platter', 'four chairs around the table'],
+  present:'the family seated at the table',counts:'exactly one cat and exactly one ham',
+  states:['','the white platter stays empty. The only ham stays in the cat’s mouth',''],changes:[]
+}
+const gato = {kind:'story',why:'The cat wants dinner first.',given:ideia,object:'ham',arrival:'none',pose:'moving',
+  place:'in the dining room under a warm lamp',
+  s1:'The small gray tabby cat jumps onto the same dining table',
+  s2:'The same cat lifts the whole ham off the white platter with its teeth',
+  s3:'The same cat runs between the same chairs carrying the ham as the family gives chase',
+  l1:'Our cat never used to join us at the table until tonight.',
+  l2:'We blinked just once and the whole ham was gone before we could eat.',
+  l3:'Now we all have to catch our dinner before the cat gets away.',map:ceia}
+const provas = [
+  ['workshop','clockmaker','brass key','workbench','box','locks the box'],
+  ['kitchen','baker','wooden spoon','counter','pot','stirs the soup'],
+  ['beach','surfer','shell','towel','pail','fills the pail'],
+  ['clinic','doctor','pen','desk','tray','signs the form'],
+  ['garage','mechanic','wrench','stool','cart','fixes the wheel'],
+  ['campsite','hiker','mug','log','crate','pours tea'],
+  ['bus','driver','ticket','seat','basket','sorts the tickets'],
+  ['store','clerk','ring','shelf','case','closes the case'],
+  ['yard','gardener','spade','bench','shed','shuts the door']
+]
+const roteiro = d=>[1,2,3].map(i=>({voiceover:d['l'+i],pexelsQuery:d['s'+i]+', '+d.place}))
+const historias = [gato,...provas.map(([onde,quem,o,de,para,fim])=>({
+  place:'in the '+onde+' with warm light from the left',
+  s1:'The '+quem+' in a red shirt reaches for the '+o+' on the '+de,
+  s2:'The same '+quem+' picks up the '+o+' and sets the '+o+' on the '+para,
+  s3:'The '+quem+' turns back to the same '+para+' and '+fim,
+  map:{start:'The '+quem+' stands by the '+de,props:['one '+de+' on the left','one '+o+' on the '+de,'one '+para+' to the right'],
+    present:'',counts:'exactly one '+quem+' and exactly one '+o,states:['','the '+de+' is empty and the '+o+' stays on the '+para,''],changes:[]}
+}))]
+function verificar(h) {
+  for(const chave of [h.MAPA_DO_CENARIO_0201,h.FOTO_QWEN_0201]){
+    assert.equal(chave,'internal')
+    for(const a of [false,true]) for(const b of [false,true]) assert.equal(h.mapaAtivo0201(a,b,chave),a&&b)
+  }
+  assert.equal(h.mapaAtivo0201(true,true,'off'),false)
+  assert.equal(h.lerMapa0201({...ceia,props:Array.from({length:7},(_,i)=>String(i))}),undefined)
+  assert.equal(h.lerMapa0201({...ceia,states:['x']}),undefined)
+  assert.equal(h.lerMapa0201({...ceia,start:'[Pexels: new scene]'}),undefined)
+  assert.match(h.instrucaoMapa0201,/Exclude newcomers.*deliveries, gifts, magic/)
+  assert.ok(h.instrucaoMapa0201.includes('the same [name]'))
+  for(const d of historias){
+    const m = h.lerMapa0201(d.map)
+    const cena = autor.pistasDoRoteirista3112({segundos:15,classico:true,narrado:true},{hasMarkers:true,segments:roteiro(d)})
+    assert.ok(cena,d.place)
+    const texto = ['15-second vertical 9:16 film, 3 shots with hard cuts. The provided image is the first frame.',
+      ...cena.pistas.map((p,i)=>[0,4,9][i]+'-'+[4,9,15][i]+' s (shot '+(i+1)+', hard cut): Photoreal film. '+p+'.')].join('\n')
+    const sem = autor.umaTomada3112(texto,cena)
+    const com = h.montarMapa0201(sem,m)
+    assert.equal(autor.umaTomada3112(texto,cena,null,false,null,false,null,'',m),com)
+    const [cabeca,...linhas] = com.split('\n')
+    const foto = h.fotoMapa0201(m,d.place,'Watercolor')
+    for(const t of [m.start,...m.props,m.present]) assert.ok(cabeca.includes(t)&&foto.includes(t),t)
+    assert.ok(foto.includes('Watercolor') && !foto.includes(m.states[1]))
+    assert.ok(cabeca.includes(m.counts+' in the whole film')&&cabeca.includes('THE SET:')&&cabeca.includes('THE CAST ALREADY PRESENT:'))
+    assert.match(cabeca,/No object or piece of furniture ever appears, vanishes, fades, doubles, changes size or slides by itself\./)
+    assert.ok(linhas[1].includes(d.s2+'. STATE from now to the last frame: '+m.states[1]))
+    assert.ok(!linhas[0].includes('STATE')&&!linhas[2].includes('STATE')&&linhas[2].includes(d.s3))
+    assert.ok(com.length<4500)
+    assert.equal(h.montarMapa0201(sem),sem)
+    assert.equal(h.montarMapa0201('x'.repeat(4400)+sem,m),'x'.repeat(4400)+sem)
+    const novo = {...m,changes:[{part:3,start:'outside near the gate',props:['one silver latch'],present:''}]}
+    const corte = autor.umaTomada3112(texto,cena,null,false,null,'person',{lido:true,after:3,quantos:1,ages:true},'',novo)
+    assert.match(corte,/TWO continuous shots.*age or life stage/)
+    assert.equal(corte.indexOf('silver latch')>corte.indexOf('9-15 s: hard cut:'),true)
+    assert.ok(!h.fotoMapa0201(novo,d.place,'').includes('latch'))
+  }
+}
+verificar(mapa)
+for(const condicao of ['casa === true','ensaio']){
+  const h=createOfflineLoader({globals,source:(f,t)=>f==='lib/historia3112.ts'?t.replace('casa === true && ensaio',condicao):t})('lib/historia3112.ts')
+  assert.throws(()=>verificar({...mapa,...h}),assert.AssertionError)
+}
+const fonte=readFileSync(modulo,'utf8')
+for(const [de,para] of [
+
+  ['l.props.length <= 6','true'],['m.states.length !== 3','false'],
+  ['Exclude newcomers','Include newcomers'],['the same [name]','a [name]'],
+  ['...m.props, m.present, estilo','estilo'],['...l.props].join','...[]].join'],
+  ['THE CAST ALREADY PRESENT','CAST'],['No object','An object'],['m.states[i].trim()','""'],
+  ['<= 4500','<= 20000'],['m.counts +','"" +']
+]){
+  assert.ok(fonte.includes(de),de)
+  const mutante=createOfflineLoader({source:(f,t)=>f===modulo?t.replace(de,para):t})(modulo)
+  assert.throws(()=>verificar({...historia,...mutante}),assert.AssertionError,de)
+}
+console.log('PASS dez lugares, estados, limites, salto e mutantes')
+
+const post=salaHistoria({casa,ideia,ligado:{historia_3112:true},texto:JSON.stringify(gato),
+  velho:'',okIdeia:'{"kind":"story","minor":false}',okHistoria:'{"minor":false}'})
+const escrita=await post()
+assert.equal(escrita.meta?.historia?.motivo,'ok',JSON.stringify(escrita.meta?.historia))
+assert.deepEqual(structuredClone(escrita.prova.mapa_0201),ceia)
+assert.ok(!JSON.stringify(escrita.res.body).includes('white platter stays empty'))
+assert.ok(escrita.saidas.some(m=>m.text.includes(ceia.present)))
+const pedidos=r=>r.luna.filter(([p])=>p.response_format.json_schema.name==='historia_3112').map(([p])=>p)
+for(const p of pedidos(escrita)){
+  assert.ok(p.response_format.json_schema.schema.required.includes('map'))
+  assert.ok(p.messages[0].content.includes(mapa.instrucaoMapa0201))
+}
+for(const [b,op] of [[{como_cliente:true},{}],[{historia_3112:false},{}],[{},{user:{id:'u',email:'writer@example.org'}}]]){
+  const {map,...sem}=gato
+  const r=await post(b,{...op,nova:()=>({choices:[{finish_reason:'stop',message:{content:JSON.stringify(sem)}}]})})
+  assert.equal(r.res.body.script,escrita.res.body.script)
+  assert.equal(r.prova.mapa_0201,undefined)
+  assert.ok(pedidos(r).length && pedidos(r).every(p=>!p.response_format.json_schema.schema.properties.map))
+}
+const visual = {...gato,kind:'visual',lettering:[],given:'1: dining table\n2: whole ham\n3: chairs'}
+const v=await post({},{leituraIdeia:'{"kind":"visual","minor":false}',nova:()=>({choices:[{finish_reason:'stop',message:{content:JSON.stringify(visual)}}]})})
+assert.ok(v.prova?.visual_0101,JSON.stringify(v.meta?.historia))
+assert.deepEqual(structuredClone(v.prova.mapa_0201),ceia)
+assert.ok(pedidos(v).some(p=>p.response_format.json_schema.schema.properties.lettering && p.response_format.json_schema.schema.properties.map))
+console.log('PASS escritor, visual, prova por roteiro, moderação, casa e cliente')
+
+async function filmar(falhar=false) {
+  const fotos = new Map()
+  const r=await pedirFilme({email:casa,perfil:{plan:'creator',has_paid:true,video_credits:400,trial_status:null},
+    tabelas:{events:[{name:'script_proof_2212',user_id:'11111111-1111-4111-8111-111111111111',metadata:escrita.prova}]},
+    script:escrita.res.body.script,idea:ideia,segundosDaVoz:14,
+    corpo:{script_mode:'verbatim',voice_mode:'narrator',dialogue_or_ask:false,dialogue_idea:null,look:'photoreal',look_source:'create_film',historia_3112:true},
+    redeAntes:async url=>{
+      if (!url.includes('/requests/') || url.endsWith('/status')) return null
+      if(falhar && url.includes('qwen-image'))return Response.json({images:[]})
+      if(!fotos.has(url)) fotos.set(url,'https://v3.fal.media/files/'+(url.includes('qwen-image')?'qwen':'flux')+fotos.size+'.jpg')
+      return Response.json({images:[{url:fotos.get(url),width:720,height:1280}]})
+    },
+    iaAntes:(t,p)=>{
+      if(t.includes('fal.media/files/'))return JSON.stringify({verdict:'PASS',issues:[],reason:'clear',score:95,set_visible:Array(6).fill(true)})
+      if(p.response_format?.json_schema?.name==='abertura_3112') return '{"main":"The small gray tabby cat","kind":"animal","gender":"unknown"}'
+      if(/return its CAST/.test(t)) return '{"protagonist":null,"supporting":[],"places_and_orgs":[]}'
+      if(/props master of a short film/.test(t)) return '{"object":null}'
+      if(/continuity supervisor/.test(t)) return '{"scenes":[]}'
+      if(/You are the casting director/.test(t)) return '{"characters":[]}'
+    }})
+  assert.equal(r.status,200,JSON.stringify(r.json).slice(0,300))
+  const enviado=re=>r.pedidos.filter(x=>re.test(x.url)&&!x.url.includes('/requests/')).map(x=>typeof x.corpo==='string'?JSON.parse(x.corpo):x.corpo)
+  const q=enviado(/qwen-image-3.5\/text-to-image/)
+  const [motor]=enviado(/queue\.fal\.run\/google\/gemini/)
+  assert.equal(q.length,1,JSON.stringify(r.pedidos.map(x=>x.url.split('/requests')[0])).slice(0,600))
+  assert.equal(q[0].enable_safety_checker,true)
+  assert.equal(q[0].enable_prompt_expansion,false)
+  assert.ok(!q[0].prompt.includes(ceia.states[1]))
+  for(const t of [...ceia.props,ceia.start,ceia.present])assert.ok(q[0].prompt.includes(t),q[0].prompt)
+  assert.ok(motor?.prompt.includes('THE SET:'),JSON.stringify(motor))
+  assert.ok(!motor.prompt.includes('This shot shows the absence'))
+  assert.match(motor.prompt,/same dining table.*\n.*STATE from now to the last frame: the white platter stays empty.*\n.*carrying the ham/)
+  assert.match(motor.image_url??motor.image_urls?.[0]??'',falhar?/flux/:/qwen/)
+  const [custo]=r.evento('custo_fotos_3112')
+  assert.equal(custo.qwen,1)
+  assert.equal(custo.fotos_milliusd,falhar?37:12)
+  if(falhar) {
+    const flux=enviado(/fal-ai\/flux\/dev/).find(p=>p.prompt===q[0].prompt)
+    assert.equal(flux.image_size,q[0].image_size)
+    assert.equal(custo.flux,1)
+  } else console.log('GATO',motor.prompt)
+}
+
+// O segundo quadro só substitui o primeiro quando o mesmo crítico o aprova.
+async function foto(h,original,nova,esperada,vezes,vetada=false) {
+  const q=h('lib/cinematic/criticoStill.ts'),m=h(modulo).conferirMapa0201(ceia)
+  const lidas=[],geradas=[]
+  const a='https://fal.media/a.jpg',b='https://fal.media/b.jpg'
+  const r=await q.criticarStill({indice:0,url:a,mostra:ceia.start,fala:gato.l1,prompt:'Wide shot of a small cat',seed:3,mapa0201:m},{
+    filme:q.novoFilmeDoCritico('enforce'),apiKey:'offline',
+    gerarStill:async (t,seed,ms)=>{geradas.push([t,seed,ms]);return b},
+    fetchImpl:async (_,op)=>{
+      const t=op.body,i=lidas.length
+      lidas.push(t)
+      const content=JSON.stringify({verdict:vetada&&i?'FAIL':'PASS',issues:vetada&&i?['text']:[],score:90,set_visible:i?nova:original})
+      return Response.json({choices:[{message:{content}}]})
+    },
+  })
+  assert.ok(lidas.length&&lidas.every(t=>t.includes('set_visible')&&ceia.props.every(o=>t.includes(o))))
+  assert.equal(geradas.length,vezes,JSON.stringify(r.relato))
+  assert.equal(r.url,esperada?b:a)
+  assert.equal(r.relato.escolhida_tentativa,esperada)
+  if(vezes) {
+    assert.ok(geradas[0][2]<=4500)
+    assert.ok(geradas[0][0].includes(ceia.props[1]))
+  }
+}
+const tudo=Array(6).fill(true),parcial=[true,false,true,true,true,true],pior=[false,false,true,true,true,true]
+await foto(load,tudo,parcial,0,0)
+await foto(load,parcial,tudo,1,1)
+await foto(load,parcial,pior,0,1)
+await foto(load,parcial,parcial,0,1)
+await foto(load,parcial,undefined,0,1)
+await foto(load,parcial,tudo,0,1,true)
+for(const [de,para] of [['faltam(b).length < faltam(a).length','true'],['faltam.length > 0','false'],['6_000','12_000']]){
+  const f=de==='faltam.length > 0'||de==='6_000'?'lib/cinematic/criticoStill.ts':modulo
+  const mut=createOfflineLoader({globals,source:(p,t)=>p===f?t.replace(de==='6_000'?'agora() + '+de:de,para==='12_000'?'agora() + '+para:para):t})
+  await assert.rejects(()=>foto(mut,parcial,pior,0,1),assert.AssertionError)
+}
+console.log('PASS cobertura pelo crítico, sem novo leitor, uma refação, empate, veto e mutantes')
+
+
+// Sem relógio real nem rede. O limite cobre também o envio e um poll sem resposta.
+const anchors='lib/hollywood/anchors.ts'
+async function tetoQwen(source){
+  const timers=[],enviados=[]
+  const a=createOfflineLoader({source,globals:{...globals,setTimeout(fn,ms){timers.push(ms);queueMicrotask(fn);return fn}},
+    env:{FAL_KEY:'offline'},mocks:{'@fal-ai/client':{fal:{config(){}}},
+      '@/lib/falQueue':{submitFalQueueOnce:async (modelo,entrada,_,signal)=>{
+        enviados.push({modelo,entrada,signal});return new Promise(()=>{})
+      }}}})(anchors)
+  const r=await a.fotoQwen0201({scenePrompt:'A ferry under a bridge',styleSuffix:'',seed:3},()=>{})
+  assert.deepEqual(timers,[22000])
+  assert.equal(enviados.length,1)
+  assert.equal(enviados[0].signal?.aborted,true)
+  assert.equal(enviados[0].entrada.enable_safety_checker,true)
+  assert.equal(enviados[0].entrada.enable_prompt_expansion,false)
+  assert.equal(enviados[0].modelo,'alibaba/qwen-image-3.5/text-to-image')
+  assert.equal(r,null)
+}
+await tetoQwen()
+for(const [de,para] of [['dentroDoPrazo0201(22_000','dentroDoPrazo0201(23_000'],['enable_safety_checker: true,','enable_safety_checker: false,'],["'alibaba/qwen-image-3.5/text-to-image'","'fal-ai/flux/dev'"]]){
+  await assert.rejects(()=>tetoQwen((f,t)=>f===anchors?t.replace(de,para):t),assert.AssertionError,de)
+}
+const assinatura=load('lib/cinematic/falaLongaGratis2212.ts')
+const db={from(){return this},select(){return this},eq(){return this},limit(){return {data:[{metadata:escrita.prova}]}}}
+assert.ok((await assinatura.direcaoDoRoteiro0101(db,'u',escrita.res.body.script)).mapa)
+assert.equal((await assinatura.direcaoDoRoteiro0101(db,'u',escrita.res.body.script+'!')).mapa,undefined)
+console.log('PASS Qwen, 22 s, mutantes e invalidação por edição')
+
+await filmar()
+await filmar(true)
+console.log('PASS filme, foto, custo e reserva')
+

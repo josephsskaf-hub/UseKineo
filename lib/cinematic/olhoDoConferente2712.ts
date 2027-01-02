@@ -171,11 +171,12 @@ export function juntos2712(a: readonly Achado2712[], b: readonly Achado2712[]): 
 }
 /** Olha a foto no lugar do gpt-4o-mini. `resposta` null = um dos dois não respondeu: quem chama segue no conferente de sempre. Nunca lança. */
 export const olhoDoConferente2712: OlhoDoCritico2712 = async (e, url, o) => {
-  const agora = o.agora ?? Date.now, t0 = agora(), cena = cenaDoOlho2712(e), texto = textoDoOlho2712(cena), desenhado = estiloDoFilme2712(cena.meio) !== 'foto', imagens = (cena.folhas ?? []).map((f) => f.url)
+  const agora = o.agora ?? Date.now, t0 = agora(), cena = cenaDoOlho2712(e), texto = textoDoOlho2712(cena) + (e.mapa0201?.pergunta ?? ''), desenhado = estiloDoFilme2712(cena.meio) !== 'foto', imagens = (cena.folhas ?? []).map((f) => f.url)
   const olhar = async (leitor: Leitor2712, timeoutMs: number): Promise<Olhar2712> => {
     const r = await olharPelaFal2712({ leitor, sistema: SISTEMA_DO_OLHO_2712 + (e.planoAberto0101 ? PLANO_ABERTO_0101 : ''), texto, imagem: url, ...(imagens.length ? { referencias: imagens } : {}), detalhe: 'high', pensa: LEITORES_2712[leitor].pensa, maxTokens: 1_400 }, { fetchImpl: o.fetchImpl, agora, timeoutMs })
     const base = { leitor, avisos: [], faltam: [], deitada: false, objeto: null, ms: r.ms, usd: r.usd }, visto = r.conteudo ? lerOlho2712(r.conteudo) : null
     if (!visto) return { ...base, achados: null, erro: (r.erro ?? 'resposta_ilegivel').slice(0, 60) }
+    e.mapa0201?.ler(url, r.conteudo!.trim().replace(/^```(?:json)?\s*|\s*```$/g, ''))
     e.base3112?.ler(url, r.conteudo!.trim().replace(/^```(?:json)?\s*|\s*```$/g, ''))
     const quem = e.quem ? e.quem.ler(r.conteudo!.trim().replace(/^```(?:json)?\s*|\s*```$/g, ''), desenhado) : null
     // KINEO-FOTO-COM-FICHA-2612 — com ele, o código também compara: falta alguém, ou é outro; e as dez cabeças que a história quis não são defeito

@@ -14,7 +14,7 @@ const globals = { AbortController, AbortSignal, setTimeout, clearTimeout }
 const deps = createOfflineLoader({globals})
 const mocks = Object.fromEntries([...fonte.matchAll(/from '(\.\/[^']+)'/g)].map(([,id])=>[id,deps('lib/'+id.slice(2))]))
 const abrir = codigo => createOfflineLoader({globals,mocks,source:(f,t)=>f===mod?codigo:t})(mod)
-const atual = abrir(fonte), antes = abrir(base), off = abrir(modoCenaCompleta0201('off')(mod,fonte))
+const atual = abrir(modoCenaCompleta0201('internal')(mod,fonte)), antes = abrir(base), off = abrir(modoCenaCompleta0201('off')(mod,fonte))
 assert.equal(atual.CENA_COMPLETA_0201,'internal')
 assert.equal(new Set(casos.map(c=>c.id)).size,36)
 

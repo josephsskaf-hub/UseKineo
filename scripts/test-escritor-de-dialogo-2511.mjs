@@ -464,6 +464,9 @@ async function suite(change) {
     // A leitura do estilo chegou depois do pedido visual. Retire só os acréscimos conhecidos.
     // Confira os trechos privados do Take 2 antes de desfazer as alterações anteriores.
     const baseTake = fonte('58e8374896e0b83dc3fb5534c592d4d1e69b441c').split('\n'), comTake = local(ROTA).split('\n')
+    const mapa = [652,664,997,1010,1572]
+    assert.equal(createHash('sha256').update(JSON.stringify(mapa.map(i=>comTake[i-1]))).digest('hex'), 'bff83689be66980d8d3bbc90b0bfdca3d37840b046ccca607aaf57bd88317a19')
+    for(const i of mapa.reverse()) comTake.splice(i-1,1,...(i===997?['        conferir: async (text, resta, menor, signal) => {']:[]))
     // O import e a devolução literal foram inseridos sobre a rota com Take 2.
     const literal = [[5,1],[783,6]]
     const blocosLiterais = literal.map(([i,n]) => comTake.slice(i-1,i-1+n))

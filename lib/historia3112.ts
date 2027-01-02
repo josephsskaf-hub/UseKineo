@@ -17,6 +17,7 @@ import { narracaoPronta2812 } from './narracaoPronta2812'
 import { mentionsMinor } from './safety/moderationPolicy'
 import { decideTopicModeration } from './safety/topicPolicy'
 import { recusou3112, seguroComMenor, temMenor } from './safety/resgate3112'
+import { esquemaMapa0201, instrucaoMapa0201, lerMapa0201, textoMapa0201, type Mapa0201 } from './mapaDoCenario0201'
 import { chegadas0101, quemChega0101, type Chegada0101 } from './quemChega0101'
 import { semAparenciaPorIdade0101 } from './quemChegaLonga0101'
 import { figuraNoDialogo2511, ideiaComDupla2812, travaDeUmPersonagem2412 } from './cinematic/escritorDeDialogo2511'
@@ -33,6 +34,11 @@ export const LONGA_COM_CRIANCA_0101: 'off' | 'internal' | 'public' = 'public'
 export const PEDIDO_PRONTO_0101: 'off' | 'internal' | 'public' = 'public'
 export const MARCA_CRUA_0201: 'off' | 'internal' | 'public' = 'public'
 export const CENA_COMPLETA_0201: 'off' | 'internal' | 'public' = 'internal'
+
+export const MAPA_DO_CENARIO_0201: 'off' | 'internal' | 'public' = 'internal'
+export function mapaAtivo0201(casa: boolean | undefined, ensaio: boolean, modo = MAPA_DO_CENARIO_0201) {
+  return pedidoPronto0101(casa, ensaio, modo)
+}
 
 export function objetosEmCena0201(casa: boolean, ensaio: boolean) {
   return pedidoPronto0101(casa, ensaio, CENA_COMPLETA_0201)
@@ -488,7 +494,7 @@ type Pedido = {
   faixa: Faixa
   prazoMs: number
   chamar: (corpo: ChamadaHistoria, ms: number, signal: AbortSignal) => Promise<string | null>
-  conferir?: (script: string, resta: () => number, menor: boolean, signal: AbortSignal) => Promise<string | null>
+  conferir?: (script: string, resta: () => number, menor: boolean, signal: AbortSignal, mapa?: string) => Promise<string | null>
   signal?: AbortSignal
 }
 type Correcao = 'menor' | 'tamanho' | 'json' | 'formato' | 'linha' | 'visual' | 'figura' | 'lingua' | 'romance'
@@ -520,8 +526,11 @@ function idioma(texto: string, lingua: NarrationLanguage) {
 const pedeAparencia0101 = (p: Pedido) => !!p.emPe0101 && quemChega0101(p.casa)
 function ler(raw: string | null, p: Pedido, fiel: boolean, comCara: boolean) {
   try {
-    const dados = JSON.parse(raw ?? '') as Record<keyof typeof schema.properties, string> & { pose?: string; given?: string; arrival?: Chegada0101; lettering?: string[] }
+    const dados = JSON.parse(raw ?? '') as Record<keyof typeof schema.properties, string> & { pose?: string; given?: string; arrival?: Chegada0101; lettering?: string[]; map?: Mapa0201 }
     if (fiel && dados?.kind === 'other') return dados
+    const comMapa = fiel && mapaAtivo0201(p.casa, p.historia_3112 === true)
+    const mapa = comMapa ? lerMapa0201(dados?.map) : undefined
+    if (comMapa && dados?.map !== undefined) delete dados.map
     const campos = Object.keys(schema.properties) as (keyof typeof schema.properties)[]
     const emPe = !!p.emPe0101
     const temPose = emPe && dados?.pose !== undefined
@@ -533,6 +542,7 @@ function ler(raw: string | null, p: Pedido, fiel: boolean, comCara: boolean) {
     if (dados.kind !== (p.visual ? 'visual' : 'story') || campos.some(k => !dados[k].trim())) return null
     if (fiel && ((emPe && !temPose) || typeof dados.given !== 'string' || !dados.given.trim() ||
         Object.entries(dados).some(([k,t]) => !(p.visual && k === 'lettering') && (typeof t !== 'string' || t.trim() === '-')))) return null
+    if (mapa) dados.map = mapa
     return dados
   } catch { return null }
 }
@@ -896,8 +906,8 @@ export async function escreverHistoria3112(p: Pedido, relato: Relato = inicioDoR
   let ate = inicio + p.prazoMs
   const resta = () => ate - Date.now()
   const controle = new AbortController()
-  const fim = (motivo: string, script: string | null = null) => ({
-    script, historia: { ...relato, ...(relato.esforco && relato.ms_escrita === undefined && { ms_escrita: Date.now() - inicio }),
+  const fim = (motivo: string, script: string | null = null, mapa?: Mapa0201) => ({
+    ...(mapa && { mapa }), script, historia: { ...relato, ...(relato.esforco && relato.ms_escrita === undefined && { ms_escrita: Date.now() - inicio }),
       ok: !!script, motivo, ms: Date.now() - inicio },
   })
   let timer: ReturnType<typeof setTimeout> | undefined
@@ -960,6 +970,11 @@ export async function escreverHistoria3112(p: Pedido, relato: Relato = inicioDoR
       if (p.remake) {
         mensagens[0].content += '\n' + p.remake.system
         mensagens[1].content = 'LANGUAGE: ' + LANGUAGE_NAMES[lingua] + '\n' + p.remake.user
+      }
+      if (fiel && mapaAtivo0201(p.casa, p.historia_3112 === true)) {
+        mensagens[0].content += '\n' + instrucaoMapa0201
+        return { comCara, mensagens, formato: { ...formato, required: [...formato.required, 'map'],
+          properties: { ...formato.properties, map: esquemaMapa0201 } } }
       }
       return { comCara, formato, mensagens }
     }
@@ -1115,10 +1130,12 @@ export async function escreverHistoria3112(p: Pedido, relato: Relato = inicioDoR
         relato.lettering = numeros
       }
       const fala = linhas.join(' ')
-      relato.menor_saida = menorCerto(fala, lingua) || menorCerto(cenas.join(' '), 'en')
+      const mapa = d.map && textoMapa0201(d.map)
+      const comMapa = (s: string) => mapa ? s + '\n' + mapa : s
+      relato.menor_saida = menorCerto(fala, lingua) || menorCerto(cenas.join(' '), 'en') || !!mapa && menorCerto(mapa, 'en')
       if (p.longa) {
         const campos = [...linhas, ...acoes, d.place]
-        const texto = [...campos, d.given, d.why, d.object].join('\n')
+        const texto = comMapa([...campos, d.given, d.why, d.object].join('\n'))
         relato.menor_saida ||= menorNaLonga.test(texto) || menorCerto([d.place, d.given, d.why, d.object].join(' '), 'en') || idadeEscrita.test(texto) || idadeDeOutraEscrita2512(texto)
         // A criança que já está na ideia segue para a mesma trava das ideias curtas, logo abaixo.
         if (relato.menor_saida && !(relato.menor_ideia && criancaNaLonga0101(p.casa))) return fim('menor')
@@ -1133,9 +1150,11 @@ export async function escreverHistoria3112(p: Pedido, relato: Relato = inicioDoR
       relato.proibidas = (fala.match(/\b(?:symbol|honor|legacy|memory|tradition|eternal|hope|reminder|history|past|silence|echo|forgotten|timeless|love)\b/gi) ?? []).length
       let script = montarTexto0201(linhas, cenas)
       const menor = relato.menor_ideia
-      if (menor && (!seguroComMenor(script, lingua) || !seguroComMenor(ideia, lingua))) return proteger ? vetar('romance') : fim('menor')
+      if (mapa && (looksLikeModelRefusal(mapa) || figuraNoDialogo2511('', mapa) || travaDeUmPersonagem2412(mapa) ||
+          decidirRomanceAdulto(mapa).ativo)) return fim('mapa')
+      if (menor && (!seguroComMenor(comMapa(script), lingua) || !seguroComMenor(ideia, lingua))) return proteger ? vetar('romance') : fim('menor')
       if ([...linhas, ...acoes, d.place.trim(), ...cenas, script].some(looksLikeModelRefusal)) return fim('recusa')
-      if (decideSexualContentRefusal(script).refuse) return fim('sexual')
+      if (decideSexualContentRefusal(script).refuse || (mapa && decideSexualContentRefusal(comMapa(script)).refuse)) return fim('sexual')
       let forma = formaDoTexto0201(p, linhas, cenas, script, d.arrival)
       const podeCorrigir = fiel && pedidoPronto0101(p.casa, p.historia_3112 === true) &&
         !menor && !relato.menor_saida && !p.escritas0201?.recusou
@@ -1180,11 +1199,13 @@ export async function escreverHistoria3112(p: Pedido, relato: Relato = inicioDoR
       fase = 'menor'
       if (proteger) pendente = 'leitura'
       const fimDaLeitura = Date.now() + prazoLeituraFinal
-      const leituraFinal = lerSinal(p, 'historia', fala + '\nShots: ' + cenas.join(' / '), resta, controle.signal, relato)
+      const leituraFinal = lerSinal(p, 'historia', fala + '\nShots: ' + comMapa(cenas.join(' / ')), resta, controle.signal, relato)
       // A leitura pode vetar esta versão enquanto a moderação ainda está em curso.
       const rodada = new AbortController()
       const sinal = AbortSignal.any([controle.signal, rodada.signal])
-      const revisao = p.conferir?.(script, resta, menor, sinal).catch(() => 'erro')
+      const revisao = p.conferir?.(script, resta, menor, sinal, mapa).catch(() => 'erro')
+      const roteiro = script
+      script = comMapa(roteiro)
       let danoFinal: Promise<TravaMenor | null> | undefined
       if (proteger) {
         const ms = Math.min(prazoLeituraFinal, resta())
@@ -1241,7 +1262,7 @@ export async function escreverHistoria3112(p: Pedido, relato: Relato = inicioDoR
       if (relato.segunda) relato.segunda.salvou = true
       if (d.pose) relato.pose = d.pose
       if (comCara && d.arrival && d.arrival !== 'none') relato.chegada = d.arrival
-      return fim('ok', script)
+      return fim('ok', roteiro, d.map)
     }
     return fim('tamanho')
   }

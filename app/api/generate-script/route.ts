@@ -649,6 +649,7 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
     const forceAuthoring = body.forceAuthoring === true
     // KINEO-FALA-LONGA-GRATIS-2212 — a prova, só no servidor, de que o roteiro entregue é do NOSSO escritor (a impressão do texto inteiro, sem o texto): a rota do
     // filme só encurta o que casar com ela. Texto colado que ficou com as palavras da pessoa não ganha prova. O script_written fica como sempre. Nunca lança.
+    let mapa0201: import('@/lib/mapaDoCenario0201').Mapa0201 | undefined
     let pose0101: string | undefined
     let visual0101 = false
     let lettering0101: string[] = []
@@ -660,6 +661,7 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
         // Uma adaptação pode conservar todas as frases. Assinar a pose sem autorizar cortes nelas.
         const prova = provaDoRoteiro2212({ roteiro, pedido: pedidoAdaptado ?? topic, coladoInteiro, pedidoNosso }) ??
           (pedidoAdaptado && pose0101 ? { sha256: impressaoDoRoteiro2212(roteiro), nossas: [] } : null)
+        if (prova && mapa0201) Object.assign(prova, { mapa_0201: mapa0201 })
         if (prova && pose0101) Object.assign(prova, { pose_0101: pose0101 })
         if (prova && visual0101) Object.assign(prova, { visual_0101: true, lettering_0101: lettering0101 })
         if (prova && chegada0101) Object.assign(prova, { chegada_0101: chegada0101 })
@@ -992,7 +994,7 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
             minorContext: true, omitEvidenceText: true, orcamentoMs, signal, onWarning: () => { aviso = true } })
           return m.ok && !aviso && !signal.aborted
         },
-        conferir: async (text, resta, menor, signal) => {
+        conferir: async (text, resta, menor, signal, mapa) => {
           if (descricaoDeCena && leuADescricaoEmVozAlta(text, topic, longa)) return 'descricao'
           if (payoffIsEmpty(text) || finalFracoDoRoteiro(text) || (tresPartes2512 && fimAberto2512(ultimaFraseDoRoteiro(text)))) return 'final'
           const palavras = falaNaReguaDaGuarda(text)
@@ -1005,6 +1007,7 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
           let aviso: 'moderacao' | 'violencia' | null = null
           const orcamentoMs = Math.min(4000, resta())
           if (orcamentoMs <= 0 || signal.aborted) return 'prazo'
+          if (mapa) text += '\n' + mapa
           const m = await moderateContent({ surface: 'script', stage: 'output', text, userId: user.id,
             minorContext: true, omitEvidenceText: true, orcamentoMs, signal, onWarning: resultado => {
               aviso = !menor && typeof violenciaNaSaida0201 === 'function' && violenciaNaSaida0201(resultado, text) ? 'violencia' : 'moderacao'
@@ -1566,6 +1569,7 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
         pedidoAdaptado = topicOriginal
         colado.pasted = false
       }
+      if (disputa && 'mapa' in disputa) mapa0201 = disputa.mapa
       if (disputa && 'pose' in disputa.historia) pose0101 = disputa.historia.pose
       visual0101 = !!disputa && 'visual' in disputa.historia && disputa.historia.visual === true
       if (disputa && 'lettering' in disputa.historia) lettering0101 = disputa.historia.lettering ?? []

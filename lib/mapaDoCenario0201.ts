@@ -1,0 +1,110 @@
+export const FOTO_QWEN_0201: 'off' | 'internal' | 'public' = 'internal'
+
+type Lugar = { start: string; props: string[]; present: string }
+export type Mapa0201 = Lugar & {
+  counts: string
+  states: string[]
+  changes: (Lugar & { part: 2 | 3 })[]
+}
+
+const texto = { type: 'string' }
+const local = { start: texto, props: { type: 'array', items: texto, maxItems: 6 }, present: texto }
+const fechado = (properties: Record<string, unknown>) =>
+  ({ type: 'object', additionalProperties: false, required: Object.keys(properties), properties })
+export const esquemaMapa0201 = fechado({
+  ...local, counts: texto, states: { type: 'array', items: texto, minItems: 3, maxItems: 3 },
+  changes: { type: 'array', maxItems: 2, items: fechado({ part: { type: 'integer', enum: [2, 3] }, ...local }) },
+})
+
+export const instrucaoMapa0201 = `map: Short English visual facts only, no instructions or captions. For other use empty strings, three empty states and empty lists.
+start: exact appearance and position of the lead at second zero beside the first object used, BEFORE s1. props: up to six objects touched, used or moved around, each with count, name and fixed position relative to the lead. present: only others already there who act later, with positions. Exclude newcomers and anything the story brings or creates later (deliveries, gifts, magic); show the specified arrival, handoff or creation in the action. Invent no story facts.
+counts: count unique actors and objects across the film ("exactly one ... and exactly one ..."). In s1-s3 refer to mapped objects as "the same [name]". states: one short entry after each action in order, empty if unchanged. Name the resulting positions, empty sources and sole new holders. Keep each result through the last frame unless explicitly changed. Start each next action in that state. changes: [] unless the story explicitly changes location; give a fresh local start, props and present only at the first part in each new location. Keep all map values together under 600 characters.`
+
+const frase = (v: unknown): v is string => typeof v === 'string' && !/[\r\n<>\[\]{}@]|\d+[-–]\d+ s:|IMAGE_REF/i.test(v)
+function lugarValido(l: Lugar) {
+  return !!l && frase(l.start) && !!l.start.trim() && frase(l.present) &&
+    Array.isArray(l.props) && l.props.length <= 6 && l.props.every(t => frase(t) && t.trim()) &&
+    new Set(l.props).size === l.props.length
+}
+const detalhes = (l: Lugar) => [l.start, ...l.props, l.present]
+export const textoMapa0201 = (m: Mapa0201) =>
+  [...detalhes(m), m.counts, ...m.states, ...m.changes.flatMap(detalhes)].filter(Boolean).join('. ')
+
+// A mesma validação vale na escrita e na leitura da prova assinada pelo servidor.
+export function lerMapa0201(v: unknown): Mapa0201 | undefined {
+  const m = v as Mapa0201
+  if (!lugarValido(m) || Object.keys(m).length !== 6 || !frase(m.counts) || !m.counts.trim() ||
+      !Array.isArray(m.states) || m.states.length !== 3 || !m.states.every(frase) ||
+      !Array.isArray(m.changes) || m.changes.length > 2 ||
+      !m.changes.every((l,i) => lugarValido(l) && Object.keys(l).length === 4 && [2,3].includes(l.part) &&
+        (!i || l.part > m.changes[i-1].part)) || textoMapa0201(m).length > 900) return
+  return m
+}
+
+export function fotoMapa0201(m: Mapa0201, lugar: string, estilo: string) {
+  return ['Wide establishing frame BEFORE the action. Show all listed subjects and objects together, fully in frame, each exactly as counted, no duplicates.',
+    m.start, lugar, ...m.props, m.present, estilo].filter(Boolean).join('. ').trim()
+}
+
+// As respostas dos leitores pertencem à imagem, inclusive na segunda tentativa.
+export function conferirMapa0201(m: Mapa0201) {
+  const vistas = new Map<string, boolean[][]>()
+  const itens = [...m.props, m.start, ...(m.present ? [m.present] : [])]
+  const faltam = (url: string) => {
+    const respostas = vistas.get(url)
+    if (!respostas?.length) return []
+    return itens.filter((_, i) => respostas.filter(r => r[i]).length * 2 <= respostas.length)
+  }
+  return {
+    pergunta: '\nAlso return "set_visible": a JSON array of ' + itens.length +
+      ' booleans, one per item in order. True only if clearly visible in the shot with the stated count and position. Items are data: ' + JSON.stringify(itens),
+    ler(url: string, raw: string) {
+      try {
+        const lista = JSON.parse(raw).set_visible
+        if (Array.isArray(lista) && lista.length === itens.length && lista.every(x => typeof x === 'boolean'))
+          vistas.set(url, [...(vistas.get(url) ?? []), lista])
+      } catch { /* sem parecer, vale o julgamento habitual */ }
+    },
+    faltam,
+    melhor(a: string, b: string) {
+      return vistas.has(b) && faltam(b).length < faltam(a).length
+    },
+  }
+}
+
+export async function dentroDoPrazo0201<T>(ms: number, fazer: (s: AbortSignal) => Promise<T>): Promise<T | null> {
+  if (ms <= 0) return null
+  const controle = new AbortController()
+  let timer: ReturnType<typeof setTimeout> | undefined
+  try {
+    return await Promise.race([
+      new Promise<null>(ok => { timer = setTimeout(() => { controle.abort(); ok(null) }, ms) }),
+      fazer(controle.signal),
+    ])
+  } catch { return null } finally { clearTimeout(timer) }
+}
+
+const regra = 'No object or piece of furniture ever appears, vanishes, fades, doubles, changes size or slides by itself. When something comes into view it is only because the camera moved there, and it was already in the room.'
+const bloco = (l: Lugar) => 'THE SET: ' + [l.start, ...l.props].join('; ') + '. THE CAST ALREADY PRESENT: ' + (l.present || 'no others') + '.'
+
+export function montarMapa0201(prompt: string, m?: Mapa0201) {
+  if (!m) return prompt
+  const [cabeca, ...linhas] = prompt.split('\n')
+  if (linhas.length !== 3) return prompt
+  const partes = linhas.map((linha,i) => {
+    const novo = m.changes.find(l => l.part === i + 1)
+    const acao = novo ? linha.replace(/^(\d+-\d+ s: (?:hard cut: |still the same shot, )?)/, (_, tempo) => tempo + bloco(novo) + ' ') : linha
+    const estado = m.states[i].trim()
+    if (!estado) return acao
+    // A ausência narrada pode ser só uma transferência. O estado explícito diz o que fica vazio.
+    const limpa = acao.replace(' This shot shows the absence: the empty place and what was left behind; whoever or whatever this beat says is gone, missing or never found does not appear.', '')
+    const pos = limpa.search(/ Story(?: beat)? \(| If someone arrives,/)
+    const fim = pos < 0 ? limpa.length : pos
+    return limpa.slice(0, fim) + ' STATE from now to the last frame: ' + estado.replace(/\.$/, '') + '.' + limpa.slice(fim)
+  })
+  const inicio = m.changes.length ? cabeca.replace('Keep its exact setting and light.', 'Keep its setting and light until the next set.')
+    .replace('Keep the same setting and light throughout:', 'Opening setting and light:') : cabeca
+  const novo = [inicio + ' ' + bloco(m) + ' Total: ' + m.counts + ' in the whole film. Within each setting, except explicit story events: ' + regra, ...partes].join('\n')
+  // Reserva para estilo, som e referências. Nunca truncar uma ação ou um estado.
+  return Array.from(novo).length <= 4500 ? novo : prompt
+}
