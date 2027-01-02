@@ -1,0 +1,303 @@
+execucao 53242815080 · tipos success · montagem success
+
+## RESUMO
+total 44 · verdes 22 · novos 12 · vermelhos nos dois 10 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-porta-serie-impressao-2026-09-05.mjs
+test-cara-nova-2912.mjs
+test-paginas-legais-0201.mjs
+test-fila-global-pilula-2026-08-31.mjs
+test-volta-tela-2912.mjs
+test-filme-em-andamento-na-criacao-2812.mjs
+test-filme-pronto-na-frente-3112.mjs
+test-parede-nascendo-2512.mjs
+test-render-morto.mjs
+test-idiomas-2312.mjs
+test-pilula-proximo-episodio-2026-08-31.mjs
+test-banner-volta-2026-08-31.mjs
+
+## NOS_DOIS
+test-ads-consertos-1410.mjs
+test-consentimento-1610.mjs
+test-sem-porteiro-2026-09-02.mjs
+test-trust-center.mjs
+test-privacidade-plugin-2610.mjs
+test-abandono-rapido-1610.mjs
+test-ready-notice-studio-review.mjs
+test-checkout-clareza-1610.mjs
+test-pacote2-precos-2026-10-05.mjs
+test-cena-classica-retentativa-2026-09-28.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+test-sem-porteiro-2026-09-02.mjs
+   FAIL arquivos ainda mandando pelo porteiro: app/(dashboard)/affiliate/page.tsx, app/(dashboard)/generate/GenerateClient.tsx, app/api/events/route.ts, components/Maestro#.tsx, components/TrialDowngradeModal.tsx, component
+
+## AUSENTES
+nenhum
+
+## test-porta-serie-impressao-2026-09-05.mjs
+  ok  2.a app/(dashboard)/generate/GenerateClient.tsx chama o hook uma vez
+  ok  2.b app/(dashboard)/generate/GenerateClient.tsx: 'done_screen_top' tem clique E impressao
+  ok  2.b app/(dashboard)/generate/GenerateClient.tsx: 'generate_recent_video' tem clique E impressao
+  ok  2.c as seis fontes que estavam cegas foram cobertas
+
+3) `done_screen` e `composer_empty` nao foram perdidos no caminho
+  ok  3.1 `done_screen` continua disparando series_continue_seen
+  ok  3.2 `composer_empty` continua disparando series_continue_seen
+
+4) As portas continuam levando ao mesmo lugar
+  ok  4.0 o adaptador deriva do escritor canonico (a porta nao foi reescrita, foi embrulhada)
+  ok  4.0 o adaptador carrega a MESMA source para o destino
+  ok  4.a app/(dashboard)/history/HistoryClient.tsx: href intacto (buildStudioSeriesReviewHref(title, 'history_…)
+  ok  4.a app/(dashboard)/library/LibraryClient.tsx: href intacto (buildStudioSeriesReviewHref(v.title, 'librar…)
+  ok  4.a app/(dashboard)/studio/StudioClient.tsx: href intacto (buildStudioSeriesReviewHref(myVids[0]?.title…)
+  ok  4.a app/(dashboard)/studio/StudioClient.tsx: href intacto (buildStudioSeriesReviewHref(v.title, 'studio…)
+  FALHA  4.b a pilula continua chamando handleNextEpisode no clique
+  ok  4.c o ref foi pendurado no elemento que JA existia (sem wrapper novo)
+
+══════════════════════════════════════════════════════════════════
+  34 verdes · 1 vermelhas
+
+FALHAS:
+  · 4.b a pilula continua chamando handleNextEpisode no clique
+══════════════════════════════════════════════════════════════════
+
+## test-cara-nova-2912.mjs
+file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/tela-viva-2312.mjs:50
+  const um = (pred, nome) => { const h = todos(pred); if (h.length !== 1) throw new Error(`${nome}: ${h.length} elementos`); return h[0] }
+                                                                                ^
+
+Error: film notice: 0 elementos
+    at Object.um (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/tela-viva-2312.mjs:50:81)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-cara-nova-2912.mjs:98:24
+
+Node.js v24.24.0
+
+## test-paginas-legais-0201.mjs
+    Buffer(0) [Uint8Array] [],
+    Buffer(78) [Uint8Array] [
+      102,  97, 116,  97, 108,  58,  32,  98, 97, 100,  32, 111,
+       98, 106, 101,  99, 116,  32,  49,  98, 49,  50, 101,  99,
+       98,  49,  50,  99, 102,  51,  97,  57, 99,  97,  50, 101,
+       97, 102,  97,  48, 102,  57, 100, 102, 53, 101,  53,  49,
+       57,  53,  53, 102,  98,  97,  57,  52, 51,  51,  58,  97,
+      112, 112,  47, 116, 101, 114, 109, 115, 47, 112,  97, 103,
+      101,  46, 116, 115, 120,  10
+    ]
+  ],
+  pid: 2317,
+  stdout: Buffer(0) [Uint8Array] [],
+  stderr: Buffer(78) [Uint8Array] [
+    102,  97, 116,  97, 108,  58,  32,  98, 97, 100,  32, 111,
+     98, 106, 101,  99, 116,  32,  49,  98, 49,  50, 101,  99,
+     98,  49,  50,  99, 102,  51,  97,  57, 99,  97,  50, 101,
+     97, 102,  97,  48, 102,  57, 100, 102, 53, 101,  53,  49,
+     57,  53,  53, 102,  98,  97,  57,  52, 51,  51,  58,  97,
+    112, 112,  47, 116, 101, 114, 109, 115, 47, 112,  97, 103,
+    101,  46, 116, 115, 120,  10
+  ]
+}
+
+Node.js v24.24.0
+
+## test-fila-global-pilula-2026-08-31.mjs
+  ✓ E-localStorage ausente do cartão
+  ✓ E6 o cartão só recebe callbacks por prop
+
+F — TELEMETRIA
+  ✓ F1 emite next_idea_pill_shown
+  ✓ F2 a impressão não recontamina a cada rota (chave = semente)
+  ✓ F3 next_idea_started carrega source=render_pill
+  ✓ F4 next_idea_cleared carrega source=render_pill
+  ✓ F5 waited_s medido do savedAt
+
+G — ORDEM NO PICO DE ALEGRIA: a ideia DELA ganha da sugestão
+  ✗ G0 a fatia do cartão de pronto tem tamanho real
+  ✗ G1 com fila, "Next episode" some e vira "Series"
+  ✗ G2 "Make it now" é o botão verde (flex-1)
+  ✗ G3 o botão verde de fila vem DEPOIS do Series no DOM (é o último = primário à direita)
+  ✗ G4 o subtítulo mostra a ideia guardada quando existe
+  ✗ G5 a condição do cartão aceita fila SEM semente de série
+
+H — A FILA CONTINUA SENDO A MESMA LIB (nenhuma segunda definição)
+  ✓ H1 a lib continua sem imports
+  ✓ H2 a pílula NÃO redefine a chave do localStorage da fila
+  ✓ H3 a pílula NÃO redefine TTL
+  ✓ H4 a lib segue exportando lerIdeiaDaFila/limparFila
+
+40/48 verificações
+
+## test-volta-tela-2912.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: /create/film
+    at prova (file:///home/runner/work/UseKineo/UseKineo/scripts/test-volta-tela-2912.mjs:78:12)
+    at async file:///home/runner/work/UseKineo/UseKineo/scripts/test-volta-tela-2912.mjs:124:3 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: undefined,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-filme-em-andamento-na-criacao-2812.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+
++ null
+- [
+-   'Your film is ready',
+-   'Watch it'
+- ]
+
+    at Object.pronto (file:///home/runner/work/UseKineo/UseKineo/scripts/test-filme-em-andamento-na-criacao-2812.mjs:120:175)
+    at async file:///home/runner/work/UseKineo/UseKineo/scripts/test-filme-em-andamento-na-criacao-2812.mjs:280:37 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: null,
+  expected: [ 'Your film is ready', 'Watch it' ],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-filme-pronto-na-frente-3112.mjs
+    at renderWithHooks (/home/runner/work/UseKineo/UseKineo/node_modules/react-dom/cjs/react-dom.development.js:15486:18)
+    at mountIndeterminateComponent (/home/runner/work/UseKineo/UseKineo/node_modules/react-dom/cjs/react-dom.development.js:20103:13)
+    at beginWork (/home/runner/work/UseKineo/UseKineo/node_modules/react-dom/cjs/react-dom.development.js:21626:16)
+    at beginWork$1 (/home/runner/work/UseKineo/UseKineo/node_modules/react-dom/cjs/react-dom.development.js:27465:14)
+    at performUnitOfWork (/home/runner/work/UseKineo/UseKineo/node_modules/react-dom/cjs/react-dom.development.js:26599:12)
+    at workLoopSync (/home/runner/work/UseKineo/UseKineo/node_modules/react-dom/cjs/react-dom.development.js:26505:5)
+    at renderRootSync (/home/runner/work/UseKineo/UseKineo/node_modules/react-dom/cjs/react-dom.development.js:26473:7)
+    at recoverFromConcurrentError (/home/runner/work/UseKineo/UseKineo/node_modules/react-dom/cjs/react-dom.development.js:25889:20)
+    at performConcurrentWorkOnRoot (/home/runner/work/UseKineo/UseKineo/node_modules/react-dom/cjs/react-dom.development.js:25789:22)
+
+Node.js v24.24.0
+
+
+1 !== 0
+
+    at <anonymous> (/home/runner/work/UseKineo/UseKineo/scripts/test-filme-pronto-na-frente-3112.mjs:207:8) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 1,
+  expected: 0,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-parede-nascendo-2512.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+false !== true
+
+    at suite (file:///home/runner/work/UseKineo/UseKineo/scripts/test-parede-nascendo-2512.mjs:78:10)
+    at async file:///home/runner/work/UseKineo/UseKineo/scripts/test-parede-nascendo-2512.mjs:89:1 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-render-morto.mjs
+  ok  botao vira "Try again"
+  ok  render morto volta para o compositor
+  ok  o clique e medido como retry
+  ok  video pronto continua saindo pelo /history na mesma fonte
+  ok  o motivo real aparece no title
+  ok  ícone de falha distinto do pronto
+  ok  estado failed e dispensavel com o X
+  ok  poll de 15s so roda com render de verdade
+  ok  a pilula continua sem poller proprio de status
+  ok  a pilula continua suprimida no compositor
+  ok  o tipo completed manteve seriesSeed (entrega #3 desta sprint, em producao)
+  ok  o icone condicional ficou SO na pilula horizontal
+  ok  o cartao vertical da #15 continua intacto (Make it now + Next episode)
+  XX  render MORTO nunca cai no cartao "Your film is ready"
+  ok  o evento de exibicao continua saindo
+  ok  os dois eventos de clique continuam saindo
+  ok  a pilula nao encosta em "stripe" (pista do Codex)
+  ok  a pilula nao encosta em "checkout" (pista do Codex)
+  ok  a pilula nao encosta em "price" (pista do Codex)
+  ok  a pilula nao encosta em "credits" (pista do Codex)
+  ok  a pilula nao encosta em "trial" (pista do Codex)
+  ok  a pilula nao encosta em "upgrade" (pista do Codex)
+
+  RESULTADO: 1 verificacao(oes) FALHARAM.
+    - render MORTO nunca cai no cartao "Your film is ready"
+
+## test-idiomas-2312.mjs
+<anonymous_script>:93
+    const router = (0, navigation_1.useRouter)();
+                                              ^
+
+TypeError: (0 , navigation_1.useRouter) is not a function
+    at ActiveRenderPill (eval at load (/home/runner/work/UseKineo/UseKineo/docs/recreate-0911/test-recreate.cjs:32:5), <anonymous>:93:47)
+    at renderWithHooks (/home/runner/work/UseKineo/UseKineo/node_modules/react-dom/cjs/react-dom-server-legacy.node.development.js:5662:16)
+    at renderIndeterminateComponent (/home/runner/work/UseKineo/UseKineo/node_modules/react-dom/cjs/react-dom-server-legacy.node.development.js:5736:15)
+    at renderElement (/home/runner/work/UseKineo/UseKineo/node_modules/react-dom/cjs/react-dom-server-legacy.node.development.js:5961:7)
+    at renderNodeDestructiveImpl (/home/runner/work/UseKineo/UseKineo/node_modules/react-dom/cjs/react-dom-server-legacy.node.development.js:6119:11)
+    at renderNodeDestructive (/home/runner/work/UseKineo/UseKineo/node_modules/react-dom/cjs/react-dom-server-legacy.node.development.js:6091:14)
+    at renderNode (/home/runner/work/UseKineo/UseKineo/node_modules/react-dom/cjs/react-dom-server-legacy.node.development.js:6274:12)
+    at renderChildrenArray (/home/runner/work/UseKineo/UseKineo/node_modules/react-dom/cjs/react-dom-server-legacy.node.development.js:6226:7)
+    at renderNodeDestructiveImpl (/home/runner/work/UseKineo/UseKineo/node_modules/react-dom/cjs/react-dom-server-legacy.node.development.js:6156:7)
+    at renderNodeDestructive (/home/runner/work/UseKineo/UseKineo/node_modules/react-dom/cjs/react-dom-server-legacy.node.development.js:6091:14)
+
+Node.js v24.24.0
+
+## test-pilula-proximo-episodio-2026-08-31.mjs
+  FALHOU  mede com series_continue_clicked
+  ok  fonte declarada e render_pill
+  FALHOU  navega pelo adaptador, nao por URL escrita a mao
+  FALHOU  escolher o episodio 2 dispensa o aviso do anterior
+  FALHOU  cartao so aparece com video pronto
+  ok  estado rendering nao ganhou botao de episodio
+  FALHOU  botao Watch preservado no cartao novo
+  ok  dismiss preservado no cartao novo
+  ok  alvo de toque >= 44px nos botões
+  ok  cartao cabe no telefone
+  ok  pilula original continua existindo para os outros estados
+  ok  nada de preco, plano, credito ou checkout neste componente
+  ok  continua sem poller proprio (nao chama compose/status)
+  FALHOU  texto do cartao esta em ingles
+  ok  nenhum texto em portugues visivel ao cliente
+
+21 verificacoes ok, 8 falhas
+  - importa o adaptador de revisao
+  - handleNextEpisode existe
+  - mede com series_continue_clicked
+  - navega pelo adaptador, nao por URL escrita a mao
+  - escolher o episodio 2 dispensa o aviso do anterior
+  - cartao so aparece com video pronto
+  - botao Watch preservado no cartao novo
+  - texto do cartao esta em ingles
+
+## test-banner-volta-2026-08-31.mjs
+32 verificacoes ok, 2 falhas
+
+  ✗ episódio dois com o tema do vídeo
+  ✗ leva o id e a origem
