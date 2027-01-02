@@ -11,7 +11,7 @@ const chave = (nome: string) => (['visitas', 'semanas', 'publico', 'antigas'].in
 export const SESSAO_ENCERRADA = 'kineo:painel-sessao'
 
 // Só somas ficam no navegador. Lista de pessoas não é guardada.
-const COM_PESSOAS: NomeDoBloco[] = ['pessoas', 'agora', 'ultimas', 'temporadas', 'primeiros']
+const COM_PESSOAS: NomeDoBloco[] = ['pessoas', 'agora', 'ultimas', 'quemfez', 'temporadas', 'primeiros']
 function guardado<T>(nome: NomeDoBloco): Leitura<T> | null {
   if (COM_PESSOAS.includes(nome)) return null
   try {
