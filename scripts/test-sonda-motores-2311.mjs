@@ -492,7 +492,7 @@ test('os quatro pedidos antigos mantêm os campos e a ordem', async () => {
   for (const [engine, model, input] of [
     ['h3_max_turbo', 'minimax/h3-max-turbo/image-to-video', { prompt: 'walk', image_url: OUR_IMG, duration: 5, resolution: '768P', prompt_expansion_mode: 'disabled' }],
     ['kling4_flash', 'kling/v4/flash/image-to-video', { prompt: 'walk', start_image_url: OUR_IMG, duration: 5, resolution: '720p' }],
-    ['wan3', 'fal-ai/wan-3/image-to-video', { prompt: 'walk', image_url: OUR_IMG, duration: 5, resolution: '720p', audio: false }],
+    ['wan3', 'fal-ai/wan-3/image-to-video', { prompt: 'walk', start_image_url: OUR_IMG, duration: 5, resolution: '720p', audio: false }],
     ['kling4_loop', 'kling/v4/image-to-video', { prompt: 'walk', start_image_url: OUR_IMG, end_image_url: OUR_IMG, duration: 5, resolution: '720p' }],
   ]) {
     const h = harness(ROUTE)
