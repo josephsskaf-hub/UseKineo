@@ -381,10 +381,10 @@ console.log('OK policy, rolling window, private grant, debit, refund and SQL mut
 const changes = 'Use an amber sky'
 const edit = { req:{url:'https://example.invalid/api/take2',headers:new Headers()}, change:changes, category:'The style' }
 const server = read('lib/freeRedo/take2Server.ts')
-function fixture(rail='stripe',plan='starter',src=server) {
+function fixture(rail='stripe',plan='starter',src=server,modePolicy=policy) {
   const runs = [], events = [], bodies = [], films = [], now = Date.now()
   const stamp = delta => new Date(now+delta).toISOString()
-  const test = { paypal:"ACTIVE", dbPlan:plan, runs, events, bodies, films, fail:false, active:true, delivered:false, spent:0, seconds:15 }
+  const test = { paypal:"ACTIVE", dbPlan:plan, runs, events, bodies, films, fail:false, active:true, delivered:false, spent:0, seconds:15, billing:[] }
   const db = {
     from(table) {
       const values = {}
@@ -407,7 +407,11 @@ function fixture(rail='stripe',plan='starter',src=server) {
           else if(table==='videos') data=values.render_id ? test.delivered?{status:'completed',video_url:'url',id:'second'}:test.dead?{status:'failed'}:null :
             {user_id:'a',created_at:stamp(-50000),render_id:'first',status:'completed',video_url:'url',credits_used:5,topic:'Night sky'}
           else if(table==='credit_debits') data={amount:5,created_at:stamp(-100000)}
-          else if(table==='events') data=Array.isArray(values.name)?[{created_at:stamp(-200000)}]:values.name==='compose'?(test.noCompose?null:{metadata:{render_id:'new'}}):[]
+          else if(table==='events' && Array.isArray(values.name)) {
+            test.billing.push('purchases')
+            data=test.noReceipt?[]:[{created_at:stamp(-200000)}]
+          }
+          else if(table==='events') data=values.name==='compose'?(test.noCompose?null:{metadata:{render_id:'new'}}):[]
           else throw Error(table)
           done({data})
         }
@@ -430,13 +434,13 @@ function fixture(rail='stripe',plan='starter',src=server) {
     },
   }
   const mod=load(src,{
-    '@/lib/payments/paypal':{fetchPaypalResource:async path=>({id:'sub',status:test.paypal})},
+    '@/lib/payments/paypal':{fetchPaypalResource:async path=>{test.billing.push('paypal');return {id:'sub',status:test.paypal}}},
     '@/lib/compose':{pollCreatomateRender:async()=>{
       test.polls=(test.polls??0)+1
       if(test.http) throw Object.assign(new Error(changes),{status:test.http})
       return {status:test.render??'failed'}
     }},
-    'next/server':{NextRequest:Request}, './take2':policy,'./take2Dispatch':grant,
+    'next/server':{NextRequest:Request}, './take2':modePolicy,'./take2Dispatch':grant,
     '@/app/api/admin/_shared/mrr':{planBase:p=>p}, './core':{verifyFilmSource:()=>({ok:true,source:{width:9,height:16}})},
     '@/lib/cinematic/ideiaDoEscritor1311':{recuperarIdeiaDoEscritor:async()=>null},
     '@/lib/cinematic/claim':{cinematicClaimId:()=> 'birth',releaseCinematicClaim:async()=>{test.closed=true;return {ok:true}},loadVerifiedCinematicClaim:async()=>test.broken ? Promise.reject(new Error(changes)) : ({ok:true,claim:test.missing?null:{falRequestIds:test.scenes?['job']:[],falModels:['model'],authorizedCompletedUrls:test.authorized?['private']:[],response:{take2_0201:true},status:test.released?'released':test.unsettled?'done':'settled'}}),
@@ -446,15 +450,69 @@ function fixture(rail='stripe',plan='starter',src=server) {
     '@/lib/filmComplete/server':{qualityFromStoredBirth:()=>({})}, '@/lib/filmComplete/qualityInheritance':{filmQualityWriterDirection:()=>''},
     '@/lib/library/episodeLookServer':{settingsFromDelivery:()=>({})},
     '@/lib/lifecycle/assinaturaEmDia3012':{SUBSCRIBER_COLUMNS:'',PURCHASE_EVENTS:['paid'],isSubscriptionPurchase:()=>true,
-      liveAppleAccounts:async()=>new Set(rail==='apple'?['a']:[]),railsOf:(p,apple)=>apple?['apple']:['stripe','paypal','dodo'].filter(r=>p[r+'_subscription_id']),
-      subscriptionMoneyHere:(_db,p)=>test.active && (rail!=='paypal'||p.paypal_subscription_id)?'sim':'nao'},
+      liveAppleAccounts:async()=>{test.billing.push('apple');return new Set(rail==='apple'?['a']:[])},railsOf:(p,apple)=>apple?['apple']:['stripe','paypal','dodo'].filter(r=>p[r+'_subscription_id']),
+      subscriptionMoneyHere:(_db,p)=>{test.billing.push('subscription');return test.active && (rail!=='paypal'||p.paypal_subscription_id)?'sim':'nao'}},
     '@/app/api/generate-script/route':{POST:async req=>{test.brief=grant.consumeWriter(req);assert(test.brief);bodies.push(await req.json())
       return test.fail?new Response(null,{status:422}):Response.json({script:'The new film'})}},
     '@/app/api/generate-video-cinematic/route':{POST:async req=>{const body=await req.json();const g=grant.consumeTake(req,'a',body.generationId)
       assert(g && g.voice==='same'); films.push(body);return test.unsettled?new Response(null,{status:503}):Response.json({})}},
   })
-  return Object.assign(test,{ask:(video='v')=>mod.take(db,'a',video,edit), read:(v='v')=>mod.take(db,'a',v), cron:()=>mod.reconcileTakes(db,async()=>{test.delivered=true})})
+  return Object.assign(test,{db,mod,ask:(video='v')=>mod.take(db,'a',video,false,edit), read:(v='v')=>mod.take(db,'a',v,false), cron:()=>mod.reconcileTakes(db,async()=>{test.delivered=true})})
 }
+const apiSource=read('app/api/take2/route.ts')
+const accounts=load(read('lib/internalAccounts.ts'))
+async function houseCheck(src,route) {
+  const house=accounts.INTERNAL_EXACT_EMAILS[0]
+  function account(mode,email,plan='creator') {
+    const rules=load(code.replace("Mode = 'internal'","Mode = '"+mode+"'"))
+    const x=fixture('paypal',plan,src,rules)
+    const api=load(route,{
+      'next/server':{NextResponse:Response},
+      '@/lib/supabase/server':{createClient:()=>({auth:{getUser:async()=>({data:{user:{id:'a',email}}})}})},
+      '@/lib/safety/accountSuspension':{accountSuspended:()=>false},
+      '@/lib/internalAccounts':accounts,
+      '@/lib/filmComplete/server':{filmCompleteAdmin:()=>x.db},
+      '@/lib/freeRedo/take2':rules,'@/lib/freeRedo/take2Server':x.mod
+    })
+    x.request=async(method='GET',id=1)=>{
+      const url=new URL(edit.req.url+'?video=00000000-0000-4000-8000-00000000000'+id)
+      const req={url:url.href,nextUrl:url,method,headers:new Headers({origin:url.origin,'content-type':'application/json'}),
+        json:async()=>({change:changes,house:true,email:house})}
+      return (await api[method](req)).json()
+    }
+    return x
+  }
+  const inside=account('internal',house)
+  inside.active=false
+  inside.noReceipt=true
+  const offer=await inside.request()
+  assert.equal(offer.state,'available')
+  assert.equal(offer.left,policy.MONTHLY.creator)
+  assert.equal((await inside.request('POST')).state,'working')
+  assert.equal((await inside.request('GET',2)).left,policy.MONTHLY.creator-1)
+  inside.spent=policy.DAILY_CENTS
+  assert.equal((await inside.request('POST',2)).state,'full')
+  assert.equal(inside.films.length,1)
+  assert.deepEqual(inside.billing,[])
+  assert.equal((await account('internal',house,'free').request()).state,'hidden')
+  const outside=account('internal','outside@example.invalid')
+  for(const method of ['GET','POST'])assert.equal((await outside.request(method)).state,'hidden')
+  assert.deepEqual(outside.billing,[])
+  assert.equal(outside.films.length,0)
+  const normal=account('public',house)
+  normal.active=false
+  for(const method of ['GET','POST'])assert.equal((await normal.request(method)).state,'hidden')
+  assert(normal.billing.includes('subscription'))
+  normal.active=true
+  normal.noReceipt=true
+  assert.equal((await normal.request()).state,'hidden')
+  normal.noReceipt=false
+  assert.equal((await normal.request()).state,'available')
+}
+await houseCheck(server,apiSource)
+await assert.rejects(houseCheck(server.replace("TAKE2_ASSINANTE_0201 === 'internal' && house","house"),apiSource),assert.AssertionError)
+await assert.rejects(houseCheck(server,apiSource.replace('!take2Enabled(house)','false')),assert.AssertionError)
+console.log('OK exact internal account, limits, public payment checks and gate mutations')
 await deliveryTransactions()
 console.log('OK PostgreSQL: 00h reservation, 21h expiry, 22h delivery, Brasilia midnight, late delivery, both orders, rollback, quota and mutations')
 for(const rail of ['stripe','paypal','dodo','apple']){
@@ -822,12 +880,12 @@ const tiers = ['starter','basic','pro','business']
 for (const mode of ['off','internal']) assert.deepEqual([...tiers,undefined].map(benefits(mode)),['','','','',''])
 const lines = benefits('public')
 assert.deepEqual(tiers.map(lines),['1 free remake a month','3 free remakes a month','5 free remakes a month','10 free remakes a month'])
-assert.equal(lines(), 'Ask for changes within 24 hours of any film made with credits.')
+assert.equal(lines(), 'Ask for changes within 24 hours of a film made with credits. Free remakes renew every 30 days.')
 assert.equal(lines('free'),'')
 assert.equal(benefits('public','en',{creator:1})('basic'),'1 free remake a month')
 for (const language of ['pt','es','fr','de','it','nl','pl','tr','ru','uk','ar','he','ur','hi','id','vi']) {
   const local = benefits('public',language)
-  assert(local().includes('24') && local()!==lines())
+  assert(local().includes('24') && local().includes('30') && local()!==lines())
   for(const tier of tiers) assert(local(tier).includes(lines(tier).split(' ')[0]) && local(tier)!==lines(tier))
 }
 for (const [file, locations] of Object.entries({

@@ -12,7 +12,7 @@ import { qualityFromStoredBirth } from '@/lib/filmComplete/server'
 import { filmQualityWriterDirection } from '@/lib/filmComplete/qualityInheritance'
 import { settingsFromDelivery } from '@/lib/library/episodeLookServer'
 import { liveAppleAccounts, PURCHASE_EVENTS, SUBSCRIBER_COLUMNS, subscriptionMoneyHere, isSubscriptionPurchase, railsOf } from '@/lib/lifecycle/assinaturaEmDia3012'
-import { WINDOW, slots, eligibleFilm, canRemake, DAILY_CENTS, DAY, MONTHLY, reserveCents, rewrite, type TakeState } from './take2'
+import { TAKE2_ASSINANTE_0201, WINDOW, slots, eligibleFilm, canRemake, DAILY_CENTS, DAY, MONTHLY, reserveCents, rewrite, type TakeState } from './take2'
 
 const path = '/api/take2'
 const table = 'take2_runs'
@@ -92,10 +92,11 @@ export async function reconcileTakes(db: SupabaseClient, deliver?: Deliver) {
   for (const run of data ?? []) await reconcile(db, run, deliver).catch(() => false)
 }
 
-async function subscription(db: SupabaseClient, owner: string, now: number) {
+async function subscription(db: SupabaseClient, owner: string, now: number, house: boolean) {
   const { data } = await db.from('profiles').select(SUBSCRIBER_COLUMNS + ', plan_expires_at').eq('id', owner).maybeSingle()
   const p = data as unknown as (SubscriberRow & { plan_expires_at: string | null }) | null
   if (!p?.has_paid || !p.is_pro || !MONTHLY[planBase(p.plan)] || /trial|pilot/.test(p.plan ?? '')) return
+  if (TAKE2_ASSINANTE_0201 === 'internal' && house) return { plan: planBase(p.plan), houseProof: true, purchases: [] }
   const apple = (await liveAppleAccounts(db, [owner], now, path)).has(owner)
   if (p.paypal_subscription_id) {
     const id = p.paypal_subscription_id
@@ -110,11 +111,11 @@ async function subscription(db: SupabaseClient, owner: string, now: number) {
     .in('name', [...PURCHASE_EVENTS]).order('created_at', { ascending: false })
   const purchases = (paid ?? []).filter(isSubscriptionPurchase)
   if (!purchases.length || await subscriptionMoneyHere(db, p, purchases, { alive: apple, refunded: false }, path) !== 'sim') return
-  return { plan: planBase(p.plan), purchases }
+  return { plan: planBase(p.plan), houseProof: false, purchases }
 }
 
 type Edit = { change: string; category: string | null; req: NextRequest }
-export async function take(db: SupabaseClient, owner: string, video: string, edit?: Edit): Promise<TakeState> {
+export async function take(db: SupabaseClient, owner: string, video: string, house: boolean, edit?: Edit): Promise<TakeState> {
   const now = Date.now()
   const { data: runs, error } = await db.from(table).select('*').eq('owner_id', owner)
     .or('original.eq.' + video + ',result.eq.' + video).order('started', { ascending: false })
@@ -122,7 +123,7 @@ export async function take(db: SupabaseClient, owner: string, video: string, edi
   if (runs.some(r => r.result === video)) return { state: 'version' }
   const last = (runs.find(r => r.state === 'ready') ?? runs[0]) as Run | undefined
   if (last && ['writing','filming'].includes(last.state)) {
-    if (await reconcile(db, last)) return take(db, owner, video)
+    if (await reconcile(db, last)) return take(db, owner, video, house)
     return { state: 'working' }
   }
   if (last?.state === 'ready') return { state: 'ready', video: last.result! }
@@ -141,10 +142,10 @@ export async function take(db: SupabaseClient, owner: string, video: string, edi
     db.from('credit_debits').select('amount,refunded_at,created_at').eq('kind','video').eq('user_id', owner).eq('render_id', ref).maybeSingle(),
     db.from('events').select('id').eq('name','film_gifted_2612').eq('user_id',owner).eq('metadata->>video_id',video).limit(1),
     db.from('events').select('metadata').eq('name',FILM_SOURCE_EVENT).eq('user_id',owner).eq('metadata->>render_id',v.render_id).limit(1).maybeSingle(),
-    subscription(db, owner, now),
+    subscription(db, owner, now, house),
   ])
   const debit = payment.data
-  if (!sub || !debit || gift.error || !sub.purchases.some(e => Date.parse(e.created_at) <= Date.parse(debit.created_at))) return hidden
+  if (!sub || !debit || gift.error || (!sub.houseProof && !sub.purchases.some(e => Date.parse(e.created_at) <= Date.parse(debit.created_at)))) return hidden
   const { data: used, error: incomplete } = await db.from(table).select('started').eq('owner_id',owner)
     .gt('started',new Date(now - WINDOW).toISOString()).in('state',['writing','filming','ready'])
   if (incomplete || !used) return hidden
@@ -166,7 +167,7 @@ export async function take(db: SupabaseClient, owner: string, video: string, edi
   if (refused) throw new Error('reservation')
   if (state !== 'writing') {
     await record(db, owner, video, 'refused', { reason: state })
-    return take(db, owner, video)
+    return take(db, owner, video, house)
   }
   const run: Run = { original: video, owner_id: owner, generation, started: new Date().toISOString(), result: null, state }
   try {
