@@ -463,6 +463,9 @@ async function suite(change) {
     assert.equal(local(ROTA).split(casaFiel).length, 2, 'conta do escritor fiel')
     // A leitura do estilo chegou depois do pedido visual. Retire só os acréscimos conhecidos.
     const semEstilo = [
+      ["pisoPorLetras, permiteMarcaCrua0201 } from '@/lib/historia3112'", "pisoPorLetras } from '@/lib/historia3112'"],
+      ["      !temaModerado.wouldBlock?.length && (!temaModerado.flagged || (typeof permiteMarcaCrua0201 === 'function' &&\n        permiteMarcaCrua0201(temaModerado, body, casa2912, topicOriginal, language)))", "      !temaModerado.flagged && !temaModerado.wouldBlock?.length"],
+      ['        ...(temaModerado.flagged && { violenciaCrua0201: true }),\n', ''],
       ["faixaHistoria3112, marcarCenas3112, pisoPorLetras } from '@/lib/historia3112'", "faixaHistoria3112, marcarCenas3112 } from '@/lib/historia3112'"],
       ["admiteVisual0101(topicOriginal, body, casa2912)", "admiteVisual0101(topicOriginal)"],
       ["    let pisoAceito0101: number | undefined\n    const disputa = faixaHistoria ? await disputar3112({", "    const disputa = faixaHistoria ? await disputar3112({"],

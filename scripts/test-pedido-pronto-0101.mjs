@@ -110,6 +110,19 @@ function estrutura(h){
   }
   for(const t of cenasProntas)testar(t,true)
   for(const t of outrasFormas)testar(t,false)
+  const acoes=[
+    'A potter notices tiny paw prints across a row of wet clay tiles.',
+    'She follows the tracks to a wicker basket under the workbench.',
+    'A kitten peeks out and rests a muddy paw on her sleeve.',
+  ]
+  for(const nome of ['Scene','Cena','Escena','Szene','Scène','Shot']){
+    testar(acoes.map((acao,i)=>`- ${nome} ${i+1}: ${acao}`).join('\n'),true)
+  }
+  const ficha='Title: Small traces\nCharacters: A potter and a kitten\nStyle: watercolour\n'
+  const numeros=acoes.map((acao,i)=>`${i+1}. ${acao}`).join('\n')
+  testar(ficha+numeros,true)
+  testar(numeros,false)
+  testar(ficha+outrasFormas[3],false)
   testar(outrasFormas[0].replace(' / ','\n'),false)
   testar(cenasProntas[0].replace('Anforderungen','Feinschliff'),true)
   testar(cenasProntas[1].replaceAll('Narration:', 'Narrator:'),true)
@@ -133,6 +146,33 @@ function estrutura(h){
   }
 }
 estrutura(atual)
+function dialogoNoElenco(h){
+  const testar=(cabecalho,x,y,aceita=false)=>{
+    const t=cabecalho+':\n- Enid: '+x+'\n- Tom: '+y+'\nStory: A pair of rowers arrive on the riverbank at dawn. They find the old boat tucked beneath a willow and push it into the stream together.'
+    assert.equal(entra(h,t),aceita,t)
+    assert.equal(h.admiteVisual0101(t,corpo,true),aceita,t)
+    assert.equal(entra(off,t),entra(base,t),t)
+  }
+  testar('Characters','Did you bring the spare oar?','I left it outside your house.')
+  testar('Characters','Ready?','Already?')
+  testar('Cast','“Wait here.”','"Too late."')
+  testar('Characters','I found it.','Your coat is wet.')
+  testar('Personagens','Eu trouxe o remo.','Você chegou tarde.')
+  testar('Personajes','Yo llegué primero.','Tú llegaste después.')
+  testar('Personnages','Je pars.','Tu restes.')
+  testar('Figuren','Ich gehe allein.','Du bleibst hier.')
+  testar('Personaggi','Io resto.','Tu vai.')
+  testar('Postacie','Ja zostaję.','Ty idziesz.')
+  testar('Персонажи','Я нашла весло.','Ты опоздал.')
+  testar('Karakterler','Ben geldim.','Sen bekle.')
+  testar('Personages','Ik blijf.','Jij gaat.')
+  testar('Characters','Where is the oar?','A tall man in a striped shirt',true)
+  testar('Characters','A tailor with a linen bag','A boatman in a blue coat',true)
+  testar('Personnages','La boulangère du village','Le gardien du port',true)
+  testar('Personagens','Lenço nos cabelos','Óculos nos olhos',true)
+  testar('Requirements','Use my preferred angle','Keep my original colors',true)
+}
+dialogoNoElenco(atual)
 for(const t of [...cenasProntas,...outrasFormas]){
   assert.equal(entra(off,t),entra(base,t))
   assert.equal(entra(atual,t,false),entra(base,t))
@@ -180,7 +220,7 @@ const curta = {tr:['Bir adam eski bir çanı eline alıyor ve usulca bakıyor.',
   fi:['Yksi mies ottaa pienen kellon ja katsoo sitä nyt.','Hän vie sen ovelle ja nostaa sen ihan hitaasti ylös.','Kun hän avaa oven, hän kuulee taas tutun äänen.']}
 const ideia='A sailor returns a brass bell to a shop.'
 const semResposta = null
-async function escrever(h,opcoes,respostas){
+async function escrever(h,opcoes,respostas,atrasos=[]){
   agora=0
   const chamadas=[],escritas=[],sinais=[]
   const chamar=async (c,ms,sinal)=>{
@@ -192,6 +232,10 @@ async function escrever(h,opcoes,respostas){
     sinais.push(sinal)
     const valor=respostas[i]
     if(valor===semResposta)return new Promise(resolve=>sinal.addEventListener('abort',()=>resolve(null),{once:true}))
+    if(atrasos[i])await new Promise(resolve=>{
+      globals.setTimeout(resolve,atrasos[i])
+      sinal.addEventListener('abort',()=>{globals.clearTimeout(resolve);resolve()},{once:true})
+    })
     return JSON.stringify(valor)
   }
   let resultado
@@ -239,12 +283,43 @@ async function corrida(h){
       ganhou(r,1,3)
       assert.equal(r.escritas[2].reasoning_effort,'none')
       assert.equal(r.escritas[2].messages.at(-2).content,JSON.stringify(grande))
-      assert.equal(r.tempo,rival?0:extra.longa?16000:13000)
+      assert.equal(r.tempo,rival?0:3000)
     }
     ganhou(await escrever(h,extra,[estrangeira,boa]),2)
     ganhou(await escrever(h,extra,[{...boa,s1:boa.s1.repeat(6)},boa]),2)
   }
 }
+async function janela(h){
+  for(const longa of [false,true]){
+    const revisoes=[]
+    const op={longa,ideia:longa?sim[6]:ideia,lingua:'fi',conferir:async()=>{revisoes.push(agora);return null}}
+    const lugar={...fi,place:estrangeira.place}
+    const acao={...fi,s2:'El hombre cuelga la campana sobre la puerta de la tienda'}
+    for(const primeira of [lugar,acao]){
+      const r=await escrever(h,op,[primeira,semResposta],[4000])
+      ganhou(r,1)
+      assert.equal(r.tempo,7000)
+      assert.equal(r.abortadas[1],true)
+      assert.equal(revisoes.pop(),7000)
+      assert.equal(r.chamadas.find(([, ,c])=>c.response_format.json_schema.name==='leitura_historia_3112')[0],7000)
+      const s=await escrever(h,op,[primeira,fi],[4000,6000])
+      ganhou(s,2)
+      assert.equal(s.tempo,6000)
+      assert.equal(revisoes.pop(),6000)
+    }
+    const curto=await escrever(h,{...op,prazoMs:9500},[lugar,semResposta],[4000])
+    ganhou(curto,1)
+    assert.equal(curto.tempo,5500)
+    const corrigida=await escrever(h,op,[{...fi,l2:fi.l2.repeat(2)},semResposta,fi],[4000])
+    ganhou(corrigida,1,3)
+    assert.equal(corrigida.tempo,7000)
+    assert.equal(revisoes.pop(),7000)
+    const fraco=await escrever(h,op,[{...fi,place:'Quiet harbor pier, gray water, pale dawn'},semResposta],[4000])
+    ganhou(fraco,1)
+    assert.equal(fraco.tempo,4000)
+  }
+}
+await janela(atual)
 async function pisos(h){
   for(const [lingua,versao] of [['fi',fi],['tr',tr]]){
     const op={lingua}
@@ -259,7 +334,7 @@ async function pisos(h){
     assert.equal(ruim.historia.motivo,'tamanho',JSON.stringify(ruim.historia))
     ganhou(await escrever(h,op,[pequena,versao]),2)
   }
-  const limite={...fi,l1:'Merimies odottaa vanhan kaupan oven vieressä.',l2:'Hän ottaa laukustaan pienen messinkikellon ja ripustaa sen taas oven yläpuolelle.'}
+  const limite={...fi,l1:'Merimies odottaa vanhan kaupan oven vieressä.',l2:'Hän ottaa laukusta esiin sen pienen kellon ja ripustaa sen taas oven yläpuolelle.'}
   const op={lingua:'fi',longa:true,ideia:sim[1]}
   const certo=await escrever(h,op,[limite,semResposta])
   ganhou(certo,1)
@@ -298,14 +373,71 @@ for(const op of [{},{longa:true,ideia:sim[0]},{lingua:'fi'}]){
 assert.equal(await recibo(atual,{},[boa,semResposta]),await recibo(base,{},[boa,semResposta]))
 ganhou(await escrever(publico,{casa:false},[grande,boa]),2)
 console.log('PASS duas escritas, prazo, pisos e pedidos contra 76c5c94b5')
-const {ritmoDaVozNoIdioma}=deps('lib/durationByEngine.ts')
-const {narrationFitAt}=deps('lib/speechRate.ts')
-for(const [language,d] of [['tr',tr],['fi',fi]]){
-  const fala=[d.l1,d.l2,d.l3].join(' ')
-  const wordsPerSecond=ritmoDaVozNoIdioma(2.5,language)
-  const fit=narrationFitAt(fala,15,{wordsPerSecond,language,family:'classic',speed:1})
-  console.log(language,'ritmo',wordsPerSecond,'piso',Math.ceil(15*0.75*wordsPerSecond),'cabe',fit.ok)
+const {ritmoDaVozNoIdioma,SEEDANCE_SHORT_SECONDS:segundos}=deps('lib/durationByEngine.ts')
+const {speechRateFor,narrationFitAt}=deps('lib/speechRate.ts')
+const {minCoverageFor}=deps('lib/narrationFit.ts')
+const {letrasEnchem}=deps('lib/create/falaDoFilmeGratis.ts')
+const {vozDoFilmeCurto}=deps('lib/vozDoFilmeCurto.ts')
+const {vozQueCabe}=deps('lib/vozQueCabe3011.ts')
+const {narrationWordCount}=deps('lib/textLanguage.ts')
+const falaDe=d=>[d.l1,d.l2,d.l3].join(' ')
+const tabela=[
+  ['de','Der Leuchtturmwärter Heinrich findet eine geheimnisvolle Flaschenpost. Unverkennbar ist die Handschrift seiner Großmutter. Am Weihnachtsmorgen erreicht Großmutters Segelboot den Heimathafen.',
+    'Die Schneiderin entdeckt im alten Wintermantel eine kleine silberne Taschenuhr. Sie dreht vorsichtig an dem winzigen Rädchen. Plötzlich schlägt die Uhr und ihr alter Kater springt aus dem Schrank.'],
+  ['tr','Çömlekçinin dükkânındaki mavi sürahiler sabahleyin kendiliğinden devriliyor. Tezgâhın arkasındaki kaplumbağanın kabuğundan rengârenk kurdeleler sarkıyor. Çömlekçi gülümseyerek kurdeleleri çözüyor.',
+    falaDe(tr)],
+  ['fi','Kaupunginkirjaston vahtimestari löytää lukusalista salaperäisen sateenvarjon. Sateenvarjon sisäpuolelle piirretyt pääskyset liikkuvat hiljalleen. Vahtimestari avaa ikkunan ja pääskyset lentävät ulos.',
+    falaDe(fi)],
+  ['ru','Смотрительница обсерватории открывает серебристую шкатулку. Внутри неожиданно загорается крошечное созвездие. Удивлённая смотрительница осторожно поднимает крышку и выпускает звёздочки наружу.',
+    'На старой деревянной пристани рыбак вытаскивает из воды странную деревянную коробку. Он поднимает крышку и слышит знакомый голос. Из коробки вылетает его любимый попугай и садится ему прямо на плечо.'],
+  ['pl','Właścicielka księgarni odnajduje tajemniczą pozytywkę. Zaniepokojona księgarka przekręca niewielką srebrną korbkę. Niespodziewanie wszystkie książki otwierają się jednocześnie na ostatniej stronie.',
+    'Na końcu starej ulicy piekarz znajduje pod drzwiami maleńkie drewniane pudełko. Ostrożnie otwiera pokrywkę i nieśmiało zagląda do środka. W pudełku siedzi jego kot i trzyma w łapkach ostatnią bułkę.'],
+  ['pt','A restauradora encontra uma fotografia misteriosa escondida na moldura. Reconhece imediatamente a paisagem fotografada. Cuidadosamente remove a fotografia e descobre outra paisagem idêntica.',
+    'Na varanda da pequena marcenaria, a costureira encontra uma caixa de madeira. Ela levanta a tampa e reconhece o som. Dentro da caixa, um passarinho canta a melodia da antiga máquina de costura.'],
+]
+// Reproduz a escolha de voz e os dois caminhos de cobertura da rota do filme.
+function reguaDoFilme(fala,language){
+  const voz=vozDoFilmeCurto({engine:'cinematic_ai',seconds:segundos,narration:fala,language})
+  function ritmo(personaSpeed){
+    const rate=speechRateFor({family:'classic',language,voice:voz.voice,personaSpeed})
+    rate.wordsPerSecond=ritmoDaVozNoIdioma(rate.wordsPerSecond,language)
+    return rate
+  }
+  const palavras=narrationWordCount(fala,language)
+  const ajustada=vozQueCabe(voz,v=>palavras/ritmo(v).wordsPerSecond,segundos)
+  const letras=letrasEnchem(fala,segundos*minCoverageFor(segundos),language)
+  const fit=v=>narrationFitAt(fala,segundos,ritmo(v.defaultSpeed))
+  return {palavras,letras,base:fit(voz),ajustada:fit(ajustada)}
 }
+function reguas(h,mostrar=false){
+  let aceitas=0
+  assert.equal(tabela.length,6)
+  for(const [lingua,...falas] of tabela){
+    const medidas=[]
+    for(const fala of falas){
+      const r=reguaDoFilme(fala,lingua)
+      const aceita=h.pisoPorLetras({lingua,casa:true,historia_3112:true},fala)
+      assert.ok(r.palavras<34 && fala.length>=190 && fala.length<=250)
+      assert.ok(!aceita || r.letras || r.base.ok,lingua+' sem ajuste')
+      assert.ok(!aceita || r.letras || r.ajustada.ok,lingua+' com ajuste')
+      if(lingua==='de' && fala===falas[0]){
+        assert.equal(r.palavras,20)
+        assert.equal(fala.length,190)
+        assert.equal(r.ajustada.speech.toFixed(2),'11.11')
+        assert.ok(!r.letras && !r.ajustada.ok && !aceita)
+        const rente=fala.replace('eine geheimnisvolle','eine alte geheimnisvolle')
+        assert.ok(reguaDoFilme(rente,lingua).letras)
+        assert.equal(h.pisoPorLetras({lingua,casa:true,historia_3112:true},rente),false)
+      }
+      if(fala===falas[1])assert.ok(aceita,lingua+' segunda fala')
+      aceitas+=Number(aceita)
+      medidas.push([r.palavras,fala.length,aceita,r.base.ok,r.ajustada.ok,r.letras])
+    }
+    if(mostrar)console.log(lingua,JSON.stringify(medidas))
+  }
+  if(mostrar)console.log('PASS régua',aceitas,'aceitas, nenhuma recusada pelo filme')
+}
+reguas(atual,true)
 const ingleses = [
   'Mountain meadow, late summer light','Brass lamp, dusty attic','Tall window, pale curtains',
   'Stone wall, wild roses','Open barn door','Copper sky, empty beach','Rainy night, railway platform',
@@ -324,27 +456,38 @@ async function lugaresNaDupla(h,medir=false){
   for(const place of Object.values(lugares).flat())if(await espera(place))fora++
   for(const place of ingleses)if(!await espera(place))dentro++
   if(medir)console.log('Lugares estrangeiros',fora,'/20, ingleses',dentro,'/15')
-  assert.equal(fora,20)
-  assert.equal(dentro,14)
+  assert.equal(fora,10)
+  assert.equal(dentro,15)
   assert.ok(await espera('古い家の台所と大きな窓, light'))
   assert.ok(await espera(lugares.es[0]+', night'))
-  assert.ok(await espera('Cathedral courtyard, sandstone'))
+  assert.ok(!await espera('Cathedral courtyard, sandstone'))
   const so=await escrever(h,op,[{...fi,place:ingleses.at(-1)},semResposta])
   ganhou(so,1)
-  assert.equal(so.tempo,13000)
+  assert.equal(so.tempo,0)
   assert.equal((await escrever(h,{},[{...boa,place:ingleses.at(-1)},semResposta])).tempo,0)
 }
 await lugaresNaDupla(atual,true)
 
 for(const [de,para,prova] of [
+  ['return narrationFitAt(fala, segundos, rate).speech >= piso','return true',reguas],
+  ['minCoverageFor(segundos) * 1.05','minCoverageFor(segundos)',reguas],
   ['letrasItens * 2 > total','letrasItens > 0',estrutura],
   ['letrasItens * 2 > total','letrasItens > total',estrutura],
   ['letrasItens * 2 > total','letrasItens * 2 >= total',estrutura],
+  ['cabecalhoCena.test(cena)','cabecalhoCena.test(t)',estrutura],
+  [' || !!elenco || (cenas && tecnico)','',estrutura],
   ["'görüntü|bölüm|anlatıcı'","'bölüm|anlatıcı'",estrutura],
   ['.replace(emojiInicial, \'\')','',estrutura],
   ['<= 2000 && formaAdmitida0101(ideia, body, casa)','<= 2000 && formaAdmitida0101(ideia, {}, false)',portaVisual],
-  ['!sinalDeIngles0101.test(d.place)','false',lugaresNaDupla],
-  ['|light|lamp|window|wall|door|sky|night|morning|evening|street|kitchen|room','',lugaresNaDupla],
+  ['agora + 3000','fim',janela],
+  ['agora + 3000','agora + 1000',janela],
+  ['Math.min(fim, agora + 3000)','agora + 3000',janela],
+  ['linguaDoTexto2612(d.place)','true',janela],
+  ['++falasElenco >= 2','++falasElenco >= 3',dialogoNoElenco],
+  ['++falasElenco >= 2','++falasElenco >= 1',dialogoNoElenco],
+  ['|| pessoaNaFala.test(t)','',dialogoNoElenco],
+  ['|| aspas.test(t) ||','||',dialogoNoElenco],
+  ['/[?¿？]/u.test(t)','false',dialogoNoElenco],
   ['dominantScript(d.place) || ','',lugaresNaDupla],
   ['const conteudo = conteudoPedido.has(nome)','const conteudo = false',formas],
   ['if (bloco && item && !conteudo) {','if (false) {',formas],
@@ -353,13 +496,13 @@ for(const [de,para,prova] of [
   ['if (prontoNaEscrita(p) && !cabe)','if (false)',corrida],
   ['guardada ??= { raw, numero, cabe }','guardada = { raw, numero, cabe }',corrida],
   ['prontoNaEscrita(p) && (dominantScript(d.place)','false && (dominantScript(d.place)',corrida],
-  ['letras >= (linha ? 45 : 190)','letras >= (linha ? 45 : 191)',pisos],
+  ['linha ? 45 : 190','linha ? 45 : 191',pisos],
   ['linha ? 45 : 190','linha ? 44 : 190',pisos],
-  ["p.lingua !== 'en' && letras","letras",pisos],
-  ['|| pisoPorLetras(p, letras)','',pisos],
-  ['|| pisoPorLetras(p, contarLetras3112(t), true)','',pisos],
-  ['&& !pisoPorLetras(p, relato.letras)','',pisos],
-  ['&& !pisoPorLetras(p, contarLetras3112(linhas[j]), true)','',pisos],
+  ["|| p.lingua === 'en' || contarLetras3112(fala)","|| contarLetras3112(fala)",pisos],
+  ['|| pisoPorLetras(p, fala)','',pisos],
+  ['|| pisoPorLetras(p, t, true)','',pisos],
+  ['&& !pisoPorLetras(p, fala)','',pisos],
+  ['&& !pisoPorLetras(p, linhas[j], true)','',pisos],
   ['prontoNaEscrita(p) && campos.some(campoNaSaida)','false',rubricas],
 ]){
   assert.equal(fonte.split(de).length,2,de)

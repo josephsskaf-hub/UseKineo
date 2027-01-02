@@ -40,7 +40,7 @@ export function salaHistoria({ source, casa, ideia, ligado, texto, velho, okIdei
       '@/lib/serverEvents':{writeServerEvent:async e=>{a.eventos.push(e);return true}},
       '@/lib/openai':{openai:cliente,OPENAI_SCRIPT_TIMEOUT_MS:35000},'@/lib/openaiDireto2512':{openaiDireto2512:()=>cliente},
       '@/lib/openaiAlert':{looksOpenAiQuotaDead:()=>false,looksOpenAiHanging:()=>false},
-      '@/lib/safety/topicModeration':{moderateTopic:async()=>{a.moderou=true;return a.tema??{ok:true,mode:'enforce',wouldBlock:[]}}},
+      '@/lib/safety/topicModeration':{moderateTopic:async args=>{a.moderou=true;return a.moderarTema?.(args)??a.tema??{ok:true,mode:'enforce',wouldBlock:[]}}},
       '@/lib/reverseTrial':{getEffectiveEntitlement:()=>({maxDurationSeconds:null}),isTrialActive:()=>false,TRIAL_ENTITLEMENT_COLUMNS:'plan'}
     }})
   const post=load(rota).POST
