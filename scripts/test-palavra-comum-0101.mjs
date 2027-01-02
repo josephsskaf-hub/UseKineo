@@ -64,7 +64,7 @@ const mutantes = {
   'volta a barrar a palavra': troca('PALAVRA_COMUM_0101.reduce((t, re) => t.replace(re, \' \'), texto)', 'texto'),
   'libera todo toothless': troca("'baymax', 'toothless', ", "'baymax', "),
   'libera todo gumball': troca("'bender rodriguez', 'gumball', ", "'bender rodriguez', "),
-  'libera o verbo rir': troca('(?<=(?<![\\p{L}])(?:an?|his|her|their|my|your|wide|big|warm|happy)\\s)toothless\\s+(?:smile', '[Tt]oothless\\s+(?:smile'),
+  'libera o verbo rir': troca('(?<=(?<![\\p{L}])(?:[Aa]n?|[Hh]is|[Hh]er|[Tt]heir|[Mm]y|[Yy]our|wide|big|warm|happy)\\s)toothless\\s+(?:smile', '[Tt]oothless\\s+(?:smile'),
   'libera depois de and': troca('|bald\\s+and|old\\s+and)', '|and)'),
 }
 for (const [nome, codigo] of Object.entries(mutantes)) assert.throws(() => conferir(codigo), undefined, 'mutante sobreviveu: ' + nome)

@@ -84,7 +84,7 @@ const PARES_FAMOSOS: ReadonlyArray<readonly [RegExp, string]> = [[/\b(?:Donald|D
 // "A toothless old man" e "a gumball machine" são palavras comuns: saem da conta antes da lista, e todo outro uso continua valendo como nome.
 const PALAVRA_COMUM_0101 = [
   /(?<![\p{L}\p{N}])toothless(?:,?\s+(?:old|elderly|ag(?:e)?ing|bald|thin|lean|skinny|short|tall|stout|stocky|chubby|poor|smiling|grinning|laughing|(?:[\p{L}]+-)?[\p{L}]+-(?:haired|bearded|skinned)))*\s+(?:man|men|woman|women|gentlem[ae]n|lady|ladies|grand(?:pa|ma|father|mother|dad)|granny|person|villager|sailor|fisherman|farmer|beggar|king|queen|pirate|witch|neighbou?r)(?![\p{L}\p{N}])/giu,
-  /(?<=(?<![\p{L}])(?:an?|his|her|their|my|your|wide|big|warm|happy)\s)toothless\s+(?:smile|grin|mouth|jaw|gums|laugh)(?![\p{L}\p{N}])/gu,
+  /(?<=(?<![\p{L}])(?:[Aa]n?|[Hh]is|[Hh]er|[Tt]heir|[Mm]y|[Yy]our|wide|big|warm|happy)\s)toothless\s+(?:smile|grin|mouth|jaw|gums|laugh)(?![\p{L}\p{N}])/gu,
   /(?<=(?<![\p{L}])(?:is|was|are|were|looks|now|completely|nearly|almost|bald\s+and|old\s+and)\s)toothless(?=\s*(?:[.,;!?]|$))/gu,
   /(?<=(?<![\p{L}])(?:man|woman|grandpa|grandma)\s(?:laughs|smiles|grins|waves),\s)toothless(?=\s*(?:[.,;!?]|$))/gu,
   /(?<![\p{L}\p{N}])gumball\s+(?:vending\s+)?(?:machines?|dispensers?)(?![\p{L}\p{N}])/giu,
