@@ -1,0 +1,496 @@
+// Offline. Condições da RPC em SQLite, fila de transações simulada. Não instala nem aplica a migração.
+import assert from 'node:assert/strict'
+import { createRequire } from 'node:module'
+import { readFileSync, mkdirSync, writeFileSync } from 'node:fs'
+import { join, dirname } from 'node:path'
+import { DatabaseSync } from 'node:sqlite'
+import ts from 'typescript'
+import os from 'node:os'
+
+if (process.platform === 'win32') os.setPriority(0, os.constants.priority.PRIORITY_BELOW_NORMAL)
+const require = createRequire(import.meta.url)
+const read = f => readFileSync(f, 'utf8').replace(/\r/g,'')
+function compile(source) {
+  const t = ts.transpileModule(source, { fileName:'sample.tsx', reportDiagnostics:true, compilerOptions:{
+    module:ts.ModuleKind.CommonJS, jsx:ts.JsxEmit.React, target:ts.ScriptTarget.ES2022 } })
+  assert.deepEqual(t.diagnostics.map(d => d.messageText),[])
+  return t.outputText
+}
+function load(file, mocks = {}, source = read(file)) {
+  const o = {}
+  new Function('exports','require',compile(source))(o, n => mocks[n] ?? {})
+  return o
+}
+const flag = load('lib/segundoNaVolta0201.ts')
+assert.equal(flag.SEGUNDO_NA_VOLTA_0201,'internal')
+assert.equal(flag.segundoAberto(),true)
+const server = 'lib/segundoNaVolta0201Server.ts'
+const mocks = {
+  './segundoNaVolta0201':{ SEGUNDO_NA_VOLTA_0201:'public' },
+  '@/lib/freeFilmPolicy':load('lib/freeFilmPolicy.ts'),
+  '@/lib/admin/painel/paisQueCompra':load('lib/admin/painel/paisQueCompra.ts'),
+  '@/lib/internalAccounts':load('lib/internalAccounts.ts'),
+  '@/lib/kling4GratisTrava':load('lib/kling4GratisTrava.ts'),
+  '@/lib/kling4TrialPolicy':load('lib/kling4TrialPolicy.ts'),
+  '@/lib/kling4GratisTravaServer':{ kling4GratisPassaNaTrava:async db=>!db.shared },
+  '@/lib/limiteCampanha3012':{ cabemPerdas3112:async db=>!db.over },
+  '@/lib/cinematic/chaveDoMotor2511':{ motorDoFilmeGratis2511:async()=>null },
+}
+const source = read('supabase/migrations/20270102043000_segundo_na_volta.sql')
+const user = {id:'A',email:'viewer@example.org'}
+const headers = code => new Headers({'x-vercel-ip-country':code})
+const ok = {rpc:async()=>({data:true})}
+async function policy(s) {
+  const {segundoNaVolta:allow} = load(server,mocks,s)
+  assert.equal(await allow(ok,user,headers('US')),true)
+  const house = {...user,email:mocks['@/lib/internalAccounts'].INTERNAL_EXACT_EMAILS[0]}
+  const withFlag = mode=>load(server,{...mocks,'./segundoNaVolta0201':{SEGUNDO_NA_VOLTA_0201:mode}},s).segundoNaVolta
+  const internal=withFlag('internal')
+  assert.equal(await internal(ok,user,headers('US')),false)
+  assert.equal(await withFlag('off')(ok,house,headers('US')),false)
+  for (const job of [null,'second']) {
+    let args
+    assert.equal(await internal({shared:true,rpc:async(_,p)=>{args=p;return {data:true}}},house,headers('BR'),job),true)
+    assert.equal(args.p_internal,true)
+    assert.equal(args.p_country,null)
+    assert.equal(args.p_job,job)
+  }
+  assert.equal(await internal({...ok,over:true},house,headers('US')),false)
+  for (const c of ['','BR','MX','TR']) assert.equal(await allow(ok,user,headers(c)),false)
+  assert.equal(await allow(ok,{...user,email:mocks['@/lib/internalAccounts'].INTERNAL_EXACT_EMAILS[0]},headers('US')),false)
+  for (const db of [{...ok,shared:true},{...ok,over:true},{rpc:async()=>({error:true,data:true})}])
+    assert.equal(await allow(db,user,headers('US')),false)
+}
+await policy(read(server))
+let mutations=0
+async function kill(test,s,from,to) {
+  assert.ok(s.includes(from),from)
+  await assert.rejects(test(s.replace(from,to)),assert.AssertionError,from)
+  mutations++
+}
+await kill(policy,read(server),"=== 'internal' && contaDaCasaExata(conta.email)","=== 'internal'")
+await kill(policy,read(server),"=== 'internal' && contaDaCasaExata(conta.email)","!== 'off' && contaDaCasaExata(conta.email)")
+await kill(policy,read(server),'!paisQueCompra(pais)','false')
+await kill(policy,read(server),'!await kling4GratisPassaNaTrava','false && !await kling4GratisPassaNaTrava')
+await kill(policy,read(server),'!await cabemPerdas3112','false && !await cabemPerdas3112')
+
+async function rules(sql) {
+  const d = new DatabaseSync(':memory:')
+  const run = q=>d.exec(q)
+  const readOne = q=>Object.values(d.prepare(q).get() ?? {})[0]
+  // Extrai as expressões reais. Troca apenas o esquema e a sintaxe dos parâmetros de PL/pgSQL.
+  const part = (a,b)=>sql.split(a)[1].split(b)[0].replaceAll('public.','')
+    .replaceAll('p_user',"'A'").replaceAll('p_email',"'viewer@example.org'")
+    .replaceAll('pessoa',"'person'").replaceAll('aparelho',"'device'").replaceAll('=dia',"='day'")
+    .replaceAll('primeira',"'2027-01-01'").replaceAll('now()',"'now'")
+    .replaceAll('new.user_id',"'A'").replaceAll('new.session_id',"'second'")
+    .replaceAll('=any(p_countries)'," in ('US')")
+  try {
+    run("create table profiles(id,email,plan,has_paid,is_pro,stripe_subscription_id,trial_status);" +
+      "insert into profiles values('A','viewer@example.org','free',0,0,null,'active');" +
+      "create table events(user_id,name,path,metadata,created_at);" +
+      "create table courtesy_grants(user_id); create table trial_signup_fingerprints(fingerprint_hash,outcome,user_id);" +
+      "create table second_free_0201(user_id,job_id,person,device,day_br,released_at,delivered_at);" +
+      "create table videos(user_id,status,created_at,render_id,quality_mode,video_url,published_via);" +
+      "create table kling4_trial_films(user_id,job_id,recorded_at,country);" +
+      "insert into videos values('A','completed','2027-01-01','r','cinematic_ai','url',null);" +
+      "insert into kling4_trial_films values('A','first','date','US');" +
+      "insert into events values('A','compose_submission_claim','/api/compose','{\"status\":\"done\",\"render_id\":\"r\",\"generation_id\":\"first\"}','2027-01-01');" +
+      "insert into events values('A','checkout_started','/api/stripe/checkout','{\"stripe_session_id\":\"checkout\"}','2027-01-02');")
+    const profile = 'not exists (select 1 from profiles '+part('if not exists (select 1 from public.profiles ','then return false;')
+    const device = "nullif('device',"+part("if nullif(aparelho,",'then return false;')
+    const first = 'select v.created_at from videos v '+part('select v.created_at into primeira from public.videos v',';')
+    const checkout = "'2027-01-01' is null "+part('if primeira is null ','then return false;')
+    const count = '(select count(*) from videos '+part('if (select count(*) from public.videos ','then return false;')
+    const quota = 'exists (select 1 from second_free_0201 '+part('if exists (select 1 from public.second_free_0201 where released_at is null','then return false;').replace(/^/, 'where released_at is null')
+    const allowed = ()=>!!readOne(first) && !readOne('select ('+[profile,device,checkout,count,quota].join(') or (')+')')
+    assert.ok(allowed())
+    for (const q of ["update profiles set has_paid=1","update profiles set stripe_subscription_id='sub'",
+      "update profiles set trial_status='blocked'","update profiles set plan='creator'","insert into courtesy_grants values('A')",
+      "insert into trial_signup_fingerprints values('device','activated','B')","delete from events where name='checkout_started'",
+      "delete from kling4_trial_films","update kling4_trial_films set country='BR'","insert into videos select * from videos",
+      "insert into second_free_0201 values ('A','second','person','device','yesterday',null,'done')",
+      "insert into second_free_0201 values ('B','second','person','other','yesterday',null,null)",
+      "insert into second_free_0201 values ('B','second','other','device','yesterday',null,null)"]) {
+      run('savepoint before'); run(q); assert.equal(allowed(),false,q); run('rollback to before; release before')
+    }
+    const send = "insert into second_free_0201 values ('A','second','person','device','day',null,null)"
+    for(let i=0;i<3;i++) {
+      assert.ok(allowed())
+      run("insert into second_free_0201 values ('u"+i+"','j','p"+i+"','d"+i+"','day',null,null)")
+    }
+    assert.equal(allowed(),false)
+    run('delete from second_free_0201')
+    const undo = ()=>run('update second_free_0201 set released_at='+part('update public.second_free_0201 set released_at=now()', ';').replace(/^/, "'now'"))
+    let queue=Promise.resolve()
+    const rpc = async (_,args)=>{
+      const reserve = async()=>{
+        const data = allowed()
+        await Promise.resolve()
+        if(data && args.p_job) run(send)
+        return {data}
+      }
+      if (!args.p_job || !sql.includes('perform public.second_free_expire_0201();') || !sql.includes("pg_advisory_xact_lock(hashtextextended('second-free-0201',0))")) return reserve()
+      return queue=queue.then(reserve)
+    }
+    const submit = (job)=>load(server,mocks).segundoNaVolta({rpc},user,headers('US'),job)
+    assert.equal(await submit(null),true)
+    run('update profiles set has_paid=1')
+    assert.equal(await submit('second'),false)
+    run('update profiles set has_paid=0')
+    assert.deepEqual(await Promise.all([submit('second'),submit('other')]),[true,false])
+    assert.equal(await submit('again'),false)
+    undo()
+    assert.equal(await submit('new'),true)
+    run("update second_free_0201 set delivered_at='done' where released_at is null")
+    undo()
+    assert.equal(allowed(),false)
+    for(const guard of ["at time zone 'America/Sao_Paulo'","where id=p_user for update","reserve_kling4_trial(p_job,p_user,p_country,false,2355)",
+      "coalesce(saldo,0)+2355 > 60000","new.metadata->>'status'='released'", "is distinct from 'conteudo'",
+      "and e.created_at>s.delivered_at", "second_free_started", "second_free_delivered"]) assert.ok(sql.includes(guard),guard)
+    assert.ok(sql.indexOf('pg_advisory_xact_lock') < sql.indexOf("plan='free'"))
+    assert.doesNotMatch(sql,/video_credits|insert into public.credit_debits/)
+  } finally { d.close() }
+}
+await rules(source)
+for(const [from,to] of [["and has_paid is false",""],["day_br=dia and released_at is null) >= 3","day_br=dia and released_at is null) >= 4"],
+  ["user_id=p_user or person=pessoa or device=aparelho","false"],["fingerprint_hash=aparelho","false"],
+  ["pg_advisory_xact_lock","no_lock"],["and job_id=new.session_id and released_at is null","and false and released_at is null"],
+  ["and released_at is null and delivered_at is null;","and released_at is null;"]]) await kill(rules,source,from,to)
+const gen = read('app/api/generate-video-cinematic/route.ts')
+const compose = read('app/api/compose/route.ts')
+assert.match(gen,/if \(segundo0201\) \{[^}]*duration !== 15[^}]*\}[^}]*\}\s*cost = 0|costQuality !== 'cinematic_ai'[\s\S]{0,154}cost = 0/)
+assert.ok(gen.indexOf('segundoNaVolta(cinematicAdmin,user,req.headers,generationId)') > gen.indexOf('const acquired = await'))
+assert.match(gen,/if \(segundo0201\) \{\s*const ok = creditCost === 0 && await .*reservado0201/)
+assert.match(compose,/watermarkApplied =\s*secondFreeVerified \|\|/)
+assert.match(compose,/response\?\.duration !== 15 \|\|\s*!await .*reservado0201/)
+for (const file of ['app/api/cinematic-clip-status/route.ts','app/api/compose/status/[renderId]/route.ts',
+  'app/api/cron/finish-stranded-renders/route.ts','lib/free15GateServer.ts','lib/cinematic/sceneFailureFinalizer.ts','lib/cinematic/qualityRejection.ts']) {
+  assert.match(read(file),/second-free-0201|isSecondFreeClaim/)
+  assert.match(read(file),/releaseCinematicClaim\(/)
+}
+console.log('OK RPC simulada e cobrança, mutantes mortos:',mutations)
+
+// Percorre o ciclo assinado real. Só a persistência é simulada.
+const claims = load('lib/cinematic/claim.ts',{'node:crypto':require('node:crypto')})
+let row
+const table = {
+  select(){return this},eq(){return this},
+  insert(data){row=data;return this},update(data){Object.assign(row,data);return this},
+  maybeSingle(){return {data:row}},
+}
+const birth = {db:{from:name=>{assert.equal(name,'events');return table}},secret:'local-test',
+  userId:'A',generationId:'second0201-'+crypto.randomUUID(),fingerprint:'a'.repeat(64),
+  engine:'second-free-0201',quality:'cinematic_ai',creditCost:0,secondFree:true}
+for(const invalid of [{engine:'seedance'},{quality:'cinematic_hollywood'},{secondFree:false},{generationId:'another-film'}])
+  assert.equal((await claims.acquireCinematicClaim({...birth,...invalid})).kind,'error')
+const acquired=await claims.acquireCinematicClaim(birth)
+assert.equal(acquired.kind,'acquired')
+const response = {generationId:birth.generationId,quality:birth.quality,duration:15,fal_request_ids:['fake'],fal_models:['fake/model']}
+const finish = duration=>claims.completeCinematicClaim({...birth,response:{...response,duration},falRequestIds:response.fal_request_ids,falModels:response.fal_models})
+assert.equal((await finish(30)).ok,false)
+assert.equal((await finish(15)).ok,true)
+const reference='cinematic-'+acquired.claim.id
+assert.ok((await claims.settleCinematicClaim({...birth,reason:'provider_submitted_and_debited',renderId:reference})).ok)
+
+// Recusa imediata e tentativas esgotadas exercitam o release assinado real, sem débito.
+const rejectionFile = 'lib/cinematic/refundOnRejection.ts'
+const cron = read('app/api/cron/finish-stranded-renders/route.ts')
+const status = read('app/api/compose/status/[renderId]/route.ts')
+const settledRow = structuredClone(row)
+async function rejection(code) {
+  let credits = 0, changes = 0, receipt = null
+  const db = {from(name){
+    assert.equal(name,'events')
+    return {...table,
+      update(data){changes++;return table.update(data)},
+      select(fields){return fields==='metadata' ? {...table,maybeSingle:()=>({data:receipt})} : table},
+    }
+  }}
+  const handler=load(rejectionFile,{
+    '@/lib/cinematic/claim':claims,'@/lib/credits/refund':{refundRenderCredits:async()=>{credits++;return 0}}
+  },code)
+  const args = {...birth, db}
+  row=structuredClone(settledRow)
+  const {claim}=await claims.loadVerifiedCinematicClaim(args)
+  const refuse=()=>handler.refundCinematicBirthOnProviderRejection({...args,claim,context:'compose',composeQuality:claim.quality})
+  assert.equal(await refuse(),0)
+  assert.equal(row.metadata.status,'released')
+  await refuse()
+  assert.equal(changes,1)
+  assert.equal(credits,0)
+  row=structuredClone(settledRow)
+  receipt={metadata:{status:'done',render_id:'ready'}}
+  assert.equal(await handler.encerrarMontagem0201(args),false)
+  assert.equal(row.metadata.status,'settled')
+  receipt=null
+  assert.equal(await handler.encerrarMontagem0201(args),true)
+  assert.equal(await handler.encerrarMontagem0201(args),false)
+  assert.equal(changes,2)
+  assert.equal(credits,0)
+  await handler.refundCinematicBirthOnProviderRejection({...args,claim:{...claim,engine:'seedance',creditCost:10}})
+  assert.equal(credits,1)
+  assert.equal(changes,2)
+}
+await rejection(read(rejectionFile))
+await kill(rejection,read(rejectionFile),'!secondFree && amount <= 0','amount <= 0')
+await kill(rejection,read(rejectionFile),"error || data?.metadata?.render_id || data?.metadata?.status === 'done'",'error')
+async function cronGuards(s) {
+  assert.match(s,/if \(attemptCount >= attemptCap && md.engine === 'second-free-0201' && !renderId\) \{[^]*?await encerrarMontagem0201\([^]*?continue\s*}\s*if \(alvo && attemptCount >= attemptCap\)/)
+  assert.match(s,/admin\.rpc\('second_free_expire_0201'\)/)
+}
+await cronGuards(cron)
+await kill(cronGuards,cron,'await encerrarMontagem0201','void encerrarMontagem0201')
+await kill(cronGuards,cron,'second_free_expire_0201','unused')
+
+// Transpõe as condições das duas transações para um banco local, sem aplicar DDL no projeto.
+// Uma reserva nova nunca pode reabilitar o render da anterior.
+async function exclusive(sql) {
+  const block = name=>sql.split('create function public.second_free_'+name+'_0201(')[1].split('$$;')[0]
+  const delivery = block('delivery'), release = block('release'), expire = block('expire')
+  const lock = "perform pg_advisory_xact_lock(hashtextextended('second-free-0201',0));"
+  for (const fn of [delivery,release,expire]) assert.ok(fn.includes(lock))
+  assert.ok(delivery.indexOf(lock)<delivery.indexOf('select * into slot'))
+  assert.match(delivery,/where user_id=new.user_id and job_id=job for update/)
+  assert.match(delivery,/if not found or slot\.released_at is not null or slot\.forfeited then\s*raise exception 'second_free_closed'/)
+  assert.match(delivery,/if slot\.started_at <= clock_timestamp\(\) - interval '21 hours' then raise exception 'second_free_expired'/)
+  assert.match(delivery,/if slot\.video_id is distinct from new\.id::text then raise exception 'second_free_duplicate'/)
+  assert.match(release,/job_id=new.session_id and delivered_at is not null\) then\s*raise exception 'second_free_already_delivered'/)
+  assert.match(block('state'),/started_at <= clock_timestamp\(\) - interval '21 hours' then 'closed'/)
+  assert.match(sql,/create trigger second_free_delivery after insert or update .* on public.videos/)
+  assert.match(sql,/create trigger second_free_release after update of metadata on public.events/)
+  assert.match(block('reserve'),/if p_internal then\s*aparelho := 'internal:' \|\| p_user::text;\s*else\s*if not exists \(select 1 from public.profiles/)
+  assert.match(block('reserve'),/stripe_session_id[^;]*; end if;\s*end if;\s*if exists \(select 1 from public.second_free_0201/)
+  const d=new DatabaseSync(':memory:')
+  try {
+    const adapt=q=>q.replaceAll('public.second_free_0201','slots').replaceAll('clock_timestamp()','stamp()')
+      .replaceAll('now()','stamp()').replaceAll("interval '21 hours'",'75600')
+      .replaceAll('new.user_id',"'A'").replaceAll('new.session_id',"'first'").replaceAll('new.id::text',"'v1'")
+      .replaceAll('job_id=job',"job_id='first'")
+    let time = 0
+    d.function('stamp',()=>time)
+    const update=q=>d.prepare(adapt(q.match(/update public\.second_free_0201 set [^;]+/)[0])).run().changes
+    d.exec('create table slots(user_id,job_id,started_at,delivered_at,released_at,video_id,forfeited);create table videos(id)')
+    const start=()=>d.exec("delete from slots; delete from videos;insert into slots values('A','first',0,null,null,null,0)")
+    const save=()=>{
+      d.exec("begin; insert into videos values('v1')")
+      const check=adapt(delivery.match(/if not found or (slot\.released_at .*?) then/)[1].replaceAll('slot.','')+' or '+delivery.match(/if slot\.(started_at .*?) then/)[1])
+      if(d.prepare("select "+check+" as denied from slots where job_id='first'").get().denied){
+        d.exec('rollback')
+        return false
+      }
+      assert.equal(update(delivery),1)
+      d.exec('commit')
+      return true
+    }
+    start()
+    assert.equal(update(release),1)
+    assert.equal(update(release),0)
+    d.exec("insert into slots values('A','other',1,null,null,null,0)")
+    assert.equal(save(),false)
+    assert.equal(d.prepare('select count(*) n from videos').get().n,0)
+    start()
+    assert.equal(save(),true)
+    assert.equal(update(release),0)
+    time=75600
+    assert.equal(update(expire),0)
+    start()
+    time=75599
+    assert.equal(update(expire),0)
+    time++
+    assert.equal(save(),false)
+    assert.equal(update(expire),1)
+    assert.equal(update(expire),0)
+  } finally {d.close()}
+}
+await exclusive(source)
+for (const [from,to] of [
+  ['slot.released_at is not null','false'],['second_free_already_delivered','lost'],
+  ['slot.started_at <=','slot.started_at <'],['and started_at <=','and started_at <'],
+  ['and job_id=job for update','for update'],['if p_internal then','if true then']
+]) await kill(exclusive,source,from,to)
+
+// Mesmo caminho do portão visual no status. O estorno da segunda tentativa
+// altera o pedido assinado e nunca chama a função de saldo.
+async function visualGate(code) {
+  row=structuredClone(settledRow)
+  let writes=0, debit=0
+  const db={from(name){
+    assert.equal(name,'events')
+    return {...table, update(patch){ writes++; return table.update(patch) },upsert(){return {error:null}}}
+  }}
+  const {claim}=await claims.loadVerifiedCinematicClaim({...birth,db})
+  const {refundFailedFree15Gate}=load('lib/free15GateServer.ts',{
+    '@/lib/cinematic/claim':claims,
+    '@/lib/freeRedo/core':{uuidFrom:x=>x},
+    '@/lib/credits/refund':{refundRenderCredits(){debit++}},
+  },code)
+  const args={...birth,db,claim,renderId:'visual',reason:'identity_unresolved'}
+  assert.equal(await refundFailedFree15Gate(args),0)
+  assert.equal(await refundFailedFree15Gate(args),0)
+  assert.equal(row.metadata.status,'released')
+  assert.equal(writes,1)
+  assert.equal(debit,0)
+}
+await visualGate(read('lib/free15GateServer.ts'))
+await kill(visualGate,read('lib/free15GateServer.ts'),'const closed = await releaseCinematicClaim(', 'const closed = ({ ok:true }) // ')
+async function paidHouse(s) {
+  const who=s.match(/ensaioSegundo0201 = (SEGUNDO_NA_VOLTA_0201 .*)\n/)[1]
+  const denied=s.match(/if \((.*isPaidUser.*episodioPago2612.*costQuality.*)\)\n/)[1]
+  const refused=new Function('SEGUNDO_NA_VOLTA_0201','user','contaDaCasaExata2511',
+    'const isPaidUser=true, episodioPago2612=null, duration=15, requestedDuration=15, costQuality="cinematic_ai";const ensaioSegundo0201='+who+';return Boolean('+denied+')')
+  const {contaDaCasaExata,INTERNAL_EXACT_EMAILS}=mocks['@/lib/internalAccounts']
+  const house={email:INTERNAL_EXACT_EMAILS[0]}
+  assert.equal(refused('internal',house,contaDaCasaExata),false)
+  assert.equal(refused('public',house,contaDaCasaExata),true)
+  assert.equal(refused('internal',user,contaDaCasaExata),true)
+}
+await paidHouse(gen)
+await kill(paidHouse,gen,'isPaidUser && !ensaioSegundo0201','isPaidUser')
+async function gate(s) {
+  assert.match(s,/const creditsRefunded = await refundFailedFree15Gate\([^\n]+\n\s*if \(secondJob\) return reconcileSecond\(secondJob\)/)
+  assert.match(s,/!result.ok \|\| !result.id \|\| await estado0201\([^)]+\) !== 'delivered'\)\s*return reconcileSecond/)
+  assert.match(s,/if \(secondJob && !persistedVideoId\) return reconcileSecond\(secondJob\)\s*\/\/ PUSH #23/)
+}
+await gate(status)
+await kill(gate,status,'if (secondJob) return reconcileSecond(secondJob)','')
+await kill(gate,status,"!== 'delivered'", "=== 'delivered'")
+const {reconciliar0201}=load(server,mocks)
+for(const state of ['closed','reserved','delivered',null]) {
+  const result=await reconciliar0201({rpc:async()=>({data:state}),from:()=>({...table,maybeSingle:()=>({data:{id:'v',video_url:'saved'}})})},'A','first','render')
+  assert.equal(result.phase,state==='closed'?'failed':state==='delivered'?'done':'processing')
+  assert.equal(result.final_video_url,state==='delivered'?'saved':undefined)
+}
+console.log('OK recusa, esgotamento, exclusão entrega/devolução, 21 h e casa')
+
+assert.equal((await claims.releaseCinematicClaim({...birth,reason:'client_timeout',reference})).ok,false)
+assert.ok((await claims.releaseCinematicClaim({...birth,reason:'provider_failed_refunded',reference})).ok)
+assert.equal(row.metadata.status,'released')
+console.log('OK assinatura, duração, reserva e falha terminal')
+
+// Mesma página de cancelamento e CSS da aplicação, com dados de conta fictícios e sem rede.
+const ui = 'components/checkout/SegundoNaVolta0201.tsx'
+const files = {
+  '@/components/checkout/VoltaDosPlanos':'components/checkout/VoltaDosPlanos.tsx',
+  '@/components/checkout/SegundoNaVolta0201': ui,
+  '@/components/KineoBolt':'components/KineoBolt.tsx',
+  '@/components/homeZero/TamanhoDoFilme':'components/homeZero/TamanhoDoFilme.tsx',
+  '@/lib/growth/voltaDosPlanos2512':'lib/growth/voltaDosPlanos2512.ts',
+  '@/lib/contaDeFilmes':'lib/contaDeFilmes.ts',
+  '@/lib/checkoutPricing':'lib/checkoutPricing.ts',
+  '@/lib/credits/engineCost':'lib/credits/engineCost.ts',
+}
+const price = load(files['@/lib/checkoutPricing'], {
+  '@/lib/credits/engineCost':load(files['@/lib/credits/engineCost']),
+  '@/lib/autopilot/config':{AUTOPILOT_ALLOWED_ENGINES:[]},
+})
+const fixture = {tier:'basic',plano:'Creator',creditos:price.TIER_CREDITS.basic,anual:false,esperando:false,
+  hoje:'$'+price.getTierPrice('basic','usd')/100,depois:null,oferta:'regular',dono:user.id,gratis:null,
+  menor:null,ocupado:false,erro:null,planos:'/pricing'}
+const css = ['components/pricing/planosEmCartas.css','components/checkout/voltaDosPlanos.css'].map(read).join('\n')
+const base = '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>*{box-sizing:border-box}body,h1,h2{margin:0}body{font-family:Arial,sans-serif;background:#090a0d;color:white}'+css+'</style><body><div id="app"></div></body></html>'
+const out = process.env.FOTOS_SEGUNDO
+if (out) mkdirSync(out,{recursive:true})
+let chromium
+try { ({chromium}=require(process.env.PLAYWRIGHT_CORE || 'playwright-core')) }
+catch(e) { if(process.env.PLAYWRIGHT_CORE || out) throw e }
+if(!chromium) console.warn('Edge não executado, configure PLAYWRIGHT_CORE para a prova visual.')
+else {
+ const browser = await chromium.launch({channel:'msedge',headless:true,args:['--disable-background-networking','--renderer-process-limit=1']})
+ try {
+  const p = await browser.newPage({colorScheme:'dark'})
+  p.on('pageerror', e=>console.error(e.message,e.stack?.slice(0,300)))
+  p.setDefaultTimeout(3500)
+  await p.route('**/*',r=>r.request().isNavigationRequest() ? r.fulfill({contentType:'text/html',body:base}) : r.abort())
+  const bundles = Object.entries(files).map(([id,f])=>[id,compile(read(f))])
+  const offer = p.locator('[data-second-free]')
+  const buy = p.locator('[data-kineo=volta-continuar]')
+  async function mount({code,room=true,clear=true,open=true,surface='cancelled'}={}) {
+    await p.goto('https://kineo.test/checkout/cancelled')
+    for (const lib of ['react','react-dom']) await p.addScriptTag({path:join(dirname(require.resolve(lib+'/package.json')),'umd',lib+'.production.min.js')})
+    await p.evaluate(({bundles,code,room,clear,open,surface,fixture})=>{
+      if(clear) localStorage.clear()
+      window.process={env:{NODE_ENV:'production'}}; window.sent=[]; window.events=[]; window.bought=false
+      window.fetch=async (url,init)=>{
+        window.sent.push([url,init.body && JSON.parse(init.body)])
+        if(url==='/api/second-free')return Response.json(room?{actor:'A'}:{})
+        return Response.json({reason:'second_unavailable'},{status:409})
+      }
+      const mods = {
+        react: React,'next/link':{default:'a'},
+        '@/components/InterfaceLanguage':{useInterfaceLanguage:()=> 'en'},
+        '@/components/NaLingua':{useNaLingua:()=>x=>x},
+        '@/lib/home/homeZeroTexto':{useTextoZero:()=>x=>x},
+        '@/lib/credits/regraNaTela2701':{useRegraDaCompra:()=>undefined},
+        '@/lib/segundoNaVolta0201':{segundoAberto:()=>open},
+        '@/lib/autopilot/config':{AUTOPILOT_ALLOWED_ENGINES:[]},
+        '@/lib/analytics':{trackEvent(){},trackClosedEvent:n=>window.events.push(n)},
+      }
+      for(const [id,src] of bundles.reverse()) {
+        mods[id]={}
+        new Function('exports','require',id.endsWith('SegundoNaVolta0201') && code || src)(mods[id],n=>mods[n] || {})
+      }
+      const view=surface==='cancelled'
+        ? React.createElement(mods['@/components/checkout/VoltaDosPlanos'].default,{...fixture,continuar:()=>window.bought=true})
+        : React.createElement(React.Fragment,null,...['checkout',surface].map(s=>React.createElement(mods['@/components/checkout/SegundoNaVolta0201'].default,{surface:s,key:s})))
+      ReactDOM.createRoot(document.getElementById('app')).render(view)
+    },{bundles,code,room,clear,open,surface,fixture})
+    if(surface==='cancelled') await buy.waitFor()
+    if(open) await p.waitForFunction(()=>window.sent.length>0)
+    await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r()))))
+  }
+  const snap = async (width,when)=>{
+    if(!out)return
+    await p.screenshot({path:join(out,when+'-'+width+'.png'),fullPage:true})
+    return await p.evaluate(()=>document.getElementById('app').innerHTML)
+  }
+  const frames=[]
+  for(const width of [390,1440]){
+    await p.setViewportSize({width,height:width===390?844:900})
+    await mount({open:false})
+    assert.equal(await p.evaluate(()=>window.sent.length),0)
+    const before=await snap(width,'antes')
+    await mount()
+    assert.equal(await offer.count(),1)
+    assert.ok((await offer.textContent()).includes('Not sure yet? Make one more film, free.'))
+    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),width)
+    await p.waitForFunction(()=>window.events.includes('second_free_shown'))
+    const after=await snap(width,'depois')
+    if(out) for(const [label,frame] of [['Antes',before],['Depois',after]]) frames.push('<h2>'+label+' '+width+'</h2><iframe width="'+width+'" height="920" srcdoc="'+base.replace('<div id="app"></div>',frame).replaceAll('&','&amp;').replaceAll('"','&quot;')+'"></iframe>')
+    await offer.getByRole('button',{name:'Make another film'}).click()
+    await p.locator('textarea').fill('A pigeon finds a bell in a snowy village.')
+    await p.getByRole('button',{name:'Generate · 15s'}).click()
+    await offer.waitFor({state:'hidden'})
+    const sent=await p.evaluate(()=>window.sent.filter(s=>s[1]))
+    assert.equal(sent.length,1)
+    assert.equal(sent[0][0],'/api/generate-video-cinematic')
+    assert.equal(sent[0][1].duration,15)
+    assert.match(sent[0][1].generationId,/^second0201-/)
+    await buy.click()
+    assert.ok(await p.evaluate(()=>window.bought))
+  }
+  if(out)writeFileSync(join(out,'comparacao.html'),'<!doctype html><meta charset="utf-8"><style>body{background:#121316;color:white;font:14px system-ui}iframe{border:0}</style>'+frames.join(''))
+  await mount({surface:'ready'})
+  assert.equal(await offer.count(),1)
+  assert.equal(await offer.getAttribute('data-second-free'),'ready')
+  await mount({room:false})
+  assert.equal(await offer.count(),0)
+  async function close(s) {
+    const code=compile(s)
+    await mount({code})
+    const button=offer.getByRole('button',{name:'Close'})
+    assert.equal(await button.count(),1)
+    const box=await button.boundingBox()
+    assert.ok(box.width>=44 && box.height>=44)
+    await button.click()
+    assert.equal(await offer.count(),0)
+    assert.equal(await buy.count(),1)
+    await mount({code,clear:false,surface:'ready'})
+    assert.equal(await offer.count(),0)
+  }
+  await close(read(ui))
+  await kill(close,read(ui),'aria-label="Close"','aria-label="missing"')
+  await kill(close,read(ui),"localStorage.setItem(key(actor), '1')","void 0")
+  console.log('OK Edge, 390/1440, plano, vaga, compra, X e reload. Total de mutantes mortos:',mutations)
+ }finally{await browser.close()}
+}

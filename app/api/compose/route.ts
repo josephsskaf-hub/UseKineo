@@ -878,6 +878,7 @@ async function submitCompose(req: NextRequest, sendPreview?: import('@/lib/previ
     // muda o preço do filme que já começou. Filme sem a marca = 'filme'. A função de custo entra com outro nome no import, então um preço sem regra não compila.
     const creditCostForDuration = (quality: Parameters<typeof custoPorDuracao>[0], pago: boolean, segundos: number): number =>
       custoPorDuracao(quality, pago, segundos, lerRegraDoCredito(cinematicBirthClaim?.response?.credit_rule))
+    let secondFreeVerified = false
     let paidKling4PriceVerified = false
     let paidKling4PromoVerified = false
     let paidKling4EngineUsed: string | null = null
@@ -966,6 +967,15 @@ async function submitCompose(req: NextRequest, sendPreview?: import('@/lib/previ
         )
       }
       const trustedQuality = cinematicBirthClaim.quality as Quality
+      if (cinematicBirthClaim.engine === 'second-free-0201') {
+        if (cinematicBirthClaim.creditCost !== 0 || trustedQuality !== 'cinematic_ai' ||
+            cinematicBirthClaim.status !== 'settled' || cinematicBirthClaim.response?.duration !== 15 ||
+            !await (await import('@/lib/segundoNaVolta0201Server')).reservado0201(composeAdmin, authenticatedUserId, generationId)) {
+          return NextResponse.json({ error: 'Invalid free film reservation.' }, { status: 403 })
+        }
+        secondFreeVerified = true
+        duration = 15
+      }
       const authorizedUrls = cinematicBirthClaim.authorizedCompletedUrls
         .filter((url): url is string => typeof url === 'string' && url.length > 0)
       if (!isAvatarReq && faltaBloco2612(cinematicBirthClaim.response, authorizedUrls.length, cinematicBirthClaim.falRequestIds.length)) { // KINEO-BLOCO-PERDIDO-2612 — última porta: com um bloco a menos nada é montado; a consulta das cenas refaz ou devolve
@@ -1049,9 +1059,9 @@ async function submitCompose(req: NextRequest, sendPreview?: import('@/lib/previ
         // passaram. Em modo de resgate o custo de confianca e o DO CLAIM (ja
         // debitado, assinado) — recalcular pela duracao aqui nao protege
         // ninguem, so nega a entrega. Cliente comum continua na regra dura.
-        (!paidKling4PriceVerified && !isServiceFinish && cinematicBirthClaim.creditCost !== creditCostForDuration(trustedQuality, true, duration) + sobretaxaAssinada) || // KINEO-ESTRELA-SOBRETAXA-ASSINADA-2026-10-01
+        (!secondFreeVerified && !paidKling4PriceVerified && !isServiceFinish && cinematicBirthClaim.creditCost !== creditCostForDuration(trustedQuality, true, duration) + sobretaxaAssinada) || // KINEO-ESTRELA-SOBRETAXA-ASSINADA-2026-10-01
         sobretaxaAssinada === 0 && // KINEO-ESTRELA-SOBRETAXA-ASSINADA-2026-10-01
-        (!paidKling4PriceVerified && !isServiceFinish && cinematicBirthClaim.creditCost !== creditCostForDuration(trustedQuality, true, duration)) ||
+        (!secondFreeVerified && !paidKling4PriceVerified && !isServiceFinish && cinematicBirthClaim.creditCost !== creditCostForDuration(trustedQuality, true, duration)) ||
         !inputsMatch
       ) {
         return NextResponse.json(
@@ -2046,7 +2056,7 @@ async function submitCompose(req: NextRequest, sendPreview?: import('@/lib/previ
       // exato de hoje. Registrado como dívida em
       // docs/QA-REVERSE-TRIAL-2026-08-07.md para o fundador decidir.
       const hasPaidCreditAccess =
-        paidKling4PromoVerified ||
+        secondFreeVerified || paidKling4PromoVerified ||
         !isFreePlan ||
         (hasPaid && creditBalance > 0) ||
         ent.isTrial ||
@@ -3073,7 +3083,7 @@ async function submitCompose(req: NextRequest, sendPreview?: import('@/lib/previ
     // `FORCE_WATERMARK_EMAILS` (#434) segue como último termo: as contas de
     // autopromoção do fundador sempre saem marcadas.
     watermarkApplied =
-      isFreePlanFast ||
+      secondFreeVerified || isFreePlanFast ||
       isTrialRender ||
       isFreePlanCinematic ||
       FORCE_WATERMARK_EMAILS.has((emailDaConta ?? '').toLowerCase())

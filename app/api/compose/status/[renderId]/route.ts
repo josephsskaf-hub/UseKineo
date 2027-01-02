@@ -499,6 +499,12 @@ export async function GET(
         if (!saved.data?.id || saved.data.published_via === 'quarantine') return NextResponse.json({ error: 'Render not found.' }, { status: 404 })
       }
       prepaidCinematicClaim = prepaid.claim
+      if (prepaid.claim?.engine === 'second-free-0201' && prepaid.claim.status !== 'released') {
+        const { estado0201 } = await import('@/lib/segundoNaVolta0201Server')
+        const slot = await estado0201(cinematicAdmin, user.id, prepaid.claim.generationId)
+        if (!slot) return NextResponse.json({ phase: 'processing', progress: 98, reconcile: true })
+        if (slot === 'closed') return NextResponse.json({ phase: 'failed', failure_reason: 'second_free_closed', creditsRefunded: 0, progress: 0 })
+      }
       montagem0101 = prepaid.composeDoneAt
     }
     if (hasServerIntent && (quality === 'avatar' || quality === 'presenter')) {
@@ -669,6 +675,12 @@ export async function GET(
     let barradoPorNudez = false // KINEO-FILTRO-NUDEZ-3011 — o arquivo pronto barrou no portão de nudez: vai ao ramo de falha (estorno oficial), nunca ao cliente
     let shortDelivery = false
     entregaDoArquivo: if (state.status === 'succeeded' && state.url) { // KINEO-FILTRO-NUDEZ-3011 — + rótulo (o portão de nudez sai daqui para o ramo de falha); era: if (state.status === 'succeeded' && state.url) {
+      const secondJob = prepaidCinematicClaim?.engine === 'second-free-0201' ? prepaidCinematicClaim.generationId : null
+      const secondOwner = user.id
+      const reconcileSecond = async (job: string) => {
+        const { reconciliar0201 } = await import('@/lib/segundoNaVolta0201Server')
+        return NextResponse.json(await reconciliar0201(cinematicAdmin!, secondOwner, job, renderId))
+      }
       const deliveredEngine = recordedFilmEngine(filmEngineUsed(prepaidCinematicClaim, prepaidAvatarClaim ? 'avatar' : intent?.quality))
       if (prepaidCinematicClaim?.status === 'released') {
         return NextResponse.json({
@@ -733,6 +745,7 @@ export async function GET(
             await writeServerEvent({ name: 'free15_gate_unverified_charged', userId: user.id, path: '/api/compose/status', metadata: { render_id: renderId, reason: gate.reason } }).catch(() => false)
           } else if (gate.status === 'failed') {
             const creditsRefunded = await refundFailedFree15Gate({ ...ctx, reason: gate.reason })
+            if (secondJob) return reconcileSecond(secondJob)
             if (creditsRefunded === null) return NextResponse.json({ ...etapa2912(), phase: 'processing', progress: 98, reconcile: true, quality_review: true })
             free15GateFailure = { reason: gate.reason, creditsRefunded }
             if (gate.identityUnresolved) free15GateFailure.identityUnresolved = true // KINEO-ELENCO-TRAVA-0311 — refeita e o personagem ainda troca (o estado assinado do portão também guarda identityUnresolved)
@@ -1175,7 +1188,7 @@ export async function GET(
         const narracao2912 = velocidade2912.entrega ? lerNarracaoDoEpisodio() : null
         if (!adiarEntrega) await copiarParaOBucket()
         if (!adiarEntrega && copiaMs !== null) medidas2912.copia_ms = copiaMs
-        if (!isServiceFinish) agendarGuardaDaCopiaLimpa0712({ userId: user.id, email: user.email, renderMarcado: renderId }) // KINEO-COPIA-LIMPA-0712 — filme pronto: o MP4 limpo (se houver vínculo assinado) vai ao bucket PRIVADO depois da resposta; chave 'off' = volta na hora
+        if (!secondJob && !isServiceFinish) agendarGuardaDaCopiaLimpa0712({ userId: user.id, email: user.email, renderMarcado: renderId }) // KINEO-COPIA-LIMPA-0712 — filme pronto: o MP4 limpo (se houver vínculo assinado) vai ao bucket PRIVADO depois da resposta; chave 'off' = volta na hora
         let registrarMedidaDepois: (() => Promise<void>) | null = null // KINEO-FILME-RAPIDO-1710
         let renderMs: number | null = null // KINEO-FILME-RAPIDO-1710 · tempo — do envio ao Creatomate até o "pronto" (broll_metrics.submitted_at)
         const registrarTempoDaEntrega = (adiada: boolean, trocouLink: boolean) => writeServerEvent({ name: COMPOSE_STATUS_TIMING_EVENT, userId: user.id, path: '/api/compose/status', metadata: { render_id: renderId, quality, render_ms: renderMs, copia_ms: copiaMs, copiou: finalVideoUrl !== state.url, adiada, trocou_link: trocouLink, service: isServiceFinish, version: 'filme_rapido_1710' } }).catch(() => false) // KINEO-FILME-RAPIDO-1710 · tempo
@@ -1324,7 +1337,13 @@ export async function GET(
             nomear: (titulo, tema) => nomeDoFilmeFalado(titulo, { tema, plano: filmTitleFromClaim, falado: falaEnviadaNoClaim2611(prepaidCinematicClaim?.response), fala: claimNarration }),
           })
           medidas2912.gravacao_ms = Date.now() - inicioGravacao2912
+          if (secondJob) {
+            const { estado0201 } = await import('@/lib/segundoNaVolta0201Server')
+            if (!result.ok || !result.id || await estado0201(cinematicAdmin!, user.id, secondJob) !== 'delivered')
+              return reconcileSecond(secondJob)
+          }
           if (result.id) persistedVideoId = result.id
+          if (secondJob && !isServiceFinish) agendarGuardaDaCopiaLimpa0712({ userId: user.id, email: user.email, renderMarcado: renderId })
           if (cinematicAdmin && prepaidCinematicClaim?.generationId) {
             catalogarNaEntrega3112(cinematicAdmin, user.id, prepaidCinematicClaim.generationId, renderId, result)
           }
@@ -1428,6 +1447,7 @@ export async function GET(
         // /api/send-welcome.
         // KINEO-FILME-RAPIDO-1710 — e-mail + push viram uma etapa só (`avisarPronto`): inline como sempre, ou depois da
         // resposta e DEPOIS da cópia (o link do e-mail é o do bucket quando a cópia deu certo — o mesmo de antes).
+        if (secondJob && !persistedVideoId) return reconcileSecond(secondJob)
         const avisarPronto = async (): Promise<void> => {
         try {
           const RESEND_API_KEY = process.env.RESEND_API_KEY
@@ -1752,6 +1772,7 @@ export async function GET(
         }
       }
 
+      if (secondJob && !persistedVideoId) return reconcileSecond(secondJob)
       // PUSH #23 — the public share id is a growth-critical output, not a
       // best-effort RLS read. Reuse the insert result when available and fall
       // back to a service-role lookup scoped to this owner + render.
@@ -1934,8 +1955,9 @@ export async function GET(
           // aqui seria mentir sobre crédito que a pessoa JÁ tem de volta.
           creditsRefunded = prepaidCinematicClaim.creditCost
         } else if (billingReference.startsWith('cinematic-')) {
-          creditsRefunded = await refundRenderCredits(billingReference)
-          if (creditsRefunded > 0 && cinematicAdmin && cinematicSecret) {
+          const secondFree = prepaidCinematicClaim.creditCost === 0 && prepaidCinematicClaim.engine === 'second-free-0201'
+          creditsRefunded = secondFree ? 0 : await refundRenderCredits(billingReference)
+          if ((secondFree || creditsRefunded > 0) && cinematicAdmin && cinematicSecret) {
             const released = await releaseCinematicClaim({
               db: cinematicAdmin,
               secret: cinematicSecret,

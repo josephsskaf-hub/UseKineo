@@ -516,9 +516,10 @@ async function consultarCenas3112(req: NextRequest) {
       }
       if (trial.kind === 'fallback_empty') console.warn('[kling4-trial]', { generation_id: generationId, reason: 'fallback_no_accepted_scenes' })
       const billingReference = claim.resolutionReference
+      const secondFree = claim.creditCost === 0 && claim.engine === 'second-free-0201'
       const paidPromo = paidMarker?.promo === true && claim.creditCost === 0 && claim.engine === 'kling4-promo-v1'
-      const refunded = paidPromo ? 0 : await refundRenderCredits(billingReference)
-      let refundConfirmed = paidPromo || refunded > 0
+      const refunded = secondFree || paidPromo ? 0 : await refundRenderCredits(billingReference)
+      let refundConfirmed = secondFree || paidPromo || refunded > 0
       if (!refundConfirmed) {
         const { data: debit } = await admin
           .from('credit_debits')
@@ -544,7 +545,7 @@ async function consultarCenas3112(req: NextRequest) {
       })
       if (!released.ok) console.error('[cinematic-status] refunded claim release failed:', released.error)
       return NextResponse.json(
-        { error: paidPromo ? 'All AI clips failed. No credits were charged.' : 'All AI clips failed. Your credits were refunded automatically.', clips, motivo },
+        { error: secondFree || paidPromo ? 'All AI clips failed. No credits were charged.' : 'All AI clips failed. Your credits were refunded automatically.', clips, motivo },
         { status: 502 },
       )
     }

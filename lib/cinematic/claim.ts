@@ -229,14 +229,18 @@ function isHash(value: unknown): value is string {
 
 export const KLING4_PROMO_CLAIM_ENGINE = 'kling4-promo-v1'
 
-/** Zero is reserved for a service-authorized, signed Kling4 promotion claim. */
+// Um pedido assinado de custo zero é de uma destas duas permissões, nunca de um motor comum.
+export function isSecondFreeClaim(claim: { creditCost: unknown; quality: unknown; engine: unknown }) {
+  return claim.creditCost === 0 && claim.quality === 'cinematic_ai' && claim.engine === 'second-free-0201'
+}
+
 export function isKling4PromoCinematicClaim(claim: { creditCost: unknown; quality: unknown; engine: unknown }): boolean {
   return claim.creditCost === 0 && claim.quality === 'cinematic_hollywood' && claim.engine === KLING4_PROMO_CLAIM_ENGINE
 }
 
 function validCreditCost(value: unknown, quality?: unknown, engine?: unknown): value is number {
   return typeof value === 'number' && Number.isInteger(value) && value <= 1000 &&
-    (value > 0 || isKling4PromoCinematicClaim({ creditCost: value, quality, engine }))
+    (value > 0 || isSecondFreeClaim({ creditCost: value, quality, engine }) || isKling4PromoCinematicClaim({ creditCost: value, quality, engine }))
 }
 
 function validQuality(value: unknown): value is string {
@@ -308,6 +312,7 @@ function terminalFailures(value: unknown): CinematicTerminalFailure[] | null {
 
 function validResponseBinding(claim: CinematicClaim): boolean {
   if (!claim.response) return claim.responseHash === ''
+  if (claim.status !== 'released' && isSecondFreeClaim(claim) && (claim.response.duration !== 15 || !claim.generationId.startsWith('second0201-'))) return false
   if (isKling4PromoCinematicClaim(claim)) {
     const marker = claim.response.kling4_paid as Record<string, unknown> | undefined
     if (!marker || marker.version !== 'kling4_paid_2810' || marker.promo !== true ||
@@ -548,8 +553,8 @@ export async function loadSettledCinematicClaimForRender(args: {
   if (!birth.claim) return cost === 0
     ? { ok: false, error: 'zero-cost cinematic render is missing its promotion birth' }
     : { ok: true, claim: null }
-  if (cost === 0 && !isKling4PromoCinematicClaim(birth.claim)) {
-    return { ok: false, error: 'zero-cost cinematic render requires a signed Kling4 promotion claim' }
+  if (cost === 0 && !isSecondFreeClaim(birth.claim) && !isKling4PromoCinematicClaim(birth.claim)) {
+    return { ok: false, error: 'zero-cost cinematic render requires a signed free film claim' }
   }
   const isDebited =
     birth.claim.status === 'settled' &&
@@ -691,6 +696,7 @@ export async function acquireCinematicClaim(args: {
   quality: string
   engine: string
   /** Required only for the zero-credit promotion. Never derive this proof from request metadata. */
+  secondFree?: boolean
   promoSeconds?: number
   resumePaidPreflight?: boolean
 }): Promise<CinematicClaimAcquire> {
@@ -701,7 +707,11 @@ export async function acquireCinematicClaim(args: {
     return { kind: 'error', error: 'invalid cinematic claim input' }
   }
 
-  if (args.creditCost === 0) {
+  if (isSecondFreeClaim(args)) {
+    // Só o pedido pendente pode pedir a reserva atômica. Ainda não permite envio.
+    if (!/^second0201-[a-f0-9-]{36}$/.test(args.generationId) || !args.secondFree)
+      return { kind: 'error', error: 'invalid second film' }
+  } else if (args.creditCost === 0) {
     if (![15, 30, 60].includes(args.promoSeconds ?? 0)) return { kind: 'error', error: 'invalid Kling4 promotion duration' }
     try {
       const { verifyKling4PromoReservation, validateKling4PromoStart } = await import('@/lib/kling4PromoServer')

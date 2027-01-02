@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { createHmac, timingSafeEqual } from 'node:crypto'
 import { COMPOSE_CLAIM_EVENT, COMPOSE_CLAIM_PATH, composeClaimId, verifyComposeClaim } from '@/lib/composeClaim'
-import { cinematicClaimId, cinematicJobsAreTerminal, loadVerifiedCinematicClaim, releaseCinematicClaim, type CinematicClaim } from '@/lib/cinematic/claim'
+import { isSecondFreeClaim, cinematicClaimId, cinematicJobsAreTerminal, loadVerifiedCinematicClaim, releaseCinematicClaim, type CinematicClaim } from '@/lib/cinematic/claim'
 import { refundRenderCredits } from '@/lib/credits/refund'
 
 export type CinematicQualityReason =
@@ -120,10 +120,12 @@ export async function readVerifiedQualityRejection(args: Identity): Promise<Cine
       birth.claim.creditCost !== mutex.metadata.cost ||
       (birth.claim.status !== 'settled' && !(birth.claim.status === 'released' && birth.claim.resolutionReason === RELEASE_REASON))) return intent
     intent.supportReason = 'refund_unconfirmed'
-    const { data, error } = await args.db.from('credit_debits').select('render_id,user_id,kind,amount,refunded_at')
-      .eq('render_id', billingReference).eq('user_id', args.userId).eq('kind', 'video').maybeSingle()
-    if (error || !data || data.render_id !== billingReference || data.user_id !== args.userId || data.kind !== 'video' ||
-      data.amount !== birth.claim.creditCost || typeof data.refunded_at !== 'string' || !Number.isFinite(Date.parse(data.refunded_at))) return intent
+    if (!isSecondFreeClaim(birth.claim)) {
+      const { data, error } = await args.db.from('credit_debits').select('render_id,user_id,kind,amount,refunded_at')
+        .eq('render_id', billingReference).eq('user_id', args.userId).eq('kind', 'video').maybeSingle()
+      if (error || !data || data.render_id !== billingReference || data.user_id !== args.userId || data.kind !== 'video' ||
+        data.amount !== birth.claim.creditCost || typeof data.refunded_at !== 'string' || !Number.isFinite(Date.parse(data.refunded_at))) return intent
+    }
     intent.refunded = intent.refundConfirmed = true
     if (birth.claim.status !== 'released') { intent.supportReason = 'birth_release_unconfirmed'; return intent }
     intent.claimReleased = true
@@ -171,9 +173,10 @@ export async function rejectCinematicQuality(args: Input): Promise<CinematicQual
     const birth = await loadVerifiedCinematicClaim(args)
     if (!birth.ok || !birth.claim) return result('birth_unverified')
     const claim = birth.claim
+    const secondFree = isSecondFreeClaim(claim)
     const billingReference = `cinematic-${cinematicClaimId(args.userId, args.generationId)}`
     if (claim.resolutionReference !== billingReference || claim.quality !== owned.metadata.quality ||
-      claim.creditCost !== owned.metadata.cost || claim.creditCost <= 0 ||
+      claim.creditCost !== owned.metadata.cost || (!secondFree && claim.creditCost <= 0) ||
       (claim.status !== 'settled' && !(claim.status === 'released' && claim.resolutionReason === RELEASE_REASON))) {
       return result('birth_debit_binding_unverified')
     }
@@ -193,8 +196,8 @@ export async function rejectCinematicQuality(args: Input): Promise<CinematicQual
     const exactDebit = (row: Record<string, unknown> | null): boolean => !!row &&
       row.render_id === billingReference && row.user_id === args.userId && row.kind === 'video' &&
       row.amount === claim.creditCost
-    const debit = await readDebit()
-    if (debit.error || !debit.data || !exactDebit(debit.data)) return result('debit_unverified')
+    const debit = secondFree ? null : await readDebit()
+    if (debit && (debit.error || !debit.data || !exactDebit(debit.data))) return result('debit_unverified')
     const beforeRefund = await loadOwnedPending(args)
     if (!beforeRefund || beforeRefund.authority !== owned.authority) {
       mutexRetained = !!beforeRefund
@@ -216,15 +219,18 @@ export async function rejectCinematicQuality(args: Input): Promise<CinematicQual
     const refundBirth = await loadVerifiedCinematicClaim(args)
     if (!refundBirth.ok || !refundBirth.claim || refundBirth.claim.authority !== freshBirth.claim.authority ||
       !qualityRefundJobsAreTerminal(refundBirth.claim)) return result('birth_changed_before_refund')
-    if (!debit.data.refunded_at) {
+    if (debit?.data && !debit.data.refunded_at) {
       // refundRenderCredits returns zero for BOTH a prior refund and a failure.
       // Its amount alone therefore cannot authorize claim release or UI copy.
       try { await refundRenderCredits(billingReference) } catch { /* confirm below */ }
     }
-    const confirmed = await readDebit()
-    refunded = !confirmed.error && !!confirmed.data && exactDebit(confirmed.data) &&
-      typeof confirmed.data.refunded_at === 'string' && Number.isFinite(Date.parse(confirmed.data.refunded_at))
-    if (!refunded) return result('refund_unconfirmed')
+    if (secondFree) refunded = true
+    else {
+      const confirmed = await readDebit()
+      refunded = !confirmed.error && !!confirmed.data && exactDebit(confirmed.data) &&
+        typeof confirmed.data.refunded_at === 'string' && Number.isFinite(Date.parse(confirmed.data.refunded_at))
+      if (!refunded) return result('refund_unconfirmed')
+    }
 
     // A concurrent change is not permission to delete/overwrite another state.
     const stillOwned = await loadOwnedPending(args)

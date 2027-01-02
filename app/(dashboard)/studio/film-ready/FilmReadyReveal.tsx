@@ -1,5 +1,6 @@
 'use client'
 
+import SegundoNaVolta0201 from '@/components/checkout/SegundoNaVolta0201'
 import { useMensagem } from '@/components/Maestro2912'
 
 // KINEO-FILME-PRONTO-0912 — a tela da revelação aberta pelo e-mail de filme pronto. Ver o cabeçalho de page.tsx.
@@ -177,6 +178,7 @@ export default function FilmReadyReveal({ film, actor, requestedId, oferta, from
           <FilmDeliveryPlanOffer currency={null} region="standard" canContinue={false} />
         ) : null}
       </PremiereResult>
+      {mostrar && <SegundoNaVolta0201 surface="ready" />}
       {mostrar && !retryOwner && !second && film.settings && <EmailDirections key={film.id} film={film} />}
       <QualityRefundNotice2712 ownerId={actor} videoId={film.id} />
       <p className="mt-4 text-center text-xs" style={{ color: 'var(--muted2)' }}>

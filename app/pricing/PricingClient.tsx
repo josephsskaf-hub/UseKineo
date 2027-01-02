@@ -1,5 +1,6 @@
 'use client'
 
+import SegundoNaVolta0201 from '@/components/checkout/SegundoNaVolta0201'
 import { retomarEscolhas } from '@/lib/ui/cargaLocal'
 import { useMensagem, useTelaCoordenada } from '@/components/Maestro2912'
 
@@ -2028,6 +2029,7 @@ export default function PricingClient({ paidPayPal, donoInicial, envio, initialB
   const mostrarRelogio = useMensagem('anual', ofertaUnica0112.countdown && (
     billing === 'annual' ? annualOfferLive || welcomeInBfLive : monthlyOfferShown))
   const avisoDeRetomada = <>
+        <SegundoNaVolta0201 surface="pricing" />
         {checkoutResumeUnavailable && (
           <div
             role="status"
