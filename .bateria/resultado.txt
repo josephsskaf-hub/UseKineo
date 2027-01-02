@@ -1,0 +1,56 @@
+execucao 53246439869 · tipos success · montagem success
+
+## RESUMO
+total 44 · verdes 33 · novos 1 · vermelhos nos dois 10 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-paginas-legais-0201.mjs
+
+## NOS_DOIS
+test-ads-consertos-1410.mjs
+test-consentimento-1610.mjs
+test-sem-porteiro-2026-09-02.mjs
+test-trust-center.mjs
+test-privacidade-plugin-2610.mjs
+test-abandono-rapido-1610.mjs
+test-ready-notice-studio-review.mjs
+test-checkout-clareza-1610.mjs
+test-pacote2-precos-2026-10-05.mjs
+test-cena-classica-retentativa-2026-09-28.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+test-sem-porteiro-2026-09-02.mjs
+   FAIL arquivos ainda mandando pelo porteiro: app/(dashboard)/affiliate/page.tsx, app/(dashboard)/generate/GenerateClient.tsx, app/api/events/route.ts, components/Maestro#.tsx, components/TrialDowngradeModal.tsx, component
+
+## AUSENTES
+nenhum
+
+## test-paginas-legais-0201.mjs
+    Buffer(0) [Uint8Array] [],
+    Buffer(78) [Uint8Array] [
+      102,  97, 116,  97, 108,  58,  32,  98, 97, 100,  32, 111,
+       98, 106, 101,  99, 116,  32,  49,  98, 49,  50, 101,  99,
+       98,  49,  50,  99, 102,  51,  97,  57, 99,  97,  50, 101,
+       97, 102,  97,  48, 102,  57, 100, 102, 53, 101,  53,  49,
+       57,  53,  53, 102,  98,  97,  57,  52, 51,  51,  58,  97,
+      112, 112,  47, 116, 101, 114, 109, 115, 47, 112,  97, 103,
+      101,  46, 116, 115, 120,  10
+    ]
+  ],
+  pid: 2316,
+  stdout: Buffer(0) [Uint8Array] [],
+  stderr: Buffer(78) [Uint8Array] [
+    102,  97, 116,  97, 108,  58,  32,  98, 97, 100,  32, 111,
+     98, 106, 101,  99, 116,  32,  49,  98, 49,  50, 101,  99,
+     98,  49,  50,  99, 102,  51,  97,  57, 99,  97,  50, 101,
+     97, 102,  97,  48, 102,  57, 100, 102, 53, 101,  53,  49,
+     57,  53,  53, 102,  98,  97,  57,  52, 51,  51,  58,  97,
+    112, 112,  47, 116, 101, 114, 109, 115, 47, 112,  97, 103,
+    101,  46, 116, 115, 120,  10
+  ]
+}
+
+Node.js v24.24.0
