@@ -89,6 +89,12 @@ for(const c of casos) {
   for(const op of [{casa:false},{historia_3112:false}])
     assert.deepEqual(await simular(atual,c,op),await simular(antes,c,op),c.id)
   const teste=await simular(atual,c)
+  if (deps('lib/roteiroPorLetras3112.ts').contarLetras3112(c.pedido)<190) {
+    const frase = fonte.match(/^const classificarRelato0201 = '(.+)'$/m)[1]
+    assert.match(frase,/short account.*counts as a story/)
+    const leitor = original.chamadas.find(t=>t.response_format.json_schema.name==='leitura_ideia_3112')
+    leitor.messages[0].content=leitor.messages[0].content.replace(/^kind: .*$/m,frase)
+  }
   assert.equal(escritas(teste).length,2,c.id)
   for(const w of escritas(teste)) {
     const s=w.messages[0].content

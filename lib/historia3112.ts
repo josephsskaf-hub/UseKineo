@@ -422,7 +422,8 @@ export function entraHistoria3112(body: Record<string, unknown>, ideia: string, 
         !(longa === 'public' || (longa === 'internal' && casa && body.como_cliente !== true && body.historia_3112 === true))) return false
     return formaAdmitida0101(ideia, body, casa)
   }
-  if (colado || narrationWordCount(ideia) > 30) return false
+  const curta = relatoCurto0201(ideia, casa, body.historia_3112 === true && body.como_cliente !== true)
+  if (colado || (!curta && narrationWordCount(ideia) > 30)) return false
   return !marcas.test(ideia) && !falasRotuladas2512(ideia) && !/^\s*(?:[\p{Lu}][\p{L}'’-]*|narrator|narrador|voiceover)\s*[:：]\s*\S/mu.test(ideia) && !ideiaEmLista2512(ideia) &&
     !/^\s*(?:[-*•]|\d+[.)])\s+/m.test(ideia) && !aspas.test(ideia) && !noticia.test(ideia) &&
     !literal.test(ideia.replace(/\s+/g, ' ')) && !narracaoPronta2812(ideia) && !detectPastedScript(ideia, true).pasted
@@ -586,11 +587,27 @@ minor: true when the text has a HUMAN child, teenager, baby, student at school, 
 
 const tipos = ['ready', 'other', 'story']
 type Leitura = { kind: string; minor: boolean }
+
+const pisoLetras = 190
+const tetoLetras = 250 // voz de 15 s medida em 31/12, contando espaços e pontuação
+function relatoCurto0201(texto: string, casa: boolean | undefined, ensaio: boolean) {
+  return pedidoPronto0101(casa, ensaio, CENA_COMPLETA_0201) && escritorFiel0101(casa) && contarLetras3112(texto) < pisoLetras
+}
+
+// Abaixo do piso, separe a fala curta das demais razões para preservar o original.
+const classificarRelato0201 = 'kind: "other" for requests to read, film or keep exact words, scripts, dialogue transcripts, standalone quotes, song lyrics, poems, lists, steps, sequels, episodes, facts, tips, tutorials, news, ads, motivation, prayers, speeches or advice. Otherwise use "ready" only for a short account already in spoken form, including what I or we did. This is too short to fill the film and counts as a story. Use "story" for other stories. Numbered scenes are not a list. Quoted speech within a story is not a transcript.'
+const contarRelato0201 = `Apply the following paragraph only to first-person experiences, never add a teller to other stories.
+A short personal account is a story, not finished narration. Even when implied by verb endings or possessives alone, keep the original tense and first person singular or plural in l1–l3, overriding present tense and opening pose when necessary.
+Correct accents, spelling and punctuation. Preserve every fact, number, time, family relationship, who did what and the exact ending. Add no moral or closing comment. Aim for ${pisoLetras} to ${tetoLetras} characters including spaces, filling out the account only with visible details of those same events.
+Show the teller as one consistent person on screen with the same role, appearance and clothing, distinct from relatives. Never turn someone else's actions into the teller's.`
 const prazoIdeia = (p: Pedido) => escritorFiel0101(p.casa) ? (p.longa ? 10000 : 8000) : 4000
 const prazoLeituraFinal = 4000
 
 async function lerSinal(p: Pedido, etapa: 'ideia' | 'historia', texto: string, resta: () => number, signal: AbortSignal, relato: Relato): Promise<Leitura | null> {
   const ideia = etapa === 'ideia'
+  const curta = ideia && !p.somenteVisual && relatoCurto0201(texto, p.casa, p.historia_3112 === true)
+  const leitura = p.longa ? leituraLonga : sistemaIdeia
+  const instrucao = curta ? leitura.replace(/^kind: .*$/m, classificarRelato0201) : leitura
   const opcoes = p.lerVisual ? [...tipos, 'visual'] : tipos
   const propriedades = {
     ...(ideia ? { kind: { type: 'string', enum: opcoes } } : {}),
@@ -615,7 +632,7 @@ async function lerSinal(p: Pedido, etapa: 'ideia' | 'historia', texto: string, r
         schema: { type: 'object', additionalProperties: false, required: campos, properties: propriedades },
       } },
       messages: [
-        { role: 'system', content: ideia ? (p.longa ? leituraLonga : sistemaIdeia) + (p.lerVisual ? '\n' + classificarVisual0101 : '') : sistemaHistoria },
+        { role: 'system', content: ideia ? instrucao + (p.lerVisual ? '\n' + classificarVisual0101 : '') : sistemaHistoria },
         { role: 'user', content: '<' + tag + '>' + (ideia && (p.longa || p.lerVisual) ? dadosDaIdeia(texto) : texto.replace(/[<>]/g, ' ')) + '</' + tag + '>' },
       ],
     }, ms, controle.signal)
@@ -624,7 +641,7 @@ async function lerSinal(p: Pedido, etapa: 'ideia' | 'historia', texto: string, r
     const d = JSON.parse(raw)
     if (!d || typeof d.minor !== 'boolean' || Object.keys(d).length !== campos.length ||
         raw.split(':').length !== campos.length + 1 || (ideia && !opcoes.includes(d.kind))) return null
-    return { kind: ideia ? d.kind : 'story', minor: d.minor }
+    return { kind: !ideia || (curta && d.kind === 'ready') ? 'story' : d.kind, minor: d.minor }
   } catch { return null }
   finally {
     clearTimeout(timer)
@@ -633,7 +650,6 @@ async function lerSinal(p: Pedido, etapa: 'ideia' | 'historia', texto: string, r
   }
 }
 
-const tetoLetras = 250 // voz de 15 s medida em 31/12, contando espaços e pontuação
 const soAdultos = 'Someone under 18 appeared. Retell the same story with adults only. Keep the same secret. Include animals only if already in the idea.'
 const formatoCorreto = 'Keep the same story. Use one line per field, no brackets, and keep each shot plus place under 200 characters.'
 
@@ -654,7 +670,7 @@ const cenaEmOutraLingua0101 = (p: Pedido, d: Dados) =>
   (prontoNaEscrita(p) && (dominantScript(d.place) || linguaDoTexto2612(d.place)))
 
 export function pisoPorLetras(p: ContextoPronto, fala: string, linha = false) {
-  if (!prontoNaEscrita(p) || p.lingua === 'en' || contarLetras3112(fala) < (linha ? 45 : 190)) return false
+  if (!prontoNaEscrita(p) || p.lingua === 'en' || contarLetras3112(fala) < (linha ? 45 : pisoLetras)) return false
   if (linha) return true
   // A voz final ainda pode mudar. Meça sem contar com a desaceleração opcional do filme.
   const segundos = SEEDANCE_SHORT_SECONDS
@@ -908,7 +924,9 @@ export async function escreverHistoria3112(p: Pedido, relato: Relato = inicioDoR
         properties: { ...campos.properties, arrival: { type: 'string', enum: chegadas0101 } } } : campos
       const completo = fiel && !p.visual && pedidoPronto0101(p.casa, p.historia_3112 === true, CENA_COMPLETA_0201)
       const objetos = fiel ? objetosEmCena0201(!!p.casa, p.historia_3112 === true) : ''
-      const instrucoes = (completo ? comCenaCompleta0201(pedido, comCara) : pedido) + (objetos ? '\n' + objetos : '')
+      const relatoCurto = completo && relatoCurto0201(ideia, p.casa, p.historia_3112 === true)
+      const instrucoes = (completo ? comCenaCompleta0201(pedido, comCara) : pedido) + (objetos ? '\n' + objetos : '') +
+        (relatoCurto ? '\n' + contarRelato0201 : '')
       const sistema = faixa.min < 40 ? instrucoes : instrucoes.replace(tamanhoCurto, tamanhoCheio)
       const mensagens = [{ role: 'system', content: lingua === 'en' ? sistema : sistema.replace(campoEmIngles, sempreEmIngles0101) }, { role: 'user', content: 'LANGUAGE: ' + LANGUAGE_NAMES[lingua] + '\nIDEA: ' + (fiel ? '<idea>' + dados + '</idea>' : ideia) }]
       return { comCara, formato, mensagens }
