@@ -519,6 +519,7 @@ type Pedido = {
   lerVisual?: boolean
   palavrasEstilo?: () => string
   somenteVisual?: boolean
+  temaSemEventos?: boolean
   visual?: boolean
   moderarEntrada?: (texto: string, ms: number, signal: AbortSignal) => Promise<boolean>
   recusa?: AbortSignal
@@ -532,7 +533,7 @@ type Pedido = {
   signal?: AbortSignal
 }
 const comoEscrita = (p: Pedido) => !p.remake && pedidoPronto0101(p.casa, p.historia_3112 === true, HISTORIA_COMO_ESCRITA_0201)
-const cobrirEventos = (p: Pedido) => comoEscrita(p) && !p.pedidoLongo && (!p.longa || p.visual)
+const cobrirEventos = (p: Pedido) => comoEscrita(p) && !p.pedidoLongo && !p.temaSemEventos && (!p.longa || p.visual)
 type Correcao = 'menor' | 'tamanho' | 'json' | 'formato' | 'linha' | 'visual' | 'figura' | 'lingua' | 'romance' | 'cobertura'
 const inicioDoRelato = () => ({
   ok: false, motivo: 'atual_primeiro', ms: 0, tentativas: 0,
@@ -956,13 +957,21 @@ export async function lerDano(p: Pick<Pedido, 'chamar' | 'violenciaCrua0201'>, t
 
 export async function escreverHistoria3112(p: Pedido, relato: Relato = inicioDoRelato()) {
   const inicio = Date.now()
-  let ate = inicio + p.prazoMs
+  const limitada = comoEscrita(p)
+  let ate = limitada ? fimDaLonga({ ...p, longa: true }, inicio) : inicio + p.prazoMs
   const resta = () => ate - Date.now()
   const controle = new AbortController()
   const fim = (motivo: string, script: string | null = null, mapa?: Mapa0201) => ({
     ...(mapa && { mapa }), script, historia: { ...relato, ...(relato.esforco && relato.ms_escrita === undefined && { ms_escrita: Date.now() - inicio }),
       ok: !!script, motivo, ms: Date.now() - inicio },
   })
+  // A cópia mantém juntos o roteiro, o mapa e o recibo da versão já conferida.
+  let aprovada: ReturnType<typeof fim> | undefined
+  let confirmarReserva = false
+  const entregar = () => {
+    if (!aprovada || p.signal?.aborted || p.recusa?.aborted || p.escritas0201?.recusou) return fim('recusa')
+    return { ...aprovada, historia: { ...aprovada.historia, ms: Date.now() - inicio, tentativas: relato.tentativas } }
+  }
   let timer: ReturnType<typeof setTimeout> | undefined
   const parar = () => controle.abort()
   const vetar = (motivo: TravaMenor) => {
@@ -1076,19 +1085,25 @@ export async function escreverHistoria3112(p: Pedido, relato: Relato = inicioDoR
         : p.chamar(corpo, ms, signal).then(raw => ({ raw }), () => null)
     }
     let eventos: string[] = []
-    let primeira: { dados: Dados; nota: number } | undefined
+    let primeira: { nota: number } | undefined
     for (let i = 0; i < 2; i++) {
       const ms = resta()
       if (ms <= 0 || controle.signal.aborted) return fim('prazo')
-      // A história começa com a leitura. A troca de escritor cancela só a escrita em curso.
-      const aguardar = i === 0 && (p.somenteVisual || p.violenciaCrua0201)
+      // A classificação escolhe entre o esquema original do tema e o de eventos.
+      const aguardar = i === 0 && (p.somenteVisual || p.violenciaCrua0201 || cobrirEventos(p))
       const provisoria = i === 0 && !aguardar && (p.lerVisual || (p.longa && plano.comCara)) ? new AbortController() : null
       let escrita = aguardar ? null : escrever(i, ms, provisoria ? AbortSignal.any([controle.signal, provisoria.signal]) : controle.signal)
       if (i === 0) {
         const entrada = await leitura
         if (!entrada) return fim('leitura_erro')
         if (entrada.kind === 'visual') p = { ...p, longa: true, visual: true }
-        if (cobrirEventos(p)) eventos = entrada.events ?? []
+        if (cobrirEventos(p)) {
+          eventos = entrada.events ?? []
+          if (!eventos.length) {
+            p = { ...p, temaSemEventos: true }
+            if (!p.visual) plano = preparar(plano.comCara)
+          }
+        }
         relato.menor_ideia = entrada.minor || menorNoTexto()
         if (p.violenciaCrua0201 && relato.menor_ideia) return fim('menor')
         if (p.violenciaCrua0201 && (p.visual || (!p.somenteVisual && entrada.kind === 'story'))) {
@@ -1116,7 +1131,10 @@ export async function escreverHistoria3112(p: Pedido, relato: Relato = inicioDoR
           plano = preparar(pedeAparencia0101(p) && !(relato.menor_ideia || semAparenciaPorIdade0101(ideia)))
           escrita = escrever(i, resta(), controle.signal)
         } else if (p.somenteVisual || entrada.kind !== 'story') return fim('leitura_' + entrada.kind)
-        else if (aguardar) escrita = escrever(i, resta(), controle.signal)
+        else if (aguardar) {
+          if (controle.signal.aborted || resta() <= 0) return fim('prazo')
+          escrita = escrever(i, resta(), controle.signal)
+        }
         if (p.longa && relato.menor_ideia) {
           const refazer = !p.visual && plano.comCara && provisoria
           if (refazer) {
@@ -1184,12 +1202,11 @@ export async function escreverHistoria3112(p: Pedido, relato: Relato = inicioDoR
         fase = 'prazo'
         return true
       }
-      const candidata = ler(raw, p, fiel, comCara)
-      // A correção também precisa caber. A escolhida passa por todas as conferências finais.
-      const d = primeira && candidata?.kind !== 'other' && !looksLikeModelRefusal(raw ?? '') &&
-        (!candidata || avaliarEventos0201(eventos.length, candidata.coverage).nota <= primeira.nota ||
-          !(p.visual ? visualPronto(candidata) : historiaCabe0101(p, candidata, comCara)))
-        ? primeira.dados : candidata
+      const d = ler(raw, p, fiel, comCara)
+      if (primeira && looksLikeModelRefusal(raw ?? '')) return fim('recusa')
+      if (primeira && (!d || d.kind === 'other' || avaliarEventos0201(eventos.length, d.coverage).nota <= primeira.nota)) {
+        return entregar()
+      }
       if (!d) {
         if (repetir('json', 'Return only valid JSON with every required field in the schema.')) continue
         if (cobrirEventos(p)) {
@@ -1293,15 +1310,6 @@ export async function escreverHistoria3112(p: Pedido, relato: Relato = inicioDoR
         if (repetir('linha', 'Keep the same story. Balance the three lines, 8 to 19 words each.')) continue
         return fim('linha')
       }
-      if (eventos.length) {
-        const avaliacao = avaliarEventos0201(eventos.length, d.coverage)
-        relato.acontecimentos = avaliacao.contagem
-        if (!avaliacao.completa && !relato.menor_saida && repetir('cobertura',
-          'Retell only the supplied events in order. Name actors first. Keep the exact ending.')) {
-          primeira = { dados: d, nota: avaliacao.nota }
-          continue
-        }
-      }
       if (controle.signal.aborted || resta() <= 0) return fim('prazo')
       fase = 'menor'
       if (proteger) pendente = 'leitura'
@@ -1350,8 +1358,12 @@ export async function escreverHistoria3112(p: Pedido, relato: Relato = inicioDoR
             const risco = riscos[0] ?? riscos[1]
             if (risco) return vetar(risco)
           }
-          if (await houveRecusa()) return vetar('recusa')
-          recuperada = false // a mesma disputa já foi conferida
+          if (limitada) {
+            // As leituras terminaram. A recusa ainda pode vetar a versão até o teto.
+            clearTimeout(limiteSaida)
+            confirmarReserva = true
+          } else if (await houveRecusa()) return vetar('recusa')
+          recuperada = false
           motivo = null
         }
       }
@@ -1364,13 +1376,30 @@ export async function escreverHistoria3112(p: Pedido, relato: Relato = inicioDoR
       if (motivo) return fim(motivo)
       // Uma recusa tardia também veta a recuperação. A primeira versão válida sai sem espera.
       if (recuperada && p.escritas0201) {
-        if (await houveRecusa()) return fim('recusa')
-        if (controle.signal.aborted || resta() <= 0) return fim('prazo')
+        if (limitada) confirmarReserva = true
+        else {
+          if (await houveRecusa()) return fim('recusa')
+          if (controle.signal.aborted || resta() <= 0) return fim('prazo')
+        }
       }
       if (relato.segunda) relato.segunda.salvou = true
       if (d.pose) relato.pose = d.pose
       if (comCara && d.arrival && d.arrival !== 'none') relato.chegada = d.arrival
       if (p.pedidoLongo) relato.acontecimentos = d.coverage as Relato['acontecimentos']
+      if (limitada) {
+        const avaliacao = eventos.length ? avaliarEventos0201(eventos.length, d.coverage) : null
+        if (avaliacao) relato.acontecimentos = avaliacao.contagem
+        if (!d.arrival || d.arrival === 'none') delete relato.chegada
+        const corrigir = avaliacao && !avaliacao.completa && !relato.menor_saida && repetir('cobertura',
+          'Retell only the supplied events in order. Name actors first. Keep the exact ending.')
+        aprovada = fim('ok', roteiro, d.map)
+        if (corrigir && avaliacao) {
+          confirmarReserva = true
+          primeira = { nota: avaliacao.nota }
+          continue
+        }
+        return entregar()
+      }
       return fim('ok', roteiro, d.map)
     }
     return fim('tamanho')
@@ -1382,8 +1411,16 @@ export async function escreverHistoria3112(p: Pedido, relato: Relato = inicioDoR
       controle.signal.addEventListener('abort', () => resolve(null), { once: true })
       timer = setTimeout(parar, resta())
     })
-    const resultado = await Promise.race([executar(), limite])
+    const comReserva = async () => {
+      const resultado = await executar()
+      if (!aprovada || !confirmarReserva) return resultado
+      if (!resultado.script && !['erro','json','formato','tamanho','linha','lingua','visual','figura','other','prazo'].includes(resultado.historia.motivo)) return resultado
+      if (await houveRecusa()) return fim('recusa')
+      return entregar()
+    }
+    const resultado = await Promise.race([limitada ? comReserva() : executar(), limite])
     if (resultado) return resultado
+    if (aprovada && !relato.trava_menor) return entregar()
     const motivo = relato.trava_menor ?? pendente
     return motivo ? vetar(motivo) : fim(fase)
   } catch { return fim('erro') }
@@ -1416,10 +1453,13 @@ async function disputarAcao0201<T>(p: Pedido, atual: (signal: AbortSignal) => Pr
   const inicio = Date.now()
   const nova = new AbortController()
   const sinal = p.signal ? AbortSignal.any([nova.signal, p.signal]) : nova.signal
-  const prazo = p.longa ? fimDaLonga(p, inicio) : inicio + Math.min(p.prazoMs, tetoDupla(p) + reservaRapida)
-  const timer = setTimeout(() => nova.abort(), Math.max(0, prazo - inicio))
+  const limitada = comoEscrita(p)
+  const prazo = limitada ? fimDaLonga({ ...p, longa: true }, inicio)
+    : p.longa ? fimDaLonga(p, inicio) : inicio + Math.min(p.prazoMs, tetoDupla(p) + reservaRapida)
+  const timer = limitada ? undefined : setTimeout(() => nova.abort(), Math.max(0, prazo - inicio))
+  const reserva = new AbortController()
   let espera: ReturnType<typeof setTimeout> | undefined
-  const normal = atual(p.signal ?? new AbortController().signal).then(completion => {
+  const normal = atual(limitada && p.signal ? AbortSignal.any([reserva.signal, p.signal]) : p.signal ?? reserva.signal).then(completion => {
     const recusou = recusaDeSeguranca(completion)
     if (recusou) nova.abort()
     else if (p.limiteEspera) espera = setTimeout(() => nova.abort(), p.limiteEspera())
@@ -1435,6 +1475,19 @@ async function disputarAcao0201<T>(p: Pedido, atual: (signal: AbortSignal) => Pr
       escritas.push(escrita.catch(() => null))
       return escrita
     } })
+    if (limitada) {
+      const resultado = historia.script && !sinal.aborted
+        ? (await esperarAtual(Promise.all([normal, ...escritas] as const), prazo))?.[0]
+        : await normal
+      if (historia.script && !sinal.aborted && !p.escritas0201?.recusou) {
+        reserva.abort()
+        return { ...historia, completion: null }
+      }
+      const anterior = resultado ?? await normal
+      if ('erro' in anterior && !p.signal?.aborted) throw anterior.erro
+      return { completion: 'completion' in anterior ? anterior.completion : null, script: null,
+        historia: { ...historia.historia, ok: false, motivo: historia.script ? 'veto' : historia.historia.motivo } }
+    }
     const fim = new Promise<void>(resolve => {
       if (sinal.aborted) resolve()
       else sinal.addEventListener('abort', () => resolve(), { once: true })
@@ -1459,11 +1512,13 @@ export async function disputar3112<T>(pedido: Pedido, atual: (signal: AbortSigna
   const antigo = new AbortController(), nova = new AbortController()
   const recusa = (pedido.longa || pedido.lerVisual) && criancaNaLonga0101(pedido.casa) ? new AbortController() : null
   const normal = atual(antigo.signal).then(completion => {
+    if (comoEscrita(pedido) && recusaDeSeguranca(completion)) nova.abort()
     if (recusa && recusaDeSeguranca(completion)) recusa.abort()
     return { completion }
   }, erro => ({ erro }))
   const confirmarAtual = async () => {
     const resposta = await normal
+    if (comoEscrita(pedido) && 'erro' in resposta) return true
     return 'completion' in resposta && !recusaDeSeguranca(resposta.completion)
   }
   const historia = escreverHistoria3112({ ...pedido, signal: nova.signal, recusa: recusa?.signal, confirmarAtual }, relato)
@@ -1477,7 +1532,7 @@ export async function disputar3112<T>(pedido: Pedido, atual: (signal: AbortSigna
       const janela = escritorFiel0101(pedido.casa) ? Math.max(0, tetoDupla(pedido) - (Date.now() - inicio)) : 0
       const limite = pedido.longa ? Math.max(0, 16_000 - (Date.now() - (pedido.inicioDaRota ?? inicio))) : toleranciaMs + janela
       const espera = new Promise<null>(resolve => { relogio = setTimeout(() => resolve(null), Math.min(limite, pedido.limiteEspera?.() ?? limite)) })
-      const tarde = await Promise.race([historia, espera])
+      const tarde = comoEscrita(pedido) && !pedido.limiteEspera ? await historia : await Promise.race([historia, espera])
       clearTimeout(relogio)
       if (recusa?.signal.aborted && relato.menor_ideia && (pedido.longa || 'visual' in relato)) return vetada(primeiro.completion)
       if (tarde?.script) return { ...tarde, completion: null }

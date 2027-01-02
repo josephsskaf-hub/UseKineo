@@ -64,7 +64,7 @@ function caso(i, n, tema=false) {
   const props = objetos.split('|')
   const map = {start:'The lead '+place,props,present:'',counts:'Exactly one '+props[0],states:['','',''],changes:[]}
   const boa = {kind:visual?'visual':'story',given,object:props[0],why:s3,pose:'moving',arrival:'none',
-    place,s1,s2,s3,l1,l2,l3,map,coverage:tema?[]:escrita,...(visual&&{lettering:[]})}
+    place,s1,s2,s3,l1,l2,l3,map,...(!tema&&{coverage:escrita}),...(visual&&{lettering:[]})}
   const ruim = {...boa,l2:inventada[i],coverage:[escrita[0],{voice:[],shot:[2]},escrita[2]]}
   return {lingua,ideia,events,visual,boa,ruim}
 }
@@ -77,7 +77,8 @@ async function contar(api,c,primeira=c.boa,segunda=c.boa,op={}) {
     chamar:async b=>{
       const nome=b.response_format.json_schema.name
       chamadas.push(b)
-      if(nome==='leitura_ideia_3112')return JSON.stringify({kind:c.boa.kind,minor:false,events:c.events})
+      if(nome==='leitura_ideia_3112')return JSON.stringify({kind:c.boa.kind,minor:false,
+        ...(b.response_format.json_schema.schema.properties.events&&{events:c.events})})
       if(nome==='leitura_historia_3112')return '{"minor":false}'
       assert.equal(nome,'historia_3112')
       const d=b.messages.length>2?segunda:primeira
@@ -92,6 +93,13 @@ function saida(r,c,d=c.boa) {
   assert.equal(r.conferidas.at(-1),r.script)
   assert.ok(r.mapa)
 }
+const semCobertura=createOfflineLoader({globals,mocks,source:modoComoEscrita0201('off')})(mod)
+async function mesmoTema(api,c){
+  const a=await contar(api,c),b=await contar(semCobertura,c)
+  assert.equal(JSON.stringify(a.escritas),JSON.stringify(b.escritas))
+  assert.equal(a.script,b.script)
+  assert.equal(a.escritas.length,2)
+}
 for(const [i,lingua] of idiomas.entries()){
   for(const tema of [false,true])for(let n=0;n<(tema?2:4);n++){
     const c=caso(i,n,tema)
@@ -101,16 +109,17 @@ for(const [i,lingua] of idiomas.entries()){
     saida(r,c)
     assert.equal(r.historia.tentativas,1)
     const b=r.escritas[0]
-    assert.ok(b.response_format.json_schema.schema.required.includes('coverage'))
     assert.ok(r.chamadas[0].response_format.json_schema.schema.required.includes('events'))
-    assert.match(b.messages[0].content,/Name each actor by role or name/)
     if(tema){
-      assert.match(b.messages[0].content,/ONLY for a theme without events, the secret/)
+      await mesmoTema(h,c)
+      assert.match(b.messages[0].content,/why: the secret of the story/)
       assert.equal(r.historia.enredo,false)
       const mal=await contar(h,c,{...c.boa,s1:c.boa.s1+' [wide]'})
       saida(mal,c)
       assert.equal(mal.historia.segunda.motivo,'formato')
     }else{
+      assert.ok(b.response_format.json_schema.schema.required.includes('coverage'))
+      assert.match(b.messages[0].content,/Name each actor by role or name/)
       assert.deepEqual({...r.historia.acontecimentos},{pedidos:3,narrados:3,mostrados:3})
       const salvo=await contar(h,c,c.ruim)
       saida(salvo,c)
@@ -261,3 +270,91 @@ assert.ok(r.res.body.script.includes(final.l2))
 assert.ok(!r.res.body.script.includes(desvio.l2))
 assert.ok(r.saidas.some(m=>m.text.includes(final.l3)))
 console.log('PASS correção com moderação e entrega pela rota')
+
+// O relógio começa na entrada da rota. Cada promessa de fornecedor respeita o aborto.
+async function reserva(source,{atual=21000,correcao=2000,revisao=100,erro=false,recusa=false,
+    recusaNova=false,visual=false,marca=false,marcaSaida=false,inverter=false}={}){
+  let agora=900,resultado,falha
+  const fila=new Map(),moderadas=[]
+  const tempo={AbortController,AbortSignal,Date:{now:()=>agora},
+    setTimeout(fn,ms){const id={};fila.set(id,{fn,t:agora+ms});return id},
+    clearTimeout(id){fila.delete(id)}}
+  const depois=(ms,v,signal)=>new Promise(resolve=>{
+    const id=tempo.setTimeout(()=>resolve(v),ms)
+    signal.addEventListener('abort',()=>{fila.delete(id);resolve(null)},{once:true})
+  })
+  const x=visual?caso(5,3):c
+  const melhor={...x.boa,coverage:[escrita[0],{voice:[2],shot:[]},escrita[2]]}
+  const [a,b]=inverter?[melhor,x.ruim]:[x.ruim,melhor]
+  const api=createOfflineLoader({globals:tempo,source,mocks})(mod)
+  const escritas0201={recusou:false,pendentes:[]}
+  const chamar=async(corpo,ms,sinal)=>{
+    switch(corpo.response_format.json_schema.name){
+      case 'leitura_ideia_3112':return JSON.stringify({kind:x.boa.kind,minor:false,events:x.events})
+      case 'leitura_historia_3112':return '{"minor":false}'
+      case 'leitura_dano_0101':return '{"harm":false,"exposure":false}'
+      case 'historia_3112':{
+        if(corpo.messages.length===2)return depois(3000,JSON.stringify(a),sinal)
+        if(recusaNova){escritas0201.recusou=true;return null}
+        return depois(correcao,JSON.stringify(b),sinal)
+      }
+    }
+    throw Error('chamada inesperada')
+  }
+  const pedido={casa:true,historia_3112:true,emPe0101:true,ideia:x.ideia,lingua:x.lingua,
+    faixa:{min:34,max:48},inicioDaRota:0,prazoMs:32000,lerVisual:true,somenteVisual:visual,
+    violenciaCrua0201:marca,escritas0201,chamar,
+    conferir:async(s,resta,menor,sinal)=>{
+      await depois(moderadas.length?revisao:100,null,sinal)
+      if(!sinal.aborted)moderadas.push(s)
+      return marcaSaida?'violencia':null
+    }}
+  const antiga=async sinal=>{
+    await depois(atual-agora,null,sinal)
+    if(erro)throw Error('reserva indisponível')
+    return recusa?{choices:[{finish_reason:'content_filter',message:{content:null}}]}:'reserva'
+  }
+  api.disputar3112(pedido,antiga).then(r=>{resultado=r},e=>{falha=e})
+  for(let i=0;i<40;i++){
+    await new Promise(resolve=>setImmediate(resolve))
+    if(resultado||falha)break
+    const [id,{fn,t}]=[...fila].sort((a,b)=>a[1].t-b[1].t)[0]
+    fila.delete(id)
+    agora=t
+    fn()
+  }
+  if(falha)throw falha
+  assert.ok(resultado)
+  assert.equal(fila.size,0)
+  const {script,historia}=resultado
+  if(script)assert.ok(moderadas.includes(script))
+  return [agora,script?(script.includes(melhor.l2)?'melhor':'primeira'):'reserva',historia.acontecimentos?.mostrados]
+}
+const revisao=fonteGit('614167fc3').fonte
+await assert.rejects(()=>reserva(revisao,{atual:2000,erro:true}),/reserva indisponível/)
+assert.equal((await reserva(revisao))[0],21000)
+for(const visual of [true,false]) {
+  for(const atual of [2000,9000]) {
+    const [ms,qual]=await reserva(undefined,{atual,erro:true,visual})
+    assert.ok(ms<=16000)
+    assert.equal(qual,'melhor')
+  }
+  assert.deepEqual(await reserva(undefined,{visual}),[16000,'melhor',2])
+  assert.deepEqual(await reserva(undefined,{visual,inverter:true}),[16000,'melhor',2])
+  assert.deepEqual(await reserva(undefined,{visual,correcao:22000}),[16000,'primeira',3])
+  assert.deepEqual(await reserva(undefined,{visual,revisao:22000}),[16000,'primeira',3])
+}
+assert.deepEqual(await reserva(undefined,{marca:true}),[16000,'melhor',2])
+assert.deepEqual(await reserva(undefined,{marcaSaida:true}),[16000,'melhor',2])
+assert.equal((await reserva(undefined,{marcaSaida:true,atual:15000,recusa:true}))[1],'reserva')
+for(const atual of [2000,9000,15999]){
+  assert.equal((await reserva(undefined,{atual,recusa:true}))[1],'reserva')
+}
+assert.equal((await reserva(undefined,{atual:4000,recusaNova:true}))[1],'reserva')
+await assert.rejects(()=>mesmoTema(createOfflineLoader({globals,mocks,
+  source:mutar(mod,'temaSemEventos: true','temaSemEventos: false')})(mod),caso(5,0,true)),assert.AssertionError)
+await assert.rejects(()=>reserva(mutar(mod,"if (comoEscrita(pedido) && 'erro' in resposta) return true",''),
+  {atual:2000,erro:true}),/reserva indisponível/)
+assert.notEqual((await reserva(mutar(mod,'if (aprovada && !relato.trava_menor) return entregar()','')))[1],'melhor')
+assert.notEqual((await reserva(mutar(mod,'let ate = limitada ?','let ate = false ?')))[0],16000)
+console.log('PASS 614167fc3 reproduz perda e 21 s. Reserva, moderação, teto, recusas e tema com mutantes')

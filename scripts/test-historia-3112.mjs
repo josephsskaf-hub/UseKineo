@@ -220,11 +220,13 @@ const janelaFiel = `      // A reserva pode chegar antes da dupla. A janela cont
 // Isole literalmente os trechos de veto exercitados em test-longa-com-crianca-0101.
 const comVeto = `  const recusa = (pedido.longa || pedido.lerVisual) && criancaNaLonga0101(pedido.casa) ? new AbortController() : null
   const normal = atual(antigo.signal).then(completion => {
+    if (comoEscrita(pedido) && recusaDeSeguranca(completion)) nova.abort()
     if (recusa && recusaDeSeguranca(completion)) recusa.abort()
     return { completion }
   }, erro => ({ erro }))
   const confirmarAtual = async () => {
     const resposta = await normal
+    if (comoEscrita(pedido) && 'erro' in resposta) return true
     return 'completion' in resposta && !recusaDeSeguranca(resposta.completion)
   }
   const historia = escreverHistoria3112({ ...pedido, signal: nova.signal, recusa: recusa?.signal, confirmarAtual }, relato)
@@ -237,6 +239,7 @@ const disputaCurta = atual.slice(atual.indexOf('export async function disputar31
   if (pedido.pedidoLongo && comoEscrita(pedido)) pedido = { ...pedido, limiteEspera: undefined }
 `,'')
   .replace('Math.min(limite, pedido.limiteEspera?.() ?? limite)', 'limite')
+  .replace('const tarde = comoEscrita(pedido) && !pedido.limiteEspera ? await historia : await Promise.race', 'const tarde = await Promise.race')
   .replace('  if (pedido.violenciaCrua0201) return disputarAcao0201(pedido, atual)\n','')
   .replace(janelaFiel,'').replace('resolve(null), limite','resolve(null), toleranciaMs')
   .replace(comVeto,semVeto)
