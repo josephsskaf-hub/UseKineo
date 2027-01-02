@@ -4,13 +4,14 @@ import fs from 'node:fs'
 import React from 'react'
 import * as jsx from 'react/jsx-runtime'
 import { renderToStaticMarkup } from 'react-dom/server'
+import { createClient } from '@supabase/supabase-js'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 
 const dominio = 'lib/admin/painel/quemFez0201.ts', banco = 'lib/admin/painel/lerQuemFez0201.ts'
 const tela = 'components/admin/painel/QuemFezFilme0201.tsx'
 const agora = Date.parse('2027-01-02T16:00:00Z'), dia = 86400
 const data = s => new Date(agora + s * 1000).toISOString()
-const filme = (id, user_id, s, engine_used = 'muse') => ({
+const filme = (id, user_id, s, engine_used = 'muse2') => ({
   id, user_id, created_at: data(s), engine_used, render_id: id, title: 'O oceano', thumbnail_url: null,
   duration: 30, email: user_id + '@example.org', plan: 'free', pais: 'BR', video_credits: 3, has_paid: false,
   topic: 'TEXTO PRIVADO', quality_mode: 'cinematic_omni', video_url: 'url-' + id,
@@ -52,6 +53,10 @@ function provar(source) {
   assert.equal(w.espera,null)
   assert.equal(w.motor,'Motor não registrado')
   assert.deepEqual(puro(q.motores.map(m=>[m.motor,m.filmes,m.viram,m.pagaram,m.abriram])),[['Muse',1,1,1,1],['Gemini',1,0,0,0]])
+  const motores = ['muse2','omni','kling4','vidu_q4','h3_max_turbo']
+  const misto = quemFez(motores.map((motor,i)=>filme(String(i),'u'+i,-i-5,motor)),[],agora)
+  assert.deepEqual(puro(misto.motores.map(m=>[m.motor,m.filmes])),[['Muse',1],['Gemini',1],['outro motor',3]])
+  assert.deepEqual(puro(misto.lista.map(f=>f.motor)),['Muse','Gemini','outro motor','outro motor','outro motor'])
   assert.deepEqual(puro(v.depois.map(p=>p.acao)),['viu','baixou','compartilhou','planos','pagamento','pagou','pediu','pronto'])
   assert.deepEqual(puro(w.depois.map(p=>p.acao)),['voltou'])
   assert.doesNotMatch(JSON.stringify(q),/TEXTO PRIVADO|stripe_|url-/)
@@ -81,39 +86,122 @@ function provar(source) {
   assert.equal((ver(dez).match(/ainda pouco para comparar/g)??[]).length,1)
 }
 
-async function leitura(source) {
-  let chamadas=0, erro=false, excesso=false, vencido=false
-  const pagina = rows=>({edges:rows.map(node=>({node})),pageInfo:{hasNextPage:excesso}})
-  const fetch=async(url,opts)=>{
-    chamadas++
-    assert.equal(url.pathname,'/graphql/v1')
-    assert.equal(opts.signal.aborted,false)
-    const {query,variables}=JSON.parse(opts.body)
-    assert.doesNotMatch(query,/\b(?:mutation|script|topic|prompt)\b/)
-    assert.match(query,/created_at:\{gte:.*lte:/)
-    assert.ok(variables.nomes.includes('video_shared') && !variables.nomes.includes('cinematic_submission_claim'))
-    return {ok:true,json:async()=>({errors:erro?[{}]:undefined,data:{
-      profiles0:pagina([{...f[1],id:'a'}]),film_review_notes0:pagina([{link:'url-v',nota:9}]),
-      pedidos0:pagina([inicio('v',-612)[0]]),
-      events0:pagina([inicio('v',-612)[1],ev('video_downloaded',-490,JSON.stringify({video_id:'v'}))]),
-    }})}
+// O SDK monta os filtros, a paginação e o cancelamento reais. A resposta HTTP é local.
+function simular(filmes, sinais = [], notas = [], falhar = () => false) {
+  const tabelas = {
+    videos: filmes.map(f => ({status:'completed', ...f})),
+    profiles: filmes.map(f => ({id:f.user_id, email:f.email, plan:f.plan, signup_country:'BR'})),
+    events: sinais.map((e,i) => ({...e, id:i})), film_review_notes: notas,
   }
-  const db={from(n){chamadas++; assert.equal(n,'videos'); return this},
-    select(s){assert.doesNotMatch(s,/topic|prompt|script/); return this},eq(k,v){assert.equal(v,'completed');return this},not(){return this},
-    gte(k,v){assert.equal(v,data(-14*dia));return this},lte(k,v){assert.equal(v,data(0));return this},order(){return this},
-    limit(n){assert.ok(n<=1000);return this},abortSignal(){return {data:[f[1]]}}}
-  const load=createOfflineLoader({mocks,source,env:{NEXT_PUBLIC_SUPABASE_URL:'https://example.invalid',SUPABASE_SERVICE_ROLE_KEY:'offline'},
-    globals:{fetch,AbortController,setTimeout:(fn,n)=>{assert.ok(n<=8000);if(vencido)fn()},clearTimeout(){}}})
-  const {lerQuemFez}=load(banco)
-  const ler=()=>lerQuemFez(db,agora)
-  const q=await ler()
-  assert.equal(chamadas,2)
+  const chamadas = []
+  let simultaneas = 0, pico = 0
+  const fetch = async (url, op) => {
+    const {pathname,searchParams:p} = new URL(url)
+    const tabela = pathname.split('/').at(-1)
+    const de = Number(p.get('offset')), limite = Number(p.get('limit'))
+    const colunas = p.get('select').split(',')
+    const chamada = {tabela, de, limite, colunas, filtro:p, metodo:op.method, signal:op.signal}
+    chamadas.push(chamada)
+    pico = Math.max(pico, ++simultaneas)
+    await new Promise(resolve=>setImmediate(resolve))
+    simultaneas--
+    if (falhar(chamada)) return Response.json({message:'indisponível'},{status:520})
+    let linhas = tabelas[tabela]
+    for (const [campo,filtro] of p) {
+      if (['order','limit','offset','select'].includes(campo)) continue
+      const lista = filtro.startsWith('in.(') && filtro.slice(4,-1).split(',')
+      linhas = linhas.filter(l => lista ? lista.includes(l[campo])
+        : filtro === 'not.is.null' ? l[campo]!=null : filtro === 'is.null' ? l[campo]==null
+        : filtro.startsWith('gte.') ? l[campo]>=filtro.slice(4) : filtro.startsWith('lte.') ? l[campo]<=filtro.slice(4)
+        : filtro==='eq.'+l[campo])
+    }
+    const projetar = (l,c) => {
+      const [alias,caminho] = c.split(':')
+      const valor = caminho ? l.metadata?.[caminho.split(/->>?/)[1]] : l[alias]
+      return [alias, valor==null ? null : caminho?.includes('->>') ? String(valor) : valor]
+    }
+    return Response.json(linhas.slice(de,de+Math.min(1000,limite)).map(l=>Object.fromEntries(colunas.map(c=>projetar(l,c)))))
+  }
+  const db = createClient('https://example.invalid','offline',{
+    auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}, global:{fetch},
+  })
+  return {db,chamadas,pico:()=>pico}
+}
+
+async function leitura(source) {
+  let expirar, prazo
+  const globals = { AbortController, setTimeout(fn,n){ expirar=fn; prazo=n; return 1 },clearTimeout(){} }
+  const {lerQuemFez}=createOfflineLoader({mocks,source,globals})(banco)
+  const ler = base => lerQuemFez(base.db,agora)
+  const nota = (link, n, produto='filme', fonte='gemini') => ({link,nota:n,produto,fonte})
+  const base = simular([{...f[1],final_video_url:'final'}, {...f[2],status:'failed'}, f[4],f[5],
+    filme('bot','auto',-90), filme('t','teste',-110),filme('old','antigo',-15*dia)], [
+    ...inicio('v',-612),ev('video_ready_email_watched',-499,{video_id:'v'},null,'v'),
+    ev('video_downloaded',-490,{video_id:'v'}), ev('payment_success',-400,venda),
+    ev('video_ready_viewed',-80,{is_bot:true,video_id:'bot'},'auto'),ev('payment_success',-40,{environment:'Sandbox'},'z'),
+  ],[nota('final',9),nota('final',4,'anuncio'),nota('final',6,'filme','manual'),nota('url-v',2)])
+  const q=await ler(base)
+  assert.equal(prazo,8000)
+  assert.equal(base.chamadas.length,5)
+  assert.ok(base.pico()>=3)
+  assert.deepEqual(puro(q.lista.map(l=>l.id)),['v'])
   assert.equal(q.lista[0].nota,9)
-  assert.equal(q.atual.baixaram,1)
-  assert.equal(q.atual.espera,112)
-  erro=true; await assert.rejects(ler,/sem leitura/)
-  erro=false; excesso=true; await assert.rejects(ler,/sem leitura/)
-  excesso=false; vencido=true; await assert.rejects(ler,/sem leitura/)
+  assert.equal(q.lista[0].pessoa.pais,'Brasil')
+  assert.deepEqual(puro(q.atual),{filmes:1,espera:112,viram:1,baixaram:1,fizeram:0,abriram:0,pagaram:1})
+  for (const c of base.chamadas) {
+    assert.equal(c.metodo,'GET')
+    assert.ok(!c.colunas.some(x=>['*','metadata','topic','prompt','script'].includes(x)))
+    if (c.tabela==='events') {
+      assert.deepEqual(c.filtro.getAll('created_at'),['gte.'+data(-500-dia),'lte.'+data(0)])
+      assert.ok(c.filtro.has('name'))
+      assert.equal(c.filtro.get('order'),'created_at.asc,id.asc')
+      assert.equal(c.limite,1000)
+    }
+  }
+  const muitos = n=>Array.from({length:n},(_,i)=>filme('f'+i,'u'+i,-600))
+  const paginas = n=>Array.from({length:n},()=>ev('visit_page_seen',-560,{},'u0'))
+  const cheio = simular(muitos(151), [...paginas(1000),ev('video_downloaded',-560,{video_id:'f0'},'u0')],
+    [nota('url-f150',8)])
+  const lista=await ler(cheio)
+  assert.equal(lista.atual.filmes,151)
+  assert.equal(lista.atual.baixaram,1)
+  assert.equal(lista.lista.find(f=>f.id==='f150').nota,8)
+  const tamanhos = (tabela,campo)=>cheio.chamadas.filter(c=>c.tabela===tabela&&!c.de&&c.filtro.get(campo)?.startsWith('in.'))
+    .map(c=>c.filtro.get(campo).split(',').length).sort((a,b)=>b-a)
+  assert.deepEqual(tamanhos('profiles','id'),[150,1])
+  assert.deepEqual(tamanhos('film_review_notes','link'),[60,60,31])
+  assert.deepEqual(tamanhos('events','user_id'),[150,1])
+  assert.deepEqual(cheio.chamadas.filter(c=>c.de).map(c=>[c.tabela,c.de,c.limite]),[['events',1000,1000]])
+  const exato = simular(muitos(300),paginas(2000))
+  await assert.doesNotReject(async()=>assert.equal((await ler(exato)).atual.filmes,300))
+  assert.equal(exato.chamadas.length,14)
+  const excesso = simular(muitos(300),paginas(3000))
+  await assert.rejects(ler(excesso),/sem leitura/)
+  assert.equal(excesso.chamadas.length,14)
+  // Falhar uma única resposta. Repetir a chamada automaticamente também estouraria o orçamento.
+  for (const alvo of [
+    c=>c.tabela==='videos',
+    c=>c.tabela==='profiles' && c.filtro.get('id')==='in.(u150)',
+    c=>c.tabela==='film_review_notes' && c.filtro.get('link').startsWith('in.(url-f60,'),
+    c=>c.tabela==='events' && c.de===1000,
+    c=>c.tabela==='events' && c.filtro.get('session_id')==='in.(f150)',
+  ]) {
+    const falha = simular(muitos(151),paginas(1000),[],alvo)
+    await assert.rejects(ler(falha),/sem leitura/)
+    assert.equal(falha.chamadas.filter(alvo).length,1)
+  }
+  const truncada = simular(muitos(601).map(f=>({...f,user_id:'a',video_url:null})))
+  await assert.rejects(ler(truncada),/sem leitura/)
+  assert.equal(truncada.chamadas.length,1)
+  const vazia=simular([])
+  assert.equal((await ler(vazia)).atual.filmes,0)
+  assert.equal(vazia.chamadas.length,1)
+  const lenta=simular(muitos(1))
+  const pendente=ler(lenta)
+  await new Promise(resolve=>setImmediate(resolve))
+  expirar()
+  await assert.rejects(pendente,/sem leitura/)
+  assert.ok(lenta.chamadas.length && lenta.chamadas.every(c=>c.signal.aborted))
 }
 const painel=fs.readFileSync('components/admin/painel/Painel.tsx','utf8')
 assert.match(painel,/\['ultimas', 'Últimas'\], \['quemfez', 'Quem fez filme'\]/)
@@ -155,7 +243,13 @@ const mutantes=[
  [dominio,'saiuAntes = true','saiuAntes = false'],[dominio,"pessoas('pronto')","pessoas('pediu')"],
  [dominio,'map(f => f.pessoa.id)','map(f => f.id)'],[dominio,'e.session_id === video(e)','true'],
  [tela,'sobe !== espera','sobe === espera'],[tela,'m.filmes < 10','m.filmes <= 10'],
- [tela,'falhou ?','false ?'],[banco,'errors?.length','false'],[banco,'!pagina.pageInfo.hasNextPage','true'],
+ [tela,'falhou ?','false ?'],[dominio,"codigo === 'muse2'","codigo === 'muse'"],
+ [dominio,"m.filmes > 0","m.filmes >= 0"],
+ [banco,'++idas > MAX_IDAS','++idas > MAX_IDAS + 1'],[banco,'MAX_IDAS = 14','MAX_IDAS = 13'],
+ [banco,'PRAZO = 8_000','PRAZO = 9_000'],[banco,'filmes.map(f => f.user_id), 150','filmes.map(f => f.user_id), 151'],
+ [banco,'}), 60)','}), 61)'],[banco,".eq('fonte', 'gemini')",''],[banco,".eq('produto', 'filme')",''],
+ [banco,'stripe_livemode:metadata->stripe_livemode','stripe_livemode:metadata->>stripe_livemode'],
+ [banco,'.limit(MAX_FILMES + 1)','.limit(MAX_FILMES)'],
 ]
 for (const [file,a,b] of mutantes) {
   const source=(path,s)=>path===file?s.replace(a,b):s
