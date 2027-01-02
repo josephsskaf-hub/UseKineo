@@ -1,9 +1,5 @@
-// Push #116 — Privacy Policy. LGPD/GDPR-aware: lists exactly what we
-// collect, why, and how to ask us to delete it. Static, server-rendered.
-
 import type { Metadata } from 'next'
-import Link from 'next/link'
-import Footer from '@/components/Footer'
+import LegalPage, { Section, sectionId } from '@/components/legal/LegalPage'
 import AdvertiserIdentity from '@/components/AdvertiserIdentity' // KINEO-GOOGLE-FAXINA-1011
 import { HANDOFF_TTL_DAYS } from '@/lib/gptHandoff'
 // KINEO-CONSENTIMENTO-1610 — o botão da seção de cookies abre o mesmo painel do banner e do rodapé.
@@ -21,45 +17,11 @@ export const metadata: Metadata = {
 
 export default function PrivacyPage() {
   return (
-    <>
-      <main
-        style={{
-          minHeight: '100vh',
-          background: '#000',
-          color: '#F5F7FF',
-          fontFamily: 'var(--font-inter), Inter, system-ui, -apple-system, sans-serif',
-          padding: '24px 20px 32px',
-        }}
-      >
-        <div style={{ maxWidth: 760, margin: '0 auto' }}>
-          <Link
-            href="/"
-            style={{
-              display: 'inline-block',
-              marginBottom: 24,
-              fontSize: '0.8rem',
-              fontWeight: 700,
-              color: '#86868b',
-              textDecoration: 'none',
-            }}
-          >
-            ← Back to Home
-          </Link>
-          <h1
-            style={{
-              fontSize: 'clamp(1.6rem, 4vw, 2.2rem)',
-              fontWeight: 900,
-              letterSpacing: '-0.02em',
-              margin: 0,
-              marginBottom: 6,
-            }}
-          >
-            Privacy Policy
-          </h1>
-          <p style={{ color: '#86868b', fontSize: 13, margin: 0, marginBottom: 28 }}>
-            Last updated: December 2026
-          </p>
-
+    <LegalPage
+      title="Privacy Policy"
+      date="Last updated: December 2026"
+      description="How Kineo collects and uses your data, and how you can manage it."
+    >
           {/* KINEO-PRIVACIDADE-PLUGIN-2610 — a revisão da OpenAI recusou o plugin em 21/10 porque a política não dizia
               "dados coletados, finalidades, destinatários, retenção e controles". Cada um virou uma seção explícita. */}
           <Section title="Who we are">
@@ -193,9 +155,9 @@ export default function PrivacyPage() {
 
           {/* KINEO-CONSENTIMENTO-1610 — "Cookies and tracking": o que carrega, quando e como recusar. Espelha lib/consent.ts
               (regiões opt-in, GPC, cookie de 12 meses) e o que o layout raiz monta. */}
-          <section id="cookies" style={{ marginBottom: 24 }}>
-            <h2 style={SECTION_TITLE_STYLE}>Cookies and tracking</h2>
-            <div style={SECTION_BODY_STYLE}>
+          <section id="cookies" data-label="Cookies and tracking">
+            <h2>Cookies and tracking</h2>
+            <div>
               <p style={{ margin: 0 }}>We group the cookies and tags on usekineo.com in three kinds:</p>
               <ul style={{ margin: '8px 0 0', paddingLeft: 20 }}>
                 <li>
@@ -243,57 +205,17 @@ export default function PrivacyPage() {
           </Section>
           {/* KINEO-GOOGLE-FAXINA-1011 — quem opera a Kineo, cidade e país (lib/legal/advertiser.ts). */}
           <AdvertiserIdentity style={{ margin: 0, fontSize: '0.92rem', color: '#CBD5E1' }} />
-        </div>
-      </main>
-      <Footer />
-    </>
+    </LegalPage>
   )
 }
 
-// KINEO-CONSENTIMENTO-1610 — os mesmos estilos de <Section/>, para a seção de cookies (que tem lista e não cabe num <p>).
-const SECTION_TITLE_STYLE: React.CSSProperties = { fontSize: '1rem', fontWeight: 900, letterSpacing: '-0.01em', margin: 0, marginBottom: 8 }
-const SECTION_BODY_STYLE: React.CSSProperties = { fontSize: '0.92rem', color: '#CBD5E1', lineHeight: 1.65, margin: 0 }
-
-// KINEO-PRIVACIDADE-PLUGIN-2610 — seção com lista (o <Section/> só tem um <p>), nos mesmos estilos.
 function ListSection({ title, intro, items, outro }: { title: string; intro?: string; items: React.ReactNode[]; outro?: string }) {
   return (
-    <section style={{ marginBottom: 24 }}>
-      <h2 style={SECTION_TITLE_STYLE}>{title}</h2>
-      <div style={SECTION_BODY_STYLE}>
-        {intro ? <p style={{ margin: 0 }}>{intro}</p> : null}
-        <ul style={{ margin: intro ? '8px 0 0' : 0, paddingLeft: 20 }}>
-          {items.map((item, i) => <li key={i} style={{ marginTop: i ? 4 : 0 }}>{item}</li>)}
-        </ul>
-        {outro ? <p style={{ margin: '8px 0 0' }}>{outro}</p> : null}
-      </div>
-    </section>
-  )
-}
-
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <section style={{ marginBottom: 24 }}>
-      <h2
-        style={{
-          fontSize: '1rem',
-          fontWeight: 900,
-          letterSpacing: '-0.01em',
-          margin: 0,
-          marginBottom: 8,
-        }}
-      >
-        {title}
-      </h2>
-      <p
-        style={{
-          fontSize: '0.92rem',
-          color: '#CBD5E1',
-          lineHeight: 1.65,
-          margin: 0,
-        }}
-      >
-        {children}
-      </p>
+    <section id={sectionId(title)}>
+      <h2>{title}</h2>
+      {intro && <p>{intro}</p>}
+      <ul>{items.map((item, i) => <li key={i}>{item}</li>)}</ul>
+      {outro && <p>{outro}</p>}
     </section>
   )
 }
