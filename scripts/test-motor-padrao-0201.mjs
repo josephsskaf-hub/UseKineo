@@ -63,12 +63,14 @@ const script=[
 ].map(([k,v,s])=>k+': [Pexels: '+v+', '+sala+'] '+s).join('\n\n')
 const novo = 'https://queue.fal.run/meta/muse-video-2'
 const filme = 'https://v3.fal.media/filme.mp4'
-async function gerar({email=fora,motor,source,erro,limite=false,corpo={},perfil={},retrato=false}={}){
+async function gerar({email=fora,motor,source,erro,limite=false,corpo={},perfil={},retrato=false,antigo=false}={}){
   const fila=[],teto=[]
   const endereco=motor && local.direto0201(motor)?'https://queue.fal.run/'+local.MOTORES_0201[motor].modelo.split('/').slice(0,2).join('/'):novo
-  const r=await pedirFilme({email,perfil,source,script,idea:'An old boxer with a secret',segundosDaVoz:14,
+  const r=await pedirFilme({email,perfil,source,script:antigo?script.replaceAll(sala,'the shop'):script,idea:'An old boxer with a secret',segundosDaVoz:14,
     corpo:{motor_0201:motor,script_mode:'verbatim',voice_mode:'narrator',dialogue_or_ask:false,dialogue_idea:null,look:'photoreal',look_source:'create_film',...corpo},
     iaAntes:(t,p)=>{
+      if(p.response_format?.json_schema?.name==='idade_texto_0201')return '{"minor":false}'
+      if(t.includes('required boolean minor'))return '{"medium":"photo","turned":"no","minor":false}'
       if(t.includes('fal.media/files/'))return JSON.stringify({verdict:'PASS',issues:[],reason:'clear',score:95})
       if(p.response_format?.json_schema?.name==='abertura_3112')return JSON.stringify({main:ator,kind:'human',gender:'man'})
       if(t.includes('return its CAST'))return '{"protagonist":null,"supporting":[],"places_and_orgs":[]}'
@@ -310,6 +312,24 @@ async function caso(n,prova,mutante){
   console.log('OK revisão '+n+' e mutante')
 }
 const padraoBancada={w,inicio,claim,motor:'muse2'}
+for(const motor of ['gemini','muse2']){
+  const velho=await gerar({email:motor==='gemini'?casa:fora,source:ativo(motor),antigo:true})
+  const c=await velho.ler()
+  assert.equal(c.response.kling4_trial.motor_0201.motor,'muse2')
+  assert.ok(!c.response.kling4_trial.motor_0201.rascunho)
+  const grupo={w:velho,inicio:structuredClone(velho.tabelas.events),claim:c,motor}
+  await caso('Gemini 720 '+motor,async mut=>{
+    const b=bancada(mut&&'!d.rascunho && { gemini_est_usd','false && { gemini_est_usd',
+      url=>url.endsWith('/status')?Response.json({status:'COMPLETED',request_id:'direto'}):new Response('',{status:502}),grupo)
+    await b.passo(5000)
+    await b.passo(95000)
+    assert.equal(b.envios(),1)
+    const final=await velho.ler(),m=final.response.kling4_trial
+    assert.equal(m.gemini_est_usd,1.2285,'estimativa da reserva')
+    await velho.load('@/lib/cinematic/registroMotor0201').entrega0201(velho.mundo.db,final,'omni')
+    assert.equal(registros(velho).at(-1).custo_usd,2.4285)
+  },/estimativa da reserva/)
+}
 function bancada(de,para,responder,{w,inicio,claim,motor}=padraoBancada){
   w.tabelas.events.splice(0,Infinity,...structuredClone(inicio))
   w.teto.length=1

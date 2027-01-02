@@ -13,7 +13,8 @@ import { ideia, gato, ceia } from './test-support/ceia-0201.mjs'
 
 // Libera os contextos da rota antes de simular o outro grupo de filmes.
 if (process.argv.length===2)
-  execFileSync(process.execPath,[fileURLToPath(import.meta.url),'--exclusoes'],{stdio:'inherit',windowsHide:true})
+  for(const args of [['--exclusoes'],['--revisao'],['--revisao','--publico']])
+    execFileSync(process.execPath,[fileURLToPath(import.meta.url),...args],{stdio:'inherit',windowsHide:true})
 const regra = 'lib/cinematic/museEntra0201.ts', rota = 'app/api/generate-video-cinematic/route.ts'
 const load = createOfflineLoader()
 const casa = load('lib/internalAccounts.ts').INTERNAL_EXACT_EMAILS[0]
@@ -22,10 +23,11 @@ const id = '11111111-1111-4111-8111-111111111111'
 const arquivos = new Map(), armazenamento = { env: ENV_FALSO, db: bancoFalso({}, null, {id}, arquivos) }
 const historia = {...gato,l2:'We looked away for a moment and the whole ham was gone before we could eat.'}
 const escrever = salaHistoria({armazenamento, casa, ideia, ligado:{historia_3112:true}, velho:'',
-  texto:JSON.stringify(historia),
-  okIdeia:'{"kind":"story","minor":false}', okHistoria:'{"minor":false}'})
+  texto:JSON.stringify({...historia,coverage:[1,2,3].map(i=>({voice:[i],shot:[i]}))}),
+  okIdeia:JSON.stringify({kind:'story',minor:false,events:[gato.s1,gato.s2,gato.s3]}), okHistoria:'{"minor":false}'})
 const obra = await escrever({}, {user:{id,email:casa}})
 assert.equal(obra.prova.mapa_0201.motivo,'ok')
+assert.equal(obra.prova.idade_0201.menor_saida,false)
 const antigo = ['HOOK','MICRO REWARD 1','PAYOFF'].map((k,i)=> k+': [Pexels: '+gato['s'+(i+1)]+'] '+gato['l'+(i+1)]).join('\n\n')
 function trocar(s,a,b) { assert.ok(s.includes(a),'mutação sem alvo '+a); return s.replace(a,b) }
 const bloqueios = [
@@ -78,13 +80,13 @@ function simular(f,s) {
     }
   `+ancora)
 }
-async function filme(n, {email=casa, source=simular, reprovar=false, corpo={}, livre=false}={}) {
+async function filme(n, {email=casa, source=simular, reprovar=false, corpo={}, livre=false, idade, prova=obra.prova, ideiaTeste=ideia}={}) {
   const novo=n>6, ref=n===12?'qwen':n<=3||n>=7&&n<=9?'chave':'ficha'
   const fotos=new Map(), videos=[], reservas=[], leitor=[]
   const r=await pedirFilme({arquivos,source,email,jobId:'22222222-2222-4222-8222-'+String(n).padStart(12,'0'),
     perfil:n%2?{}:{plan:'creator',has_paid:true,trial_status:null,video_credits:150},
-    tabelas:{events:novo?[{name:'script_proof_2212',user_id:id,metadata:obra.prova}]:[]},
-    script:novo?obra.res.body.script:antigo,idea:ideia,segundosDaVoz:14,
+    tabelas:{events:novo?[{name:'script_proof_2212',user_id:id,metadata:prova}]:[]},
+    script:novo?obra.res.body.script:antigo,idea:ideiaTeste,segundosDaVoz:14,
     corpo:{script_mode:'verbatim',voice_mode:'narrator',dialogue_or_ask:false,dialogue_idea:null,look:'photoreal',
       look_source:'create_film',historia_3112:novo,...(!livre&&{simularRef:ref}),...corpo},
     bancoDoCredito:()=>({motor_filme_0201:args=>{reservas.push(args.p_acao);return {data:{code:'ok'}}}}),
@@ -96,9 +98,11 @@ async function filme(n, {email=casa, source=simular, reprovar=false, corpo={}, l
       return Response.json({images:[{url:fotos.get(url),width:720,height:1280}]})
     },
     iaAntes:(t,p)=>{
+      if(p.response_format?.json_schema?.name==='idade_texto_0201')return idade?.('texto',t)??'{"minor":false}'
       if(t.includes('fal.media/files/')){
         const url=t.match(/https:\/\/v3.fal.media\/files\/[\w.-]+/)?.[0]
         leitor.push(url)
+        if(t.includes('required boolean minor'))return idade?.(p.model,t)??JSON.stringify({medium:'photo',turned:'no',minor:false,...(reprovar&&{loose_limb:'extra paws'})})
         return JSON.stringify(reprovar?{verdict:'FAIL',issues:['anatomy'],reason:'extra paws',score:10}:{verdict:'PASS',issues:[],reason:'clear',score:95})
       }
       if(p.response_format?.json_schema?.name==='abertura_3112')return '{"main":"The small gray tabby cat","kind":"animal","gender":"unknown"}'
@@ -114,15 +118,18 @@ async function filme(n, {email=casa, source=simular, reprovar=false, corpo={}, l
   const motivo=r.evento('motor_filme_0201').find(e=>e.etapa==='escolha')?.motivo
   return {n,ref,novo,r,salvo,entrada,reservas,leitor,motivo,...videos[0]}
 }
+const maiores=[0,0]
 async function prova(n,source) {
   const {ref,novo,salvo,entrada,reservas,leitor,motivo,motor,r}=await filme(n,{source})
   assert.equal(motor,'Muse','motor '+n+' '+motivo)
+  maiores[+novo]=Math.max(maiores[+novo],Array.from(entrada.prompt).length)
+  assert.ok(maiores[+novo]<=3900)
   assert.equal(!!salvo.cena_do_roteirista?.entrou,novo,'escritor '+n)
   assert.equal(salvo.kling4_trial.engine_used,'muse2')
   assert.equal(salvo.kling4_trial.motor_2912?.rascunho_0101,undefined)
   assert.equal(salvo.kling4_trial.cost_usd,1.2)
   assert.equal(entrada.resolution,'720p')
-  assert.ok(entrada.prompt && Array.from(entrada.prompt).length<=4000)
+  assert.ok(entrada.prompt && Array.from(entrada.prompt).length<=3900)
   assert.equal(entrada.image_urls,undefined)
   assert.equal(entrada.image_url,salvo.abertura_3112.url)
   assert.ok(leitor.includes(entrada.image_url),'abertura julgada')
@@ -138,6 +145,103 @@ async function prova(n,source) {
   assert.equal(motivo,undefined)
   if(n%2)assert.deepEqual(reservas,['reservar'])
   return [n,novo?'novo':'antigo',n%2?'grátis':'pago',ref,motor,entrada.image_url.split('/').pop(),'PASS',r.json.espera2912?.ate_envio_ms].join(' | ')
+}
+if(process.argv.includes('--limite') || process.argv.length===2){
+  const privado=load('lib/mapaPrivado0201.ts').reservarMapa0201(ceia,'a'.repeat(64))
+  const original=load('lib/mapaDoCenario0201.ts')
+  for(const padrao of ['gemini','muse2'])for(const antigo of [true,false]){
+    const linhas=['The door opens.','The cat appears.','The cat takes the ham.'].map((t,i)=>
+      '\n'+5*i+'-'+(i+1)*5+' s'+(antigo?' (shot '+(i+1)+', hard cut)':'')+': '+t+' Story beat (visual context only): "Keep line '+i+'."')
+    const bruto='15-second '+(antigo?'film, 3 shots with hard cuts.':'film in ONE single continuous shot.')+'R'.repeat(4200)+linhas.join('')
+    assert.equal(original.montarMapa0201(bruto,privado),bruto)
+    const verificar=mut=>{
+      const api=createOfflineLoader({source:(f,s)=>{
+        if(f==='lib/cinematic/nomeMotor0201.ts')return trocar(s,"padrao: 'gemini'","padrao: '"+padrao+"'")
+        if(mut&&f==='lib/cinematic/filaMotor0201.ts')return trocar(s,'if (mapaPrivado &&','if (false &&')
+        return s
+      }})('lib/cinematic/filaMotor0201.ts')
+      const final=privado.expandir(api.textoMuse0201(bruto,privado.expandir,privado))
+      for(const parte of original.trechosMapa0201(ceia))assert.ok(final.includes(parte),'mapa inteiro')
+      for(const [i,l] of linhas.entries())assert.ok(final.includes(l.split(' Story')[0]) && final.includes('Keep line '+i+'.'))
+      assert.ok(final.length<=3900)
+      assert.equal(api.textoMuse0201(bruto+'x'.repeat(3900),privado.expandir,privado),null)
+    }
+    verificar(false)
+    assert.throws(()=>verificar(true),/mapa inteiro/)
+  }
+  console.log('OK mapa acima de 4500, os dois formatos e mutantes')
+  for(const padrao of ['gemini','muse2']){
+    const x=await filme(1,{email:padrao==='gemini'?casa:cliente,livre:true,source:(f,s)=>{
+      if(f==='lib/cinematic/nomeMotor0201.ts')return trocar(s,"padrao: 'gemini'","padrao: '"+padrao+"'")
+      if(f===rota)return trocar(s,'entrada as EntradaGeminiSimples, !porta0212',
+        "{...entrada, prompt:entrada.prompt + ' Last shot.'.repeat(400)}, !porta0212")
+      return s
+    }})
+    assert.equal(x.motor,'Gemini')
+    assert.equal(x.motivo,'tamanho')
+    assert.deepEqual(x.reservas,[])
+    assert.ok(!x.entrada.prompt.includes(' Last shot.'.repeat(400)))
+  }
+  if(process.argv.includes('--limite'))process.exit(0)
+}
+if(process.argv.includes('--revisao')){
+  const fila='lib/cinematic/filaMotor0201.ts'
+  for(const padrao of [process.argv.includes('--publico')?'muse2':'gemini']){
+    const email=padrao==='gemini'?casa:cliente
+    const fonte=(mut=[])=>(f,s)=>{
+      if(f==='lib/cinematic/nomeMotor0201.ts')s=trocar(s,"padrao: 'gemini'","padrao: '"+padrao+"'")
+      return f===mut[0]?trocar(s,mut[1],mut[2]):s
+    }
+    const pedir=(n,op={},mut)=>filme(n,{email,source:fonte(mut),livre:true,...op})
+    const adulto=JSON.stringify({medium:'photo',turned:'no',minor:false})
+    const mia={ideiaTeste:'Mia celebrates her eighth birthday',idade:(l,t)=>l==='texto'&&t.includes('eighth birthday')?'{"minor":true}':undefined}
+    const testar=async(n,op,motivo,mut)=>{
+      const x=await pedir(n,op,mut)
+      assert.equal(x.motor,'Gemini','entrada proibida '+motivo)
+      assert.equal(x.motivo,motivo)
+      assert.deepEqual(x.reservas,[])
+    }
+    await testar(1,mia,'idade_texto')
+    await assert.rejects(()=>testar(1,mia,'idade_texto',[regra,"?.minor === false","?.minor !== false"]),/entrada proibida/)
+    await testar(1,{idade:l=>l==='texto'?'{}':undefined},'idade_texto')
+    for(const campo of ['menor_ideia','menor_saida']){
+      const prova={...obra.prova,idade_0201:{...obra.prova.idade_0201,[campo]:true}}
+      await testar(9,{prova},'idade_texto')
+      delete prova.idade_0201[campo]
+      await testar(9,{prova},'idade_texto')
+    }
+    for(const leitor of ['google/gemini-3.5-flash-lite','openai/gpt-6-luna']){
+      for(const extra of [{minor:true},{figures:[{kind:'human',age:'child'}]},{minor:null}]){
+        const op={idade:l=>l===leitor?JSON.stringify({...JSON.parse(adulto),...extra}):undefined}
+        await testar(1,op,'idade_foto')
+        if(extra.figures)await assert.rejects(()=>testar(1,op,'idade_foto',[regra,'[resposta, ...figuras].some','[resposta].some']),/entrada proibida/)
+      }
+    }
+    for(const n of [1,9]){
+      const x=await pedir(n)
+      assert.equal(x.motor,'Muse')
+      assert.ok(!x.r.envios.some(e=>/Character reference sheet|Studio photograph of one real living/.test(e)))
+      console.log('Pedido',padrao,n===1?'antigo':'novo',Array.from(x.entrada.prompt).length)
+    }
+    const extra='end of the last shot'
+    const api=(mut=[])=>createOfflineLoader({env:ENV_FALSO,globals:{AbortSignal},source:fonte(mut)})(fila)
+    const cabeca='15-second film in ONE single continuous shot. '
+    const final='\n0-4 s: The door opens. Story beat (visual context only): "Someone arrives."\n4-9 s: The cat enters.\n9-15 s: '+extra
+    const mapa='THE SET: '+ 'm'.repeat(700)+' Total: one cat.'
+    const expandir=t=>t.replace('{{set:0}}',mapa)
+    const pedido=cabeca+'R'.repeat(4204-cabeca.length-mapa.length-final.length)+'{{set:0}}'+final
+    assert.equal(expandir(pedido).length,4204)
+    const medir=m=>{
+      const inteiro=expandir(m.textoMuse0201(pedido,expandir))
+      assert.ok(inteiro.length<=3900 && inteiro.includes(mapa) && inteiro.endsWith(final),'mapa e desfecho')
+      assert.equal(m.textoMuse0201(pedido+'x'.repeat(3900),expandir),null)
+      console.log('Mapa expandido',padrao,4204,inteiro.length)
+    }
+    medir(api())
+    assert.throws(()=>medir(api([fila,'<= 3900','<= 4500'])),/mapa e desfecho/)
+    console.log('OK idade dos dois textos, dois leitores e tamanho',padrao)
+  }
+  process.exit(0)
 }
 if (process.argv.includes('--exclusoes')) {
   // Simula os sinais apurados pela rota, sem precisar de uma conta infantil,
@@ -162,6 +266,7 @@ if (process.argv.includes('--exclusoes')) {
 }
 if (!process.argv.includes('--cliente') && !process.argv.includes('--ficha')) {
   for(let n=1;n<=12;n++)console.log(await prova(n))
+  console.log('Máximos nos 12 pedidos (antigo, novo)',maiores)
   for(const [a,b,n] of [
     ['if (!muse && (!tentativa0101','if ((!tentativa0101',4],
     ['muse ? abertura : null','null',12],
@@ -171,7 +276,7 @@ if (!process.argv.includes('--cliente') && !process.argv.includes('--ficha')) {
     await assert.rejects(()=>prova(n,fonte),/motor /)
   }
 }
-const base=fonteGit('47c81e492')
+const base=fonteGit('2fae9d634')
 assert.ok(base)
 const real=Date, instante=real.now(), uuid=crypto.randomUUID, executar=vm.runInNewContext
 async function fixar(fn) {
@@ -205,21 +310,45 @@ if (!process.argv.includes('--cliente')) {
   const cao={ideia:'A dog looking for a rose',elenco:{protagonist:null,supporting:[]},
     falas:['The brown dog picks up a rose from the basket every morning.','Then the dog takes it to the door and waits for the bell.','The bell rings and the dog puts the rose on the step.'],
     visuais:['The brown dog picks up a rose from the basket','The same dog carries a red rose to the door','The dog sits next to the empty basket'].map(t=>t+', a narrow flower shop with a bare brick wall behind the counter, under warm ceiling bulbs')}
-  const ficha=async source=>filmar(cao,{email:casa,source,corpo:{duration:15,look:'photoreal',look_source:'create_film',dialogue_or_ask:false,dialogue_idea:null},
-    le:()=>({who:B('dog'),medium:'photo'}),olha:()=>({medium:'photo',figures:[B('dog')]}),
+  const ficha=async (source,rejeitar=false,email=casa)=>filmar(cao,{email,source,corpo:{duration:15,look:'photoreal',look_source:'create_film',dialogue_or_ask:false,dialogue_idea:null},
+    le:()=>({who:B('dog'),medium:'photo'}),olha:alvo=>({medium:'photo',figures:[B('dog')],
+      ...(rejeitar && alvo?.startsWith('base-') && {verdict:'FAIL',issues:['anatomy'],score:10,anatomy_defect:true})}),
     diz:(t,p)=>{
+      if(p.response_format?.json_schema?.name==='idade_texto_0201')return '{"minor":false}'
+      if(t.includes('required boolean minor'))return JSON.stringify({medium:'photo',turned:'no',minor:false,...(rejeitar&&{loose_limb:'extra paws'})})
       if(p.response_format?.json_schema?.name==='abertura_3112')return '{"main":"The brown dog","kind":"animal","gender":"unknown"}'
       if(t.includes('You describe one character reference image'))return JSON.stringify({characters:1,who:B('dog'),medium:'photo_or_realistic_render',
         traits:[{trait:'brown',category:'color',visible:'yes',appearance:'yes'},{trait:'white patch',category:'feature',visible:'yes',appearance:'yes'}]})
     }})
   const antes=await ficha(base.fonte), agora=await ficha((f,s)=>s)
   console.log('Fotos',antes.pedidos.map(p=>p.nome),agora.pedidos.map(p=>p.nome),antes.video[0]?.imagens)
-  assert.equal(antes.de('base').length,0)
+  assert.equal(antes.de('folha').length,1)
+  assert.equal(agora.de('folha').length,0)
   assert.equal(agora.de('base').length,1)
-  assert.ok(antes.video[0].imagens[0].startsWith('folha'))
+  assert.ok(antes.r.pedidos.some(p=>p.url.includes('meta/muse-video-2')))
   const post=agora.r.pedidos.find(p=>p.url.includes('meta/muse-video-2'))
   assert.ok(post,'Muse com ficha sem intervenção na seleção')
   assert.match(post.corpo.image_url,/\/base-/)
   console.log('Ficha antes/depois, ms locais',antes.r.json.espera2912?.ate_envio_ms,agora.r.json.espera2912?.ate_envio_ms)
+  const antesRuim=await ficha(base.fonte,true)
+  for(const padrao of ['gemini','muse2']){
+    const email=padrao==='gemini'?casa:cliente
+    const fonte=mut=>(f,s)=>{
+      if(f==='lib/cinematic/nomeMotor0201.ts')return trocar(s,"padrao: 'gemini'","padrao: '"+padrao+"'")
+      if(mut && f===rota)return trocar(s,"if ((typeof aberturaMuse0201 !== 'undefined' && aberturaMuse0201) ||","if (false ||")
+      return s
+    }
+    const conferir=async mut=>{
+      const x=await ficha(fonte(mut),false,email)
+      assert.ok(x.r.pedidos.some(p=>p.url.includes('meta/muse-video-2')),'Muse '+padrao)
+      assert.equal(x.de('folha').length,0,'folha desnecessária')
+    }
+    await conferir(false)
+    await assert.rejects(()=>conferir(true),/folha desnecessária/)
+    const y=await ficha(fonte(false),true,email)
+    console.log('Reprovada',padrao,y.pedidos.map(p=>p.nome),antesRuim.r.json.espera2912?.ate_envio_ms,y.r.json.espera2912?.ate_envio_ms)
+    assert.equal(y.de('folha').length,1)
+    assert.ok(y.r.pedidos.some(p=>p.url.includes('google/gemini-omni')))
+  }
 }
 console.log('PASS Muse, crítico, cliente, teto e mutantes')

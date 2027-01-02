@@ -128,6 +128,11 @@ export function trechosMapa0201(m: Mapa0201) {
 
 export function montarMapa0201(prompt: string, m?: Mapa0201 & { referencias?: string[]; expandir?: (texto: string) => string }) {
   if (!m) return prompt
+  const novo = montarMapaInteiro0201(prompt, m)
+  // Reserva para estilo, som e referências. Nunca truncar uma ação ou um estado.
+  return Array.from(m.expandir?.(novo) ?? novo).length <= 4500 ? novo : prompt
+}
+export function montarMapaInteiro0201(prompt: string, m: Mapa0201 & { referencias?: string[] }) {
   const [cabeca, ...linhas] = prompt.split('\n')
   if (linhas.length !== 3) return prompt
   const [abertura, total, ...trechos] = m.referencias ?? trechosMapa0201(m)
@@ -144,7 +149,5 @@ export function montarMapa0201(prompt: string, m?: Mapa0201 & { referencias?: st
   })
   const inicio = m.changes.length ? cabeca.replace('Keep its exact setting and light.', 'Keep its setting and light until the next set.')
     .replace('Keep the same setting and light throughout:', 'Opening setting and light:') : cabeca
-  const novo = [inicio + ' ' + abertura + ' ' + total + ' Within each setting, except explicit story events: ' + regra, ...partes].join('\n')
-  // Reserva para estilo, som e referências. Nunca truncar uma ação ou um estado.
-  return Array.from(m.expandir?.(novo) ?? novo).length <= 4500 ? novo : prompt
+  return [inicio + ' ' + abertura + ' ' + total + ' Within each setting, except explicit story events: ' + regra, ...partes].join('\n')
 }

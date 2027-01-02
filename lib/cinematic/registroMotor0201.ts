@@ -55,8 +55,10 @@ export async function entrega0201(db: Conta['db'], c: CinematicClaim, entregue: 
   if (!Number.isFinite(inicio)) return
   const motor = entregue === 'omni' ? 'gemini' : entregue
   const inicial = origem?.motor ?? (direto0201(motor) || (!m.gemini_queda && !m.gemini_versao) ? motor : 'gemini')
-  const gemini = motor === 'gemini' && !m.vidu_3112 && !m.gemini_queda && typeof m.gemini_est_usd === 'number'
-  const selo = gemini ? custoComReserva0201(m, { cost_usd: m.gemini_est_usd, cost_basis: 'estimated' }) : seloDoFilmeGratis2511(m, {})
+  const gemini = motor === 'gemini' && !m.vidu_3112 && !m.gemini_queda
+  const estimativa = m.gemini_est_usd ?? (gemini && m.reserva_0201 && !m.tentativa_0101
+    ? Math.round(15 * (await import('./geminiNaEsteira2511')).GEMINI_OMNI_REF_USD_PER_S_720P * 10000) / 10000 : null)
+  const selo = gemini && typeof estimativa === 'number' ? custoComReserva0201(m, { cost_usd: estimativa, cost_basis: 'estimated' }) : seloDoFilmeGratis2511(m, {})
   await registrar({ db, generationId: c.generationId, userId: c.userId }, 'entrega', '/api/compose/status', {
     etapa: 'entrega', resultado: 'entregue', motor, motor_inicial: inicial,
     reserva: inicial === motor ? null : motor, envio_entrega_ms: Math.max(0, agora - inicio),

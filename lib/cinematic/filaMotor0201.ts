@@ -1,10 +1,11 @@
 import { reporMapa0201 } from '@/lib/mapaPrivado0201'
+import { montarMapaInteiro0201 } from '@/lib/mapaDoCenario0201'
 import { reservarEnvio0201 } from '@/lib/limiteCampanha3012'
 import { custo0201, entradaDireta0201, MOTORES_0201, type Direto0201 } from './motorPadrao0201'
 import { falha0201, motivo0201, type Origem0201 } from './registroMotor0201'
 import { filaComAviso3112 } from './filaComAviso3112'
 import { endereco3112 } from './aviso3112'
-import { submitGeminiTrialVideo, type EntradaGeminiSimples } from './geminiNaEsteira2511'
+import { GEMINI_OMNI_REF_USD_PER_S_720P, submitGeminiTrialVideo, type EntradaGeminiSimples } from './geminiNaEsteira2511'
 import { SILENCIO_2912 } from './motorCaiu2912'
 import { mudarMotor0201, type CinematicClaim } from './claim'
 import { daFal, type Args, type Estado } from './rascunho0101'
@@ -18,6 +19,7 @@ type Dados = {
 }
 export type Envio0201 = {
   semTeto?: boolean
+  tamanho?: boolean
   dados?: Dados & { direta: ReturnType<typeof entradaDireta0201> }
   origem?: Origem0201; recusado?: boolean; bloqueado?: boolean
   inicioGemini?: string; falhaGemini?: boolean
@@ -138,21 +140,42 @@ function falhaDaFila(erro: unknown, concluido = false, fila = false) {
   return razoes.length === motivos.length && razoes.every(m => generico.test(m) || permitido.test(m.replace(/^content policy violation[: ]+/, '')))
     ? 'recusa_conteudo' : bloqueio
 }
+// A mesma versão, ainda com as referências privadas, fica no recibo.
+type MapaPrivado = ReturnType<typeof import('../mapaPrivado0201').reservarMapa0201>
+export function textoMuse0201(texto: string, expandir = (s: string) => s, mapaPrivado?: MapaPrivado): string | null {
+  if (mapaPrivado && !texto.includes('{{set:')) {
+    texto = montarMapaInteiro0201(texto, mapaPrivado)
+    if (!texto.includes('{{set:')) return null
+  }
+  const original = texto.replace(/@Image\d+\b|<IMAGE_REF_\d+>|the second reference image/gi, 'the opening frame')
+  const cabe = (s: string) => Array.from(expandir(s)).length <= 3900
+  if (cabe(original)) return original
+  const corte = original.search(/\n0\s*[-–]\s*\d+\s*s\b/)
+  if (corte < 0) return null
+  const inicio = original.slice(0, corte)
+  const mapa = inicio.match(/(?:\{\{set:|THE SET:)[\s\S]*/)?.[0]?.split(' Within each setting, except explicit story events:')[0] ?? ''
+  const formato = /ONE single continuous shot/i.test(inicio) ? 'One continuous shot.' : 'Follow the shot timings.'
+  const som = /SOUND:|natural sounds/i.test(inicio) ? 'Scene sounds only.' : ''
+  const curto = [formato, 'Start on the supplied frame. Keep identities, setting and props consistent. No speech or captions.', som, mapa]
+    .filter(Boolean).join(' ') + original.slice(corte)
+  return cabe(curto) ? curto : null
+}
+
 export async function enviar0201(a: Conta, estado: Envio0201, motor: Direto0201, gemini: string, entrada: EntradaGeminiSimples,
   gratis: boolean, onPost: () => void, abertura: string | null, expandir?: (texto: string) => string, pais?: string | null,
-  aberturaAprovada?: string | null) {
+  aberturaAprovada?: string | null, mapaPrivado?: MapaPrivado) {
   const e = entrada as unknown as { image_url?: string; image_urls?: string[]; aspect_ratio?: string }
   const foto = motor === 'muse2' && aberturaAprovada ? aberturaAprovada :
     e.image_urls === undefined ? e.image_url : !e.image_url && e.image_urls?.length === 1 ? e.image_urls[0] : undefined
   if (!abertura || foto !== abertura) return
   const key = process.env.FAL_KEY
   if (!foto || !foto.startsWith('https://') || !key || entrada.duration !== 15) return
+  const texto = motor === 'muse2' ? textoMuse0201(entrada.prompt, expandir, mapaPrivado) : entrada.prompt
+  if (texto === null) { estado.tamanho = true; return }
   if (gratis && !await reservarEnvio0201(a, motor)) { estado.semTeto = true; return }
   const model = MOTORES_0201[motor].modelo
-  const body = entradaDireta0201(motor, foto, entrada.prompt, e.aspect_ratio === '16:9' ? '16:9' : '9:16')
-  const texto = expandir ? expandir(body.prompt) : body.prompt
-  const prompt = motor === 'muse2' ? Array.from(texto.replace(/@Image\d+\b|<IMAGE_REF_\d+>|the second reference image/gi, 'the opening frame')).slice(0, 4000).join('') : texto
-  if (!expandir) body.prompt = prompt
+  const body = entradaDireta0201(motor, foto, texto, e.aspect_ratio === '16:9' ? '16:9' : '9:16')
+  const prompt = expandir ? expandir(texto) : texto
   const submittedAt = new Date(Date.now()).toISOString()
   onPost()
   const resp = await fetch(filaComAviso3112('https://queue.fal.run/' + model), {
@@ -304,6 +327,7 @@ export async function avancar0201(a: Args & { now?: number }): Promise<Kling4Tri
   }
   const { motor_0201, reserva_usd_0201, ...antigo } = m
   const reserva = { ...antigo, origem_0201: origem, ...(d.rascunho && { tentativa_0101: now }),
+    ...(!d.rascunho && { gemini_est_usd: Math.round(15 * GEMINI_OMNI_REF_USD_PER_S_720P * 10000) / 10000 }),
     cost_usd: reserva_usd_0201, reserva_0201: d.id, gemini_modelo: d.gemini, engine_used: 'kling4', motor_do_clipe: 'gemini_omni_flash', original_request_id: job.requestId,
     submitted_at: job.submittedAt, motor_2912: { ...(m.motor_2912 as object), primeiro: job.requestId, anteriores: [d.id],
       ...(d.rascunho && { rascunho_0101: { ...d.rascunho, inicio: now } }) } }

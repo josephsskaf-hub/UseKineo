@@ -128,6 +128,7 @@ export type EntradaCritico = {
    *  código. Ausente = o pedido de sempre. Este módulo não importa nada: a pergunta e a leitura chegam prontas. */
   quem?: QuemNaFotoDoCritico2612 | null
   mapa0201?: ReturnType<typeof conferirMapa0201>
+  idade0201?: ReturnType<typeof import('./museEntra0201').iniciarIdade0201>
   base3112?: { pergunta: string; ler(url: string, raw: string): void }
   /** OLHO-QUE-ENXERGA-2712 — quem olha a foto no lugar do gpt-4o-mini (olhoDoConferente2712.ts), com a imagem de referência de quem está na cena. Ausente = o de sempre. */
   olho?: OlhoDoCritico2712 | null

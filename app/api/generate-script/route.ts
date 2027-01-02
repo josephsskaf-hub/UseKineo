@@ -654,6 +654,7 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
     // filme só encurta o que casar com ela. Texto colado que ficou com as palavras da pessoa não ganha prova. O script_written fica como sempre. Nunca lança.
     let mapa0201: import('@/lib/mapaDoCenario0201').Mapa0201 | undefined
     let pose0101: string | undefined
+    let idade0201: { menor_ideia: boolean; menor_saida: boolean; ideia: string | null } | undefined
     let visual0101 = false
     let lettering0101: string[] = []
     let chegada0101: import('@/lib/quemChega0101').Chegada0101 | undefined
@@ -666,6 +667,7 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
           (pedidoAdaptado && pose0101 ? { sha256: impressaoDoRoteiro2212(roteiro), nossas: [] } : null)
         if (prova && mapa0201) Object.assign(prova, { mapa_0201: await guardarMapa0201(user.id, prova.sha256, mapa0201) })
         if (prova && pose0101) Object.assign(prova, { pose_0101: pose0101 })
+        if (prova && idade0201) Object.assign(prova, { idade_0201: idade0201 })
         if (prova && visual0101) Object.assign(prova, { visual_0101: true, lettering_0101: lettering0101 })
         if (prova && chegada0101) Object.assign(prova, { chegada_0101: chegada0101 })
         if (prova) await writeServerEvent({ name: ROTEIRO_NOSSO_EVENTO_2212, userId: user.id, path: '/api/generate-script', metadata: prova })
@@ -1584,6 +1586,12 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
       }
       if (disputa && 'mapa' in disputa) mapa0201 = disputa.mapa
       if (disputa && 'pose' in disputa.historia) pose0101 = disputa.historia.pose
+      if ((disputa?.script || disputa?.historia.menor_ideia || disputa?.historia.menor_saida || leituraPedido && !pedidoLongo) && alvoSegundos === 15 &&
+          (casa2912 || (await import('@/lib/cinematic/nomeMotor0201')).MOTOR_DO_FILME_0201.padrao === 'muse2')) idade0201 = {
+        menor_ideia: disputa?.historia.menor_ideia !== false || !!leituraPedido && pedidoLongo?.historia.minor !== false,
+        menor_saida: disputa?.historia.menor_saida !== false,
+        ideia: impressaoDoRoteiro2212(topicOriginal),
+      }
       visual0101 = !!disputa && 'visual' in disputa.historia && disputa.historia.visual === true
       if (disputa && 'lettering' in disputa.historia) lettering0101 = disputa.historia.lettering ?? []
       if (disputa && 'chegada' in disputa.historia) chegada0101 = disputa.historia.chegada

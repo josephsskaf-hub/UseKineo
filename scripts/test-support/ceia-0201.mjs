@@ -35,6 +35,8 @@ export function filmarCeia({ arquivos, source, email, perfil, id, obra, falhar, 
       return Response.json({images:[{url:fotos.get(url),width:720,height:1280}]})
     },
     iaAntes:(t,p)=>{
+      if(p.response_format?.json_schema?.name==='idade_texto_0201')return '{"minor":false}'
+      if(t.includes('required boolean minor'))return JSON.stringify({medium:'photo',turned:'no',minor:false,...leitura})
       if(t.includes('fal.media/files/'))return JSON.stringify({verdict:'PASS',issues:[],reason:'clear',score:95,...leitura})
       if(p.response_format?.json_schema?.name==='abertura_3112') return '{"main":"The small gray tabby cat","kind":"animal","gender":"unknown"}'
       if(/return its CAST/.test(t)) return '{"protagonist":null,"supporting":[],"places_and_orgs":[]}'

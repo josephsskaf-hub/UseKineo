@@ -159,22 +159,23 @@ export function fraseDaPessoa2712(pedido: unknown): (frase: string) => boolean {
 }
 
 type LeitorDeEventos = { from: (t: string) => any } // eslint-disable-line @typescript-eslint/no-explicit-any
-type Prova0101 = { mapa_0201?: unknown; nossas?: unknown; pose_0101?: unknown; chegada_0101?: unknown; visual_0101?: unknown; lettering_0101?: unknown }
+type Prova0101 = { idade_0201?: { menor_ideia?: unknown; menor_saida?: unknown; ideia?: unknown }; mapa_0201?: unknown; nossas?: unknown; pose_0101?: unknown; chegada_0101?: unknown; visual_0101?: unknown; lettering_0101?: unknown }
 /** As provas que o nosso escritor gravou deste texto, inteiro, para ESTA conta. Falhou, demorou ou não achou = nenhuma. Nunca lança. */
-async function provasDoRoteiro(admin: LeitorDeEventos | null, userId: string, roteiro: unknown, tetoMs: number): Promise<Prova0101[]> {
+async function provasDoRoteiro(admin: LeitorDeEventos | null, userId: string, roteiro: unknown, tetoMs: number, erro?: () => void): Promise<Prova0101[]> {
+  const falha = (): [] => { erro?.(); return [] }
   const sha256 = impressaoDoRoteiro2212(roteiro)
-  if (!userId || !sha256) return []
+  if (!userId || !sha256) return falha()
   let timer: ReturnType<typeof setTimeout> | undefined
   try {
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.SUPABASE_SERVICE_ROLE_KEY
     const db: LeitorDeEventos | null = admin ?? (url && key ? (createAdminClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } }) as unknown as LeitorDeEventos) : null)
-    if (!db) return []
+    if (!db) return falha()
     const leitura = Promise.resolve(db.from('events').select('metadata').eq('user_id', userId).eq('name', ROTEIRO_NOSSO_EVENTO_2212).eq('metadata->>sha256', sha256).limit(2))
-      .then(({ data, error }): Prova0101[] => (!error && Array.isArray(data) ? data.map((e) => e?.metadata).filter((m) => m?.sha256 === sha256) : []), () => [])
-    const teto = new Promise<[]>((ok) => { timer = setTimeout(() => ok([]), tetoMs) })
+      .then(({ data, error }): Prova0101[] => (!error && Array.isArray(data) ? data.map((e) => e?.metadata).filter((m) => m?.sha256 === sha256) : falha()), falha)
+    const teto = new Promise<[]>((ok) => { timer = setTimeout(() => ok(falha()), tetoMs) })
     return await Promise.race([leitura, teto])
   } catch {
-    return []
+    return falha()
   } finally {
     if (timer !== undefined) clearTimeout(timer)
   }
@@ -182,7 +183,8 @@ async function provasDoRoteiro(admin: LeitorDeEventos | null, userId: string, ro
 // A pose e quem chega são independentes. Uma só leitura, sempre do roteiro inteiro.
 export async function direcaoDoRoteiro0101(admin: LeitorDeEventos, userId: string, roteiro: unknown, comMapa = false) {
   const privado = comMapa ? buscarMapa0201(userId, impressaoDoRoteiro2212(roteiro)) : null
-  const provas = await provasDoRoteiro(admin, userId, roteiro, 1200)
+  let semResposta = false
+  const provas = await provasDoRoteiro(admin, userId, roteiro, 1200, () => { semResposta = true })
   const movimento = provas.length > 0 && provas.every(p => p.pose_0101 === 'moving')
   const tipo = provas[0]?.chegada_0101
   const chegada = (tipo === 'person' || tipo === 'animal' || tipo === 'robot') && provas.every(p => p.chegada_0101 === tipo) ? tipo : false
@@ -191,7 +193,8 @@ export async function direcaoDoRoteiro0101(admin: LeitorDeEventos, userId: strin
   const lettering = Array.isArray(numeros) ? numeros.filter((n): n is string =>
     typeof n === 'string' && provas.every(p => Array.isArray(p.lettering_0101) && p.lettering_0101.includes(n))) : []
   const mapa = provas.length && provas.every(p => (p.mapa_0201 as { motivo?: string } | undefined)?.motivo === 'ok') ? await privado : null
-  return { movimento, chegada, ...(mapa ? { mapa } : {}), ...(visual && { visual: true, lettering }) } as const
+  const idades = semResposta ? [undefined] : provas.filter(p => p.idade_0201 !== undefined || p.pose_0101).map(p => p.idade_0201)
+  return { movimento, chegada, ...(idades.length && { idades }), ...(mapa ? { mapa } : {}), ...(visual && { visual: true, lettering }) } as const
 }
 export async function aberturaEmMovimento0101(admin: LeitorDeEventos, userId: string, roteiro: unknown): Promise<boolean> {
   return (await direcaoDoRoteiro0101(admin, userId, roteiro)).movimento
