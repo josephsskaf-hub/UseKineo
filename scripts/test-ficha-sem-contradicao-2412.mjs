@@ -78,8 +78,23 @@ prova('ligado para todas as contas', M.FICHA_SEM_CONTRADICAO_2412 === 'public')
   const rota = lf(fs.readFileSync('app/api/generate-video-cinematic/route.ts', 'utf8'))
   prova('a rota liga as duas chamadas da trava', (rota.match(/semContradicao: estrelaFicha \? null : \{ intocaveis: \[/g) ?? []).length === 2)
   prova('a rota grava o evento nos dois momentos', (rota.match(/name: EVENTO_FICHA_SEM_CONTRADICAO_2412/g) ?? []).length === 2)
-  const p = rota.indexOf("momento: 'pedido'"), s = rota.indexOf('qualitySnapshot = { version: FILM_QUALITY_VERSION')
-  prova('a primeira roda antes do retrato assinado', p > 0 && p < s)
+  const chamada = 'const elencoDoFilme = await prepararElencoDoPedido({'
+  const retrato = 'qualitySnapshot = { version: FILM_QUALITY_VERSION, sourceGenerationId: generationId, characters: snapshotCast(personagemElenco.elenco,'
+  function antesDoRetrato(texto) {
+    const inicio = texto.indexOf('async function prepararElencoDoPedido({')
+    const corpo = texto.slice(inicio, texto.indexOf('\n}\n', inicio))
+    const trava = corpo.indexOf('const canonicoDoPedido0112 = travarElencoCanonico(')
+    const evento = corpo.indexOf("momento: 'pedido'")
+    const troca = corpo.indexOf('personagemElenco.elenco = canonicoDoPedido0112.elenco')
+    const entrega = corpo.indexOf('return {\n    historiaReal1411, papelEOnomeado1411, personagemElenco,')
+    const p = texto.indexOf(chamada), s = texto.indexOf(retrato)
+    return inicio > 0 && trava > 0 && evento > trava && troca > evento && entrega > troca &&
+      p > 0 && s > p && texto.slice(p, s).includes('personagemElenco, fichaLiteral, origemDoFilme, origemNasCenas,') &&
+      texto.slice(p, s).includes('} = elencoDoFilme')
+  }
+  prova('a primeira roda antes do retrato assinado', antesDoRetrato(rota))
+  prova('pega chamada depois do retrato', !antesDoRetrato(rota.replace(chamada, '').replace(retrato, retrato + chamada)))
+  prova('pega ficha corrigida descartada', !antesDoRetrato(rota.replace('personagemElenco.elenco = canonicoDoPedido0112.elenco', '')))
 }
 console.log(`${ruim ? 'VERMELHO' : 'VERDE'} ficha-sem-contradicao-2412: ${ok} ok, ${ruim} falha(s)`)
 process.exit(ruim ? 1 : 0)

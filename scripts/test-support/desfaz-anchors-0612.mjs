@@ -2,6 +2,7 @@
 // Só para guardiões históricos (test-figura-vestida-3011 e cadeia desfaz-qualidade-elenco-2910); nunca usar em lib/app.
 // Edição desconhecida, parcial ou a mais continua reprovando com "fonte divergente".
 import { createHash } from 'node:crypto'
+import { semMapaFoto0201 } from './desfaz-mapa-foto-0201.mjs'
 
 const FILE = 'lib/hollywood/anchors.ts'
 const MARCA = 'KINEO-ANCHORS-QUADRO-EM-PE-0612'
@@ -70,7 +71,7 @@ export function cinematicSceneStillPrompt(args: { scenePrompt: string; styleSuff
 
 export function semAnchors0612(source, file) {
   if (typeof source !== 'string' || rel(file) !== FILE) return source
-  const text = lf(source), hash = sha(text)
+  const text = semMapaFoto0201(lf(source), FILE), hash = sha(text)
   if (hash === BEFORE_SHA || !text.includes(MARCA)) return source
   if (hash !== AFTER_SHA) throw Error('desfaz-anchors-0612: fonte divergente ' + FILE)
   let result = text

@@ -138,9 +138,12 @@ async function suite(S) {
   const R = S.route
   const iCand = R.indexOf('kling4TrialCandidate = kling4TrialEligible(')
   const iTrava = R.indexOf('if (kling4TrialCandidate) kling4TrialCandidate = await kling4GratisPassaNaTrava(cinematicAdmin, { userId: user.id, email: user.email })')
-  const iAspect = R.indexOf("if (kling4TrialCandidate) aspectRequested = '9:16'")
+  const iAspect = R.indexOf("if (kling4TrialCandidate && !museLargo0201) aspectRequested = '9:16'")
+  const iTeto = R.indexOf('if (kling4TrialCandidate) kling4TrialCandidate = await kling4GratisDentroDoTeto(')
   const iBloco = R.lastIndexOf('if (KLING4_TRIAL_LIVE && seedanceShortFilm && !isPaidUser && currentProfile.has_paid !== true &&', iTrava)
   t(iCand > 0 && iTrava > iCand && iAspect > iTrava && iBloco > 0 && iBloco < iCand, 'D1 a trava roda DEPOIS da candidatura e ANTES do 9:16, dentro do bloco que exige conta não paga')
+  t(iTrava < iTeto && iTeto < iAspect && iAspect < R.indexOf('\n    }', iBloco) &&
+    !R.slice(iBloco, iAspect).includes('museLargo0201'), 'D3 o formato não exclui o Muse da trava nem do teto')
   t(R.split('kling4GratisPassaNaTrava(').length === 2 && /import \{ kling4GratisPassaNaTrava \} from '@\/lib\/kling4GratisTravaServer'/.test(R), 'D2 uma chamada só e o import')
   // E
   t(S.events.includes("'kling4_trial_diverted',"), 'E1 o evento está em SERVER_ONLY_EVENTS')
@@ -161,6 +164,7 @@ const MUTANTS = [
   ['desvio sem evento', 'server', '  await writeServerEvent({', '  void ({'],
   ['digital conta quem veio depois', 'server', ".gte('created_at', desde).lt('created_at', row.created_at)", ".gte('created_at', desde)"],
   ['rota sem a trava', 'route', 'if (kling4TrialCandidate) kling4TrialCandidate = await kling4GratisPassaNaTrava(', 'if (false) kling4TrialCandidate = await kling4GratisPassaNaTrava('],
+  ['Muse pula a trava', 'route', 'if (kling4TrialCandidate) kling4TrialCandidate = await kling4GratisPassaNaTrava(', 'if (!museLargo0201) if (kling4TrialCandidate) kling4TrialCandidate = await kling4GratisPassaNaTrava('],
 ]
 for (const [name, key, from, to] of MUTANTS) {
   if (!SRC[key].includes(from)) { ok(false, `mutante "${name}": trecho não encontrado`); continue }

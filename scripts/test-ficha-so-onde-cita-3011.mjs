@@ -94,8 +94,10 @@ function checagens({ L, K }, rota) {
     const ensaio = inicioEnsaioClassico(rota)
     const fotos = rota.indexOf('const STILL_POOL = ')
     const prompt = rota.indexOf('const scenePrompt = classicScenePrompts[idx]')
-    const still = rota.indexOf('const url = inheritedUrl ?? await generateCinematicSceneStill({')
-    ok(cena > 0 && aplicado > cena && ensaio > aplicado &&
+    const primeira = rota.indexOf('const primeira0201 = ')
+    const inicial = rota.indexOf("const inicial0201 = idx === 0 && typeof primeira0201 !== 'undefined' && primeira0201")
+    const still = rota.indexOf('const url = inicial0201 ? await inicial0201 : inheritedUrl ?? await generateCinematicSceneStill({')
+    ok(cena > 0 && aplicado > cena && ensaio > aplicado && primeira > ensaio && primeira < fotos && inicial > prompt && inicial < still &&
       fotos > ensaio && prompt > fotos && still > prompt &&
       rota.slice(still, rota.indexOf('})', still)).includes('scenePrompt: visualParaImagemOuReserva(scenePrompt, idx)'),
     'F8 o passe das cenas precisa vir antes do dry-run e do still')

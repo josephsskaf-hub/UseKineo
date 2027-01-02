@@ -122,7 +122,7 @@ async function confere(a) {
   assert.equal(marca()(0, { ...mundo, semVetados2812: c => ({ ...c, nomes: [] }) }), false)
   assert.match(a.criador, /\.filter\(\(c\) => c\.nomes\.length > 0 && !fichaCortada1311\.indices\.has\(c\.indice\)[^\n]*\)\.slice\(0, PERSONAGEM_MAX_STILLS\) \/\/ KINEO-META95/, 'o filtro do bloco que refaz não mudou')
   assert.match(a.criador, /if \(qualidadeFilme\.gerarFolha && anchorActive && !estrelaAtiva && elencoDaFolha1311\.length > 0\)/, 'a condição do bloco que refaz não mudou')
-  assert.match(a.criador, /path_kind: 'classico', \.\.\.rc, refaz_com_ficha: refazComFicha2712\(idx\) \}/)
+  assert.match(a.criador, /path_kind: 'classico', \.\.\.\(conferencia0201 \? resumoCriticoMapa0201\(rc\) : rc\), refaz_com_ficha: refazComFicha2712\(idx\) \}/)
 
   // ── A sala: as fotos enquanto mostram mais do que ela mostraria.
   const copia = carrega(a.copia, { '@/components/InterfaceLanguage': { useInterfaceLanguage: () => 'en', useUiCopy: () => en => en }, '@/lib/ui/useTextosCriacao': { useTextosCriacao: idioma => ({ fluxo: (JSON.parse(a.textos))[idioma] }) }, '@/lib/ui/criacao/ideias.json': { default: {} } })
@@ -175,6 +175,7 @@ const estraga = [
   ['a rota esconde as que saíram', troca('rota', 'diz(lidas.fotos, 200, lidas.fora)', 'diz(lidas.fotos)')],
   ['a foto do rosto errado na tela', troca('regra', 'seraRefeita: m.refaz_com_ficha === true', 'seraRefeita: false')],
   ['o criador não marca a foto que será refeita', troca('criador', ', refaz_com_ficha: refazComFicha2712(idx) }', ' }')],
+  ['o evento comum perde o crítico', troca('criador', 'resumoCriticoMapa0201(rc) : rc), refaz_com_ficha:', 'resumoCriticoMapa0201(rc) : {}), refaz_com_ficha:')],
   ['marca quando não haverá folha', troca('criador', 'refeitas2712 ??= new Set(qualidadeFilme.gerarFolha && anchorActive && !estrelaAtiva ? ', 'refeitas2712 ??= new Set(true ? ')],
   ['marca o plano que não será refeito', troca('criador', 'presenca2511).map(semVetados2812).filter((c) => c.nomes.length > 0 && !fichaCortada1311.indices.has(c.indice)).slice(0, PERSONAGEM_MAX_STILLS).map((c) => c.indice)', 'presenca2511).map(semVetados2812).filter((c) => c.nomes.length > 0).map((c) => c.indice)')],
   ['a cena velha no lugar da nova', troca('regra', 'refeitaCaiu.has(cena))).pop()', 'refeitaCaiu.has(cena))).shift()')],

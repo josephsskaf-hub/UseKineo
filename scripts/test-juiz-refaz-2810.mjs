@@ -39,7 +39,8 @@ function biblioteca(over = {}) {
   const elenco = roda(over.elenco ?? SRC.elenco, { '@/lib/hollywood/router': { sanitizeRealPeople: (t) => t }, '@/lib/cinematic/seresFieis': seres })
   const folha = roda(over.folha ?? SRC.folha, { '@/lib/cinematic/sceneStyle': { deriveExplicitCharacter: () => null }, '@/lib/estrelaDoFilme': { ESTRELA_EDIT_SLUG: 'x', buildEstrelaEditInput: () => ({}) }, '@/lib/aiModels': { AI_TEXT_MODELS: { scenePlannerLight: 'gpt-4o-mini' } }, '@/lib/cinematic/seresFieis': seres })
   const ajuste = roda(over.ajuste ?? SRC.ajuste, { '@/lib/cinematic/folhaDePersonagem': folha, '@/lib/safety/moderationPolicy': { mentionsMinor: () => false }, '@/lib/cinematic/seresFieis': seres, '@/lib/cinematic/sceneStyle': roda(rd('lib/cinematic/sceneStyle.ts')) /* KINEO-COMENTARIO-NAO-E-CENA-1411 v2: o ajuste lê a regra do comentário na sceneStyle (módulo real, puro) */ })
-  const critico = roda(over.critico ?? SRC.critico, { '@/lib/hollywood/juizStill': { JUIZ_STILL_MODELO: 'gpt-4o-mini' } })
+  const mapa = roda(rd('lib/mapaDoCenario0201.ts'), { './mapaLido0201': roda(rd('lib/mapaLido0201.ts')) })
+  const critico = roda(over.critico ?? SRC.critico, { '@/lib/hollywood/juizStill': { JUIZ_STILL_MODELO: 'gpt-4o-mini' }, '../mapaDoCenario0201': mapa })
   return { seres, elenco, folha, ajuste, critico }
 }
 const B = biblioteca()
@@ -226,8 +227,8 @@ console.log('== E. a rubrica e o pedido ao crítico ==')
 
 console.log('== M. mutantes ==')
 const MUT = [
-  ['M1 o laço some (só 1 foto nova)', 'critico', (s) => troca(s, "for (let n = 1; n <= maxCena && atual.veredito === 'FAIL'; n++) {", "for (let n = 1; n <= Math.min(1, maxCena) && atual.veredito === 'FAIL'; n++) {")],
-  ['M2 a 2ª foto nova não é julgada de novo', 'critico', (s) => troca(s, 'const vN = await chamarCritico(e, urlNova,', "const vN = n >= 2 ? { ...v1, veredito: 'PASS', nota: 99 } : await chamarCritico(e, urlNova,")],
+  ['M1 o laço some (só 1 foto nova)', 'critico', (s) => troca(s, "for (let n = 1; n <= maxCena &&", "for (let n = 1; n <= Math.min(1, maxCena) &&")],
+  ['M2 a 2ª foto nova não é julgada de novo', 'critico', (s) => troca(s, 'const vN = completar', "const vN = n >= 2 ? { ...v1, veredito: 'PASS', nota: 99 } : completar")],
   ['M3 escolhe a última em vez da de maior nota', 'critico', (s) => troca(s, 'if ((t.nota ?? 0) > (melhor.nota ?? 0)) melhor = t', 'melhor = t')],
   ['M4 3 fotos novas por cena', 'critico', (s) => troca(s, 'export const STILL_CRITIC_MAX_REGERACOES_CENA = 2', 'export const STILL_CRITIC_MAX_REGERACOES_CENA = 3')],
   ['M5 a rubrica perde o mascote/ausente', 'critico', (s) => troca(s, "'this includes (3a) a requested named character", "'' + 'this excludes (3a) a requested named character")],

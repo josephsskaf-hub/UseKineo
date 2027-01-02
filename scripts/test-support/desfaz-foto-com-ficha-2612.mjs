@@ -2,6 +2,7 @@
 // Edição desconhecida, parcial ou a mais fica como está e continua reprovando lá. Nunca usar em lib/app.
 import { readFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
+import { semMapaFoto0201 } from './desfaz-mapa-foto-0201.mjs'
 export const FOTO_COM_FICHA_2612 = JSON.parse(readFileSync(new URL('./desfaz-foto-com-ficha-2612-fontes.json', import.meta.url), 'utf8'))
 const lf = (t) => String(t).replace(/\r\n/g, '\n'), sha = (t) => createHash('sha256').update(t).digest('hex')
 const comFichaRapida = '45d12543cbfb29a037f69793422d1214ce2307b48b7d56feb671f47e99fcca17'
@@ -26,7 +27,7 @@ function semEmPe0101(texto) {
 /** O texto sem esta entrega, ou o mesmo texto se ele não é exatamente o "depois" dela. */
 export function semFotoComFicha2612(source, file) {
   if (typeof source !== 'string' || String(file ?? '').replace(/\\/g, '/') !== FOTO_COM_FICHA_2612.file) return source
-  let r = semEmPe0101(lf(source))
+  let r = semEmPe0101(semMapaFoto0201(lf(source), FOTO_COM_FICHA_2612.file))
   if (sha(r) === comFichaRapida) {
     // FICHA-RÁPIDA-3112. O resultado ainda precisa coincidir com o recibo de 2612.
     r = r.replace("  base3112?: { pergunta: string; ler(url: string, raw: string): void }\n", '')
