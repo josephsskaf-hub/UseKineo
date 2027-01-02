@@ -254,7 +254,7 @@ async function rules(sql) {
       "insert into profiles values('A','viewer@example.org','free',0,0,null,'active');" +
       "create table events(user_id,name,path,metadata,created_at);" +
       "create table courtesy_grants(user_id); create table trial_signup_fingerprints(fingerprint_hash,outcome,user_id);" +
-      "create table second_free_0201(user_id,job_id,person,device,day_br,released_at,delivered_at);" +
+      "create table second_free_0201(user_id,job_id,person,device,day_br,released_at,delivered_at,day_released_at);" +
       "create table videos(user_id,status,created_at,render_id,quality_mode,video_url,published_via);" +
       "create table kling4_trial_films(user_id,job_id,recorded_at,country);" +
       "insert into videos values('A','completed','2027-01-01','r','cinematic_ai','url',null);" +
@@ -273,17 +273,21 @@ async function rules(sql) {
       "update profiles set trial_status='blocked'","update profiles set plan='creator'","insert into courtesy_grants values('A')",
       "insert into trial_signup_fingerprints values('device','activated','B')","delete from events where name='checkout_started'",
       "delete from kling4_trial_films","update kling4_trial_films set country='BR'","insert into videos select * from videos",
-      "insert into second_free_0201 values ('A','second','person','device','yesterday',null,'done')",
-      "insert into second_free_0201 values ('B','second','person','other','yesterday',null,null)",
-      "insert into second_free_0201 values ('B','second','other','device','yesterday',null,null)"]) {
+      "insert into second_free_0201 values ('A','second','person','device','yesterday',null,'done',null)",
+      "insert into second_free_0201 values ('B','second','person','other','yesterday',null,null,null)",
+      "insert into second_free_0201 values ('B','second','other','device','yesterday',null,null,null)"]) {
       run('savepoint before'); run(q); assert.equal(allowed(),false,q); run('rollback to before; release before')
     }
-    const send = "insert into second_free_0201 values ('A','second','person','device','day',null,null)"
+    const send = "insert into second_free_0201 values ('A','second','person','device','day',null,null,null)"
     for(let i=0;i<3;i++) {
       assert.ok(allowed())
-      run("insert into second_free_0201 values ('u"+i+"','j','p"+i+"','d"+i+"','day',null,null)")
+      run("insert into second_free_0201 values ('u"+i+"','j','p"+i+"','d"+i+"','day',null,null,null)")
     }
     assert.equal(allowed(),false)
+    run("update second_free_0201 set released_at='now' where user_id='u0'")
+    assert.equal(allowed(),false,'devolver a vez da pessoa após envio não reabre o dia')
+    run("update second_free_0201 set day_released_at='now' where user_id='u0'")
+    assert.equal(allowed(),true,'sem envio a vaga do dia também volta')
     run('delete from second_free_0201')
     const undo = ()=>run('update second_free_0201 set released_at='+part('update public.second_free_0201 set released_at=now()', ';').replace(/^/, "'now'"))
     let queue=Promise.resolve()
@@ -317,7 +321,9 @@ async function rules(sql) {
   } finally { d.close() }
 }
 await rules(source)
-for(const [from,to] of [["and has_paid is false",""],["day_br=dia and released_at is null) >= 3","day_br=dia and released_at is null) >= 4"],
+for(const [from,to] of [["and has_paid is false",""],
+  ["day_br=dia and day_released_at is null) >= 3","day_br=dia and day_released_at is null) >= 4"],
+  ["day_br=dia and day_released_at is null","day_br=dia and released_at is null"],
   ["user_id=p_user or person=pessoa or device=aparelho","false"],["fingerprint_hash=aparelho","false"],
   ["pg_advisory_xact_lock","no_lock"],["and job_id=new.session_id and released_at is null","and false and released_at is null"],
   ["and released_at is null and delivered_at is null;","and released_at is null;"]]) await kill(rules,source,from,to)
@@ -348,6 +354,26 @@ const birth = {db:{from:name=>{assert.equal(name,'events');return table}},secret
   engine:'second-free-0201',quality:'cinematic_ai',creditCost:0,secondFree:true}
 for(const invalid of [{engine:'seedance'},{quality:'cinematic_hollywood'},{secondFree:false},{generationId:'another-film'}])
   assert.equal((await claims.acquireCinematicClaim({...birth,...invalid})).kind,'error')
+// A rota pode falhar depois do POST mas antes do recibo do motor.
+async function falhaPendente(route, posts) {
+  const args = {...birth,generationId:'second0201-'+crypto.randomUUID()}
+  assert.equal((await claims.acquireCinematicClaim(args)).kind,'acquired')
+  const deps = {
+    activeBirthClaim:{...args,debitConfirmed:true,billingReference:'cinematic-'+row.id},
+    cost:0, segundo0201:true, ctxDespacho:()=>({totalPosts:posts}),
+    confirmCinematicRefund:async()=>true, releaseCinematicClaim:claims.releaseCinematicClaim,
+  }
+  const block=route.slice(route.indexOf('    const releaseBirthClaim = async'),route.indexOf('    releaseActiveBirthClaim = releaseBirthClaim'))
+  const close=Function(...Object.keys(deps),compile(block+'\nreturn releaseBirthClaim'))(...Object.values(deps))
+  assert.equal(await close('provider_submit_failed'),true)
+  const signed=await claims.loadVerifiedCinematicClaim(args)
+  assert.equal(signed.claim?.status,'released')
+  assert.equal(signed.claim.response?.second_free_posted,posts>0?true:undefined)
+  return signed.claim.response
+}
+await falhaPendente(gen,0)
+const enviadaPendente=await falhaPendente(gen,1)
+await kill(s=>falhaPendente(s,1),gen,'segundo0201 && ctxDespacho().totalPosts > 0','segundo0201 && false')
 const acquired=await claims.acquireCinematicClaim(birth)
 assert.equal(acquired.kind,'acquired')
 const response = {generationId:birth.generationId,quality:birth.quality,duration:15,fal_request_ids:['fake'],fal_models:['fake/model']}
@@ -555,7 +581,7 @@ async function coexistencia() {
       create table credit_debits(user_id uuid,render_id text,kind text,amount int,refunded_at timestamptz);`
     const k=read('supabase/migrations/20261117180000_kling4_trial_clip_longo.sql')
     await db.exec(base+`
-    alter table events add column id uuid default gen_random_uuid(),add column created_at timestamptz default now();
+    alter table events add column id uuid primary key default gen_random_uuid(),add column created_at timestamptz default now();
     alter table profiles add column email text, add column stripe_subscription_id text, add column trial_status text;
     create table courtesy_grants(user_id uuid);
     create table trial_signup_fingerprints(user_id uuid,fingerprint_hash text,outcome text,created_at timestamptz);
@@ -565,7 +591,7 @@ async function coexistencia() {
     `+read('supabase/migrations/20261029011109_kling4_trial_daily_budget.sql').split('create function public.reserve_kling4_trial')[0].split('begin;')[1]+
     'alter table kling4_trial_films add column released_at timestamptz;'+
     k.slice(k.indexOf('create function public.reserve_kling4_trial'),k.indexOf('revoke all on function public.reserve_kling4_trial'))+
-    k.slice(k.indexOf('create or replace function public.release_kling4_trial'),k.indexOf('revoke all on function public.record_kling4_trial_film'))+
+    k.slice(k.indexOf('create or replace function public.record_kling4_trial_film'),k.indexOf('revoke all on function public.record_kling4_trial_film'))+
     read('supabase/migrations/20270102001800_take2_assinante_0201.sql')+
     read('supabase/migrations/20270102040000_take2_delivery.sql')+source)
     const job=i=>'second0201-'+String(i).repeat(36)
@@ -574,6 +600,58 @@ async function coexistencia() {
     const deliver=i=>db.query("insert into videos(user_id,render_id,video_url,status) values($1,$2,'second','completed')",[who,'s'+i])
     const release=i=>db.query(`update events set metadata=metadata || '{"status":"released"}' where name='cinematic_submission_claim' and session_id=$1`,[job(i)])
     const state=i=>val('select second_free_state_0201($1,$2)',[who,job(i)])
+    // Três contas distintas, mesma trava da RPC de produção. Isola a simulação
+    // da virada de Brasília dos cenários de entrega e Take 2 abaixo.
+    await db.exec('begin')
+    const pessoa=i=>'10000000-0000-4000-8000-'+String(i).padStart(12,'0')
+    const vaga=(i,j)=>val("select second_free_reserve_0201($1::uuid,'local', $1::uuid::text,null,array['US'],$2,true)",[pessoa(i),j?job(j):null])
+    const reservar=async(i,j)=>{
+      await db.query(`insert into events(user_id,name,path,metadata,session_id)
+        values($1,'cinematic_submission_claim','/api/generate-video-cinematic','{"engine":"second-free-0201","status":"pending","credit_cost":0}',$2)`,[pessoa(i),job(j)])
+      return vaga(i,j)
+    }
+    const enviar=async(i,j)=>{
+      assert.equal(await val("select record_kling4_trial_film($1,$2,'US','kling4',2355)->>'code'",[job(j),pessoa(i)]),'ok')
+      await db.query(`update events set metadata=metadata || '{"status":"settled"}' where name='cinematic_submission_claim' and session_id=$1`,[job(j)])
+    }
+    const vagasHoje=()=>val(`select count(*)::int from second_free_0201 where day_released_at is null
+      and day_br=(clock_timestamp() at time zone 'America/Sao_Paulo')::date`)
+    const custo=()=>val('select sum(reserved_milliusd)::int from kling4_trial_days')
+    for (const i of [1,2,3]) assert.equal(await reservar(i,i),true)
+    assert.equal(await vaga(4),false)
+    await release(3) // falhou na preparação
+    assert.equal(await custo(),2*2355)
+    assert.equal(await vagasHoje(),2)
+    assert.equal(await reservar(3,4),true,'a mesma pessoa pode tentar de novo antes do envio')
+    for(const [i,j] of [[1,1],[2,2],[3,4]]) await enviar(i,j)
+    await release(1)
+    assert.equal(await custo(),3*2355)
+    assert.equal(await vagasHoje(),3)
+    assert.equal(await val('select second_free_state_0201($1,$2)',[pessoa(1),job(1)]),'closed')
+    assert.equal(await vaga(1),false,'a pessoa recuperou o direito mas o dia está cheio')
+    assert.equal(await vaga(4),false,'a oferta também respeita o teto')
+    assert.equal(await reservar(4,5),false,'o quarto envio é recusado')
+    assert.equal(await custo(),3*2355)
+    // Move apenas a coorte de ontem. A função continua calculando o dia pelo relógio do banco.
+    await db.exec('update second_free_0201 set day_br=day_br-1')
+    assert.equal(await vagasHoje(),0)
+    assert.equal(await vaga(2),false,'quem não falhou segue sem uma segunda vaga pessoal')
+    assert.equal(await reservar(1,6),true,'a falha devolveu o direito pessoal')
+    assert.equal(await vaga(4,5),true)
+    assert.equal(await reservar(5,7),true)
+    // Um POST sem recibo e um custo gravado antes do acerto do pedido
+    // também consomem o teto. A terceira vaga vence sem confirmação.
+    await db.query("update events set metadata=metadata || jsonb_build_object('response',$1::jsonb) where session_id=$2",[enviadaPendente,job(6)])
+    await release(6)
+    assert.equal(await val("select record_kling4_trial_film($1,$2,'US','kling4',2355)->>'code'",[job(5),pessoa(4)]),'ok')
+    await release(5)
+    await enviar(5,7)
+    await db.query("update second_free_0201 set started_at=now()-interval '21 hours' where job_id=$1",[job(7)])
+    assert.equal(await val('select second_free_expire_0201()'),1)
+    assert.equal(await vagasHoje(),3)
+    assert.equal(await reservar(6,8),false,'novo dia também para em três')
+    await db.exec('rollback')
+    console.log('OK PGlite · falha antes libera as duas, depois libera só a pessoa, quarto recusado, novo dia com três vagas')
     for(const i of [1,2,3,4])await db.query(`insert into events(user_id,name,path,metadata,session_id) values($1,'cinematic_submission_claim','/api/generate-video-cinematic','{"engine":"second-free-0201","status":"pending","credit_cost":0}',$2)`,[who,job(i)])
     assert.equal(await second(1),true)
     assert.equal(await second(2),false)

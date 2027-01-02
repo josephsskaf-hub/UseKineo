@@ -2,9 +2,11 @@
 create table public.second_free_0201 (
   user_id uuid not null, job_id text not null, person bytea not null, device text not null,
   day_br date not null, started_at timestamptz not null default now(),
-  released_at timestamptz, delivered_at timestamptz, video_id text,
+  -- released_at devolve a vez da pessoa. Só a falha antes do envio devolve a vaga do dia.
+  released_at timestamptz, day_released_at timestamptz, delivered_at timestamptz, video_id text,
   internal_run boolean not null, forfeited boolean not null default false,
   primary key (user_id,job_id),
+  check (day_released_at is null or released_at is not null),
   check (released_at is null or delivered_at is null)
 );
 alter table public.second_free_0201 enable row level security;
@@ -13,7 +15,7 @@ grant select, insert, update on public.second_free_0201 to service_role;
 create unique index second_free_account on public.second_free_0201(user_id) where released_at is null;
 create unique index second_free_person on public.second_free_0201(person) where released_at is null;
 create unique index second_free_device on public.second_free_0201(device) where released_at is null;
-create index second_free_day on public.second_free_0201(day_br) where released_at is null;
+create index second_free_day on public.second_free_0201(day_br) where day_released_at is null;
 
 -- As quatro operações usam a mesma trava. A hora é lida depois de entrar na fila.
 -- Expirar libera a permissão, sem apagar custos já incorridos no fornecedor.
@@ -96,7 +98,7 @@ begin
   end if;
   if exists (select 1 from public.second_free_0201 where released_at is null
       and (user_id=p_user or person=pessoa or device=aparelho))
-    or (select count(*) from public.second_free_0201 where day_br=dia and released_at is null) >= 3
+    or (select count(*) from public.second_free_0201 where day_br=dia and day_released_at is null) >= 3
     then return false; end if;
   select reserved_milliusd into saldo from public.kling4_trial_days where request_day=budget_day;
   if coalesce(saldo,0)+2355 > 60000 then return false; end if;
@@ -125,8 +127,19 @@ begin
   if new.metadata->'response'->>'motivo' is distinct from 'conteudo' then
     update public.second_free_0201 set released_at=now()
       where user_id=new.user_id and job_id=new.session_id and released_at is null and delivered_at is null;
-    if found and old.metadata->>'status'='pending' then
-      perform public.release_kling4_trial(new.session_id,new.user_id);
+    -- O pedido pode ainda estar pending quando o motor falha após o POST.
+    -- A expiração sem desfecho também não comprova ausência de envio.
+    if found and old.metadata->>'status'='pending'
+       and new.metadata->'response'->>'second_free_posted' is distinct from 'true'
+       and coalesce(new.metadata->>'resolution_reason','') not like 'stale_pending%'
+       and not exists (select 1 from public.kling4_trial_films f
+         where f.user_id=new.user_id and f.job_id=new.session_id
+           and (f.recorded_at is not null or f.cost_milliusd > 0)) then
+      -- A RPC trava o lançamento e recusa liberar custo já registrado.
+      if public.release_kling4_trial(new.session_id,new.user_id)->>'code' in ('ok','unchanged') then
+        update public.second_free_0201 set day_released_at=now()
+          where user_id=new.user_id and job_id=new.session_id and day_released_at is null;
+      end if;
     end if;
   else
     update public.second_free_0201 set forfeited=true

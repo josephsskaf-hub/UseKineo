@@ -4151,6 +4151,7 @@ ${prompt}`) } catch { return null } })()
         reason: releaseReason,
         reference,
         ...(freeFilmDraft ? { freeFilmDraft } : {}),
+        ...(cost === 0 && segundo0201 && ctxDespacho().totalPosts > 0 ? { secondFreePosted: true } : {}),
       })
       if (!released.ok) {
         console.error('[cinematic] birth claim release failed:', released.error)
