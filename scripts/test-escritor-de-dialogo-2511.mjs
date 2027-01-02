@@ -470,11 +470,24 @@ async function suite(change) {
     for (const [i,n,j,m] of reciboTake.reverse()) comTake.splice(i-1,n,...baseTake.slice(j-1,j-1+m))
     assert.equal(comTake.join('\n'),baseTake.join('\n'),'sem Take 2 a rota inteira volta à base')
     const semEstilo = [
+      ["permiteMarcaCrua0201, violenciaNaSaida0201 } from '@/lib/historia3112'", "permiteMarcaCrua0201 } from '@/lib/historia3112'"],
+      ["let aviso: 'moderacao' | 'violencia' | null = null", "let aviso = false"],
+      [`onWarning: resultado => {
+              aviso = !menor && typeof violenciaNaSaida0201 === 'function' && violenciaNaSaida0201(resultado, text) ? 'violencia' : 'moderacao'
+            } })
+          if (!m.ok || signal.aborted) return 'moderacao'
+          if (aviso) return aviso`, "onWarning: () => { aviso = true } })\n          if (!m.ok || aviso || signal.aborted) return 'moderacao'"],
       ["pisoPorLetras, permiteMarcaCrua0201 } from '@/lib/historia3112'", "pisoPorLetras } from '@/lib/historia3112'"],
       ["      !temaModerado.wouldBlock?.length && (!temaModerado.flagged || (typeof permiteMarcaCrua0201 === 'function' &&\n        permiteMarcaCrua0201(temaModerado, body, casa2912, topicOriginal, language)))", "      !temaModerado.flagged && !temaModerado.wouldBlock?.length"],
       ['    const recusaFiel0201 = faixaHistoria && temaModerado.flagged ? new AbortController() : null\n', ''],
-      ["          if (recusaFiel0201 && corpo.response_format?.json_schema?.name === 'historia_3112' && 'choices' in c &&\n              c.choices.some(x => recusou3112(x) || looksLikeModelRefusal(x.message.content ?? ''))) recusaFiel0201.abort()\n", ''],
-      ['        ...(recusaFiel0201 && { violenciaCrua0201: true, signal: recusaFiel0201.signal }),\n', ''],
+      ['    const escritas0201 = { recusou: false, pendentes: [] as Promise<unknown>[] }\n', ''],
+      [`          if (corpo.response_format?.json_schema?.name === 'historia_3112' && 'choices' in c &&
+              c.choices.some(x => recusou3112(x) || looksLikeModelRefusal(x.message.content ?? ''))) {
+            if (recusaFiel0201) recusaFiel0201.abort()
+            else escritas0201.recusou = true
+          }
+`, ''],
+      ['        ...(recusaFiel0201 ? { violenciaCrua0201: true, signal: recusaFiel0201.signal } : { escritas0201 }),\n', ''],
       ["    if (recusaFiel0201 && (recusaFiel0201.signal.aborted || completion?.choices.some(x => recusou3112(x) || looksLikeModelRefusal(x.message.content ?? '')))) {\n      return await recusar(422, { reason: 'model_refused_topic', error: WRITER_MESSAGE_3112 }, user.id, { reason: 'model_refused_topic' })\n    }\n", ''],
       ["faixaHistoria3112, marcarCenas3112, pisoPorLetras } from '@/lib/historia3112'", "faixaHistoria3112, marcarCenas3112 } from '@/lib/historia3112'"],
       ["admiteVisual0101(topicOriginal, body, casa2912)", "admiteVisual0101(topicOriginal)"],

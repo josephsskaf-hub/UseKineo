@@ -14,6 +14,7 @@ import { dominantScript, previaNarrationLanguage } from './scenePreviewLanguage'
 import { detectPastedScript, falaContemRubrica0512, rotuloDeProducao0512 } from './pastedScript'
 import { narracaoPronta2812 } from './narracaoPronta2812'
 import { mentionsMinor } from './safety/moderationPolicy'
+import { decideTopicModeration } from './safety/topicPolicy'
 import { recusou3112, seguroComMenor, temMenor } from './safety/resgate3112'
 import { chegadas0101, quemChega0101, type Chegada0101 } from './quemChega0101'
 import { semAparenciaPorIdade0101 } from './quemChegaLonga0101'
@@ -431,6 +432,8 @@ type Pedido = {
   remake?: { system: string; user: string }
   historia_3112?: boolean
   violenciaCrua0201?: boolean
+  escritas0201?: { recusou: boolean; pendentes: Promise<unknown>[] }
+  confirmarAtual?: () => Promise<boolean>
   inicioDaRota?: number
   casa?: boolean
   longa?: boolean
@@ -517,15 +520,27 @@ function menorNaIdeia(ideia: string, lingua: NarrationLanguage, longa: boolean) 
   return menorCerto(ideia, lingua) || idadeEscrita.test(ideia) || idadeDeOutraEscrita2512(ideia) || (longa && menorNaLonga.test(ideia))
 }
 
+function soViolencia0201(cruas?: Record<string, boolean>) {
+  return cruas?.violence === true && Object.entries(cruas).every(([nome, valor]) => nome === 'violence' || valor === false)
+}
+
+function semMenorNaIdeia0201(ideia: string, lingua: NarrationLanguage) {
+  return !menorNaIdeia(ideia, lingua, true) && !menorNaMarca0201(ideia, lingua)
+}
+
+export function violenciaNaSaida0201(resultado: { flagged?: boolean; categories?: Record<string, boolean>; category_scores?: Record<string, number> }, texto: string) {
+  if (resultado?.flagged !== true || !soViolencia0201(resultado.categories)) return false
+  const decisao = decideTopicModeration(resultado, texto)
+  return !decisao.categories.length && !decisao.observed.length
+}
+
 // A exceção vale só para a disputa. A marca original continua disponível para a recusa e o resgate.
 export function permiteMarcaCrua0201(tema: Extract<import('./safety/topicModeration').TopicVerdict, { ok: true }>,
   body: Record<string, unknown>, casa: boolean, ideia: string, lingua: NarrationLanguage, modo: typeof MARCA_CRUA_0201 = MARCA_CRUA_0201) {
   if (modo !== 'public' && !(modo === 'internal' && casa && body.historia_3112 === true && body.como_cliente !== true)) return false
-  const cruas = tema.rawCategories
   return tema.unavailable === false && (tema.mode === 'enforce' || tema.mode === 'log_only') &&
     Array.isArray(tema.wouldBlock) && tema.wouldBlock.length === 0 &&
-    cruas?.violence === true && Object.entries(cruas).every(([nome, valor]) => nome === 'violence' || valor === false) &&
-    !menorNaIdeia(ideia, lingua, true) && !menorNaMarca0201(ideia, lingua)
+    soViolencia0201(tema.rawCategories) && semMenorNaIdeia0201(ideia, lingua)
 }
 
 function menorNaMarca0201(ideia: string, lingua: NarrationLanguage) {
@@ -653,6 +668,7 @@ async function duplaFiel(p: Pedido, corpo: Record<string, unknown>, ms: number, 
   const limiteLonga = (p.inicioDaRota ?? Date.now()) + tetoDupla(p) - prazoLeituraFinal
   const pedido = { ...corpo, reasoning_effort: 'low', max_completion_tokens: 3000 }
   const quantas = visualPronto ? escritasVisuais0101 : 2
+  const observar = pedidoPronto0101(p.casa, p.historia_3112 === true, MARCA_CRUA_0201) ? p.escritas0201 : undefined
   const controles = Array.from({ length: quantas }, () => new AbortController())
   return new Promise<{ raw: string | null; vencedora: number | null }>(resolve => {
     let pendentes = quantas
@@ -671,7 +687,12 @@ async function duplaFiel(p: Pedido, corpo: Record<string, unknown>, ms: number, 
     const tentar = async (numero: number) => {
       const sinal = controles[numero - 1].signal
       let raw: string | null
-      try { raw = await p.chamar(pedido, ms, sinal) } catch { raw = null }
+      try {
+        // A escolha encerra a disputa, mas uma recusa ainda pode vetar a exceção da saída.
+        const resposta = p.chamar(pedido, ms, observar ? signal : sinal)
+        observar?.pendentes.push(resposta.catch(() => null))
+        raw = await resposta
+      } catch { raw = null }
       if (sinal.aborted) return
       if (Date.now() >= fim) return parar()
       const dados = ler(raw, p, true, comCara)
@@ -1036,6 +1057,7 @@ export async function escreverHistoria3112(p: Pedido, relato: Relato = inicioDoR
       if (controle.signal.aborted || resta() <= 0) return fim('prazo')
       fase = 'menor'
       if (proteger) pendente = 'leitura'
+      const fimDaLeitura = Date.now() + prazoLeituraFinal
       const leituraFinal = lerSinal(p, 'historia', fala + '\nShots: ' + cenas.join(' / '), resta, controle.signal, relato)
       // A leitura pode vetar esta versão enquanto a moderação ainda está em curso.
       const rodada = new AbortController()
@@ -1062,7 +1084,31 @@ export async function escreverHistoria3112(p: Pedido, relato: Relato = inicioDoR
         return fim('menor')
       }
       fase = 'prazo'
-      const motivo = await revisao
+      let motivo = await revisao
+      if (motivo === 'violencia') {
+        motivo = 'moderacao'
+        if (!menor && saida?.minor === false && !relato.menor_saida &&
+            pedidoPronto0101(p.casa, p.historia_3112 === true, MARCA_CRUA_0201) &&
+            semMenorNaIdeia0201(ideia, lingua) && !menorNaMarca0201(script, lingua)) {
+          // Quando só a saída veio marcada, as duas leituras dividem o prazo da conferência final.
+          if (!p.violenciaCrua0201) {
+            const ms = Math.min(fimDaLeitura - Date.now(), resta())
+            if (ms <= 0 || sinal.aborted) return vetar('leitura')
+            limiteSaida = setTimeout(() => interromper('leitura'), ms)
+            const acao = { ...p, violenciaCrua0201: true }
+            const riscos = await Promise.all([lerDano(acao, ideia, ms, sinal), lerDano(acao, script, ms, sinal)])
+            const risco = riscos[0] ?? riscos[1]
+            if (risco) return vetar(risco)
+            if (p.escritas0201) {
+              if (!p.escritas0201.recusou) await Promise.all(p.escritas0201.pendentes)
+              if (p.escritas0201.recusou) return vetar('recusa')
+            }
+            clearTimeout(limiteSaida)
+            if (p.confirmarAtual && !await p.confirmarAtual()) return vetar('recusa')
+          }
+          motivo = null
+        }
+      }
       if (proteger && !danoAprovado) return vetar('leitura')
       if (proteger && (motivo === 'romance' || motivo === 'leitura')) return vetar(motivo)
       if (proteger && motivo === 'moderacao') return vetar('conteudo')
@@ -1159,7 +1205,11 @@ export async function disputar3112<T>(pedido: Pedido, atual: (signal: AbortSigna
     if (recusa && recusaDeSeguranca(completion)) recusa.abort()
     return { completion }
   }, erro => ({ erro }))
-  const historia = escreverHistoria3112({ ...pedido, signal: nova.signal, recusa: recusa?.signal }, relato)
+  const confirmarAtual = async () => {
+    const resposta = await normal
+    return 'completion' in resposta && !recusaDeSeguranca(resposta.completion)
+  }
+  const historia = escreverHistoria3112({ ...pedido, signal: nova.signal, recusa: recusa?.signal, confirmarAtual }, relato)
   const vetada = (completion: T) => ({ completion, script: null,
     historia: { ...relato, ok: false, motivo: 'menor', trava_menor: 'recusa' as const, ms: Date.now() - inicio } })
   try {

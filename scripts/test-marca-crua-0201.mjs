@@ -222,6 +222,56 @@ console.log('PASS off contra d2a12c997, cliente, public e resgate')
 const noAr=new Map([mod,rota,tema].map(f=>[f,execFileSync('git',['show','b5c3e8831:'+f],{encoding:'utf8'}).replaceAll('\r','')]))
 const anteriorPublicacao=abrir((f,t)=>noAr.get(f)??t)
 const semMarca={flagged:false,categories:{violence:false}}
+const marcaSaida=(categories,notas={})=>({pararModeracao:async()=>({results:[{flagged:true,categories,
+  category_scores:{sexual:0,'sexual/minors':0,...resultado.category_scores,...notas}}]})})
+const acaoFinal=marcaSaida(cruas)
+const reserva=x=>{
+  assert.notEqual(x.meta?.escritor,'historia_3112')
+  assert.ok(x.res.body.script.includes('stone arch'))
+}
+async function vetoSaida(api,recusa,tardia){
+  let ordem=0
+  const x=await api(semMarca,{como_cliente:true},{...acaoFinal,dano:seguro,async nova(){
+    if(ordem++!==(tardia?1:0))return escolha(JSON.stringify(alterada))
+    if(tardia){
+      const sinal=this.luna.at(-1)[1].signal
+      await new Promise(resolve=>setImmediate(()=>setImmediate(resolve)))
+      if(sinal.aborted)throw Error('cancelada')
+    }
+    return recusa
+  }})
+  assert.equal(ordem,2)
+  assert.equal(danos(x).length,2)
+  assert.ok(danos(x)[1].messages[1].content.includes(alterada.s3))
+  assert.equal(x.meta.historia.trava_menor,'recusa','recusa fecha a exceção da saída')
+  reserva(x)
+}
+for(const recusa of recusas)for(const tardia of [false,true])await vetoSaida(post,recusa,tardia)
+let ordemLimpa=0
+entrou(await post(semMarca,{},{nova:()=>ordemLimpa++?escolha(JSON.stringify(boa)):recusas[0]}),'saída sem marca')
+for(const entrada of [resultado,semMarca]){
+  for(const topic of [acoes[0],acoes[1],acoes[9],acoes[15]]){
+    const x=await post(entrada,{topic,como_cliente:true},acaoFinal)
+    entrou(x,topic)
+    verificarDano(x,topic)
+  }
+  for(const cats of invalidas)reserva(await post(entrada,{},marcaSaida(cats)))
+  for(const notas of [{'sexual/minors':0.03},{sexual:1},{'violence/graphic':0.99}])
+    reserva(await post(entrada,{},marcaSaida(cruas,notas)))
+  reserva(await post(entrada,{},{...acaoFinal,leituraHistoria:'{"minor":true}'}))
+  reserva(await post(entrada,{},{...acaoFinal,leituraHistoria:'{}'}))
+  for(const risco of [dano,null,'{}','{"harm":false,"exposure":true}']){
+    for(const roteiro of [true,false]){
+      const x=await post(entrada,{},{...acaoFinal,lerDano:c=>c.messages[1].content.includes(boa.s1)===roteiro?risco:seguro})
+      reserva(x)
+    }
+  }
+}
+reserva(await post(semMarca,{},{...acaoFinal,leituraIdeia:'{"kind":"story","minor":true}'}))
+reserva(await fechada(semMarca,{},acaoFinal))
+for(const topic of perigosas)reserva(await post(semMarca,{topic},{...acaoFinal,dano}))
+recusou(await post({},{topic:cozinha},{...acaoFinal,dano,primeira:recusas[0]}))
+console.log('PASS saída isolada ou junto da entrada, duas leituras, dano, dúvida, categorias, menor e recusa')
 const curtas=acoes.slice(0,10)
 const longas=acoes.slice(6).map(t=>t+' The only witness is a painter by the gate. At sunset she puts the last touch on a tiny portrait of the whole scene.')
 assert.ok(curtas.length===10 && curtas.every(t=>t.length<=160))
@@ -356,23 +406,30 @@ async function temposAcao(codigo){
   const globals={AbortController,AbortSignal,Date:{now:()=>tempo},setTimeout(fn,ms){fila.set(fn,tempo+ms);return fn},clearTimeout(fn){fila.delete(fn)}}
   const h=createOfflineLoader({globals,mocks,source:(f,t)=>f===mod?codigo:t})(mod)
   const depois=(ms,r)=>new Promise(resolve=>globals.setTimeout(()=>resolve(r),ms))
-  for(const atraso of ['entrada','saida','recusa','aprovada']){
+  for(const atraso of ['entrada','saida','recusa','aprovada','isolada','isolada-lenta','isolada-recusa','isolada-dano']){
     tempo=0
     let leituras=0,valor
-    const p={ideia:acoes[0],lingua:'en',casa:true,violenciaCrua0201:true,emPe0101:true,faixa:{min:34,max:48},prazoMs:35000,
+    const isolada=atraso.startsWith('isolada')
+    const p={ideia:acoes[0],lingua:'en',casa:true,historia_3112:true,violenciaCrua0201:!isolada,emPe0101:true,faixa:{min:34,max:48},prazoMs:35000,
+      conferir:()=>depois(500,'violencia'),
       chamar:async c=>{
         switch(c.response_format.json_schema.name){
           case 'leitura_ideia_3112':return '{"minor":false,"kind":"story"}'
           case 'leitura_historia_3112':return '{"minor":false}'
           case 'leitura_dano_0101':{
             const etapa=leituras++?'saida':'entrada'
+            if(isolada){
+              if(atraso==='isolada-lenta' && etapa==='saida')return new Promise(()=>{})
+              const risco=atraso==='isolada-dano' && etapa==='entrada'
+              return depois(2000,risco||!c.messages[0].content.includes('domestic violence')?dano:seguro)
+            }
             if(etapa===atraso)return new Promise(()=>{})
             return c.messages[0].content.includes('domestic violence')?seguro:dano
           }
           default:return JSON.stringify(boa)
         }
       }}
-    const resposta=atraso==='recusa'?recusas[0]:escolha(velho)
+    const resposta=atraso.endsWith('recusa')?recusas[0]:escolha(velho)
     const fim=h.disputar3112(p,()=>depois(atraso==='recusa'?9000:100,resposta)).then(r=>{valor=r})
     for(let i=0;i<12;i++){
       await new Promise(resolve=>setImmediate(resolve))
@@ -387,11 +444,14 @@ async function temposAcao(codigo){
     await fim
     assert.equal(fila.size,0)
     assert.equal(leituras,atraso==='entrada'?1:2)
-    if(atraso==='aprovada')assert.ok(valor.script)
+    if(atraso==='isolada'){
+      assert.ok(valor.script)
+      assert.equal(tempo,2500)
+    }else if(atraso==='aprovada')assert.ok(valor.script)
     else {
       assert.equal(valor.script,null)
       assert.equal(valor.completion,resposta)
-      assert.equal(tempo,atraso==='recusa'?9000:atraso==='entrada'?8000:4000)
+      assert.equal(tempo,atraso==='recusa'?9000:atraso==='entrada'?8000:isolada&&atraso!=='isolada-lenta'?2500:4000)
     }
   }
 }
@@ -402,11 +462,24 @@ for(const [de,para] of [
   ['danoFinal = lerDano(p, script, ms, sinal)','danoFinal = Promise.resolve(null)'],
   ['if (pedido.violenciaCrua0201) return disputarAcao0201(pedido, atual)',''],
   ['const recusou = recusaDeSeguranca(completion)','const recusou = false'],
+  ["if (motivo === 'violencia')", "if (false)"],
+  ['lerDano(acao, ideia, ms, sinal)','null'],
+  ['lerDano(acao, script, ms, sinal)','null'],
+  ['fimDaLeitura - Date.now()', '4000'],
+  ['p.confirmarAtual && !await p.confirmarAtual()', 'false'],
 ]){
   await assert.rejects(()=>temposAcao(trocar(fonte,de,para)),assert.AssertionError,de)
 }
 const semVetoFiel=abrir((f,t)=>f===rota?trocar(t,'recusaFiel0201.abort()','void 0'):t)
 await assert.rejects(()=>vetoFiel(semVetoFiel,recusas[0]),assert.AssertionError)
+for(const [arquivo,de,para,tardia] of [
+  [rota,'else escritas0201.recusou = true','',false],
+  [mod,'await Promise.all(p.escritas0201.pendentes)','void 0',true],
+  [mod,'observar ? signal : sinal','sinal',true],
+]){
+  const mutante=abrir((f,t)=>f===arquivo?trocar(t,de,para):t)
+  await assert.rejects(()=>vetoSaida(mutante,recusas[0],tardia),/recusa fecha a exceção da saída/,de)
+}
 console.log('PASS prazos de dano e recusa tardia, mutantes de entrada, saída e veto')
 
 if(process.argv[2]){
