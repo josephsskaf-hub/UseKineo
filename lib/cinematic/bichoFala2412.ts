@@ -85,12 +85,14 @@ const PARES_FAMOSOS: ReadonlyArray<readonly [RegExp, string]> = [[/\b(?:Donald|D
 const PALAVRA_COMUM_0101 = [
   /(?<![\p{L}\p{N}])toothless(?:,?\s+(?:old|elderly|ag(?:e)?ing|bald|thin|lean|skinny|short|tall|stout|stocky|chubby|poor|smiling|grinning|laughing|(?:[\p{L}]+-)?[\p{L}]+-(?:haired|bearded|skinned)))*\s+(?:man|men|woman|women|gentlem[ae]n|lady|ladies|grand(?:pa|ma|father|mother|dad)|granny|person|villager|sailor|fisherman|farmer|beggar|king|queen|pirate|witch|neighbou?r)(?![\p{L}\p{N}])/giu,
   /(?<=(?<![\p{L}])(?:[Aa]n?|[Hh]is|[Hh]er|[Tt]heir|[Mm]y|[Yy]our|wide|big|warm|happy)\s)toothless\s+(?:smile|grin|mouth|jaw|gums|laugh)(?![\p{L}\p{N}])/gu,
-  /(?<=(?<![\p{L}])(?:is|was|are|were|looks|now|completely|nearly|almost|bald\s+and|old\s+and)\s)toothless(?=\s*(?:[.,;!?]|$))/gu,
+  /(?<=(?<![\p{L}])(?:(?:man|woman|king|queen|grandpa|grandma|grandfather|grandmother|[Hh]e|[Ss]he)\s+(?:is|was)|completely|nearly|almost|bald\s+and|old\s+and)\s)toothless(?=\s*(?:[.,;!?]|$))/gu,
   /(?<=(?<![\p{L}])(?:man|woman|grandpa|grandma)\s(?:laughs|smiles|grins|waves),\s)toothless(?=\s*(?:[.,;!?]|$))/gu,
   /(?<![\p{L}\p{N}])gumball\s+(?:vending\s+)?(?:machines?|dispensers?)(?![\p{L}\p{N}])/giu,
 ]
+const MESMA_OBRA_0101 = /(?<![\p{L}])(?:berk|hiccup|astrid|stormfly|dragons?|(?:night|light)\s+fury|darwin|watterson|elmore|anais)(?![\p{L}])/iu
 export const desenhoFamoso2412 = (texto: string): boolean => {
-  if (DESENHO_FAMOSO.test(PALAVRA_COMUM_0101.reduce((t, re) => t.replace(re, ' '), texto))) return true
+  const semComuns = MESMA_OBRA_0101.test(texto) ? texto : PALAVRA_COMUM_0101.reduce((t, re) => t.replace(re, ' '), texto)
+  if (DESENHO_FAMOSO.test(semComuns)) return true
   const especies = new Set(palavrasDe(texto).map((w) => naoHumano2412(w)?.palavra).filter(Boolean))
   return PARES_FAMOSOS.some(([nome, quais]) => nome.test(texto) && quais.split(' ').some((q) => especies.has(q)))
 }
