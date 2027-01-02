@@ -157,6 +157,11 @@ semTexto(aberta)
 assert.ok(pedidos(aberta).every(p=>p.messages[0].content.includes('self-contained picture')&&!p.messages[0].content.includes('personal account is a story')))
 async function filmar(falhar=false,source,obra=escrita) {
   const fotos = new Map()
+  const leitura = { set_read:[
+    [0,1,'rectangular dining table','right',4,'ok'],[1,1,'white platter','on',0,'ok'],
+    [2,1,'glazed ham','on',1,'ok'],[3,4,'chairs','beside',0,'ok'],
+    [4,1,'small gray tabby cat','frame_left',-1,'ok'],[5,1,'family','behind',0,'ok']
+  ],set_extra:['one bowl on the left'],set_at:[],set_skip:[] }
   const r=await pedirFilme({arquivos,source,email:source?cliente.email:casa,perfil:{plan:'creator',has_paid:true,video_credits:400,trial_status:null},
     tabelas:{events:[{name:'script_proof_2212',user_id:id,metadata:obra.prova}]},
     script:obra.res.body.script,idea:ideia,segundosDaVoz:14,
@@ -168,7 +173,7 @@ async function filmar(falhar=false,source,obra=escrita) {
       return Response.json({images:[{url:fotos.get(url),width:720,height:1280}]})
     },
     iaAntes:(t,p)=>{
-      if(t.includes('fal.media/files/'))return JSON.stringify({verdict:'PASS',issues:[],reason:'clear',score:95,set_visible:Array(6).fill(true)})
+      if(t.includes('fal.media/files/'))return JSON.stringify({verdict:'PASS',issues:[],reason:'clear',score:95,...leitura})
       if(p.response_format?.json_schema?.name==='abertura_3112') return '{"main":"The small gray tabby cat","kind":"animal","gender":"unknown"}'
       if(/return its CAST/.test(t)) return '{"protagonist":null,"supporting":[],"places_and_orgs":[]}'
       if(/props master of a short film/.test(t)) return '{"object":null}'
@@ -191,7 +196,13 @@ async function filmar(falhar=false,source,obra=escrita) {
   const salvo=r.claim[0].metadata.response
   const restaurar=r.mundo.load('lib/mapaPrivado0201.ts').reporMapa0201
   assert.equal((await restaurar(id,salvo.scene_fal_inputs[0])).prompt,motor.prompt)
-  assert.ok((await restaurar(id,{prompt:salvo.kling4_trial.prompt_vidu_0101})).prompt.includes(ceia.start))
+  assert.equal(salvo.cena_do_roteirista.mapa_foto.motivo,'lida')
+  assert.equal(salvo.cena_do_roteirista.mapa_foto.extras,1)
+  const posicao='rectangular dining table to the right of the small gray tabby cat'
+  assert.ok(motor.prompt.includes(posicao),motor.prompt)
+  assert.ok(motor.prompt.includes('family behind the rectangular dining table'))
+  assert.ok(!JSON.stringify(r.tabelas.events).includes(posicao))
+  assert.ok((await restaurar(id,{prompt:salvo.kling4_trial.prompt_vidu_0101})).prompt.includes(posicao))
   for(const valor of [...ceia.props,ceia.present,ceia.states[1],ceia.counts]) assert.ok(!JSON.stringify(r.tabelas.events).includes(valor),valor)
   assert.deepEqual(r.tabelas.events.filter(e=>JSON.stringify(e).includes(ceia.start)).map(e=>e.name),[])
   assert.ok(motor?.prompt.includes('THE SET:'),JSON.stringify(motor))
@@ -220,7 +231,7 @@ async function foto(h,original,nova,esperada,vezes,vetada=false) {
       return Response.json({choices:[{message:{content}}]})
     },
   })
-  assert.ok(lidas.length&&lidas.every(t=>t.includes('set_visible')&&ceia.props.every(o=>t.includes(o))))
+  assert.ok(lidas.length&&lidas.every(t=>t.includes('set_read')&&ceia.props.every(o=>t.includes(o))))
   assert.equal(geradas.length,vezes,JSON.stringify(r.relato))
   assert.equal(r.url,esperada?b:a)
   assert.equal(r.relato.escolhida_tentativa,esperada)

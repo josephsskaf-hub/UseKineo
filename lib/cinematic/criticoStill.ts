@@ -268,7 +268,7 @@ export function montarPedidoAoCritico(e: EntradaCritico, url: string): { message
   const extra0311 = criteriosDoCritico0311(contextoDaEntrada2612(e), Boolean(e.referencia)) // KINEO-JUIZ-PERGUNTAS-0311 — época / sem gente / estilo, lidos do prompt da cena
   if (extra0311) parts[0] = { type: 'text', text: `${texto}\n${extra0311}` } // KINEO-JUIZ-PERGUNTAS-0311 — sem marca no prompt: o pedido de sempre, byte a byte
   if (e.olhar) parts.push({ type: 'text', text: PERGUNTA_DO_OLHAR_2612(objetoDoOlhar2612(e)) }) // KINEO-FOTOS-QUE-COMBINAM-2612 — depois das imagens: a pergunta é sobre a última
-  return { messages: [{ role: 'system', content: sistema }, { role: 'user', content: parts }], imagens: e.referencia ? 2 : 1, caracteres: sistema.length + texto.length + textoReferencia.length } // KINEO-META95-PERSONAGEM-2010 — era: sistema fixo, 1 imagem (sem folha, os mesmos números)
+  return { messages: [{ role: 'system', content: sistema + (e.mapa0201?.sistema ?? '') }, { role: 'user', content: parts }], imagens: e.referencia ? 2 : 1, caracteres: sistema.length + texto.length + textoReferencia.length } // KINEO-META95-PERSONAGEM-2010 — era: sistema fixo, 1 imagem (sem folha, os mesmos números)
 }
 
 // ── 2. A RESPOSTA ──
@@ -383,7 +383,7 @@ export function montarPedidoObservado(e: EntradaCritico, url: string): { message
     ...(e.olhar ? [PERGUNTA_DO_OLHAR_2612(objetoDoOlhar2612(e))] : []), // KINEO-FOTOS-QUE-COMBINAM-2612
   ].join('\n')
   return {
-    messages: [{ role: 'system', content: sistema }, { role: 'user', content: [{ type: 'text', text: texto }, { type: 'image_url', image_url: { url, detail: 'low' } }] }],
+    messages: [{ role: 'system', content: sistema + (e.mapa0201?.sistema ?? '') }, { role: 'user', content: [{ type: 'text', text: texto }, { type: 'image_url', image_url: { url, detail: 'low' } }] }],
     imagens: 1,
     caracteres: sistema.length + texto.length,
   }
@@ -468,7 +468,7 @@ export async function chamarCritico(
       method: 'POST',
       signal: ctrl.signal,
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
-      body: JSON.stringify(pedidoDaLeitura2612('critico', { model: STILL_CRITIC_MODELO, temperature: 0, max_tokens: (observa ? STILL_CRITIC_OBSERVA_MAX_TOKENS : 120) + (e.mapa0201 ? 48 : 0) + (e.olhar ? 40 : 0) + (observa && e.quem ? 140 : 0) + (observa && e.base3112 && !e.quem ? 140 : 0), response_format: { type: 'json_object' }, messages }, opts.medir)), // KINEO-CRITICO-OBSERVA-0911 — a observação é mais longa que o veredito; era: max_tokens: 120
+      body: JSON.stringify(pedidoDaLeitura2612('critico', { model: STILL_CRITIC_MODELO, temperature: 0, max_tokens: (observa ? STILL_CRITIC_OBSERVA_MAX_TOKENS : 120) + (e.mapa0201 ? 420 : 0) + (e.olhar ? 40 : 0) + (observa && e.quem ? 140 : 0) + (observa && e.base3112 && !e.quem ? 140 : 0), response_format: { type: 'json_object' }, messages }, opts.medir)), // KINEO-CRITICO-OBSERVA-0911 — a observação é mais longa que o veredito; era: max_tokens: 120
     })
     if (!res.ok) return { ...base, erro: `http_${res.status}`, ms: agora() - t0 }
     const data = (await res.json()) as { choices?: Array<{ message?: { content?: string } }>; usage?: { prompt_tokens?: number; completion_tokens?: number } }
@@ -793,7 +793,7 @@ export async function criticarStill(e: EntradaCritico, d: DepsCritico): Promise<
       return { url, relato: r }
     }
     const faltam = e.mapa0201?.faltam(url) ?? []
-    const completar = v1.veredito === 'PASS' && faltam.length > 0
+    const completar = faltam.length > 0
     if (v1.veredito !== 'FAIL' && !completar) return { url, relato: r }
     // Uma falha normal mantém seu tratamento. A conferência adicional só compara fotos aprovadas.
     const ateMapa = agora() + 6_000
@@ -803,7 +803,7 @@ export async function criticarStill(e: EntradaCritico, d: DepsCritico): Promise<
     if (filme.modo !== 'enforce') { r.pulado_por = 'modo_log_only'; return { url, relato: r } }
     if (filme.regeracoesRestantes <= 0) { r.pulado_por = 'teto_regeracoes'; return { url, relato: r } }
     if (restante() < (typeof d.minRegeracaoMs === 'number' && d.minRegeracaoMs > 0 ? d.minRegeracaoMs : STILL_CRITIC_MIN_REGERACAO_MS)) { r.pulado_por = quemLimita(); if (d.relatarMotivo) r.regeracao_motivo = `sem_tempo:${r.pulado_por}`; return { url, relato: r } } // KINEO-META95-PERSONAGEM-AJUSTE-2010 — era: restante() < STILL_CRITIC_MIN_REGERACAO_MS
-    const instrucao = completar ? 'Show in full: ' + faltam.join('; ') : instrucaoDoCritico(v1.problemas)
+    const instrucao = completar ? [v1.veredito === 'FAIL' ? instrucaoDoCritico(v1.problemas) : '', ...faltam].filter(Boolean).join('; ') : instrucaoDoCritico(v1.problemas)
     if (!instrucao) return { url, relato: r }
     // ═══ KINEO-JUIZ-REFAZ-2810 — O LAÇO: foto nova → julga de novo → ainda FAIL → 2ª foto nova (instrução mais forte) → julga de novo ═══
     // Antes: UMA foto nova e "a melhor das duas" — a melhor de duas reprovadas ainda era o mascote (Gênesis 28/10: 20 → 30 FAIL, a 30 foi entregue).
@@ -817,7 +817,7 @@ export async function criticarStill(e: EntradaCritico, d: DepsCritico): Promise<
       if (!instrucaoN) break // KINEO-JUIZ-REFAZ-2810
       filme.regeracoesRestantes -= 1 // reservado ANTES do await: tarefas paralelas do mesmo filme não passam do teto
       r.regerou = true
-      if (n === 1) { r.instrucao = instrucaoN.slice(0, 240); r.regeracao_ok = false } // KINEO-JUIZ-REFAZ-2810 — `instrucao` do relato = a da 1ª foto nova (como antes); as demais ficam em `tentativas`
+      if (n === 1) { r.instrucao = completar ? 'mapa' : instrucaoN.slice(0, 240); r.regeracao_ok = false } // KINEO-JUIZ-REFAZ-2810 — `instrucao` do relato = a da 1ª foto nova (como antes); as demais ficam em `tentativas`
       r.regeracoes = n // KINEO-JUIZ-REFAZ-2810
       r.custo_usd = arred(r.custo_usd + STILL_CRITIC_REGERACAO_USD)
       r.custo_regeracoes_usd = arred(r.custo_regeracoes_usd + STILL_CRITIC_REGERACAO_USD) // KINEO-JUIZ-REFAZ-2810
@@ -833,23 +833,23 @@ export async function criticarStill(e: EntradaCritico, d: DepsCritico): Promise<
         urlNova = null
         if (d.relatarMotivo) r.regeracao_motivo = 'lancou' // KINEO-META95-PERSONAGEM-AJUSTE-2010
       }
-      if (!urlNova) { r.tentativas.push({ n, origem: 'regerada', url: null, veredito: 'PULADO', problemas: [], motivo: 'foto nova não saiu', nota: null, instrucao: instrucaoN.slice(0, 240) }); r.notas.push(null); break } // KINEO-JUIZ-REFAZ-2810 — gerador falhou/estourou a janela: não insiste (a 2ª falharia igual e o prazo acabaria)
+      if (!urlNova) { r.tentativas.push({ n, origem: 'regerada', url: null, veredito: 'PULADO', problemas: [], motivo: 'foto nova não saiu', nota: null, instrucao: completar ? 'mapa' : instrucaoN.slice(0, 240) }); r.notas.push(null); break } // KINEO-JUIZ-REFAZ-2810 — gerador falhou/estourou a janela: não insiste (a 2ª falharia igual e o prazo acabaria)
       r.regeracao_ok = true // KINEO-JUIZ-REFAZ-2810 — ao menos uma foto nova saiu
-      if (restante() < STILL_CRITIC_MIN_CHAMADA_MS) { r.tentativas.push({ n, origem: 'regerada', url: urlNova, veredito: 'PULADO', problemas: [], motivo: 'sem tempo para julgar', nota: null, instrucao: instrucaoN.slice(0, 240) }); r.notas.push(null); break } // KINEO-JUIZ-REFAZ-2810 — foto nova sem 2º veredito: segue (regra de antes), o laço para
+      if (restante() < STILL_CRITIC_MIN_CHAMADA_MS) { r.tentativas.push({ n, origem: 'regerada', url: urlNova, veredito: 'PULADO', problemas: [], motivo: 'sem tempo para julgar', nota: null, instrucao: completar ? 'mapa' : instrucaoN.slice(0, 240) }); r.notas.push(null); break } // KINEO-JUIZ-REFAZ-2810 — foto nova sem 2º veredito: segue (regra de antes), o laço para
       const vN = completar
         ? await dentroDoPrazo0201(tempoMapa(), () => chamarCritico(e, urlNova, { timeoutMs: tempoMapa(), fetchImpl: d.fetchImpl, apiKey: d.apiKey, agora, restanteMs: tempoMapa(), filme }))
         : await chamarCritico(e, urlNova, { timeoutMs: Math.min(STILL_CRITIC_TIMEOUT_MS, restante()), fetchImpl: d.fetchImpl, apiKey: d.apiKey, agora, ...(e.olho ? { restanteMs: restante(), filme } : {}) }) // KINEO-JUIZ-REFAZ-2810 — JULGA DE NOVO, sempre que há tempo
       if (!vN) break
       r.chamadas += 1
       r.custo_usd = arred(r.custo_usd + vN.custoUsd)
-      r.tentativas.push({ n, origem: 'regerada', url: urlNova, veredito: vN.veredito, problemas: vN.problemas, motivo: vN.motivo, nota: vN.nota, instrucao: instrucaoN.slice(0, 240), ...(vN.olhar ? { olhar: vN.olhar } : {}), ...(vN.faltam ? { faltam: vN.faltam } : {}), ...(vN.olho ? { olho: vN.olho } : {}) }) // KINEO-JUIZ-REFAZ-2810
+      r.tentativas.push({ n, origem: 'regerada', url: urlNova, veredito: vN.veredito, problemas: vN.problemas, motivo: vN.motivo, nota: vN.nota, instrucao: completar ? 'mapa' : instrucaoN.slice(0, 240), ...(vN.olhar ? { olhar: vN.olhar } : {}), ...(vN.faltam ? { faltam: vN.faltam } : {}), ...(vN.olho ? { olho: vN.olho } : {}) }) // KINEO-JUIZ-REFAZ-2810
       r.notas.push(vN.nota) // KINEO-JUIZ-REFAZ-2810
       if (vN.erro === SEM_TEMPO_2712) { Object.assign(r.tentativas[r.tentativas.length - 1], { veredito: 'PULADO', motivo: 'sem tempo para julgar' }); break } // OLHO-QUE-ENXERGA-2712
       if (vN.veredito === 'ERRO') { filme.erros += 1; if (filme.erros >= STILL_CRITIC_ERROS_PARA_DESLIGAR) filme.desligado = true; break } // KINEO-JUIZ-REFAZ-2810 — crítico caiu na foto nova: ela segue sem veredito (regra de antes) e o laço para
       atual = vN // KINEO-JUIZ-REFAZ-2810
     } // KINEO-JUIZ-REFAZ-2810
     r.escolhida_tentativa = escolherTentativaCritico(r.tentativas) // KINEO-JUIZ-REFAZ-2810 — aprovada > foto nova sem veredito > maior nota (empate = original)
-    if (completar) {
+    if (completar && v1.veredito === 'PASS') {
       const nova = r.tentativas[1]
       if (!nova?.url || nova.veredito !== 'PASS' || !e.mapa0201?.melhor(e.url, nova.url)) r.escolhida_tentativa = 0
     }

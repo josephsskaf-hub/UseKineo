@@ -4341,7 +4341,7 @@ ${prompt}`) } catch { return null } })()
     const registrarJuizPlano = (v: JuizPlanoVeredito) => writeServerEvent({ name: JUIZ_PLANO_EVENT, userId: user.id, path: '/api/generate-video-cinematic', sessionId: generationId, metadata: { generation_id: generationId, dry_run: body.dry_run === true, ...v } }) // KINEO-JUIZ-PLANO-0111 — evento juiz_plano_verdict, UMA vez por filme, gravado depois da resposta (waitUntil); dry_run só no ensaio de $0 (dry_run:'stills' não chega ao juiz no clássico e no hollywood é render pago); só o veredito (citações ≤ 120 caracteres), nunca vai ao cliente
     let personagemRelatoFinal: RelatoPersonagem | null = null // KINEO-META95-PERSONAGEM-2010 — o relato da folha (contagens, vereditos, custo), preenchido no bloco da folha; null = nada entra na resposta
     let elencoTravaRelato: RelatoElencoTrava | null = null // KINEO-ELENCO-TRAVA-0311 — por cena: quem está, a referência que a cena teve (ok/retry_ok/vizinha/texto_ficha), as folhas e o prompt do still com folha — o portão do filme grátis lê do claim assinado
-    let relatoRoteirista3112: { entrou: boolean; leitura_ok: boolean; ms: number; tomada_0101?: Tomada0101; salto?: Salto0101 } | undefined
+    let relatoRoteirista3112: { entrou: boolean; leitura_ok: boolean; ms: number; tomada_0101?: Tomada0101; salto?: Salto0101; mapa_foto?: import('@/lib/mapaLido0201').RelatoFoto0201 } | undefined
     const publishCinematicResponse = async (
       response: Record<string, unknown>,
       requestIds: CinematicRequestId[],
@@ -9879,7 +9879,8 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
     const comFolhaNaFoto2612 = (cena: string, pessoas: number, pedido: string): string => (folhaDoObjeto2612?.url && objeto2512 && objetoNaFoto2612(cena, objeto2512) ? fotoComFolhaDoObjeto2612(comObjetoNaFoto2512(pedido, objeto2512), objeto2512, pessoas) : pedido)
     const direcao0101 = typeof pose0101 !== 'undefined' && pose0101 ? await pose0101 : null
     const andando0101 = !!direcao0101?.movimento
-    const mapa0201 = typeof mapaProva0201 !== 'undefined' && pistasAutor3112 && cenaAutor3112 ? mapaProva0201 : undefined
+    let leituraFoto0201: ReturnType<typeof conferirMapa0201> | null = null
+    let mapa0201 = typeof mapaProva0201 !== 'undefined' && pistasAutor3112 && cenaAutor3112 ? mapaProva0201 : undefined
     const visualParaImagemOuReserva = (texto: string, cena?: number /* KINEO-HORA-DO-DIA-2712 — só a foto de uma cena leva hora; a folha do personagem não */) => { const limpo2612 = papelVisual2411?.(texto, Infinity) ?? texto, limpo = typeof fotoFiel2612 === 'function' ? fotoFiel2612(textoDaIdeia2612(limpo2612), elencoDoPlano2612()) : limpo2612
       let comObjeto = typeof objeto2512 !== 'undefined' && objeto2512 ? comObjetoNaFoto2512(limpo, objeto2512) : limpo
       if (cena !== undefined && paraFotos3012.length) comObjeto = garantirFichasNoPrompt(comObjeto,
@@ -10448,7 +10449,8 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
       // generationId repeat provider spend) — same discipline as Hollywood 3.0.
       providerSubmissionMayExist = true
       // Depois da admissão e do dry run. A primeira foto corre com as outras imagens e leituras.
-      const comMapa0201 = typeof quadro0201 !== 'undefined' && quadro0201 && mapa0201 ? conferirMapa0201(mapa0201) : null
+      const comMapa0201 = typeof quadro0201 !== 'undefined' && quadro0201 && mapa0201 ? conferirMapa0201(mapa0201, pistasAutor3112 ?? [], parsedScript.segments.map(s=>s.voiceover)) : null
+      leituraFoto0201 = comMapa0201
       const primeira0201 = (typeof usarQwen0201 !== 'undefined' && usarQwen0201 && pistasAutor3112 || comMapa0201) && !ancoraHerdadaDaCena(qualidadeHerdada, scenes[0].voiceover ?? '', classicScenePrompts[0], fichasDaQualidade(classicScenePrompts[0], scenes[0].voiceover ?? ''))
         ? (async () => {
             const pedido = { scenePrompt: cedo0201?.scenePrompt ?? visualParaImagemOuReserva(quadro0201 ?? classicScenePrompts[0], 0), styleSuffix: '', seed: generationSeed, aspect: aspectRequested }
@@ -11523,7 +11525,20 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
       } catch { /* prazo ou erro: as metades de hoje */ }
     }
     // As mesmas pistas depois da conferência de nomes de terceiro: a parte que perdeu o nome volta à fala, aqui e no texto inteiro do motor.
-    const pistasConferidas0101 = typeof pistasAutor3112 !== 'undefined' && pistasAutor3112 && cenaAutor3112 && descricoesDasSecoesK4 ? await descricoesDasSecoesK4 : null
+    let pistasConferidas0101 = typeof pistasAutor3112 !== 'undefined' && pistasAutor3112 && cenaAutor3112 && descricoesDasSecoesK4 ? await descricoesDasSecoesK4 : null
+    const ajusteFoto0201 = typeof leituraFoto0201 !== 'undefined' && leituraFoto0201 && typeof kling4ApprovedStills !== 'undefined' &&
+      kling4ApprovedStills[0] && pistasConferidas0101?.every(Boolean) && cenaAutor3112
+      ? leituraFoto0201.aplicar(kling4ApprovedStills[0], pistasConferidas0101.map(p => p!.replace(cenaAutor3112.lugar, '').replace(/[, ]+$/, ''))) : null
+    if (ajusteFoto0201 && pistasConferidas0101 && cenaAutor3112) {
+      mapa0201 = ajusteFoto0201.mapa
+      const originais = pistasConferidas0101
+      pistasConferidas0101 = ajusteFoto0201.cenas.map((acao,i) => {
+        const original = originais[i]!
+        const antes = original.replace(cenaAutor3112.lugar, '').replace(/[, ]+$/, '')
+        return original.replace(antes, () => acao)
+      })
+      if (relatoRoteirista3112) relatoRoteirista3112.mapa_foto = ajusteFoto0201.relato
+    }
     const comEscrita0101 = (texto: string) => typeof visual0101 !== 'undefined' && visual0101 &&
       direcao0101?.visual && pistasAutor3112 && pedidoDoCliente
       ? escritaVisual0101(texto, pistasAutor3112, pedidoDoCliente, direcao0101.lettering) : texto
@@ -12772,7 +12787,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
     }
     if (typeof mapa0201 !== 'undefined' && mapa0201) {
       const sha = impressaoDoRoteiro2212(ideiaNoEscritor.roteiro || prompt)
-      if (sha) reservarMapa0201(response, mapa0201, sha)
+      if (sha) reservarMapa0201(response, mapa0201, sha, ajusteFoto0201?.linhas)
     }
     return publishCinematicResponse(response, falRequestIds, usedModels)
   } catch (error: unknown) {

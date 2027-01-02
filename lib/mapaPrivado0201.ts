@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js'
 import { assinar0712, conferirAssinatura0712 } from './copiaLimpa0712'
 import { dentroDoPrazo0201, lerMapa0201, trechosMapa0201, type Mapa0201 } from './mapaDoCenario0201'
+import { projetarFoto0201 } from './mapaLido0201'
 
 // A conta e a impressão do roteiro vêm do servidor. O evento não contém o cenário.
 function arquivo(user: string, sha: string | null) {
@@ -42,9 +43,12 @@ export async function buscarMapa0201(user: string, sha: string | null) {
 
 // Só o pedido de reenvio precisa recompor os trechos. O registro de envio
 // conserva o restante do prompt, inclusive a descrição sonora da reserva.
-export function reservarMapa0201(resposta: Record<string, unknown>, mapa: Mapa0201, sha: string) {
+export function reservarMapa0201(resposta: Record<string, unknown>, mapa: Mapa0201, sha: string, linhas?: number[][]) {
   const partes = trechosMapa0201(mapa)
-  const tirar = (s: string) => partes.reduce((t, p, i) => p ? t.replace(p, () => '{{set:' + sha + ':' + i + '}}') : t, s)
+  // O quadro escolhido pode mudar de filme para filme. Só índices e contagens,
+  // sem outra escrita no armazenamento e sem alterar o mapa do roteiro.
+  const foto = linhas ? ':' + linhas.map(r=>r.join('.')).join('-') : ''
+  const tirar = (s: string) => partes.reduce((t, p, i) => p ? t.replace(p, () => '{{set:' + sha + ':' + i + (i ? '' : foto) + '}}') : t, s)
   const entradas = resposta.scene_fal_inputs
   if (Array.isArray(entradas)) resposta.scene_fal_inputs = entradas.map(e =>
     typeof e?.prompt === 'string' && e.prompt.includes('THE SET:') ? { ...e, prompt: tirar(e.prompt) } : e)
@@ -55,10 +59,15 @@ export function reservarMapa0201(resposta: Record<string, unknown>, mapa: Mapa02
 export async function reporMapa0201<T>(user: string, entrada: T): Promise<T> {
   const prompt = (entrada as { prompt?: unknown } | null)?.prompt
   if (typeof prompt !== 'string') return entrada
-  const ref = /\{\{set:([a-f0-9]{64}):0\}\}/.exec(prompt)
+  const ref = /\{\{set:([a-f0-9]{64}):0(?::([\d.-]{1,400}))?\}\}/.exec(prompt)
   if (!ref) return entrada
-  const mapa = await buscarMapa0201(user, ref[1])
+  let mapa = await buscarMapa0201(user, ref[1])
+  if (mapa && ref[2]) {
+    const linhas = ref[2].split('-').map(r=>r.split('.').map(Number))
+    if (linhas.length<=12 && linhas.every(r=>r.length===7 && r[0]<mapa!.props.length+1+Number(!!mapa!.present) &&
+        r.every(n=>Number.isInteger(n) && n>=0 && n<=900))) mapa = projetarFoto0201(mapa, linhas)
+  }
   const partes = mapa ? trechosMapa0201(mapa) : []
-  return { ...entrada, prompt: prompt.replace(/\{\{set:([a-f0-9]{64}):(\d)\}\}/g,
+  return { ...entrada, prompt: prompt.replace(/\{\{set:([a-f0-9]{64}):(\d)(?::[\d.-]{1,400})?\}\}/g,
     (_, sha, i) => sha === ref[1] ? partes[Number(i)] ?? '' : '') }
 }
