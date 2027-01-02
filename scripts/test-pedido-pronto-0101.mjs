@@ -4,12 +4,14 @@ import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 import { salaHistoria } from './test-support/sala-historia-3112.mjs'
+import { modosPedido0201, semPedido0201 } from './test-support/modos-historia-0101.mjs'
 
 const mod = 'lib/historia3112.ts'
 const rota = 'app/api/generate-script/route.ts'
 const ler = f => readFileSync(f, 'utf8').replaceAll('\r','')
 const anterior = f => execFileSync('git',['show','76c5c94b504f7f646304b88d0cb02e4565683aae:'+f],{encoding:'utf8'}).replaceAll('\r','')
-const fonte = ler(mod)
+const publicada = ler(mod)
+const fonte = modosPedido0201('internal')(mod,publicada)
 const sinal = '        historia_3112: body.historia_3112 === true && body.como_cliente !== true,\n'
 const pedidoNaRota = codigo => codigo.slice(codigo.indexOf('const disputa = faixaHistoria ?'),codigo.indexOf('        chamar:',codigo.indexOf('const disputa = faixaHistoria ?')))
 assert.ok(pedidoNaRota(ler(rota)).includes(sinal))
@@ -21,8 +23,10 @@ const globals = {AbortController,AbortSignal,Date:{now:()=>agora},
 const deps = createOfflineLoader({globals})
 const mocks = Object.fromEntries([...fonte.matchAll(/from '(\.\/[^']+)'/g)].map(([,id])=>[id,deps('lib/'+id.slice(2))]))
 const carregar = codigo => createOfflineLoader({globals,mocks,source:(f,s)=>f===mod?codigo:s})(mod)
-const modo = m => carregar(fonte.replace(/(export const PEDIDO_PRONTO_0101: .* = )'internal'/,"$1'"+m+"'"))
-const base = carregar(anterior(mod)), off = modo('off'), publico = modo('public'), atual = carregar(fonte)
+const base = carregar(semPedido0201()(mod,anterior(mod))), off = carregar(semPedido0201()(mod,publicada))
+const publico = carregar(publicada), atual = carregar(fonte)
+assert.equal(publico.PEDIDO_PRONTO_0101,'public')
+assert.equal(publico.MARCA_CRUA_0201,'public')
 assert.equal(atual.PEDIDO_PRONTO_0101,'internal')
 const corpo = {engine:'cinematic_ai',historia_3112:true}
 const entra = (h,t,casa=true,b=corpo) => h.entraHistoria3112(b,t,15,casa,true)
@@ -85,6 +89,7 @@ for(const t of [...sim,...nao]){
   assert.equal(entra(atual,t,true,{...corpo,como_cliente:true}),original)
   assert.equal(entra(atual,t,true,{engine:corpo.engine}),original)
   assert.equal(entra(publico,t,false),sim.includes(t))
+  assert.equal(entra(publico,t,true,{engine:corpo.engine,como_cliente:true}),sim.includes(t))
   assert.equal(atual.admiteVisual0101(t),base.admiteVisual0101(t))
 }
 formas(atual)
@@ -197,6 +202,7 @@ for(const t of visuais){
   assert.equal(off.admiteVisual0101(t,corpo,true),false)
   assert.equal(base.admiteVisual0101(t),false)
   assert.equal(publico.admiteVisual0101(t,{},false),true)
+  assert.equal(publico.admiteVisual0101(t,{como_cliente:true},true),true)
 }
 console.log('PASS forma, modos e exclusões')
 
@@ -541,7 +547,7 @@ const abrir=(codigo,servidor=ler(rota))=>salaHistoria({
   casa,ideia,ligado:corpo,velho,okIdeia:'{"kind":"story","minor":false}',okHistoria:'{"minor":false}',
 })
 const post=abrir(fonte)
-const fechado=abrir(fonte.replace(/(export const PEDIDO_PRONTO_0101: .* = )'internal'/,"$1'off'"))
+const fechado=abrir(semPedido0201()(mod,publicada))
 const roteiro=(api,language,d)=>api({language,topic:language==='tr'?'Bir denizci eski bir çanı alıp dükkâna geri götürüyor.':'Vanha merimies tuo kellon takaisin pieneen kauppaan.'},{
   nova:()=>({choices:[{finish_reason:'stop',message:{content:JSON.stringify({...d,pose:'moving',arrival:'none'})}}]}),
 })

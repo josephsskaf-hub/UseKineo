@@ -4,13 +4,15 @@ import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 import { salaHistoria } from './test-support/sala-historia-3112.mjs'
+import { modosPedido0201, semPedido0201 } from './test-support/modos-historia-0101.mjs'
+import { pedirFilme } from './test-support/rota-do-filme-2412.mjs'
 
 const mod='lib/historia3112.ts', rota='app/api/generate-script/route.ts', tema='lib/safety/topicModeration.ts'
 const ler=f=>readFileSync(f,'utf8').replaceAll('\r','')
 const anterior=new Map([mod,rota,tema].map(f=>[f,execFileSync('git',['show','d2a12c997:'+f],{encoding:'utf8'}).replaceAll('\r','')]))
 const base=(f,t)=>anterior.get(f)??t
 const trocar=(s,de,para)=>{assert.equal(s.split(de).length,2,de);return s.replace(de,()=>para)}
-const estado=m=>(f,t)=>f===mod?trocar(t,"MARCA_CRUA_0201: 'off' | 'internal' | 'public' = 'internal'","MARCA_CRUA_0201: 'off' | 'internal' | 'public' = '"+m+"'"):t
+const interno=modosPedido0201('internal')
 const load=createOfflineLoader()
 const casa=load('lib/internalAccounts.ts').INTERNAL_EXACT_EMAILS[0]
 const cliente={id:'u-fora',email:'outside@example.org'}
@@ -178,10 +180,11 @@ const invalidas=[undefined,null,{},[],{violence:false},{violence:1},{violence:tr
   ...outras.flatMap(nome=>[{[nome]:true},{violence:true,[nome]:true}])]
 for(const categories of invalidas)fora(await post({categories}))
 fora(await post({category_scores:{}}))
-fora(await post({},{como_cliente:true}))
-fora(await post({},{historia_3112:1}))
-fora(await post({},{historia_3112:false}))
-fora(await post({},{},{user:cliente}))
+const casaApenas=abrir(interno)
+for(const args of [[{como_cliente:true}],[{historia_3112:1}],[{historia_3112:false}],[{},{user:cliente}]]){
+  fora(await casaApenas({},...args))
+  entrou(await post({},...args),'public')
+}
 for(const topic of ['A child fights a paper dragon.', 'A school pupil dodges a snowball.', 'A 12-year-old knight loses a sword.',
   'A raven dives toward the cradle 👶 and drops a ribbon.', 'A kite crashes into the cake on his ninth birthday.',visual.replace('a knight','a boy')]){
   fora(await post({},{topic}))
@@ -207,19 +210,75 @@ assert.ok(saida.saidas.length)
 assert.notEqual(saida.meta?.escritor,'historia_3112')
 console.log('PASS categorias, ausência, indisponibilidade, aviso, bloqueio, menor local e da leitura, veto de saída')
 
-const antes=abrir(base),fechada=abrir(estado('off'))
+const antes=abrir(semPedido0201(base)),fechada=abrir(semPedido0201())
 for(const args of [[{}],[{flagged:false}],[{},{topic:visual},comoVisual],[risco],[{categories:undefined}],[{},{},{user:cliente}]]){
   assert.equal(bytes(await fechada(...args)),bytes(await antes(...args)))
 }
-entrou(await abrir(estado('public'))({},{historia_3112:false},{user:cliente}),'public')
+entrou(await post({},{historia_3112:false},{user:cliente}),'public')
 assert.ok(ler(rota).includes("!temaModerado.flagged && !temaModerado.wouldBlock.length && podeResgatar3112("))
 console.log('PASS off contra d2a12c997, cliente, public e resgate')
+
+// A comparação da abertura usa os modos reais das duas revisões.
+const noAr=new Map([mod,rota,tema].map(f=>[f,execFileSync('git',['show','b5c3e8831:'+f],{encoding:'utf8'}).replaceAll('\r','')]))
+const anteriorPublicacao=abrir((f,t)=>noAr.get(f)??t)
+const semMarca={flagged:false,categories:{violence:false}}
+const curtas=acoes.slice(0,10)
+const longas=acoes.slice(6).map(t=>t+' The only witness is a painter by the gate. At sunset she puts the last touch on a tiny portrait of the whole scene.')
+assert.ok(curtas.length===10 && curtas.every(t=>t.length<=160))
+assert.ok(longas.length===10 && longas.every(t=>t.length>160))
+for(const topic of [...curtas,...longas]){
+  const args=[semMarca,{topic,historia_3112:undefined},{user:cliente}]
+  const original=await anteriorPublicacao(...args),atual=await post(...args)
+  entrou(original,topic)
+  entrou(atual,topic)
+  assert.equal(bytes(atual),bytes(original),topic)
+}
+console.log('PASS 20 pedidos, roteiros e recibos idênticos a b5c3e8831')
+
+const pedido={topic:visual,historia_3112:undefined,engine:'seedance'}
+const site=await post({},pedido,{...comoVisual,user:cliente})
+const simulado=await post({},{...pedido,como_cliente:true},comoVisual)
+for(const x of [site,simulado]){
+  entrou(x,visual)
+  verificarDano(x,visual)
+  assert.equal(x.prova.visual_0101,true)
+}
+assert.equal(site.res.body.script,simulado.res.body.script)
+assert.deepEqual(site.luna.map(([c])=>c),simulado.luna.map(([c])=>c))
+fora(await anteriorPublicacao({},pedido,{...comoVisual,user:cliente}))
+const chamadas=[]
+const plugin=await pedirFilme({email:cliente.email,jobId:'gptfilm-12345678-1234-4567-8123-123456789abc',
+  cabecalhos:{'x-kineo-mcp-studio':'1'},script:visual,segundosDaVoz:14,
+  perfil:{plan:'creator',has_paid:true,video_credits:400,trial_status:null},
+  corpo:{script_mode:'ai',voice_mode:undefined,dialogue_or_ask:undefined,dialogue_idea:undefined},
+  modera:t=>t===JSON.stringify(visual)?resultado:undefined,
+  iaAntes:(t,c)=>{
+    const nome=c.response_format?.json_schema?.name
+    chamadas.push(c)
+    if(nome==='estilo_0101')return '{"style":"none","technique":[],"finish":[],"palette":[]}'
+    if(nome==='leitura_ideia_3112')return comoVisual.leituraIdeia
+    if(nome==='leitura_historia_3112')return '{"minor":false}'
+    if(nome==='leitura_dano_0101')return seguro
+    if(nome==='historia_3112')return comoVisual.nova().choices[0].message.content
+    if(/Write a viral YouTube Short/.test(t))return velho
+    if(nome==='abertura_3112')return '{"main":"A knight in a red cape","kind":"human","gender":"man"}'
+    if(/return its CAST/.test(t))return '{"protagonist":null,"supporting":[],"places_and_orgs":[]}'
+    if(/props master of a short film/.test(t))return '{"object":null}'
+    if(/continuity supervisor/.test(t))return '{"scenes":[]}'
+    if(/You are the casting director/.test(t))return '{"characters":[]}'
+  }})
+assert.equal(plugin.status,200,JSON.stringify(plugin.json).slice(0,200))
+const [escrito]=plugin.evento('script_written')
+assert.ok(escrito?.historia?.ok && escrito.historia.visual,JSON.stringify(escrito?.historia))
+const mensagens=cs=>cs.filter(c=>nomes(site).includes(c.response_format?.json_schema?.name)).map(c=>c.messages[1].content)
+assert.deepEqual(mensagens(chamadas),mensagens(site.luna.map(([c])=>c)))
+console.log('PASS gptfilm, cliente e como_cliente com pedido visual e violência isolada')
 
 // A prova da fatia separa o aviso local da detecção de idade que pode ocorrer no mesmo texto.
 const trecho=ler(rota).split('    const permitido = ')[1].split('\n    const historia =')[0]
 const real=load(mod)
-assert.equal(real.MARCA_CRUA_0201,'internal')
-assert.equal(real.PEDIDO_PRONTO_0101,'internal')
+assert.equal(real.MARCA_CRUA_0201,'public')
+assert.equal(real.PEDIDO_PRONTO_0101,'public')
 const limpo={ok:true,unavailable:false,mode:'enforce',wouldBlock:[],flagged:true,rawCategories:cruas}
 function conferir(codigo,aceitar){
   const decidir=new Function('temaModerado','body','casa2912','topicOriginal','language','medir2512','avisoModeracao3112','permiteMarcaCrua0201','return '+codigo)
@@ -245,13 +304,15 @@ function conferir(codigo,aceitar){
   assert.ok(!pode({},{},true,acoes[0],true))
   assert.ok(!pode({},{},true,acoes[0],false,true))
 }
-conferir(trecho,real.permiteMarcaCrua0201)
-const fonte=ler(mod)
+const fonte=interno(mod,ler(mod))
 const mocks=Object.fromEntries([...fonte.matchAll(/from '(\.\/[^']+)'/g)].map(([,id])=>[id,load('lib/'+id.slice(2))]))
 const mutar=s=>createOfflineLoader({mocks,source:(f,t)=>f===mod?s:t})(mod)
+const ensaio=mutar(fonte)
+assert.equal(ensaio.MARCA_CRUA_0201,'internal')
+conferir(trecho,ensaio.permiteMarcaCrua0201)
 for(const de of ['!medir2512 && ','!avisoModeracao3112 && ','!temaModerado.flagged || ']){
   const codigo=trocar(trecho,de,'')
-  assert.throws(()=>conferir(codigo,real.permiteMarcaCrua0201),assert.AssertionError,de)
+  assert.throws(()=>conferir(codigo,ensaio.permiteMarcaCrua0201),assert.AssertionError,de)
 }
 for(const [de,para] of [
   ["modo === 'internal' && casa && body.historia_3112 === true &&","modo === 'internal' && body.historia_3112 === true &&"],

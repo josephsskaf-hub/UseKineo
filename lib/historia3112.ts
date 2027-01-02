@@ -28,8 +28,8 @@ export const ESCRITOR_FIEL_0101: 'off' | 'internal' | 'public' = 'public'
 export const HISTORIA_LONGA_0101: 'off' | 'internal' | 'public' = 'public'
 export const CHEGADA_VISIVEL_0101: 'off' | 'internal' | 'public' = 'public'
 export const LONGA_COM_CRIANCA_0101: 'off' | 'internal' | 'public' = 'public'
-export const PEDIDO_PRONTO_0101: 'off' | 'internal' | 'public' = 'internal'
-export const MARCA_CRUA_0201: 'off' | 'internal' | 'public' = 'internal'
+export const PEDIDO_PRONTO_0101: 'off' | 'internal' | 'public' = 'public'
+export const MARCA_CRUA_0201: 'off' | 'internal' | 'public' = 'public'
 
 function pedidoPronto0101(casa: boolean | undefined, ensaio: boolean, modo: typeof PEDIDO_PRONTO_0101 = PEDIDO_PRONTO_0101) {
   return modo === 'public' || (modo === 'internal' && casa === true && ensaio)
