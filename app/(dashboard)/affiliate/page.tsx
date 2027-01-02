@@ -475,6 +475,10 @@ export default function AffiliatePage() {
         setData(json)
         setAuthRequired(false)
       } else if (res.status === 401) {
+        if (new URLSearchParams(window.location.search).get('kit') === '1') {
+          window.location.replace('/login?redirect=' + encodeURIComponent('/affiliate?kit=1'))
+          return
+        }
         // KINEO-AFILIADOS-FABLE-0912 — o 401 traz só a oferta pública (desconto do 1º mês) para a entrada deslogada.
         const json = (await res.json().catch(() => null)) as Pick<AffiliateMe, 'offer'> | null
         if (json?.offer) setData({ isAffiliate: false, offer: json.offer })

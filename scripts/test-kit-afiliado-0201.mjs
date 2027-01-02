@@ -12,6 +12,8 @@ const paths = {
   kit: 'lib/affiliateKit0201.ts', card: 'components/affiliate/AffiliateKit0201.tsx',
   page: 'app/(dashboard)/affiliate/page.tsx', mail: 'lib/affiliateKitEmail0201.ts',
   route: 'app/api/admin/affiliate-kit-0201/route.ts', sink: 'app/api/events/route.ts',
+  css: 'components/affiliate/affiliate-kit-0201.css', middleware: 'lib/supabase/middleware.ts',
+  callback: 'app/auth/callback/route.ts',
 }
 const source = Object.fromEntries(Object.entries(paths).map(([key, file]) => [key, read(file)]))
 const cache = new Map()
@@ -42,6 +44,124 @@ libs['@/components/affiliate/AffiliateProgramLanding'] = { default: () => 'progr
 const postStats = load(read('lib/affiliatePostStats.ts'), libs)
 const link = 'https://www.usekineo.com/a/ABCD2345'
 const films = ['bears-pie','bears-snow','bear-light']
+const destination = '/affiliate?kit=1'
+const origin = 'https://www.usekineo.com'
+function liveKit(src) {
+  const kit = load(src.kit, libs)
+  const folder = 'https://cqqukkvjjrguayiyjvhh.supabase.co/storage/v1/object/public/user-footage/e92d81bf-0068-46c3-8de7-1f67e2006756/clip-'
+  assert.deepEqual(kit.availableKitFilms.map(f => [f.id,f.url,f.poster]), [
+    ['bears-pie',folder+'1798866309521.mp4',folder+'1798866314566.jpg'],
+    ['bears-snow',folder+'1798866316523.mp4',folder+'1798866320948.jpg'],
+  ])
+  const card = load(src.card, { ...libs, '@/lib/affiliateKit0201': kit })
+  const html = renderToStaticMarkup(React.createElement(card.default, { baseLink: link, rate:'30%' }))
+  assert.equal(html.split('Choose another film')[1].match(/<button/g)?.length, 1)
+  assert.doesNotMatch(html, /Lantern|bear-light/)
+  assert.match(src.css, /\.ak-options button:only-of-type\s*\{\s*grid-column: 1 \/ -1/)
+}
+
+function kitScroll(src) {
+  for (const search of ['', '?kit=0', '?kit=1']) {
+    for (const collapsed of [false,true]) {
+      let calls = 0, open = !collapsed, effect
+      const root = { current: { scrollIntoView: () => { calls++ } } }
+      const guard = { current:false }
+      const kit = load(src.kit,libs)
+      const card = load(src.card, { ...libs, '@/lib/affiliateKit0201':kit, react:{
+        useEffect:fn=>{effect=fn}, useRef:value=>value===null?root:guard,
+        useState:value=>typeof value==='boolean'?[open,v=>{open=v}]:[value,()=>{}],
+      } }, { window:{location:{search}} })
+      const render = () => {
+        const tree = card.default({baseLink:link,rate:'30%',collapsed})
+        effect()
+        effect() // Strict Mode
+        return tree
+      }
+      render()
+      const tree = render()
+      assert.equal(open, !collapsed || search==='?kit=1')
+      if (collapsed && open) {
+        tree.props.children[0].props.onClick()
+        render()
+        assert.equal(open,false)
+      }
+      assert.equal(calls,search==='?kit=1'?1:0)
+    }
+  }
+  assert.doesNotMatch(src.card,/\.focus\(/)
+}
+
+async function loginReturn(src) {
+  // Run the page's initial fetch with and without the email query.
+  let redirected
+  for (const search of ['', '?kit=0', '?other=1', '?kit=1']) {
+    redirected = undefined
+    const effects = []
+    const page = load(src.page, { ...libs, '@/components/affiliate/AffiliateKit0201': {},
+      react: { ...React, useEffect: fn => effects.push(fn) } }, {
+      window:{location:{search,replace:target=>{redirected=target}}},
+      fetch:async()=>Response.json({offer:{}},{status:401}),
+    })
+    renderToStaticMarkup(React.createElement(page.default))
+    effects[0]()
+    await new Promise(resolve => setImmediate(resolve))
+    assert.equal(redirected, search === '?kit=1' ? '/login?redirect='+encodeURIComponent(destination) : undefined)
+  }
+  const login = new URL(redirected, origin)
+  const auth = load(read('lib/authRedirect.ts'))
+  const idea = load(read('lib/growth/ideiaPousaNoStudio.ts'))
+  const loginPage = read('app/(auth)/login/page.tsx')
+  const getRedirect = load('export '+loginPage.match(/function getRedirect\(\): string \{[^]*?\n\}/)[0],
+    {}, {window:{location:login},resolveAuthRedirect:auth.resolveAuthRedirect}).getRedirect
+  assert.match(loginPage, /window\.location\.assign\(destinoDaIdeia\(destination\)\)/)
+  assert.equal(idea.destinoDaIdeia(getRedirect()), destination)
+  assert.match(loginPage, /<GoogleSignInButton redirectTo=\{getRedirect\(\)\}/)
+  let oauth
+  const google = load(read('components/GoogleSignInButton.tsx'), {
+    ...libs, react:{useState:()=>[false,()=>{}]},
+    '@/components/auth/LastUsed':{default:()=>null},
+    '@/lib/auth/inAppBrowser':{isInAppBrowser:()=>false},
+    '@/lib/auth/lastSignIn':{rememberLoginTry:()=>{}},
+    '@/components/auth/useGuestReturn':{useAccountCopy:()=>({words:()=>''})},
+    '@/lib/growth/signupLandingSession':load(read('lib/growth/signupLandingSession.ts'),{'./checkoutAuthSessionBridge':{}}),
+    '@/lib/supabase/client':{createClient:()=>({auth:{signInWithOAuth:async args=>{oauth=args;return {}}}})},
+    '@/lib/authAnalytics':{trackCheckoutAuthStep:()=>{}},
+  },{window:{location:login}})
+  await google.default({redirectTo:getRedirect()}).props.onClick()
+  assert.equal(oauth.provider,'google')
+  const googleReturn = new URL(oauth.options.redirectTo)
+  assert.equal(googleReturn.pathname,'/auth/callback')
+  assert.equal(googleReturn.searchParams.get('next'),destination)
+  googleReturn.searchParams.set('code','fake')
+  const middleware = load(src.middleware, {
+    '@/lib/authRedirect':auth, 'next/server':{NextResponse:{next:()=>({}),redirect:url=>url}},
+    '@supabase/ssr':{createServerClient:()=>({auth:{getUser:async()=>({data:{user:{id:'owner'}}})}})},
+  })
+  login.clone=()=>new URL(login)
+  assert.equal((await middleware.updateSession({nextUrl:login})).href, origin+destination)
+
+  const mocks = Object.fromEntries([...src.callback.matchAll(/from '([^']+)'/g)].map(m=>[m[1],{}]))
+  for (const signup of [false,true]) {
+    const user={id:'owner',created_at:'2026-12-01',last_sign_in_at:signup?'2026-12-01':'2027-01-02'}
+    const callback = load(src.callback, {
+      ...mocks,...libs,'@/lib/authRedirect':auth,'@/lib/growth/ideiaPousaNoStudio':idea,
+      'next/headers':{cookies:()=>({get:()=>undefined})},
+      '@/lib/supabase/server':{createClient:()=>({auth:{exchangeCodeForSession:async()=>({data:{user}})}})},
+      '@/lib/growth/checkoutOAuthFailureHandoff':{buildCheckoutOAuthFailureHandoff:()=>({})},
+      '@/lib/growth/checkoutAuthSessionBridge':{normalizeEventSessionId:()=>null},
+      '@/lib/growth/landingUtmAllowlist':{removeIncompleteBusinessAgentTag:p=>p},
+      '@/lib/growth/signupLandingSession':{signupLandingCookie:()=>null,signupLandingFromCookies:()=>null},
+      '@/lib/serverEvents':{writeServerEvent:async()=>{}},'@/lib/siteNovoSplit0812':{siteNovoMetadata:()=>({})},
+      '@/lib/reverseTrial':{maybeActivateReverseTrial:async()=>{}},'@/lib/freeFilmPolicy':{paisDoRequest:()=>null},
+      '@/lib/trialFingerprint':{trialFingerprintFromHeaders:()=>null},
+      '@/lib/affiliateSignupFinalization':{finalizeAffiliateSignupAttribution:async()=>({})},
+      '@/lib/create/homeFilmSignupReceipt':{homeFilmDraftFromPath:()=>null},
+    })
+    const response=await callback.GET(new Request(googleReturn))
+    const url=new URL(response.headers.get('location'))
+    assert.equal(url.href,origin+destination+(signup?'&signup=1':''))
+  }
+}
 function catalogue(src, count) {
   let i = 0
   const fixture = src.kit.replace(/_URL = (['"]).*?\1/g, () =>
@@ -138,7 +258,7 @@ function fixture(src, ready = true) {
     '@/lib/internalAccounts':{isConfirmedFounder:()=>state.admin}, '@supabase/supabase-js':{createClient:()=>db},
     '@/lib/supabase/server':{createClient:()=>({auth:{getUser:async()=>({data:{user:{id:'staff'}}})}})},
     '@/lib/lifecycle/suppression':{loadLifecycleSuppression:async()=>({isSuppressed:id=>id==='u8',degraded:state.degraded})},
-    '@/lib/emailSuppression':{emailFooterText:id=>'\nUnsubscribe '+id,unsubscribeHeaders:id=>({'List-Unsubscribe':id})},
+    '@/lib/emailSuppression':{emailFooterText:id=>'\nUnsubscribe '+id,emailFooterHtml:id=>'<a>Unsubscribe '+id+'</a>',unsubscribeHeaders:id=>({'List-Unsubscribe':id})},
     '@/lib/email/quota':{claimEmailSlot:async()=>({allowed:true}),recordResendResponse:async()=>{}},
   }
   const globals = {
@@ -209,6 +329,12 @@ async function campaign(src) {
     assert.equal(msg.subject,'Your first Kineo post is ready')
     assert.match(msg.text,/Hi Sam,/)
     assert.match(msg.text,/Unsubscribe/)
+    assert.ok(msg.text.includes(origin+destination))
+    assert.ok(msg.html.includes('href="'+origin+destination+'"'))
+    assert.match(msg.html, />Open my films<\/a>/)
+    assert.ok(msg.html.includes('Unsubscribe '+msg.headers['List-Unsubscribe']))
+    assert.equal(msg.html.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim(),
+      msg.text.replace(origin+destination,'Open my films').replace(/\s+/g,' ').trim())
     assert.ok(msg.text.includes(['u1','u3'].includes(msg.headers['List-Unsubscribe'])?'40%':'30%'))
   }
   assert.doesNotMatch(JSON.stringify(f.tables.events),/@|Sam/)
@@ -243,9 +369,22 @@ async function collector(src) {
   assert.doesNotMatch(JSON.stringify(f.tables.events),/private/)
 }
 panel(source)
+liveKit(source)
+kitScroll(source)
+await loginReturn(source)
 await campaign(source)
 await collector(source)
 const mutations=[
+  ['kit',"LIGHT_URL = ''","LIGHT_URL = '/not-ready.mp4'",liveKit],
+  ['kit','1798866320948.jpg','wrong.jpg',liveKit],
+  ['css',':only-of-type',':only-child',liveKit],
+  ['page',"encodeURIComponent('/affiliate?kit=1')","encodeURIComponent('/affiliate')",loginReturn],
+  ['middleware',"safe.slice(qIdx)","''",loginReturn],
+  ['callback','let destinationPath = safeNext',"let destinationPath = '/'",loginReturn],
+  ['card','scrolled.current = true','scrolled.current = false',kitScroll],
+  ['card',"get('kit')","get('other')",kitScroll],
+  ['mail','/affiliate?kit=1','/affiliate',campaign],
+  ['mail','Open my films','Open',campaign],
   ['card',"trackClosedEvent('affiliate_kit_copied'", "trackEvent('affiliate_kit_copied'",panel],
   ['kit','film.id)',"'other')",panel],
   ['kit','Ad —','Post —',panel],

@@ -55,6 +55,8 @@ export function kitRecipients(partners: Partner[], profiles: Profile[], referred
   return result
 }
 
+const kitUrl = 'https://www.usekineo.com/affiliate?kit=1'
+
 export function kitEmail(name: unknown, person: Pick<Partner, 'commission_rate' | 'created_at'>) {
   const first = typeof name === 'string' ? name.trim().split(/\s+/)[0] : ''
   const greeting = /^[\p{L}\p{M}'’-]{1,40}$/u.test(first) ? first : 'there'
@@ -66,7 +68,7 @@ export function kitEmail(name: unknown, person: Pick<Partner, 'commission_rate' 
 
 Would your audience save room for pie? We made a short AI cartoon about three bears who ate too much.
 
-Pick one film, download it, and share it with the caption and your link. Everything is here: https://www.usekineo.com/affiliate#affiliate-film-kit
+Pick one film, download it, and share it with the caption and your link. Everything is here: ${kitUrl}
 
 Your recurring commission stays at ${percent} on eligible Creator and Studio payments. You can check referrals in your Kineo dashboard.
 
@@ -74,4 +76,14 @@ No need to reply. This is a one-time note.
 
 Joseph from Kineo`,
   }
+}
+
+// Same light, inline template as send-affiliate-wakeup-1usd. Keep one source for both bodies.
+export function kitEmailHtml(letter: ReturnType<typeof kitEmail>) {
+  const button = `<a href="${kitUrl}" style="display:inline-block;background:#e9973d;color:#16181c;text-decoration:none;font-weight:700;border-radius:7px;padding:10px 17px">Open my films</a>`
+  const paragraphs = letter.text.replace(/[&<>]/g, c => c === '&' ? '&amp;' : c === '<' ? '&lt;' : '&gt;')
+    .replace(' ' + kitUrl, '\n\n' + button).split('\n\n')
+  return `<div style="max-width:480px;margin:0 auto;padding:20px;background:#fff;color:#16181c;font:16px/1.5 'Segoe UI',Arial,sans-serif">
+    ${paragraphs.map(p => `<p style="margin:0 0 14px">${p}</p>`).join('')}
+  </div>`
 }

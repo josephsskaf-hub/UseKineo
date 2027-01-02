@@ -5,10 +5,10 @@ import { readAll } from '@/lib/supabase/readAll'
 import { isConfirmedFounder } from '@/lib/internalAccounts'
 import { loadLifecycleSuppression } from '@/lib/lifecycle/suppression'
 import { claimEmailSlot, recordResendResponse } from '@/lib/email/quota'
-import { emailFooterText, unsubscribeHeaders } from '@/lib/emailSuppression'
+import { emailFooterHtml, emailFooterText, unsubscribeHeaders } from '@/lib/emailSuppression'
 import { availableKitFilms } from '@/lib/affiliateKit0201'
 import {
-  KIT_START, KIT_CLAIM, KIT_WEEK, kitEmail, kitId, kitRecipients, normalizedEmail, splitKit,
+  KIT_START, KIT_CLAIM, KIT_WEEK, kitEmail, kitEmailHtml, kitId, kitRecipients, normalizedEmail, splitKit,
   type Groups, type Partner, type Profile,
 } from '@/lib/affiliateKitEmail0201'
 
@@ -105,7 +105,8 @@ async function campaign(req?: NextRequest) {
         headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', 'Idempotency-Key': claimId },
         body: JSON.stringify({
           from: sender, reply_to: sender, to: [fresh.email], subject: letter.subject,
-          text: letter.text + emailFooterText(id), headers: unsubscribeHeaders(id),
+          text: letter.text + emailFooterText(id), html: kitEmailHtml(letter) + emailFooterHtml(id),
+          headers: unsubscribeHeaders(id),
         }),
       })
       await recordResendResponse({ kind, priority: 'growth', userId: id, res, admin })

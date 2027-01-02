@@ -92,12 +92,22 @@ export default function AffiliateKit0201({ baseLink, rate, collapsed }: Props) {
   const [film, select] = useState(availableKitFilms[0])
   const [open, setOpen] = useState(!collapsed)
   const root = useRef<HTMLElement>(null)
+  const scrolled = useRef(false)
+  useEffect(() => {
+    if (scrolled.current || !root.current || new URLSearchParams(window.location.search).get('kit') !== '1') return
+    if (!open) {
+      setOpen(true)
+      return
+    }
+    scrolled.current = true
+    root.current.scrollIntoView({ block: 'start' })
+  }, [open])
   if (!film) return null
   const caption = kitCaption(film, baseLink)
   if (!caption) return null
 
   return (
-    <section id="affiliate-film-kit" className="ak-kit" ref={root} tabIndex={-1} aria-label="Film sharing kit">
+    <section id="affiliate-film-kit" className="ak-kit" ref={root} aria-label="Film sharing kit">
       {collapsed ? (
         <button type="button" className="ak-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
           Your first post is ready <span aria-hidden="true">{open ? '−' : '+'}</span>
@@ -109,11 +119,7 @@ export default function AffiliateKit0201({ baseLink, rate, collapsed }: Props) {
         {availableKitFilms.length > 1 && <div className="ak-options">
           <h3>Choose another film</h3>
           {availableKitFilms.filter(item => item !== film).map(item => (
-            <button type="button" key={item.id} onClick={() => {
-              select(item)
-              root.current?.scrollIntoView({ block: 'start' })
-              root.current?.focus({ preventScroll: true })
-            }}>
+            <button type="button" key={item.id} onClick={() => select(item)}>
               <video muted playsInline preload="metadata" src={item.url + '#t=0.1'} poster={item.poster || undefined} aria-hidden="true" />
               {item.title}<span aria-hidden="true">→</span>
             </button>
