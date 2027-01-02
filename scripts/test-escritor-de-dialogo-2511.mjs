@@ -463,6 +463,12 @@ async function suite(change) {
     assert.equal(local(ROTA).split(casaFiel).length, 2, 'conta do escritor fiel')
     // A leitura do estilo chegou depois do pedido visual. Retire só os acréscimos conhecidos.
     const semEstilo = [
+      ["faixaHistoria3112, marcarCenas3112, pisoPorLetras } from '@/lib/historia3112'", "faixaHistoria3112, marcarCenas3112 } from '@/lib/historia3112'"],
+      ["admiteVisual0101(topicOriginal, body, casa2912)", "admiteVisual0101(topicOriginal)"],
+      ["    let pisoAceito0101: number | undefined\n    const disputa = faixaHistoria ? await disputar3112({", "    const disputa = faixaHistoria ? await disputar3112({"],
+      ["          const palavras = falaNaReguaDaGuarda(text)\n          if (palavras < faixaHistoria.min) {\n            if (typeof pisoPorLetras !== 'function' || !pisoPorLetras({ casa: casa2912, historia_3112: body.historia_3112 === true && body.como_cliente !== true, lingua: language }, parseUserScript(text).narration)) return 'formato'\n            pisoAceito0101 = palavras\n          }\n          if (palavrasDoFilmeCurto(text) > faixaHistoria.max ||", "          if (falaNaReguaDaGuarda(text) < faixaHistoria.min || palavrasDoFilmeCurto(text) > faixaHistoria.max ||"],
+      ["      pisoFilmeCurto = pisoAceito0101 ?? faixaHistoria.min", "      pisoFilmeCurto = faixaHistoria.min"],
+      ['        historia_3112: body.historia_3112 === true && body.como_cliente !== true,\n', ''],
       [`    // A extração da fala pronta dispensa o classificador. O editor pede também a prévia.
     const apenasNarracao0101 = !!pronta2812 && body.previa_estilo_0101 !== true && body.estilo_apenas_0101 !== true
 `, ''],

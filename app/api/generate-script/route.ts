@@ -2,7 +2,7 @@ import { casalLigado0101 } from '@/lib/cinematic/estiloNoTexto0101'
 import { decidirRomanceAdulto } from '@/lib/cinematic/romanceGuard'
 import { iniciarEstilo0101, permitido0101, leiturasInternas0101 } from '@/lib/cinematic/estiloNoTextoServer0101'
 import { emPe0101 } from '@/lib/emPe0101'
-import { admiteVisual0101, disputar3112, entraHistoria3112, faixaHistoria3112, marcarCenas3112 } from '@/lib/historia3112'
+import { admiteVisual0101, disputar3112, entraHistoria3112, faixaHistoria3112, marcarCenas3112, pisoPorLetras } from '@/lib/historia3112'
 import { pedidoVisual0101 } from '@/lib/pedidoVisual0101'
 import { lerMenor3112 } from '@/lib/safety/resgate3112'
 import { recusaAtiva3112, origem3112, WRITER_MESSAGE_3112 } from '@/lib/safety/recusa3112'
@@ -902,15 +902,17 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
     const historia = permitido && entraHistoria3112(body, topicOriginal, alvoSegundos, casa2912, colado.pasted)
     const lerVisual = permitido && !(typeof fechado0101 !== 'undefined' && fechado0101) && typeof pedidoVisual0101 === 'function' && typeof admiteVisual0101 === 'function' &&
       pedidoVisual0101(body, alvoSegundos, casa2912) && body.revisao_3012 !== 'colado' &&
-      !/^verbatim$/i.test(String(body.script_mode)) && admiteVisual0101(topicOriginal)
+      !/^verbatim$/i.test(String(body.script_mode)) && admiteVisual0101(topicOriginal, body, casa2912)
     const disputar = historia || lerVisual
     const faixaHistoria = disputar && faixaHistoria3112(language, faixaK4Pago)
     const longa = disputar && Array.from(topicOriginal).length > 160
+    let pisoAceito0101: number | undefined
     const disputa = faixaHistoria ? await disputar3112({
         ideia: longa ? topicOriginal : topic, longa, inicioDaRota, lingua: language, prazoMs: Math.min(restante(), OPENAI_SCRIPT_TIMEOUT_MS, 57_000 - (Date.now() - inicioDaRota)),
         faixa: faixaHistoria, lerVisual, somenteVisual: !historia,
         palavrasEstilo: typeof leituraEstilo0101 !== 'undefined' ? leituraEstilo0101?.palavras : undefined,
         casa: casa2912,
+        historia_3112: body.historia_3112 === true && body.como_cliente !== true,
         emPe0101: typeof emPe0101 === 'function' && emPe0101(casa2912) && !body.sem_movimento_0101 && !body.characterId && !body.estrela && !body.kids_cartoon && !body.kids_order && !body.cartoon_pair_frame,
         chamar: async (corpo, timeout, signal) => {
           const direto = openaiDireto2512()
@@ -928,7 +930,12 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
         conferir: async (text, resta, menor, signal) => {
           if (descricaoDeCena && leuADescricaoEmVozAlta(text, topic, longa)) return 'descricao'
           if (payoffIsEmpty(text) || finalFracoDoRoteiro(text) || (tresPartes2512 && fimAberto2512(ultimaFraseDoRoteiro(text)))) return 'final'
-          if (falaNaReguaDaGuarda(text) < faixaHistoria.min || palavrasDoFilmeCurto(text) > faixaHistoria.max ||
+          const palavras = falaNaReguaDaGuarda(text)
+          if (palavras < faixaHistoria.min) {
+            if (typeof pisoPorLetras !== 'function' || !pisoPorLetras({ casa: casa2912, historia_3112: body.historia_3112 === true && body.como_cliente !== true, lingua: language }, parseUserScript(text).narration)) return 'formato'
+            pisoAceito0101 = palavras
+          }
+          if (palavrasDoFilmeCurto(text) > faixaHistoria.max ||
               parseUserScript(text).segments.length !== 3) return 'formato'
           let aviso = false
           const orcamentoMs = Math.min(4000, resta())
@@ -950,7 +957,7 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
     const novaHistoria = disputa?.historia.ok === true
     // Somente a vencedora recebe a faixa do Omni. A reserva mantém todas as réguas anteriores.
     if (novaHistoria && faixaHistoria) {
-      pisoFilmeCurto = faixaHistoria.min
+      pisoFilmeCurto = pisoAceito0101 ?? faixaHistoria.min
       tetoFilmeCurto = tetoDuroFilmeCurto = faixaHistoria.max
       faixaDoCinematic = faixaHistoria
     }

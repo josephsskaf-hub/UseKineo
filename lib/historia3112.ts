@@ -23,6 +23,11 @@ export const ESCRITOR_FIEL_0101: 'off' | 'internal' | 'public' = 'public'
 export const HISTORIA_LONGA_0101: 'off' | 'internal' | 'public' = 'public'
 export const CHEGADA_VISIVEL_0101: 'off' | 'internal' | 'public' = 'public'
 export const LONGA_COM_CRIANCA_0101: 'off' | 'internal' | 'public' = 'public'
+export const PEDIDO_PRONTO_0101: 'off' | 'internal' | 'public' = 'internal'
+
+function pedidoPronto0101(casa: boolean | undefined, ensaio: boolean, modo: typeof PEDIDO_PRONTO_0101 = PEDIDO_PRONTO_0101) {
+  return modo === 'public' || (modo === 'internal' && casa === true && ensaio)
+}
 
 function escritorFiel0101(casa = false, modo: typeof ESCRITOR_FIEL_0101 = ESCRITOR_FIEL_0101) {
   return modo === 'public' || (modo === 'internal' && casa)
@@ -157,6 +162,103 @@ function conteudoLongo(linha: string) {
   return t
 }
 
+// Só para contar linhas. Os campos do pedido e a narração literal sempre recebem o original.
+const rotulosPedido = (grupos: string[]) => new Set(grupos.join('|').split('|'))
+const conteudoPedido = rotulosPedido([
+  'visual|visuals|narrator|voiceover script|exact narration|concept|topic|payoff|beginning|twist|moral|video prompt',
+  'anfang|bild|letzter twist|primera escena|segunda escena|tercera escena|cuarta escena|cierre|origen',
+  'görüntü|bölüm|anlatıcı',
+  'story|plot|synopsis|narration|voiceover|hook|ending|end|theme|message|scene|scenes',
+  'história|historia|enredo|sinopse|narração|narracao|gancho|fim|final|tema|mensagem|cena|cenas',
+  'trama|sinopsis|narración|narracion|mensaje|escenas',
+  'histoire|intrigue|accroche|fin|thème|scènes',
+  'geschichte|handlung|zusammenfassung|erzählung|einstieg|ende|thema|botschaft|szenen',
+  'storia|sinossi|narrazione|gancio|finale|messaggio',
+  'fabuła|streszczenie|narracja|zakończenie|temat|przesłanie|sceny',
+  'история|сюжет|синопсис|повествование|завязка|финал|тема|послание|сцены',
+  'hikâye|hikaye|olay örgüsü|özet|anlatım|giriş|son|konu|mesaj|sahne',
+  'verhaal|samenvatting|vertelling|einde|boodschap|scène',
+])
+// Somente estes cabeçalhos abrem uma seção que admite itens de direção.
+const blocoPedido = rotulosPedido([
+  'video style|video requirements|requirements list|final instructions|production instructions|anforderungen|personagens fixos',
+  'characters|character|cast|main character|main characters|visual style|style|settings|requirements|rules|adjustments|camera|sound|audio|music|format',
+  'personagem|personagens|personagem principal|personagens principais|estilo|estilo visual|ajustes|requisitos|regras|câmera|camera|som|áudio|música|musica|formato',
+  'personaje|personajes|personaje principal|personajes principales|reglas|cámara|camara|sonido',
+  'personnage|personnages|personnage principal|personnages principaux|style visuel|réglages|règles|consignes|caméra|son|musique',
+  'figur|figuren|hauptfigur|hauptperson|charakter|charaktere|visueller stil|stil|einstellungen|regeln|vorgaben|kamera|ton|musik',
+  'personaggio|personaggi|personaggio principale|personaggi principali|stile|stile visivo|impostazioni|regole|telecamera|suono',
+  'postać|postacie|postaci|główny bohater|główna postać|styl|styl wizualny|ustawienia|zasady|dźwięk|muzyka',
+  'персонаж|персонажи|главный герой|главный персонаж|стиль|визуальный стиль|настройки|правила|камера|звук|музыка|формат',
+  'karakterler|ana karakter|görsel stil|ayarlar|kurallar|ses|müzik|biçim',
+  'personage|personages|hoofdpersoon|visuele stijl|stijl|instellingen|regels|geluid|muziek|formaat',
+])
+const tecnicoPedido = rotulosPedido([
+  'important|genre|length|maximum duration|aspect ratio|display|text on screen|on-screen text|ending text',
+  'wichtig|importante|observações|animación|ekran yazısı',
+  'editing|voz|edição|edicao|resolução|resolucao|proporção|proporcao|edición|resolución|proporción',
+  'durée|sous-titres|voix|langue|montage|résolution|ratio|rapport d’aspect',
+  'dauer|untertitel|stimme|sprache|schnitt|auflösung|seitenverhältnis',
+  'titolo|durata|sottotitoli|voce|lingua|montaggio|risoluzione|proporzioni',
+  'tytuł|czas trwania|napisy|głos|język|montaż|rozdzielczość|proporcje',
+  'название|длительность|продолжительность|субтитры|голос|язык|монтаж|разрешение|соотношение сторон',
+  'başlık|süre|altyazı|altyazılar|seslendirme|dil|kurgu|çözünürlük|en boy oranı',
+  'duur|ondertitels|ondertiteling|stem|taal|resolutie|beeldverhouding',
+])
+
+const conhecido0101 = (nome: string) => conteudoPedido.has(nome) || blocoPedido.has(nome) || tecnicoPedido.has(nome) ||
+  cabecalhoTecnico.test(nome) || rotuloDeProducao0512(nome + ': …')
+function nomeDoCampo(valor: string) {
+  const t = valor.trim().normalize('NFC').replace(/İ/g, 'I').toLowerCase()
+  if (Array.from(t).length > 45) return ''
+  const nome = t.replace(/\s*#?\d+(?:\/\d+)*$/, '').trim()
+  if (conhecido0101(nome)) return nome
+  const primeira = nome.split(/\s+/, 1)[0]
+  return conhecido0101(primeira) ? primeira : nome
+}
+function campoNaSaida(t: string) {
+  const rotulo = t.replace(/\*\*|__/g, '').match(/^\s*([^:：.!?]{1,50})[:：]/u)
+  if (!rotulo) return false
+  return conhecido0101(nomeDoCampo(rotulo[1]))
+}
+
+const intervaloPedido = /^(?:\d{1,2}:)?\d{1,2}\s*[-–—]\s*(?:\d{1,2}:)?\d{1,2}(?:\s*(?:seconds?|secs?|s))?(?=$|[\s:：])\s*[:：]?\s*/iu
+const cenasNumeradas = /^(?:scenes|cenas|escenas|scènes|szenen|sceny|сцены|sahneler)$/iu
+const emojiInicial = /^(?:\p{Extended_Pictographic}[\uFE0F\u200D\p{Emoji_Modifier}]*\s*)+/u
+
+function linhasDoPedido0101(ideia: string) {
+  let bloco = false, valorTecnico = false, cenas = false
+  const linhas: string[] = []
+  for (const linha of ideia.replace(/\*\*|__/g, '').split(/\r?\n|\s+\/\s+(?=[^:：\n]{1,45}[:：])/u)) {
+    const limpa = linha.trim().replace(/^#{1,6}\s+/, '').replace(intervaloPedido, '').replace(emojiInicial, '')
+    const t = limpa.replace(/^\d+[.)]\s+(?=\p{L})/u, '')
+    if (!t) continue
+    const item = /^[-*•–—]\s+/.test(t)
+    const rotulo = t.replace(/^[-*•]\s+/, '').match(/(?:^|[.!?]\s+)([^:：.!?]{1,50}?)\s*[:：]\s*(.*)$/u)
+    const nome = rotulo ? nomeDoCampo(rotulo[1]) : ''
+    const conteudo = conteudoPedido.has(nome) || cabecalhoCena.test(t)
+    if (bloco && item && !conteudo) {
+      valorTecnico = false
+      continue
+    }
+    const valor = valorTecnico && !rotulo && !item && !conteudo && limpa === t
+    valorTecnico = false
+    bloco = blocoPedido.has(nome)
+    if (rotulo) cenas = cenasNumeradas.test(nome)
+    if (conteudo) {
+      // A descrição conta como uma linha de prosa mesmo se começar por aspas ou outro rótulo.
+      const resto = rotulo ? rotulo[2] : t.replace(cabecalhoCena, '')
+      if (resto) linhas.push('… ' + resto)
+    } else if (!falanteNumerado.test(t) && (bloco || tecnicoPedido.has(nome) ||
+        cabecalhoTecnico.test(nome) || rotuloDeProducao0512(nome + ': …'))) {
+      valorTecnico = !rotulo?.[2]
+    } else if (!valor && (rotulo || !/^\s*#{1,6}\s+/.test(linha))) {
+      linhas.push(cenas && limpa !== t ? '… ' + t : limpa)
+    }
+  }
+  return linhas.join('\n')
+}
+
 function conversaLonga(ideia: string) {
   const linhas = ideia.replace(/\*\*|__/g, '').split(/\r?\n/).map(conteudoLongo).filter(Boolean)
   let falas = 0, total = 0, turnosExtras = 0
@@ -187,17 +289,34 @@ const manterPalavras0101 = new RegExp('(?<![\\p{L}])(?:' + [
   'non\\s+(?:cambiare|modificare|riscrivere|parafrasare)|parola\\s+per\\s+parola',
   'не\\s+(?:меняй|меняйте|изменяй|изменяйте|переписывай|переписывайте|сокращай|сокращайте)|дословно|слово\\s+в\\s+слово',
 ].join('|') + ')(?![\\p{L}])', 'iu')
-function formaPronta0101(ideia: string) {
+// Só as letras do conteúdo pesam. O primeiro número pode vir após uma introdução na mesma linha.
+function listaMajoritaria0101(linhas: string) {
+  const letras = (s: string) => s.normalize('NFC').match(/\p{L}/gu)?.length ?? 0
+  let itens = 0, letrasItens = 0, total = 0
+  for (const linha of linhas.split('\n')) {
+    if (!linha || /^[^:：]+[:：]\s*$/u.test(linha)) continue
+    total += letras(linha)
+    const marcas = [...linha.matchAll(/^(?:[-*•–—])\s+(?=\S)|(?:^|\s)\d{1,3}[.)]\s+(?=\S)/gu)]
+    if (marcas.length) {
+      itens += marcas.length
+      letrasItens += letras(linha.slice(marcas[0].index))
+    }
+  }
+  return itens >= 2 && letrasItens * 2 > total
+}
+
+function formaPronta0101(ideia: string, linhas?: string) {
   const t = ideia.replace(/\*\*|__/g, '')
   if (manterPalavras0101.test(t)) return true
   if (/(?:\[|^)\s*(?:verse|chorus|bridge|refrain|estrofe|refr[aã]o)(?:\s+\d+)?\s*(?:\]|[:：])/imu.test(t)) return true
   // Pedidos explícitos e cabeçalhos. Uma história pode acontecer em uma agência de publicidade.
   if (/(?:^|[.!?]\s+|\n)\s*(?:please\s+)?(?:make|write|create|give|list|share|provide|crie|faça|escreva|d[eê]|liste)\s+(?:[\p{L}\d-]+\s+){0,5}(?:ad|advertisement|commercial|tips|an[uú]ncio|propaganda|dicas)\b/iu.test(t) ||
       /^\s*(?:ad|advertisement|commercial|tips?|an[uú]ncio|propaganda|dicas?|cta|call to action)(?:\s+\d+)?\s*[:：]/imu.test(t)) return true
+  if (ideiaEmLista2512(t.split(/[.!?\n]/, 1)[0]) && /^\s*(?:top|\d+|three|four|five|tr[eê]s|quatro|cinco)\s/i.test(t)) return true
+  if (linhas !== undefined) return listaMajoritaria0101(linhas)
   // Sequências numeradas num roteiro com indicações de cena continuam elegíveis.
   const lista = t.split(/\r?\n/).filter(l => !cabecalhoCena.test(l.trim().replace(/^[-*•]\s+/, '')) && conteudoLongo(l)).join('\n')
   if ((lista.match(/^[ \t]*[-*•]\s+(?=\S)/gm)?.length ?? 0) >= 2) return true
-  if (ideiaEmLista2512(t.split(/[.!?\n]/, 1)[0]) && /^\s*(?:top|\d+|three|four|five|tr[eê]s|quatro|cinco)\s/i.test(t)) return true
   const itens = lista.match(/(?:^|\s)\d{1,3}[.)]\s+(?=\S)/gu)
   return !!itens && itens.length >= 2 && !/(?:^|[.\n])\s*(?:characters?|personagens?|location|setting|camera|music|sound|scenes?|cenas?)\s*[:：]/imu.test(t)
 }
@@ -234,8 +353,7 @@ export function entraHistoria3112(body: Record<string, unknown>, ideia: string, 
   if (letras > 160) {
     if (letras > 2000 || !escritorFiel0101(casa) ||
         !(longa === 'public' || (longa === 'internal' && casa && body.como_cliente !== true && body.historia_3112 === true))) return false
-    return !marcas.test(ideia) && !literal.test(ideia.replace(/\s+/g, ' ')) &&
-      !formaPronta0101(ideia) && !narracaoPronta2812(ideia) && !conversaLonga(ideia)
+    return formaAdmitida0101(ideia, body, casa)
   }
   if (colado || narrationWordCount(ideia) > 30) return false
   return !marcas.test(ideia) && !falasRotuladas2512(ideia) && !/^\s*(?:[\p{Lu}][\p{L}'’-]*|narrator|narrador|voiceover)\s*[:：]\s*\S/mu.test(ideia) && !ideiaEmLista2512(ideia) &&
@@ -243,10 +361,17 @@ export function entraHistoria3112(body: Record<string, unknown>, ideia: string, 
     !literal.test(ideia.replace(/\s+/g, ' ')) && !narracaoPronta2812(ideia) && !detectPastedScript(ideia, true).pasted
 }
 
-export function admiteVisual0101(ideia: string) {
-  return !!ideia && Array.from(ideia).length <= 2000 && !marcas.test(ideia) &&
-    !literal.test(ideia.replace(/\s+/g, ' ')) && !formaPronta0101(ideia) &&
-    !narracaoPronta2812(ideia) && !conversaLonga(ideia)
+function formaAdmitida0101(ideia: string, body: Record<string, unknown>, casa: boolean) {
+  const linhas = pedidoPronto0101(casa, body.historia_3112 === true && body.como_cliente !== true) ? linhasDoPedido0101(ideia) : undefined
+  // HOOK e PAYOFF em caixa alta continuam sendo as marcas do roteiro.
+  const roteiro = linhas === undefined ? ideia : ideia.replace(/^[ \t]*(hook|payoff)(?=\s*[:：])/gimu,
+    (trecho, nome: string) => nome === nome.toUpperCase() ? trecho : '')
+  return !marcas.test(roteiro) && !literal.test(ideia.replace(/\s+/g, ' ')) &&
+    !formaPronta0101(ideia, linhas) && !narracaoPronta2812(ideia) && !conversaLonga(linhas ?? ideia)
+}
+
+export function admiteVisual0101(ideia: string, body: Record<string, unknown> = {}, casa = false) {
+  return !!ideia && Array.from(ideia).length <= 2000 && formaAdmitida0101(ideia, body, casa)
 }
 
 type Faixa = { min: number; max: number }
@@ -255,6 +380,7 @@ export function faixaHistoria3112(lingua: NarrationLanguage, porta?: Faixa | nul
   return { min: Math.max(34, porta?.min ?? 0), max: Math.min(48, maxWordsForShortFilm(15, lingua)) } // o filme recusa acima do teto da língua
 }
 type Pedido = {
+  historia_3112?: boolean
   inicioDaRota?: number
   casa?: boolean
   longa?: boolean
@@ -404,7 +530,18 @@ function ajustarTamanho({ palavras, letras }: Relato, { min, max }: Faixa) {
 // O motor e as conferências leem a cena em inglês. O escritor às vezes a deixa na língua da pessoa.
 const campoEmIngles = 'Write every other field in English.'
 const sempreEmIngles0101 = 'Every other field is ALWAYS in English, even when the idea is in another language: translate given, why, object, place, s1, s2 and s3.'
-const cenaEmOutraLingua0101 = (p: Pedido, d: Dados) => p.lingua !== 'en' && [d.s1, d.s2, d.s3].some(t => dominantScript(t) || linguaDoTexto2612(t))
+type ContextoPronto = Pick<Pedido, 'visual' | 'casa' | 'historia_3112' | 'lingua'>
+const prontoNaEscrita = (p: ContextoPronto) => !p.visual && pedidoPronto0101(p.casa, p.historia_3112 === true)
+const sinalDeIngles0101 = /(?<![\p{L}])(?:the|with|behind|under|beside|and|of|near|from|by|at|above|below|beneath|inside|outside|between|along|around|against|through|over|onto|into|its|his|her|stands?|lit|light|lamp|window|wall|door|sky|night|morning|evening|street|kitchen|room)(?![\p{L}])/iu
+const cenaEmOutraLingua0101 = (p: Pedido, d: Dados) =>
+  (p.lingua !== 'en' && [d.s1, d.s2, d.s3].some(t => dominantScript(t) || linguaDoTexto2612(t))) ||
+  (prontoNaEscrita(p) && (dominantScript(d.place) || linguaDoTexto2612(d.place) ||
+    (p.lingua !== 'en' && !sinalDeIngles0101.test(d.place))))
+
+export function pisoPorLetras(p: ContextoPronto, medida: number | string, linha = false) {
+  const letras = typeof medida === 'string' ? contarLetras3112(medida) : medida
+  return prontoNaEscrita(p) && p.lingua !== 'en' && letras >= (linha ? 45 : 190)
+}
 // Os mesmos tamanhos que as conferências da fala e da cena exigem mais adiante.
 function historiaCabe0101(p: Pedido, d: Dados, comCara: boolean) {
   const partes = semPonto(d.place).split(', ')
@@ -412,8 +549,12 @@ function historiaCabe0101(p: Pedido, d: Dados, comCara: boolean) {
   if ([d.s1, d.s2, d.s3].some(t => Array.from(semPonto(t) + ', ' + lugar).length > (comCara ? 240 : 200))) return false
   const linhas = [d.l1, d.l2, d.l3].map(t => t.trim()), fala = linhas.join(' ')
   const palavras = narrationWordCount(fala, p.lingua)
-  return palavras >= p.faixa.min && palavras <= p.faixa.max && contarLetras3112(fala) <= tetoLetras &&
-    linhas.map(t => narrationWordCount(t, p.lingua)).every(n => n >= 8 && n <= 19)
+  const letras = contarLetras3112(fala)
+  return (palavras >= p.faixa.min || pisoPorLetras(p, letras)) && palavras <= p.faixa.max && letras <= tetoLetras &&
+    linhas.every(t => {
+      const n = narrationWordCount(t, p.lingua)
+      return n <= 19 && (n >= 8 || pisoPorLetras(p, contarLetras3112(t), true))
+    })
 }
 
 const tetoDupla = (p: Pedido) => p.longa ? 16_000 : 13_000
@@ -430,7 +571,7 @@ async function duplaFiel(p: Pedido, corpo: Record<string, unknown>, ms: number, 
   return new Promise<{ raw: string | null; vencedora: number | null }>(resolve => {
     let pendentes = quantas
     let outra: string | null = null
-    // Uma história inteira com a cena em outra língua espera a concorrente, sem perder o lugar.
+    // Guarda a primeira para correção. Uma versão que cabe tem preferência.
     let guardada: { raw: string | null; numero: number; cabe: boolean } | null = null
     const encerrar = (raw: string | null, vencedora: number | null) => {
       clearTimeout(timer)
@@ -450,7 +591,9 @@ async function duplaFiel(p: Pedido, corpo: Record<string, unknown>, ms: number, 
       const dados = ler(raw, p, true, comCara)
       if (dados?.kind === 'story') {
         const cabe = historiaCabe0101(p, dados, comCara)
-        if (!cenaEmOutraLingua0101(p, dados)) {
+        if (prontoNaEscrita(p) && !cabe) {
+          guardada ??= { raw, numero, cabe }
+        } else if (!cenaEmOutraLingua0101(p, dados)) {
           if (!guardada?.cabe || cabe) return encerrar(raw, numero)
         } else if (!guardada || (cabe && !guardada.cabe)) guardada = { raw, numero, cabe }
       }
@@ -738,7 +881,8 @@ export async function escreverHistoria3112(p: Pedido, relato: Relato = inicioDoR
         relato.menor_saida ||= menorNaLonga.test(texto) || menorCerto([d.place, d.given, d.why, d.object].join(' '), 'en') || idadeEscrita.test(texto) || idadeDeOutraEscrita2512(texto)
         // A criança que já está na ideia segue para a mesma trava das ideias curtas, logo abaixo.
         if (relato.menor_saida && !(relato.menor_ideia && criancaNaLonga0101(p.casa))) return fim('menor')
-        if (falasRotuladas2512(campos.join('\n')) || campos.some(rubricaLonga0101) || linhas.some(t => filmagemNaFala0101.test(t))) {
+        if (falasRotuladas2512(campos.join('\n')) || campos.some(rubricaLonga0101) || linhas.some(t => filmagemNaFala0101.test(t)) ||
+            (prontoNaEscrita(p) && campos.some(campoNaSaida))) {
           if (repetir('formato', corrigirFormato + ' Remove speaker and production labels, camera directions, aspect ratios and tags from narration, actions and place.')) continue
           return fim('formato')
         }
@@ -768,11 +912,11 @@ export async function escreverHistoria3112(p: Pedido, relato: Relato = inicioDoR
       }
       const compacto = ['zh', 'yue', 'ja', 'th'].includes(lingua)
       const tamanhos = linhas.map(t => compacto ? contarLetras3112(t) : narrationWordCount(t, lingua))
-      if (relato.palavras < faixa.min || relato.palavras > faixa.max || relato.letras > tetoLetras) {
+      if ((relato.palavras < faixa.min && !pisoPorLetras(p, relato.letras)) || relato.palavras > faixa.max || relato.letras > tetoLetras) {
         if (repetir('tamanho', ajustarTamanho(relato, faixa))) continue
         return fim('tamanho')
       }
-      if (tamanhos.some(n => n < 8 || n > 19)) {
+      if (tamanhos.some((n, j) => (n < 8 && !pisoPorLetras(p, contarLetras3112(linhas[j]), true)) || n > 19)) {
         if (repetir('linha', 'Keep the same story. Balance the three lines, 8 to 19 words each.')) continue
         return fim('linha')
       }
