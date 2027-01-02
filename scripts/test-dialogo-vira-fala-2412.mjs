@@ -124,7 +124,7 @@ async function suite(change) {
     const debito = { refunded_at: null }, leitura = { select: () => leitura, eq: () => leitura, maybeSingle: async () => ({ data: { ...debito }, error: null }) }
     const escopo = { activeBirthClaim: claim, cost: 12, segundo0201: false, paidKling4Promo: null, billingReference: 'ref', cinematicAdmin: { from: () => leitura }, generationId: 'gen', user: { id: 'u', email: 'cliente@example.org' },
       refundRenderCredits: async () => { m.estornos++; if (extra.estornoFora || debito.refunded_at) return 0; debito.refunded_at = 'agora'; m.creditos += 12; return 12 }, releaseCinematicClaim: async (a) => { m.soltas.push(a.reason); return { ok: true } },
-      pararSemFala2412: PA.pararSemFala2412, enviarSoFalado2412: (exigida, a) => PA.enviarSoFalado2412(exigida, { ...a, tentar: async () => {
+      reservarEnvio0201: async () => true, pararSemFala2412: PA.pararSemFala2412, enviarSoFalado2412: (exigida, a) => PA.enviarSoFalado2412(exigida, { ...a, tentar: async () => {
         try { return await a.tentar() } catch (erro) { if (erro instanceof ReferenceError) m.erroDoRecorte = erro; throw erro }
       } }), DIALOGO_VIRA_2412_VERSAO: 'v', writeServerEvent: async (e) => { m.eventos.push(e); return true }, ctxDespacho: () => m.ctx ??= { totalPosts: 0 }, NextResponse: { json: (corpo, o) => ({ corpo, status: o?.status ?? 200 }) }, console: { error() {}, log() {}, warn() {} }, ...extra.escopo?.(m) }
     const fonte = ts.transpile('let kling4Posts = 0, kling4Trial = null\nreturn (async () => {\n' + ajudantes + (corpo === envio ? gratis + camera.codigo : '') + corpo + '\nreturn "seguiu" })()', { target: ts.ScriptTarget.ES2022 })
