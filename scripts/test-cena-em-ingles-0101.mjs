@@ -25,6 +25,7 @@ const espanhol = { s1: 'El farero canoso y delgado, con abrigo azul, sube la esc
 const curta = 'Arriba levanta la vela, y allá lejos brillan tres luces cortas.'
 const comprida = { l1: 'El farero sube despacio la interminable escalera con una pequeña vela encendida mientras afuera ruge la tormenta más larga del invierno.',
   l2: 'Hace exactamente treinta años que un solo barco, siempre el mismo, le responde desde lejos con tres luces cortas.' }
+const larga = ingles.s2 + ', his heavy woollen coat buttoned to the chin, his tall leather boots wet from the rain, the small flame leaning and straightening again behind his cupped hand as he climbs past the narrow window'
 const mista = { ...ingles, s1: espanhol.s1 }
 const ideias = { es: 'Un faro viejo se apaga en la tormenta y el farero sube con una vela para guiar a un solo barco.',
   en: 'An old lighthouse goes dark in a storm and the keeper climbs with a candle to guide one boat.' }
@@ -83,6 +84,8 @@ async function guarda(h) {
   assert.ok(m.script.includes(curta) && m.pedidos.length === 2, 'inglesa comprida perde')
   const n = await contar(h, 'es', [[0, { ...espanhol, ...comprida }], [20, { ...ingles, ...comprida }], [0, { ...ingles, l3: curta }]])
   assert.ok(n.script.includes(ingles.s1) && n.pedidos.length === 3, 'nenhuma cabe: corrige a inglesa')
+  const r = await contar(h, 'es', [[0, { ...espanhol, l3: curta }], [20, { ...ingles, s2: larga }]])
+  assert.ok(r.script.includes(curta) && r.pedidos.length === 2, 'cena inglesa comprida perde')
   // 6d. Outro alfabeto conta como outra língua.
   const o = await contar(h, 'es', [[0, { ...ingles, s2: 'Худой седой смотритель в синем пальто прикрывает жёлтую свечу от ветра' }], [60, ingles]])
   assert.ok(o.script.includes(ingles.s2), 'alfabeto cirílico')
@@ -106,8 +109,9 @@ const mutantes = {
   'fica com a última': troca('else if (!guardada || (cabe && !guardada.cabe)) guardada =', 'else guardada ='),
   'nunca troca a primeira': troca('else if (!guardada || (cabe && !guardada.cabe)) guardada =', 'else if (!guardada) guardada ='),
   'inglesa vence sempre': troca('if (!guardada?.cabe || cabe) return encerrar(raw, numero)', 'return encerrar(raw, numero)'),
+  'não mede a cena': troca("if ([d.s1, d.s2, d.s3].some(t => Array.from(semPonto(t) + ', ' + lugar).length > (comCara ? 240 : 200))) return false", ''),
   'joga fora a única': troca('const parar = () => guardada ? encerrar(guardada.raw, guardada.numero) : encerrar(outra, null)', 'const parar = () => encerrar(outra, null)'),
-  'só olha a última pista': troca('[d.s1, d.s2, d.s3].some(', '[d.s3].some('),
+  'só olha a última pista': troca('[d.s1, d.s2, d.s3].some(t => dominantScript', '[d.s3].some(t => dominantScript'),
 }
 for (const [nome, codigo] of Object.entries(mutantes)) await assert.rejects(() => guarda(carregar(codigo)), assert.AssertionError, nome)
 console.log('PASS CENA-EM-INGLES-0101 ' + Object.keys(mutantes).length + ' mutantes mortos')

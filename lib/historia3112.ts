@@ -405,8 +405,11 @@ function ajustarTamanho({ palavras, letras }: Relato, { min, max }: Faixa) {
 const campoEmIngles = 'Write every other field in English.'
 const sempreEmIngles0101 = 'Every other field is ALWAYS in English, even when the idea is in another language: translate given, why, object, place, s1, s2 and s3.'
 const cenaEmOutraLingua0101 = (p: Pedido, d: Dados) => p.lingua !== 'en' && [d.s1, d.s2, d.s3].some(t => dominantScript(t) || linguaDoTexto2612(t))
-// O mesmo tamanho que a conferência da fala exige mais adiante.
-function falaCabe0101(p: Pedido, d: Dados) {
+// Os mesmos tamanhos que as conferências da fala e da cena exigem mais adiante.
+function historiaCabe0101(p: Pedido, d: Dados, comCara: boolean) {
+  const partes = semPonto(d.place).split(', ')
+  const lugar = partes.length > 2 ? partes[0] + ', ' + partes[partes.length - 1] : partes.join(', ')
+  if ([d.s1, d.s2, d.s3].some(t => Array.from(semPonto(t) + ', ' + lugar).length > (comCara ? 240 : 200))) return false
   const linhas = [d.l1, d.l2, d.l3].map(t => t.trim()), fala = linhas.join(' ')
   const palavras = narrationWordCount(fala, p.lingua)
   return palavras >= p.faixa.min && palavras <= p.faixa.max && contarLetras3112(fala) <= tetoLetras &&
@@ -446,7 +449,7 @@ async function duplaFiel(p: Pedido, corpo: Record<string, unknown>, ms: number, 
       if (Date.now() >= fim) return parar()
       const dados = ler(raw, p, true, comCara)
       if (dados?.kind === 'story') {
-        const cabe = falaCabe0101(p, dados)
+        const cabe = historiaCabe0101(p, dados, comCara)
         if (!cenaEmOutraLingua0101(p, dados)) {
           if (!guardada?.cabe || cabe) return encerrar(raw, numero)
         } else if (!guardada || (cabe && !guardada.cabe)) guardada = { raw, numero, cabe }
