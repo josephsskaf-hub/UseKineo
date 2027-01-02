@@ -1,0 +1,624 @@
+execucao 53291749919 · tipos success · montagem success
+
+## RESUMO
+total 958 · verdes 608 · novos 11 · vermelhos nos dois 339 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-critico-observa-0911.mjs
+test-figura-vestida-3011.mjs
+test-estilo-no-texto-0101.mjs
+test-ficha-do-bicho-0101.mjs
+test-foto-na-espera-2712.mjs
+test-juiz-refaz-2810.mjs
+test-dialogo-vira-fala-2412.mjs
+test-trava-k4-gratis-1111.mjs
+test-ficha-so-onde-cita-3011.mjs
+test-cena-do-roteirista-3112.mjs
+test-ficha-sem-contradicao-2412.mjs
+
+## NOS_DOIS
+test-ads-pos-entrega-1510.mjs
+test-citacoes-client-boundary-2411.mjs
+test-idiomas-2410.mjs
+test-kling25-planos-5s-2026-09-28.mjs
+test-logo-da-marca-2026-10-01.mjs
+test-moderacao-2026-09-25.mjs
+test-motores-r2-r6-2026-09-09.mjs
+test-pontas-15s-idioma-2026-09-29.mjs
+test-primeiro-filme-1310.mjs
+test-recusa-com-nome-2026-08-31.mjs
+test-regua-35-60-90-1410.mjs
+test-retomada-sem-cobranca-dupla-0111.mts
+test-romance-adulto-1310.mjs
+test-rotulo-conector-h3-1411.mjs
+test-veo-planos-2026-09-29.mjs
+test-vigia-descritor-e-era-2026-09-11.mjs
+test-gemini-15s-publico-0212.mjs
+test-cena-classica-retentativa-2026-09-28.mjs
+test-alvo-fantasma-2026-08-31.mjs
+test-estorno-explicado-2026-09-02.mjs
+test-ads-ator-2026-10-09.mjs
+test-avatar-estorno-2010.mjs
+test-bing-seo-1510.mjs
+test-caption-chunker.mjs
+test-citation-engine-metadata.mjs
+test-coerencia-kineo1-2026-09-16.mjs
+test-juiz-estados-3010.mjs
+test-k4-pago-cabe-0211.mts
+test-kling25-60s-ancora-2026-09-28.mjs
+test-legenda-bengali-2010.mjs
+test-limite-campanha-3012.mjs
+test-llms-filme-gratis-kling4-2910.mjs
+test-mcp-studio-ajuste-2010.mjs
+test-new-film-policy-1412.mjs
+test-onda-do-motor-3112.mjs
+test-paginas-citadas-ponte-2026-09-23.mjs
+test-parser-voice-1510.mjs
+test-portas-16-linguas-2026-09-20.mjs
+test-pricing-confianca-3011.mts
+test-regua-unica-e-entrega-medida-2026-09-14.mjs
+test-restauracao-2026-09-09.mjs
+test-rodape-saldo-desconhecido-2026-09-05.mjs
+test-s25-nota95-2026-10-06.mjs
+test-sem-legenda-2026-10-06.mjs
+test-sujeito-fala-seguinte-1711.mjs
+test-trending-1310.mjs
+test-veo-desligado-1711.mjs
+test-video-ready-studio-ads-2026-09-27.mjs
+test-voz-nativa-hollywood-0211.mjs
+test-cena-negacao-1510.mjs
+test-estrela-sobretaxa-assinada-2026-10-01.mjs
+test-clipes-tres-2026-10-06.mjs
+test-contagem-fala-15s-2026-09-29.mjs
+test-ano-inventado-0211.mts
+test-h3-verbatim-corte-2026-09-23.mjs
+test-geo-rodada2-2026-10-08.mjs
+test-ads-fiel-2-1510.mjs
+test-avatar-fora-2026-09-28.mjs
+test-credito-vitrine-2612.mjs
+test-fluxo-leva1-3010.mts
+test-juiz-ficha-2710.mjs
+test-k4-pago-silencio-0211.mts
+test-kling25-60s-teto-2026-09-28.mjs
+test-llms-paginas-citadas.mjs
+test-modelos-openai-inventario-1410.mjs
+test-motores-limpos-0212.mjs
+test-paginas-ia-0111.mts
+test-personagens-falam-tela-2511.mjs
+test-plugin-motor-honesto-0312.mjs
+test-reserva-h3-0611.mjs
+test-retentar-cena-1410.mjs
+test-rodape-seedance-0212.mts
+test-seedance-sai-1111.mjs
+test-silencio-na-cena-2026-09-11.mjs
+test-veo-marcado-2026-09-29.mjs
+test-filmes-f1-virgula-1910.mjs
+test-checkout-clareza-1610.mjs
+test-enche-silencio-2026-09-13.mjs
+test-gemini-ref-natural-3011.mjs
+test-despacho-vazio-2026-09-04.mjs
+test-apresentador-olhos-1910.mjs
+test-citacoes-c5-shorts-0612.mjs
+test-compra-sem-seedance-1111.mjs
+test-creditos-restantes-e-resgate-2026-09-28.mjs
+test-k4-despacho-0211.mts
+test-k4-personagem-fixo-1811.mjs
+test-kling25-descricoes-2026-09-28.mjs
+test-legenda-e-retomada-1012.mjs
+test-leitor-seguro-1411.mjs
+test-moderacao-1410.mjs
+test-motores-pausados-2026-09-15.mjs
+test-narracao-41b-2912.mjs
+test-paginas-ia-claras-2110.mjs
+test-recusa-botao-3110.mjs
+test-rodape-segmentos-2026-09-27.mjs
+test-segunda-leitura-da-gente-1911.mjs
+test-sistema-de-compra-2026-09-08.mjs
+test-teto-k4-gratis-1111.mjs
+test-varredura-limites-2026-09-23.mjs
+test-veo-modo-ia-2026-09-29.mjs
+test-filme-rapido-1710.mjs
+test-escritor-monumento-1310.mjs
+test-data-cache-no-store.mjs
+test-banco-prova-2710.mjs
+test-filme15-elenco-2610.mjs
+test-h3-turbo-0511.mjs
+test-fala-15s-gratis-0212.mjs
+test-ads-cena-95-plan-failed-2110.mjs
+test-ads-cena-voz-2110.mjs
+test-ads-fiel-6-1610.mjs
+test-ads-servidor-2026-09-25.mjs
+test-apresentador-v2-libera-1910.mjs
+test-cartoon-tracao.mjs
+test-citacoes-filme-2411.mjs
+test-close-real-1910.mjs
+test-copy-filme-gratis-15s-2026-09-29.mjs
+test-fim-nao-volta-0611.mjs
+test-guardiao-2026-08-28.mjs
+test-k4-faixa-teto-0511.mjs
+test-k4-sujeito-final-0111.mts
+test-leva-rebase-2610.mjs
+test-meta95-ideia-1910.mjs
+test-multiformato-2026-09-02.mjs
+test-nova-tentativa-gratis-1412.mjs
+test-ph-landing-2026-09-08.mjs
+test-porta-episodio2-2026-09-04.mjs
+test-qualidade-comprovada-2026-09-15.mjs
+test-revisao-e2b-entrada-2026-09-29.mjs
+test-runway-alternative-1011.mjs
+test-seedance-15s-2026-09-29.mjs
+test-selo-citacoes-0212.mjs
+test-trilha-15s-1610.mjs
+test-desenho-nota9-2110.mjs
+test-desenho-som-2110.mjs
+test-cinematic-speech-2026-09-11.mjs
+test-coerencia-historia-2026-09-02.mjs
+test-duracoes-curtas-todos-motores-2026-09-29.mjs
+test-h3-turbo-abre-0511.mjs
+test-first-film-free-offer.mjs
+test-ads-cena-retomada-2110.mjs
+test-ads-fiel-3-1510.mjs
+test-ads-modo-simples-2026-09-29.mjs
+test-ads-video-do-cliente-2026-09-29.mjs
+test-apresentador-v2-1710.mjs
+test-billing-drift.mjs
+test-citation-cost-current-engine-0811.mjs
+test-close-real-v3-1910.mjs
+test-editorial-selo-15s-0312.mjs
+test-filme15-fiel-2512.mjs
+test-hd1080-2412.mjs
+test-k4-narracao-cabe-0111.mts
+test-kids-venda-2010.mjs
+test-kling-duracao-2026-09-15.mjs
+test-llms-engine-availability.mjs
+test-mcp-studio-2010.mjs
+test-meta95-refazer-1910.mjs
+test-motores-geo-2026-10-06.mjs
+test-oferta-mesmo-filme-0712.mjs
+test-paginas-citadas-0511.mjs
+test-painel-banidos-0712.mjs
+test-parede-v1-2026-09-23.mjs
+test-protagonista-seedance-0111.mts
+test-reconexao-mesmo-filme-2026-10-13.mjs
+test-refazer-cena-2710.mjs
+test-ritmo-por-voz-2026-09-15.mjs
+test-s25-clipes-2026-10-06.mjs
+test-seedance-blocos-e-voz-2026-09-29.mjs
+test-selo-omni-pausado-2026-09-30.mjs
+test-showcase-2026-10-02.mjs
+test-sujeito-cadeia-2411.mjs
+test-veo-card-honesto-2026-09-29.mjs
+test-video-ready-footer.mjs
+test-geo-rodada3-2026-10-08.mjs
+test-estorno-narracao-1310.mjs
+test-botao-35s-0411.mjs
+test-cinematic-timeline-2026-09-11.mjs
+test-avatar-preso-2010.mjs
+test-folha-pagante-0311.mjs
+test-espiral-recusa-2026-09-01.mjs
+test-ads-mao-ajuste-3-1610.mjs
+test-abrir-35s-gemini-pagante-0612.mjs
+test-admin-agora-2512.mjs
+test-ads-cena-95-pacing-2110.mjs
+test-ads-cena-texto-2310.mjs
+test-ads-fiel-5-1510.mjs
+test-ads-produto-na-mao-ajuste-1610.mjs
+test-apresentador-v2-ajuste-3-1710.mjs
+test-citacoes-elegibilidade-2411.mjs
+test-clips-proporcao-servidor-1811.mjs
+test-demo-sob-medida-1510.mjs
+test-escritor-teto-blocos-0912.mjs
+test-gratis-refaz-imagem-0311.mjs
+test-kineo1-hibrido-2026-09-16.mjs
+test-legenda-grafia-do-roteiro-2026-09-28.mjs
+test-leva-confiabilidade-2026-08-28.mjs
+test-marca-kineo-2026-10-06.mjs
+test-meta95-escrita-2010.mjs
+test-paginas-motor-1610.mjs
+test-ph-kit-2026-09-09.mjs
+test-precos-dois-produtos-2026-10-05.mjs
+test-primeiro-filme-video-2026-09-17.mjs
+test-qualidade-classicos-2026-09-12.mjs
+test-repeticao-free15-1011.mjs
+test-script-preflight.mjs
+test-serie-auto-etapa1-0111.mts
+test-studio-na-moldura-1011.mjs
+test-tomada-do-motor-2511.mjs
+test-trial-watermark.mjs
+test-velocidade-3011.mjs
+test-versao-60s-1310.mjs
+test-vigia-palavras-por-cena-2026-09-11.mjs
+test-zero-cenas-fallback-2026-09-04.mjs
+test-cena-recovery-3010.mjs
+test-fala-no-ensaio-2611.mjs
+test-dryrun-classico-2026-09-12.mjs
+test-h3max-motor-2026-10-13.mjs
+test-filme15-fiel-2610.mjs
+test-idiomas-15-2026-09-17.mjs
+test-duracao-que-nao-existe-2026-08-31.mjs
+test-h3-letreiro-0611.mjs
+test-ads-lista-1510.mjs
+test-filme-15s-sem-h3-0212.mjs
+test-escrita-em-objeto-1112.mjs
+test-filmes-f1f3-publico-2010.mjs
+test-admin-painel-2312.mjs
+test-ads-cena-2110.mjs
+test-ads-cena-segue-2110.mjs
+test-ads-fiel-4-1510.mjs
+test-ads-produto-na-mao-1610.mjs
+test-apresentador-v2-ajuste-1710.mjs
+test-cartoon-semente-2811.mjs
+test-checkout-reminder-two-connections-3011.mjs
+test-citacoes-compradores-2111.mjs
+test-formulario-antigo-fora-2912.mjs
+test-gratis-refaz-cena-0311.mjs
+test-interface-language.mjs
+test-juiz-plano-0111.mts
+test-kineo1-fora-vitrine-2026-09-29.mjs
+test-kling25-variedade-2026-09-28.mjs
+test-legenda-rtl-2710.mjs
+test-meta95-assunto-1910.mjs
+test-motores-saem-0511.mjs
+test-narracao-degrau.mjs
+test-omni-fora-da-oferta-1210.mjs
+test-paginas-lote1-1210.mjs
+test-precos-clipes-kling25-1610.mjs
+test-qualidade-camadas-2910.mjs
+test-remix-paginas-3110.mjs
+test-reserva-vidu-3112.mjs
+test-retomada-sem-rajada-2511.mts
+test-roteiro-15s-frase-inteira-2026-09-29.mjs
+test-rotulo-porta-15s-0212.mjs
+test-saida-regiao-2026-10-07.mjs
+test-studio-film-more-consent-2711.mjs
+test-verbatim-scene-plan.mjs
+test-vigia-ledger-hollywood-2026-09-11.mjs
+test-voz-conferida-2212.mts
+test-vs-rivais-0311.mjs
+test-ancora-legenda-1410.mjs
+test-fatia-16s-sem-h3-0612.mjs
+test-h3-palavras-2026-09-15.mjs
+test-estrela-do-filme-2026-09-29.mjs
+test-desenho-leo-0111.mts
+test-clique-perdido.mjs
+test-ads-mao-juiz-1610.mjs
+test-filmes-f1f3-ajuste-1910.mjs
+test-achados-trem2-0712.mjs
+test-ads-cena-respaldo-2110.mjs
+test-ads-fiel-1510.mjs
+test-ads-fundacao-2026-09-25.mjs
+test-ads-v2-servidor-2026-09-28.mjs
+test-anchors-quadro-em-pe-0612.mjs
+test-citacoes-rotina-1711.mjs
+test-close-real-legenda-1910.mjs
+test-conta-trancada-2212.mjs
+test-desenho-fala-publico-2412.mjs
+test-five-improvements.mjs
+test-h3-turbo-public-page-0711.mjs
+test-juiz-still-2026-10-06.mjs
+test-k4-gratis-20s-1711.mjs
+test-kids-sem-oferta-0411.mjs
+test-legenda-negacao-0911.mjs
+test-llms-commercial-truth.mjs
+test-meta95-personagem-ajuste-2010.mjs
+test-motor-15s-1510.mjs
+test-motores-dia-2026-09-22.mjs
+test-paid-seedance-bridge-2026-09-28.mjs
+test-parceiro-eyebible-2-1410.mjs
+test-ritmo-por-idioma-15s-2026-09-29.mjs
+test-trafego-index-2310.mjs
+test-veo-ancora-916-2026-09-29.mjs
+test-vitrine-filmes-2610.mjs
+test-fal-saldo-alerta-2026-09-28.mjs
+test-filme15-gate-integration-2610.mjs
+test-cartoon-paid-15.mjs
+test-fim-inteiro-1112.mjs
+test-fala-para-cliente-2611.mjs
+test-contador-voz-2026-09-28.mjs
+test-filme15-rosto-2610.mjs
+test-filmes-f1f4-1910.mjs
+test-clipes-2026-09-29.mjs
+test-free-clean-leak.mjs
+test-copia-limpa-no-render-0712.mjs
+test-cena-com-acao-1112.mjs
+test-ads-cena-95-runtime-2110.mjs
+test-ads-estilos-2026-10-09.mjs
+test-ads-fiel-7-1610.mjs
+test-ads-v2-base-2026-09-28.mjs
+test-amostra-anuncio-k4-2910.mjs
+test-citacoes-paginas-2311.mjs
+test-close-real-ajuste-1910.mjs
+test-filme-recibo-motor-1811.mjs
+test-h3-turbo-localized-0811.mjs
+test-juiz-still-1410.mjs
+test-k4-teto-filme-longo-1711.mjs
+test-kineo1-juiz-honesto-2026-09-21.mjs
+test-legenda-milhar-0211.mts
+test-llm-fallback-2026-09-28.mjs
+test-meta95-personagem-2010.mjs
+test-monumento-real-1310.mjs
+test-motores-d1-2026-09-01.mjs
+test-paginas-que-vendem-1210.mjs
+test-parceiro-eyebible-1410.mjs
+test-reserva-com-imagem-2011.mjs
+test-revisor-d-1411.mjs
+test-s25-abre-2026-10-06.mjs
+test-seedance-15s-3x6-2026-09-29.mjs
+test-selo-editorial-residuos-0312.mjs
+test-ugc-ajustes-2010.mjs
+test-visual-contract-2026-09-11.mjs
+test-caixa-nova-1511.mjs
+test-e4-saida-b-cota-seedance-2026-09-29.mjs
+test-ficha-sem-nome-2511.mjs
+test-contrato-classicos-1410.mjs
+test-compra-avulsa-delivery-2410.mjs
+test-bebe-que-fala-2010.mjs
+test-cobertura-15s-2026-09-30.mjs
+test-decisoes-preco-3110.mjs
+test-gancho-1q-2026-10-03.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+test-limite-campanha-3012.mjs
+   ReferenceError: motor# is not defined
+test-cena-negacao-1510.mjs
+   Error: desfaz-repeticao-free#-#: trecho ausente ou repetido em app/api/generate-video-cinematic/route.ts
+test-ads-fiel-2-1510.mjs
+   Error: desfaz-idiomas-formatos-#: fonte divergente lib/textLanguage.ts
+test-reserva-h3-0611.mjs
+   cause: TypeError: Invalid URL
+test-k4-despacho-0211.mts
+   FALHA # caminho grátis (status, transporte, portão da voz do #aba#a#) sem nenhuma mudança
+test-teto-k4-gratis-1111.mjs
+   FAIL C# uma linha, depois da trava e antes do #:#
+test-revisao-e2b-entrada-2026-09-29.mjs
+   Error: desfaz-h#-turbo-#: trecho ausente ou repetido em app/(dashboard)/generate/GenerateClient.tsx
+test-h3-turbo-abre-0511.mjs
+   cause: TypeError: Invalid URL
+test-ads-fiel-3-1510.mjs
+   Error: desfaz-idiomas-formatos-#: fonte divergente lib/textLanguage.ts
+test-painel-banidos-0712.mjs
+   Error: Unmocked import in lib/engineLabel.ts: ./cinematic/nomeMotor#
+test-parede-v1-2026-09-23.mjs
+   Error: unexpected import: ./cinematic/nomeMotor#
+test-gratis-refaz-imagem-0311.mjs
+   Error: desfaz-anchors-#: fonte divergente lib/hollywood/anchors.ts
+test-remix-paginas-3110.mjs
+   FAIL A# o botão abre o cadastro com a ideia e, depois dele, o Studio preenchido (ideia + motor + duração)
+   FAIL A# o filme de origem viaja como utm_content (UUID) + campanha do remix, no cadastro e no Studio
+   FAIL A# id inválido não vira atribuição; motor desconhecido não chuta motor
+   FAIL A# duração: # só no Seedance; #/#/# nos outros; sem duração conhecida, sem ?duration
+   FAIL A# motores: kling# → hollywood (Kling #), seedance#_fallback → seedance (Seedance #)
+   FAIL A# o título é cortado em # caracteres (o teto do prefill)
+   FAIL A# remix_signup só nasce com a campanha do remix E um UUID
+   FAIL A# o destino do Studio atravessa intacto a régua pós-cadastro (destinoDaIdeia) e o redirect do logado
+   FAIL A# rota remix_signup: sessão obrigatória, conta NOVA (janela), filme PUBLICADO, uma vez por conta, antes de gravar
+test-desenho-leo-0111.mts
+   FALHA (fiação) rota: o elenco do desenho é trocado ANTES da política da cena ler o protagonista
+   FALHA (fiação) rota: a trava do desenho é o último toque, depois do elenco/época e antes do dry-run/still/clipe
+
+## AUSENTES
+nenhum
+
+## test-critico-observa-0911.mjs
+  ok  B9 origem sem marca no prompt: ignorada
+  ok  B10 época sem marca no prompt: ignorada
+  ok  B11 letreiro embaralhado: FAIL texto
+  ok  B12 tipo de sujeito errado: FAIL sujeito
+  ok  B13 nota cai com mais defeitos (PASS 90 > 1 defeito 30 > 2 defeitos 20)
+  ok  B14 youbykh: pelúcia fotografada num filme fotorreal é FAIL estilo
+  ok  B15 meio escrito fora do enum ("3D animation", "Photograph") é normalizado
+  ok  B16 booleano escrito como texto ("true"/"false") conta
+  ok  B17 FAIL sem "reason" deixa o motivo vazio (nunca vira exigência inventada)
+  ok  B18 pedido cobre jeans/moletom/tênis "fashionable only after" (gustavoq 1950) e o mascote no lugar do personagem (Krishna/Lucifer)
+  ok  B20 época julgada contra o ANO declarado (1997: jeans/tênis/puffer são da época)
+  ok  B21 "photorealistic render/CGI" num filme fotorreal é foto (PASS); "realistic 3D animation" num filme animado passa
+  ok  B19 resposta híbrida (seen + verdict) segue a leitura de sempre
+  ok  C1 resposta no formato antigo continua lida (FAIL texto)
+  ok  C2 JSON ilegível vira null na leitura observadora
+  ok  C3 enforce: foto em 3D num filme fotorreal é refeita e a nova aprovada segue
+  ok  M1 regra de estilo que ignora o pedido é pega (Mara reprovada)
+  ok  M2 observador ligado também com folha é pego (pedido de sempre some)
+  ok  M3 sem a regra "sem gente" a pessoa passaria (mutante vivo seria PASS)
+  FALHA R1 recibo exato: base + esta entrega = arquivo de hoje
+  ok  R2 recibo recusa edição a mais
+
+33 ok, 1 falha(s)
+Falhas:
+  · R1 recibo exato: base + esta entrega = arquivo de hoje
+
+## test-figura-vestida-3011.mjs
+file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/desfaz-anchors-0612.mjs:75
+  if (hash !== AFTER_SHA) throw Error('desfaz-anchors-0612: fonte divergente ' + FILE)
+                                ^
+
+Error: desfaz-anchors-0612: fonte divergente lib/hollywood/anchors.ts
+    at semAnchors0612 (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/desfaz-anchors-0612.mjs:75:33)
+    at source (file:///home/runner/work/UseKineo/UseKineo/scripts/test-figura-vestida-3011.mjs:40:105)
+    at load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:50:38)
+    at mundo (file:///home/runner/work/UseKineo/UseKineo/scripts/test-figura-vestida-3011.mjs:48:15)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-figura-vestida-3011.mjs:82:11
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
+
+Node.js v24.24.0
+
+## test-estilo-no-texto-0101.mjs
+}
+
+Node.js v24.24.0
+node:internal/errors:986
+  const err = new Error(message);
+              ^
+
+Error: Command failed: /opt/hostedtoolcache/node/24.24.0/x64/bin/node /home/runner/work/UseKineo/UseKineo/scripts/test-estilo-no-texto-0101.mjs juncao,protecao,contraprovas
+    at genericNodeError (node:internal/errors:986:15)
+    at wrappedFn (node:internal/errors:540:14)
+    at checkExecSyncError (node:child_process:1010:11)
+    at execFileSync (node:child_process:1046:15)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-estilo-no-texto-0101.mjs:19:27
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+  status: 1,
+  signal: null,
+  output: [ null, null, null ],
+  pid: 196050,
+  stdout: null,
+  stderr: null
+}
+
+Node.js v24.24.0
+
+## test-ficha-do-bicho-0101.mjs
+}
+
+Node.js v24.24.0
+node:internal/errors:986
+  const err = new Error(message);
+              ^
+
+Error: Command failed: /opt/hostedtoolcache/node/24.24.0/x64/bin/node /home/runner/work/UseKineo/UseKineo/scripts/test-ficha-do-bicho-0101.mjs adultoKids
+    at genericNodeError (node:internal/errors:986:15)
+    at wrappedFn (node:internal/errors:540:14)
+    at checkExecSyncError (node:child_process:1010:11)
+    at execFileSync (node:child_process:1046:15)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-ficha-do-bicho-0101.mjs:16:25
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+  status: 1,
+  signal: null,
+  output: [ null, null, null ],
+  pid: 43939,
+  stdout: null,
+  stderr: null
+}
+
+Node.js v24.24.0
+
+## test-foto-na-espera-2712.mjs
+{ SecaoDoRoteiro } from '@/lib/kling4QuatroPlanos' // ROTEIRO-COLADO-2812\n" +
+    "import { coladoDasCenas2812, espacoDaImagem2812, falaDaCena2812, portaDoColado2812, roteiroColadoLigado2812, ROTEIRO_COLADO_2812_EVENTO, ROTEIRO_COLADO_2812_VERSAO, topicoDoColado2812 } from '@/lib/cinematic/roteiroColado2812' // ROTEIRO-COLADO-2812\n" +
+    "import { parDeAdultos2812, romanceDoPedido2812 } from '@/lib/cinematic/romanceGuard' // ADULTOS-NA-CENA-2812\n" +
+    "import { MARCA_FORA_DA_CENA_2812, MARCA_FORA_DA_CENA_2812_EVENTO, MARCA_FORA_DA_CENA_2812_VERSAO, nomesDeTerceiro2812, semAFraseDoNome2812, textoSemONome2812 } from '@/lib/cinematic/marcaForaDaCena2812' // MARCA-FORA-DA-CENA-2812\n" +
+    "import { abertura2912, pintar2912, semRepetir2912 } from '@/lib/cinematic/doisBichos2912'\n" +
+    "import { comPrazo2812, DUAS_FOTOS_2812_EVENTO, DUAS_FOTOS_2812_VERSAO, duasFotosQuais2812, escolherFoto2812, ESPERA_DA_SEGUNDA_2812_MS, segundaSemente2812, type DuasFotos2812 } from '@/lib/cinematic/duasFotos2812' // DUAS-FOTOS-2812\n" +
+    "import { corpoDoFilmeFeito2712, soNumerosDoEnsaio2712 } from '@/lib/cinematic/pedidoDoFilmeFeito2712' // CENA-REESCRITA-2712\n" +
+    "import { acertarCenas2712, CENA_REESCRITA_2712_EVENTO, cenaReescritaLigada2712, ESPERA_DOS_DOIS_2712_MS, mesmaGente2712, PRAZO_DO_LEITOR_2712_MS, reescreverCenas2712, reprovadasDoCritico2712, semOrdemDeUm2712, type CenaTentada2712, type CenaTrocada2712, type RelatoDoAcerto2712 } from '@/lib/cinematic/cenaReescrita2712' // CENA-REESCRITA-2712\n" +
+    "import { PRAZO_DAS_FOTOS_NA_QUEDA_MS, contaDasFotos2712, fazFotosNaQueda2712, folhaVaiAoMotor2712, marcaDaFoto2712, semMarca2712, temMarca2712, type FotoNaQueda2712, type FotosNaQuedaNoEvento2712 } from '@/lib/cinematic/soAFotoQueVai2712' // SO-A-FOTO-QUE-VAI-2712\n" +
+    "import { fotosNaQuedaDeVerdade2712 } from '@/lib/cinematic/soAFotoQueVaiServer2712' // SO-A-FOTO-QUE-VAI-2712\n" +
+    "import { continuacaoCedoAtiva } from '@/lib/growth/continuacaoRelease2412'\n" +
+    "import { isLikelyBot } from '@/lib/requestIdentity'\n" +
+    "import { loadFilmCompleteQuality, verifiedPaidLaunch } from '@/lib/filmComplete/server'\n" +
+    "import type { FilmQualitySnapshot } from '@/lib/filmComplete/qualityInheritance'\n" +
+    "import { readFilmQualitySnapshot } from '@/lib/filmComplete/qualityInheritance' // KINEO-QUALIDADE-TODOS-MOTORES-2910\n" +
+    "import { KLING4_TRIAL_LIVE, kling4TrialEligible } from '@/lib/kling4TrialPolicy'\n" +
+    "import { KLING4_TRIAL_MAX_SECONDS, KLING4_TRIAL_MAX_SECONDS_ENSAIO, kling4TrialTetoDaFala, kling4TrialClipSeconds, kling4TrialClipCostUsd } from '@/lib/kling4TrialPolicy' // KINEO-K4-GRATIS-20S-1711\n" +
+    'import { submitKling4TrialVideo, orchestrateKling4Trial, buildKling4TrialInput, kling4TrialSceneDurations, kling4TrialClipTota'... 1295758 more characters,
+  expected: /path_kind: 'classico', \.\.\.rc, refaz_com_ficha: refazComFicha2712\(idx\) \}/,
+  operator: 'match',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-juiz-refaz-2810.mjs
+2612: módulo puro */ if (id === '@/lib/hollywood/realPeople') return mods['@/lib/hollywood/router'] ?? roda(rd('lib/hollywood/realPeople.ts')); if (id === '@/lib/cinematic/pessoasDaNarracao') return roda(rd('lib/cinematic/pessoasDaNarracao.ts')); if (id === '@/lib/cinematic/citadoNaoAge') return roda(rd('lib/cinematic/citadoNaoAge.ts')); /* KINEO-CITADO-NAO-AGE-0311 */ if (id === '@/lib/cinematic/estiloBlocos2412') return roda(rd('lib/cinematic/estiloBlocos2412.ts')); /* KINEO-ESTILO-BLOCOS-2412 */ if (id === '@/lib/leiturasDeJaneiro2612') return { modeloDaLeitura2612: (_q, deHoje) => deHoje, pedidoDaLeitura2612: (_q, corpo) => corpo, PRECO_DE_JANEIRO_2612: {} }; /* LEITURAS-DE-JANEIRO-2612 — chave desligada: o modelo e o pedido de hoje */ if (id === '@/lib/cinematic/fichaFielChave2612') return roda(rd('lib/cinematic/fichaFielChave2612.ts')); /* KINEO-FICHA-FIEL-2612 — a chave */ throw new Error(`import inesperado ${id}`) }, console, process: { env: { OPENAI_API_KEY: 'k' } }, Intl, Date, setTimeout, clearTimeout, AbortController, JSON, Math, Promise, Error, Number, String, Array, Object, Set, Map, RegExp, ...escopo }) // KINEO-QUALIDADE-TODOS-MOTORES-2910 — sanitizador puro; asserções e mutantes continuam iguais.
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            
+
+Error: import inesperado ../mapaDoCenario0201
+    at require (file:///home/runner/work/UseKineo/UseKineo/scripts/test-juiz-refaz-2810.mjs:32:1287)
+    at evalmachine.<anonymous>:67:29
+    at Script.runInContext (node:vm:150:12)
+    at Script.runInNewContext (node:vm:155:17)
+    at Object.runInNewContext (node:vm:311:38)
+    at roda (file:///home/runner/work/UseKineo/UseKineo/scripts/test-juiz-refaz-2810.mjs:32:6)
+    at biblioteca (file:///home/runner/work/UseKineo/UseKineo/scripts/test-juiz-refaz-2810.mjs:42:19)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-juiz-refaz-2810.mjs:45:11
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+
+Node.js v24.24.0
+
+## test-dialogo-vira-fala-2412.mjs
+PASS padeira na rota inteira, quatro falas, um envio e nenhum estorno
+
+<anonymous_script>:534
+        const cheio = gratis3012 ? await conferirGrupo(false) : null;
+                      ^
+
+ReferenceError: gratis3012 is not defined
+    at eval (eval at executa (file:///home/runner/work/UseKineo/UseKineo/scripts/test-dialogo-vira-fala-2412.mjs:130:21), <anonymous>:534:23)
+    at eval (eval at executa (file:///home/runner/work/UseKineo/UseKineo/scripts/test-dialogo-vira-fala-2412.mjs:130:21), <anonymous>:612:3)
+    at executa (file:///home/runner/work/UseKineo/UseKineo/scripts/test-dialogo-vira-fala-2412.mjs:130:60)
+    at suite (file:///home/runner/work/UseKineo/UseKineo/scripts/test-dialogo-vira-fala-2412.mjs:162:21)
+    at async file:///home/runner/work/UseKineo/UseKineo/scripts/test-dialogo-vira-fala-2412.mjs:218:1
+
+Node.js v24.24.0
+
+## test-trava-k4-gratis-1111.mjs
+  ok  B4 56ed2e3e, 1ª conta (Gmail limpo): passa — N=1 deixa a 1ª do aparelho
+  ok  B5 o lead real do Brasil (Gmail com ponto, sem "+", digital própria, caixa nova): CONTINUA no Kling 4
+  ok  B6 a caixa que já ganhou um Kling 4 voltando com "+": gmail_repetido
+  ok  B7 a mesma caixa com pontos e googlemail: gmail_repetido
+  ok  C1 conta da casa passa direto (sem leitura, sem evento)
+  ok  C2 'off': passa sem ler nada (a regra de antes)
+  ok  C3 conta sem digital gravada passa (sem sinal = conceder)
+  ok  C4 banco fora do ar: sem_prova (motor barato, o filme grátis sai)
+  ok  C5 UM evento de servidor por desvio, com motivos e versão
+  FAIL D1 a trava roda DEPOIS da candidatura e ANTES do 9:16, dentro do bloco que exige conta não paga
+  ok  D2 uma chamada só e o import
+  ok  E1 o evento está em SERVER_ONLY_EVENTS
+  ok  mutante "nasce desligada" é pego
+  ok  mutante ""+" liberado" é pego
+  ok  mutante "relay liberado" é pego
+  ok  mutante "digital N=2" é pego
+  ok  mutante "gmail sem tirar pontos" é pego
+  ok  mutante "googlemail diferente" é pego
+  ok  mutante "sem prova vira Kling 4" é pego
+  ok  mutante "casa desviada" é pego
+  ok  mutante "desvio sem evento" é pego
+  ok  mutante "digital conta quem veio depois" é pego
+  ok  mutante "rota sem a trava" é pego
+
+32 ok · 1 falha(s)
+
+## test-ficha-so-onde-cita-3011.mjs
+FAIL
+F8 o passe das cenas precisa vir antes do dry-run e do still
+
+## test-cena-do-roteirista-3112.mjs
+}
+
+Node.js v24.24.0
+node:internal/errors:986
+  const err = new Error(message);
+              ^
+
+Error: Command failed: /opt/hostedtoolcache/node/24.24.0/x64/bin/node /home/runner/work/UseKineo/UseKineo/scripts/test-cena-do-roteirista-3112.mjs --lote=casa
+    at genericNodeError (node:internal/errors:986:15)
+    at wrappedFn (node:internal/errors:540:14)
+    at checkExecSyncError (node:child_process:1010:11)
+    at execFileSync (node:child_process:1046:15)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-cena-do-roteirista-3112.mjs:18:5
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+  status: 1,
+  signal: null,
+  output: [ null, null, null ],
+  pid: 35808,
+  stdout: null,
+  stderr: null
+}
+
+Node.js v24.24.0
+
+## test-ficha-sem-contradicao-2412.mjs
+VERMELHO ficha-sem-contradicao-2412: 39 ok, 1 falha(s)
+
+  FALHOU: a primeira roda antes do retrato assinado
