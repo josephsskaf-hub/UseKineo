@@ -34,7 +34,13 @@ async function finish(db: SupabaseClient, run: Run, state: 'ready' | 'failed' | 
 type Deliver = (owner: string, render: string) => Promise<void>
 async function reconcile(db: SupabaseClient, run: Run, deliver?: Deliver): Promise<boolean> {
   const { generation, owner_id: owner } = run
-  const stale = Date.now() - Date.parse(run.started) > 60 * 60_000
+  const age = Date.now() - Date.parse(run.started)
+  if (age > 3 * 60 * 60_000) {
+    if (!await finish(db, run, 'failed')) return false
+    await record(db, owner, run.original, 'stuck', { generation_id: generation, state: run.state })
+    return true
+  }
+  const stale = age > 60 * 60_000
   if (!stale && run.state === 'writing') return false
   const identity = { db, secret: process.env.SUPABASE_SERVICE_ROLE_KEY!, userId: owner, generationId: generation }
   const birth = await loadVerifiedCinematicClaim(identity)
@@ -53,7 +59,7 @@ async function reconcile(db: SupabaseClient, run: Run, deliver?: Deliver): Promi
     if (stale && claim?.status !== 'released') {
       // Missing local delivery is not proof that a submitted render died.
       const { pollCreatomateRender } = await import('@/lib/compose')
-      const state = await pollCreatomateRender(render).catch(e => e?.status === 404 ? { status:'missing' } : null)
+      const state = await pollCreatomateRender(render).catch(e => [404, 410].includes(e?.status) ? { status:'missing' } : null)
       if (state?.status === 'succeeded' && deliver && claim?.status === 'settled' && claim.response?.take2_0201 === true) {
         const proof = await loadSettledCinematicClaimForRender({ db, secret: identity.secret, userId: owner, renderId: render })
         if (proof.ok && proof.claim?.generationId === generation) {
@@ -140,7 +146,7 @@ export async function take(db: SupabaseClient, owner: string, video: string, edi
   const film = { active: true, plan: sub.plan, owner: v.user_id, viewer: owner, now, ready,
     extended: !!extension, completed: v.status === 'completed' && !!v.video_url, quarantined: v.published_via === 'quarantine',
     gift: !!gift.data?.length, generation: gen, debit: debit.amount, refunded: debit.refunded_at != null,
-    free: r.freeTrial === true || !!r.kling4_trial || r.take2_0201 === true || claim.creditCost <= 0, used: false, count: used.length, seconds }
+    free: r.freeTrial === true || !!r.kling4_trial || r.take2_0201 === true || claim.creditCost <= 0, used: false, count: used.length, seconds, hd1080: !!r.hd_1080_sobretaxa_cr }
   if (!eligibleFilm(film)) return hidden
   if (!canRemake(film)) return { state: 'limit', ...quota }
   const info = { ...quota, until }
@@ -149,7 +155,7 @@ export async function take(db: SupabaseClient, owner: string, video: string, edi
 
   const generation = 'take2-' + randomUUID()
   const { data: state, error: refused } = await db.rpc('reserve_take2_0201', { p_owner: owner, p_video: video, p_generation: generation,
-    p_debit: ref, p_cents: reserveCents(seconds), p_daily: DAILY_CENTS })
+    p_debit: ref, p_cents: reserveCents(seconds, film.hd1080), p_daily: DAILY_CENTS })
   if (refused) throw new Error('reservation')
   if (state !== 'writing') {
     await record(db, owner, video, 'refused', { reason: state })
@@ -191,7 +197,7 @@ export async function take(db: SupabaseClient, owner: string, video: string, edi
     }
     const renderer = await import('@/app/api/generate-video-cinematic/route')
     const req = request('generate-video-cinematic',{ generationId: generation, prompt, original_idea: idea, script_mode: 'verbatim',
-      language, duration: seconds, allow_shorter_duration: false, engine, hd_1080: !!r.hd_1080_sobretaxa_cr, look: target === 'The style' ? undefined : settings?.look,
+      language, duration: seconds, allow_shorter_duration: false, engine, hd_1080: film.hd1080, look: target === 'The style' ? undefined : settings?.look,
       look_source: 'create_film', voice_mode: settings?.voiceMode,
       aspect: settings?.aspect ?? (stored.ok && Number(stored.source.width) > Number(stored.source.height) ? '16:9' : '9:16') })
     const lock = await db.from(table).update({ state: 'filming' }).eq('generation',generation).eq('state','writing').select('generation').single()

@@ -14,9 +14,10 @@ export function changeText(raw: unknown) {
   return categories.some(category => change === category + ':') ? '' : change
 }
 
-// Reserve a full production envelope, including finishing and retries.
-export function reserveCents(seconds: number) {
-  return Number.isInteger(seconds) && seconds > 0 ? 120 + 18 * seconds : Infinity
+const COST_CENTS: Readonly<Record<number, number>> = { 15: 150, 30: 350, 35: 350, 45: 450, 60: 600, 90: 900 }
+export function reserveCents(seconds: number, hd1080 = false) {
+  const base = COST_CENTS[seconds] ?? Infinity
+  return hd1080 ? base * 1.5 : base
 }
 
 export const WINDOW = 30 * DAY
@@ -32,7 +33,7 @@ export function slots(starts: number[], total: number, now: number) {
 type Film = {
   active: boolean; plan: string; owner: string; viewer: string; completed: boolean; ready: number; now: number
   extended: boolean; gift: boolean; quarantined: boolean; generation: string; debit: number; refunded: boolean
-  free: boolean; used: boolean; count: number; seconds: number
+  free: boolean; used: boolean; count: number; seconds: number; hd1080?: boolean
 }
 export function canRemake(a: Film) {
   return a.count < MONTHLY[a.plan] && eligibleFilm(a)
@@ -42,7 +43,7 @@ export function eligibleFilm(a: Film) {
   return a.active && !!MONTHLY[a.plan] && a.owner === a.viewer && a.completed &&
     age >= 0 && age <= DAY * (a.extended ? 2 : 1) && !a.free && !a.gift && !a.quarantined &&
     !!a.generation && !/^(take2-|serie-season-)/.test(a.generation) && a.debit > 0 && !a.refunded && !a.used &&
-    reserveCents(a.seconds) <= DAILY_CENTS
+    reserveCents(a.seconds, a.hd1080) <= DAILY_CENTS
 }
 
 export function rewrite(a: { idea: string; script: string; scene: string; change: string; language: string; seconds: number }) {

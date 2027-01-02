@@ -45,12 +45,19 @@ function verify(m) {
   assert.equal(m.changeText('x'.repeat(301)),'')
   assert.equal(m.changeText('🌙'.repeat(300)),'🌙'.repeat(300))
   assert(!m.take2Enabled(true,'off') && !m.take2Enabled(false) && m.take2Enabled(true) && m.take2Enabled(false,'public'))
-  assert.deepEqual([15,30,45,60].map(m.reserveCents),[390,660,930,1200])
+  for (const [seconds,normal,hd] of [[15,150,225],[30,350,525],[35,350,525],[45,450,675],[60,600,900],[90,900,1350]]) {
+    assert.equal(m.reserveCents(seconds),normal)
+    assert.equal(m.reserveCents(seconds,true),hd)
+    assert(m.canRemake({...original,seconds}))
+    assert.equal(m.canRemake({...original,seconds,hd1080:true}),hd<=1200)
+  }
+  assert(!m.canRemake({...original,seconds:16}))
 }
 verify(policy)
 for(const [from,to] of [['1200','1201'],['starter: 1','starter: 2'],['!a.free','true'],['!a.gift','true'],['!a.used','true'],
   ['a.debit >','a.debit >='],['!a.refunded','true'],['a.owner ===','a.owner !=='],['!a.quarantined','true'],
-  ['take2-|serie-season-','missing-'],['a.count <','a.count <='],['a.active &&',''],['18 * seconds','1 * seconds'],['? 2 : 1','? 3 : 1']]) {
+  ['take2-|serie-season-','missing-'],['a.count <','a.count <='],['a.active &&',''],['base * 1.5','base'],['a.seconds, a.hd1080','a.seconds'],
+  ...[15,30,35,45,60,90].map(s=>[s+': ',s+': 1']),['? 2 : 1','? 3 : 1']]) {
   const changed = load(code.replace(from,to))
   assert.throws(()=>verify(changed),undefined,from)
 }
@@ -168,13 +175,16 @@ function fixture(rail='stripe',plan='starter',src=server) {
   }
   const mod=load(src,{
     '@/lib/payments/paypal':{fetchPaypalResource:async path=>({id:'sub',status:test.paypal})},
-    '@/lib/compose':{pollCreatomateRender:async()=>({status:test.render??'failed'})},
+    '@/lib/compose':{pollCreatomateRender:async()=>{
+      if(test.http) throw Object.assign(new Error(changes),{status:test.http})
+      return {status:test.render??'failed'}
+    }},
     'next/server':{NextRequest:Request}, './take2':policy,'./take2Dispatch':grant,
     '@/app/api/admin/_shared/mrr':{planBase:p=>p}, './core':{verifyFilmSource:()=>({ok:true,source:{width:9,height:16}})},
     '@/lib/cinematic/ideiaDoEscritor1311':{recuperarIdeiaDoEscritor:async()=>null},
-    '@/lib/cinematic/claim':{cinematicClaimId:()=> 'birth',releaseCinematicClaim:async()=>{test.closed=true;return {ok:true}},loadVerifiedCinematicClaim:async()=>({ok:true,claim:test.missing?null:{response:{take2_0201:true},status:test.released?'released':test.unsettled?'done':'settled'}}),
+    '@/lib/cinematic/claim':{cinematicClaimId:()=> 'birth',releaseCinematicClaim:async()=>{test.closed=true;return {ok:true}},loadVerifiedCinematicClaim:async()=>test.broken ? Promise.reject(new Error(changes)) : ({ok:true,claim:test.missing?null:{response:{take2_0201:true},status:test.released?'released':test.unsettled?'done':'settled'}}),
       loadSettledCinematicClaimForRender:async({renderId})=>({ok:true, claim:{status:'settled',creditCost:5,generationId:renderId==='new'?'take2-abc':'original',engine:'seedance',quality:'cinematic_ai',
-       response:{prompt:'A blue sky',scene_prompts:['The moon rises'],voiceover_script:'It is night.',duration:test.seconds,language:'en',narration_voice:'same'}}})},
+       response:{prompt:'A blue sky',scene_prompts:['The moon rises'],voiceover_script:'It is night.',duration:test.seconds,hd_1080_sobretaxa_cr:test.hd?1:undefined,language:'en',narration_voice:'same'}}})},
     '@/lib/composeClaim':{COMPOSE_CLAIM_EVENT:'compose',composeClaimId:()=> 'compose'},
     '@/lib/filmComplete/server':{qualityFromStoredBirth:()=>({})}, '@/lib/filmComplete/qualityInheritance':{filmQualityWriterDirection:()=>''},
     '@/lib/library/episodeLookServer':{settingsFromDelivery:()=>({})},
@@ -250,6 +260,40 @@ for (const state of ['writing','filming']) for(const [input,expected] of [
   await q.cron()
   assert.equal(q.runs[0].state,expected)
 }
+async function deadlines(src) {
+  const clock=Date.now
+  try {
+    Date.now=()=>instant
+    for (const state of ['writing','filming']) {
+      for (const http of [404,410,503]) {
+        const q=fixture('stripe','starter',src)
+        q.http=http
+        q.runs.push({original:'v',owner_id:'a',generation:'take2-abc',state,started:new Date(instant-61*60000).toISOString()})
+        await q.cron()
+        assert.equal(q.runs[0].state,http===503?state:'failed')
+        assert.equal(q.events.some(e=>e.name==='take2_stuck'),false)
+      }
+      const q=fixture('stripe','starter',src)
+      q.render='rendering'
+      q.runs.push({original:'v',owner_id:'a',generation:'take2-abc',state,started:new Date(instant-3*3600000).toISOString()})
+      await q.cron()
+      assert.equal(q.runs[0].state,state)
+      q.broken=true
+      q.runs[0].started=new Date(instant-3*3600000-1).toISOString()
+      await Promise.all([q.cron(),q.cron()])
+      await q.cron()
+      assert.equal(q.runs[0].state,'failed')
+      assert(q.runs[0].finished)
+      assert.equal(q.events.filter(e=>e.name==='take2_failed').length,1)
+      assert.deepEqual(q.events.filter(e=>e.name==='take2_stuck').map(e=>e.metadata),
+        [{video_id:'v',generation_id:'take2-abc',state}])
+    }
+  } finally { Date.now=clock }
+}
+await deadlines(server)
+for(const [from,to] of [['[404, 410]','[404]'],['[404, 410]','[410]'],['age > 3','age >= 3'],['age > 3','age > 4'],["'stuck'","'other'"]])
+  await assert.rejects(deadlines(server.replace(from,to)),assert.AssertionError)
+assert(read('app/api/events/route.ts').includes("'take2_stuck'"))
 const monthly=fixture('stripe','starter')
 await Promise.all([monthly.ask('one'),monthly.ask('two')])
 assert.equal(monthly.films.length,1)
@@ -289,10 +333,21 @@ assert.equal(long.bodies[0].targetSeconds,45)
 assert.equal(long.films[0].duration,45)
 const c=fixture('apple','business')
 c.seconds=60
-await Promise.all([c.ask(),c.ask('another')])
-assert.equal(c.films.length,1)
+await Promise.all([c.ask(),c.ask('another'),c.ask('third')])
+assert.equal(c.films.length,2)
 assert.equal(c.spent,1200)
 assert.equal((await c.read(c.runs.find(r=>r.state==='extended').original)).state,'full')
+async function hdCost(src) {
+  const q=fixture('apple','business',src)
+  q.seconds=35
+  q.hd=true
+  await q.ask()
+  assert.equal(q.spent,525)
+  assert.equal(q.films[0].hd_1080,true)
+}
+await hdCost(server)
+await assert.rejects(hdCost(server.replace('reserveCents(seconds, film.hd1080)','reserveCents(seconds)')),assert.AssertionError)
+console.log('OK orphan deadlines, 404/410, stuck event, cost and HD mutations')
 console.log('OK simulated reservation race, writer, refusal, release, reload, completion, daily cap')
 
 // Run the script route with isolated model, account, moderation and event sinks.
