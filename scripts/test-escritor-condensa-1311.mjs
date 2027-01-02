@@ -41,7 +41,11 @@ function bateria(lib, rota) {
     const curto = L.temaCondensado({ topic: 'um [segredo] curto', seconds: 15 })
     if (!/^Condense this whole story into a 15-second film — /.test(curto) || /\[segredo\]/.test(curto) || !/\n\[um segredo curto\]$/.test(curto)) throw new Error('curto: ' + curto)
   })
-  const r = rota.replace(/\/\/[^\n]*/g, '')
+  // O veto da disputa com violência tem um 422 próprio antes das tentativas de recuperação.
+  const codigo = rota.replace(/\/\/[^\n]*/g, '')
+  const inicio = codigo.indexOf('if (recusado3112 || looksLikeModelRefusal(script)) {')
+  const fim = codigo.indexOf('script = historiaAceita', inicio)
+  const r = inicio >= 0 && fim > inicio ? codigo.slice(inicio, fim) : ''
   const ini = r.indexOf('if (historiaAceita === null && tentaCondensar(')
   const recusa = r.indexOf("reason: 'model_refused_topic'")
   const bloco = ini >= 0 ? r.slice(ini, recusa) : ''
@@ -71,6 +75,8 @@ const mutantes = [
   ['tenta com conteúdo barrado', lib.replace('return !a.conteudoBarrado && a.filmeCurto', 'return a.filmeCurto'), rota],
   ['tenta fora do filme curto', lib.replace('!a.conteudoBarrado && a.filmeCurto &&', '!a.conteudoBarrado &&'), rota],
   ['sem checar o tempo', lib.replace('return resta >= PRAZO_MINIMO_MS ?', 'return true ?'), rota],
+  ['rota recusa antes de condensar', lib, rota.replace('if (historiaAceita === null && tentaCondensar(', "return await recusar(422, { reason: 'model_refused_topic' });\n      if (historiaAceita === null && tentaCondensar(")],
+  ['rota dispensa a moderação ausente', lib, rota.replace('const aprovado = moderacaoAprovou ?? (await conferirConteudo()).ok', 'const aprovado = moderacaoAprovou ?? true')],
   ['rota sem a trava da moderação', lib, rota.replace("          if (!aprovado) {\n            await rastroCondensa('skipped'", "          if (false) {\n            await rastroCondensa('skipped'")],
   ['rota aceita recusa como roteiro', lib, rota.replace('if (texto && !looksLikeModelRefusal(texto)) historiaAceita = texto', 'if (texto) historiaAceita = texto')],
 ]
