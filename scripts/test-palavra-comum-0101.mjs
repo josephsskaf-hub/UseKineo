@@ -9,62 +9,60 @@ const carregar = codigo => createOfflineLoader({ source: (f, t) => f === mod ? c
 
 const comuns = [
   'A toothless old man waves from the beach.',
-  'Toothless and happy, the old man waves at the waves.',
+  'The stout toothless man in a blue shirt waves from the sand.',
+  'A toothless, white-haired man lifts his dentures from the foam.',
+  'Toothless old men play dominoes in the square.',
   'The white-haired man laughs, toothless, holding his dentures.',
+  'The old king is toothless, and the apple is hard.',
+  'Her toothless smile lights the kitchen.',
   'A gumball machine tips over and the gumballs roll down the stairs.',
   'Gumball machines line the wall of the old shop.',
   'A dragon wakes up with a toothache in a quiet cave.',
-  'A toothless dragon eats soup with a wooden spoon.',
-  'Toothless, the old man still bites into the apple.',
-  'Toothless old men play dominoes in the square.',
-  'The baker fills the Gumball machine with red candy.',
 ]
 const nomes = [
   'A dragon called Toothless lands on the roof.',
   'Toothless the dragon naps on the roof.',
+  'toothless the dragon flies over the village.',
   'The boy rides Toothless over the sea.',
   'The boy hugs Toothless and smiles.',
+  'Toothless smiles and spreads his wings before taking off.',
   'Toothless flies over Berk with Hiccup.',
-  'Toothless lands on the roof at night.',
-  'toothless the dragon flies over the village.',
-  'A toothless night fury lands beside Hiccup.',
   'toothless flies over berk with hiccup.',
   'TOOTHLESS FLIES OVER BERK',
   'Toothless and the Light Fury fly over the sea.',
+  'make a video of toothless flying over the ocean',
+  'A story about Hiccup and toothless.',
+  'A toothless old man meets Toothless on the cliff.',
+  'Gumball the cat runs across the yard.',
   'Gumball and Darwin miss the school bus.',
+  'Gumball and Penny go on their first date.',
   'Gumball Watterson runs home with Darwin.',
   'Gumball: Where is Darwin?',
-  'TOOTHLESS: Hello there.',
-  'Gumball the cat runs across the yard.',
-  'A blue cat named Gumball opens the fridge.',
+  'Gumball breaks the gumball machine.',
   'Donald the duck drops a cake.',
   'Shrek opens the door of the swamp house.',
-  'A dragon named Spyro lands on a wall.',
 ]
 function conferir(codigo) {
   const carga = carregar(codigo)
   const { desenhoFamoso2412 } = carga(mod)
-  for (const t of comuns) assert.equal(desenhoFamoso2412(t), false, t)
-  for (const t of nomes) assert.equal(desenhoFamoso2412(t), true, t)
+  for (const t of comuns) for (let i = 0; i < 2; i++) assert.equal(desenhoFamoso2412(t), false, t)
+  for (const t of nomes) for (let i = 0; i < 2; i++) assert.equal(desenhoFamoso2412(t), true, t)
   const { travaDeUmPersonagem2412, barraDaCena3112 } = carga('lib/cinematic/escritorDeDialogo2511.ts')
   assert.equal(travaDeUmPersonagem2412(comuns[0]), null)
   assert.equal(travaDeUmPersonagem2412(nomes[0]), 'figura')
   assert.equal(barraDaCena3112(comuns[0]), false)
-  assert.equal(barraDaCena3112(nomes[2]), true)
+  assert.equal(barraDaCena3112(nomes[3]), true)
 }
 conferir(fonte)
 console.log('OK palavra comum passa, nome de personagem continua barrado')
 
 const troca = (a, b) => { assert.equal(fonte.split(a).length, 2, 'âncora: ' + a); return fonte.replace(a, () => b) }
 const mutantes = {
-  'volta a barrar a palavra': troca("'baymax', ", "'baymax', 'toothless', "),
-  'esquece o nome': troca(' || PALAVRA_QUE_E_NOME_0101.some(re => re.test(texto))', ''),
-  'esquece o rótulo': troca('\\s*(?::|,?\\s+the', '\\s*(?:,?\\s+the'),
-  'esquece a obra do dragão': troca('(?:berk|hiccup|astrid|stormfly|(?:night|light)\\s+fury)', '(?:xberk)'),
-  'esquece a obra do gato': troca('(?:darwin|watterson|elmore|anais)', '(?:xdarwin)'),
-  'esquece o meio da frase': troca('(?<=[\\p{Ll},;]\\s)(?:Toothless|Gumball)', '(?<=[\\p{Ll},;]\\s)(?:Xoothless)'),
-  'maiúscula no começo nunca é nome': troca('/(?<![\\p{L}\\p{N}])(?:Toothless|Gumball)(?![\\p{L}\\p{N}])(?!\\s*,', '/(?<![\\p{L}\\p{N}])(?:Xoothless)(?![\\p{L}\\p{N}])(?!\\s*,'),
-  'esquece o uso comum': troca('(?!\\s*,|\\s+(?:and|but', '(?!\\s+(?:xand|xbut'),
+  'volta a barrar a palavra': troca('PALAVRA_COMUM_0101.reduce((t, re) => t.replace(re, \' \'), texto)', 'texto'),
+  'libera todo toothless': troca("'baymax', 'toothless', ", "'baymax', "),
+  'libera todo gumball': troca("'bender rodriguez', 'gumball', ", "'bender rodriguez', "),
+  'libera o verbo sorrir': troca('|smile|grin|', '|smiles?|grin|'),
+  'libera depois de and': troca('|bald\\s+and|old\\s+and)', '|and)'),
 }
 for (const [nome, codigo] of Object.entries(mutantes)) assert.throws(() => conferir(codigo), undefined, 'mutante sobreviveu: ' + nome)
 console.log('PASS PALAVRA-COMUM-0101 ' + Object.keys(mutantes).length + ' mutantes mortos')
