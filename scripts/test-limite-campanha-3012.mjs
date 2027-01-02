@@ -97,11 +97,12 @@ function dispatch(s) {
     slice(s, 'const confirmCinematicRefund =', 'const audioNoClique ='),
     slice(s, 'const releaseBirthClaim =', 'releaseActiveBirthClaim = releaseBirthClaim'),
     'let kling4Trial = null',
+    slice(s, 'const inicioComAbertura0201 =', '// ═══ KINEO-BANCO-PROVA-2710'),
     slice(s, 'if (kling4TrialCandidate && scenes.length === 3', '// KINEO-ASSINANTE-SEM-H3-0712 [ASSINANTE-SEM-H3-TERCEIRO-DEGRAU-0712]'),
     'return kling4Trial',
   ].join('\n')
   let exec
-  return async ({ pais = 'BR', filled = true, code = 'ok', nova = false, spoken = false, house = false, paid = false, porta = false, robo = false, failure = '', race = false, refund = true, vidu = false, excesso = 0, fotos = false, local = false } = {}) => {
+  return async ({ pais = 'BR', filled = true, code = 'ok', nova = false, spoken = false, house = false, paid = false, porta = false, robo = false, failure = '', race = false, refund = true, vidu = false, excesso = 0, fotos = false, local = false, abertura = null } = {}) => {
     const requests = [], events = [], filters = [], state = {}, refunds = [], releases = []
     let reads = 0, posts = 0
     const custos = []
@@ -147,8 +148,11 @@ function dispatch(s) {
     const deps = {
       body: { prompt: 'My script', original_idea: 'My idea' }, ...logic, ...budget, ...retry, ...country, orchestrateKling4Trial, cinematicAdmin: db, cost: 1, billingReference: 'cinematic-test',
       vidu3112: { ativo: vidu }, generationId: 'film-3012', user: { id }, req: { headers: { get: () => pais } },
-      custoImagens3112: fotos ? {flux:4,nano:0} : null, personagemRelatoFinal: fotos,
-      registrarFotos3112: async ({generationId}, etapa, flux, nano) => {
+      conta0201: abertura ?? {flux:0,qwen:0},
+      custoImagens3112: fotos ? {flux:4,nano:abertura?1:0} : null, personagemRelatoFinal: fotos,
+      registrarFotos3112: abertura ? createOfflineLoader({mocks:{'@/lib/serverEvents':{writeServerEvent:async e=>{
+        custos.push({session_id:e.sessionId,metadata:{...e.metadata},reserva:requests.length})
+      }}}})('lib/cinematic/custoFotos3112.ts').registrarFotos3112 : async ({generationId}, etapa, flux, nano) => {
         custos.push({ session_id:generationId, metadata:{ etapa, fotos_milliusd:15*flux+150*nano }, reserva:requests.length })
       },
       activeBirthClaim: { debitConfirmed: true, billingReference: 'cinematic-test' },
@@ -191,6 +195,20 @@ async function fotosNoTeto(s) {
   }
 }
 await fotosNoTeto(source)
+async function aberturaNoTeto(s) {
+  const run=dispatch(s)
+  // Quatro fotos comuns, uma com ficha, um Qwen e um FLUX de abertura.
+  for(const excesso of [-247,-246]){
+    const r=await run({fotos:true,vidu:true,filled:false,excesso,abertura:{qwen:1,flux:1}})
+    assert.deepEqual(r.custos,[{session_id:'film-3012',metadata:{etapa:'inicio',flux:5,nano:1,qwen:1,fotos_milliusd:247},reserva:0}])
+    assert.equal(r.posts,excesso===-247?1:0)
+  }
+}
+await aberturaNoTeto(source)
+for(const [de,para] of [
+  ['custoImagens3112?.flux ?? 0, custoImagens3112?.nano ?? 0, conta0201','0, 0, conta0201'],
+  ["!(typeof inicioComAbertura0201 !== 'undefined' && inicioComAbertura0201)",'true'],
+]) await assert.rejects(()=>aberturaNoTeto(change(source,de,para)),assert.AssertionError)
 for (const [de,para] of [
   ["jaReservou && typeof registrarFotos3112","!jaReservou && typeof registrarFotos3112"],
   ["tetoGeral3112 ? 'geral' : 'outros'","false ? 'geral' : 'outros'"],

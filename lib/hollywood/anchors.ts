@@ -25,6 +25,7 @@
 // v2.4 text-to-video path — anchors can never kill a render.
 import { fal } from '@fal-ai/client'
 import { FalQueueSubmitError, submitFalQueueOnce } from '@/lib/falQueue'
+import { dentroDoPrazo0201 } from '@/lib/mapaDoCenario0201'
 import { aspectSpec } from '@/lib/aspect'
 
 // KINEO-ANCHOR-DEV-2026-08-16 — schnell (tier rapido/barato) era a causa do
@@ -88,6 +89,8 @@ async function generateAnchorImage(
   // (the Hollywood anchors keep the original 35s window by default).
   pollWindowMs: number = 35_000,
   aspect?: string | null,
+  qwen?: { signal: AbortSignal; aceito: () => void },
+  fluxAceito?: () => void,
 ): Promise<string | null> {
   const input: Record<string, unknown> = {
     prompt,
@@ -97,10 +100,16 @@ async function generateAnchorImage(
     enable_safety_checker: true,
     ...(typeof seed === 'number' ? { seed } : {}),
   }
-  const model: string = ANCHOR_IMAGE_MODEL
+  if (qwen) {
+    delete input.num_inference_steps
+    input.enable_prompt_expansion = false
+  }
+  const model: string = qwen ? 'alibaba/qwen-image-3.5/text-to-image' : ANCHOR_IMAGE_MODEL
   let requestId: string
   try {
-    requestId = await submitFalQueueOnce(model, input)
+    requestId = qwen ? await submitFalQueueOnce(model, input, undefined, qwen.signal) : await submitFalQueueOnce(model, input)
+    if (qwen) qwen.aceito()
+    else fluxAceito?.()
   } catch (err) {
     console.error(
       '[hollywood-anchors] single queue submit failed:',
@@ -117,14 +126,19 @@ async function generateAnchorImage(
   // débito e ANTES de qualquer estorno — cobrança presa. Erro de auth/permissão
   // (401/403/Forbidden) não é transitório: 3 seguidos = fatal, fail-open t2v.
   let authFails = 0
-  while (Date.now() < deadline) {
+  while (Date.now() < deadline && !qwen?.signal.aborted) {
     try {
       const statusResult = await fal.queue.status(model, { requestId })
       const status = (statusResult as { status?: string }).status
+      if (qwen?.signal.aborted) return null
       if (status === 'COMPLETED') {
         const result = await fal.queue.result(model, { requestId }) as {
           data?: { images?: Array<{ url?: string }> }
           images?: Array<{ url?: string }>
+        }
+        if (qwen) {
+          const saida = (result?.data ?? result) as { has_nsfw_concepts?: boolean[] }
+          if (saida?.has_nsfw_concepts?.includes(true)) return null
         }
         const url = result?.data?.images?.[0]?.url ?? result?.images?.[0]?.url ?? null
         if (url) return url
@@ -271,7 +285,19 @@ export function cinematicSceneStillPrompt(args: { scenePrompt: string; styleSuff
   ) // KINEO-ROMANCE-ADULTO-2026-10-13
   return ajustarStill0612(bruto, cena)
 } // KINEO-ROMANCE-ADULTO-2026-10-13
+export async function fotoQwen0201(args: Parameters<typeof generateCinematicSceneStill>[0], aceito: () => void) {
+  const key = process.env.FAL_KEY
+  if (!key) return null
+  const prompt = cinematicSceneStillPrompt(args)
+  if (!prompt) return null
+  return dentroDoPrazo0201(22_000, signal => {
+    fal.config({ credentials: key })
+    return generateAnchorImage(prompt, args.seed, 22_000, args.aspect, { signal, aceito })
+  })
+}
+
 export async function generateCinematicSceneStill(args: {
+  fluxAceito?: () => void
   /** This scene's own visual prompt, with the approved mode/style/era applied. */
   scenePrompt: string
   /** The run's shared style suffix (route styleSuffix / globalStyle) — glued to
@@ -291,7 +317,7 @@ export async function generateCinematicSceneStill(args: {
     fal.config({ credentials: key })
     const prompt = cinematicSceneStillPrompt(args) // KINEO-ROMANCE-ADULTO-2026-10-13 — o texto do still virou função pura (o guardião a executa)
     if (prompt === null) return null // KINEO-ROMANCE-ADULTO-2026-10-13
-    return await generateAnchorImage(prompt, args.seed, args.pollWindowMs ?? 12_000, args.aspect)
+    return await generateAnchorImage(prompt, args.seed, args.pollWindowMs ?? 12_000, args.aspect, undefined, args.fluxAceito)
   } catch (err) {
     console.warn(
       '[cinematic-anchor] scene still failed (falling back to t2v):',

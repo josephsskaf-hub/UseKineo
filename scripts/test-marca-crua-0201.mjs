@@ -460,6 +460,85 @@ async function temposAcao(codigo){
   }
 }
 await temposAcao(fonte)
+
+// Conferência da reserva e recusa de concorrente têm prazos distintos.
+async function conferirJuncao(codigo){
+  const fila=new Map()
+  let agora=0
+  const globals={AbortController,AbortSignal,Date:{now:()=>agora},
+    setTimeout(fn,ms){fila.set(fn,agora+ms);return fn},clearTimeout(fn){fila.delete(fn)}}
+  const h=createOfflineLoader({globals,mocks,source:(f,t)=>f===mod?codigo:t})(mod)
+  const depois=(ms,r)=>new Promise(resolve=>globals.setTimeout(()=>resolve(r),ms))
+  const tardias=['take-erro','take-reserva','take-filtro','take-refusal','take-cancelada']
+  for(const caso of ['isolada','abortada','limite','take','take-recusa','take-prazo','take-aborto',...tardias]){
+    agora=0
+    const tardia=tardias.includes(caso)
+    const take=caso.startsWith('take'), externa=tardia||['take-prazo','take-aborto'].includes(caso)
+    const cancelar=new AbortController(), escritas0201={recusou:false,pendentes:[]}
+    let escritas=0,confirmacoes=0,valor
+    const p={ideia:acoes[0],lingua:'en',casa:true,historia_3112:true,emPe0101:true,
+      faixa:{min:34,max:48},prazoMs:18000,longa:true,inicioDaRota:0,signal:cancelar.signal,
+      violenciaCrua0201:take,escritas0201,...(take&&{remake:{system:'Keep the action.',user:'Move the bridge.'}}),
+      confirmarAtual:async()=>{confirmacoes++;return depois(5000,true)},
+      conferir:async()=>externa?null:'violencia',
+      chamar:async c=>{
+        switch(c.response_format.json_schema.name){
+          case 'leitura_ideia_3112':return '{"minor":false,"kind":"story"}'
+          case 'leitura_historia_3112':return '{"minor":false}'
+          case 'leitura_dano_0101':return seguro
+        }
+        if(++escritas===1)return tardia?depois(4000,JSON.stringify(boa)):JSON.stringify(boa)
+        if(externa && !tardia)return new Promise(()=>{})
+        await depois(caso==='limite'?4100:1000)
+        escritas0201.recusou=caso==='take-recusa'
+        return null
+      }}
+    if(caso==='abortada'||caso==='take-aborto')globals.setTimeout(()=>cancelar.abort(),500)
+    if(caso==='take-cancelada')globals.setTimeout(()=>cancelar.abort(),6000)
+    const reserva=caso==='take-filtro'?recusas[0]:caso==='take-refusal'?recusas[1]:escolha(velho)
+    const tarefa=externa?h.disputar3112(p,async()=>{
+      if(tardia)await depois(17000)
+      if(caso==='take-erro')throw Error('reserva indisponível')
+      return reserva
+    }):h.escreverHistoria3112(p)
+    tarefa.then(r=>{valor=r},erro=>{valor={erro}})
+    for(let i=0;i<10&&!valor;i++){
+      await new Promise(resolve=>setImmediate(resolve))
+      if(valor)break
+      const [fn,t]=[...fila].sort((a,b)=>a[1]-b[1])[0]??[]
+      assert.ok(fn,caso)
+      agora=t
+      fila.delete(fn)
+      fn()
+    }
+    assert.ok(valor,caso)
+    assert.equal(escritas,2,caso)
+    assert.ok(!valor.erro,caso)
+    const fiel=['isolada','take','take-erro','take-reserva'].includes(caso)
+    assert.equal(!!valor.script,fiel,caso)
+    if(externa)assert.equal(valor.completion,fiel?null:reserva,caso)
+    assert.equal(agora,tardia?17000:({isolada:6000,abortada:500,limite:4000,take:1000,'take-recusa':1000,'take-prazo':16000,'take-aborto':500})[caso],caso)
+    // Deixar a chamada atrasada terminar depois do aborto não deve iniciar outra confirmação.
+    for(const [fn,t] of fila){
+      assert.ok(caso==='abortada'||caso==='limite',caso)
+      fila.delete(fn);agora=t;fn()
+    }
+    await new Promise(resolve=>setImmediate(resolve))
+    assert.equal(confirmacoes,caso==='isolada'?1:0,caso)
+    assert.equal(fila.size,0,caso)
+  }
+}
+await conferirJuncao(fonte)
+const aprovacao='const aprovada = historia.script && !sinal.aborted && Date.now() < prazo'
+for(const [de,para] of [
+  [aprovacao+'\n    const resultado = await normal','const resultado = await normal\n    '+aprovacao],
+  ["&& !('recusou' in resultado && resultado.recusou)",''],
+  ['if (await houveRecusa()) return vetar(\'recusa\')','if (!p.violenciaCrua0201 && await houveRecusa()) return vetar(\'recusa\')'],
+  ['p.violenciaCrua0201 || controle.signal.aborted || resta() <= 0','p.violenciaCrua0201'],
+  ['historia.script && !sinal.aborted && Date.now() < prazo','historia.script'],
+]){
+  await assert.rejects(()=>conferirJuncao(trocar(fonte,de,para)),assert.AssertionError,de)
+}
 for(const [de,para] of [
   ["p.violenciaCrua0201 ? perguntaDano","false ? perguntaDano"],
   ["const risco = await lerDano(p, ideia, prazo, controle.signal)","const risco = null"],

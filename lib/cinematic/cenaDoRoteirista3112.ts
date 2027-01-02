@@ -1,3 +1,4 @@
+import { montarMapa0201, type Mapa0201 } from '../mapaDoCenario0201'
 import { lerLingua2612 } from '../linguaDoTexto2612'
 import { detectNarrationLanguage } from '../textLanguage'
 import { openaiDireto2512 } from '../openaiDireto2512'
@@ -201,7 +202,7 @@ export function cenasInteiras0101(prompt: string, cena: Omit<Cena, 'pistas'> & {
 }
 
 export type Tomada0101 = 'uma' | 'duas' | 'tres' | 'desligada' | 'formato' | 'intervalo' | 'acao_vazia' | 'duracao'
-export function umaTomada3112(prompt: string, cena: Cena, nucleo?: string | null, emPe = false, registrar?: (resultado: Tomada0101) => void, quemChega: boolean | 'person' | 'animal' | 'robot' = false, salto?: Salto0101 | null): string {
+export function umaTomada3112(prompt: string, cena: Cena, nucleo?: string | null, emPe = false, registrar?: (resultado: Tomada0101) => void, quemChega: boolean | 'person' | 'animal' | 'robot' = false, salto?: Salto0101 | null, objetos = '', mapa?: Mapa0201): string {
   const fimDaTomada = (motivo: Tomada0101, texto = prompt) => { registrar?.(motivo); return texto }
   if (UMA_TOMADA_3112 !== 'public') return fimDaTomada('desligada')
   const [cabeca, ...linhas] = prompt.split('\n')
@@ -226,6 +227,7 @@ export function umaTomada3112(prompt: string, cena: Cena, nucleo?: string | null
     AUDIO_TOMADA_3112, cabeca.includes(LETREIRO_0101) ? LETREIRO_0101 : '',
     'Follow the story literally. Keep absent characters off screen until they arrive.',
     'Anything that falls or is put down stays exactly where it lands until somebody moves it; nothing appears twice.',
+    objetos,
     'The camera never cuts and never jumps: it ' + (emPe
       ? 'travels with the character, keeps the whole body in view, and comes closer only for the last action.'
       : 'drifts slowly sideways, moves closer to the action, then eases back.'),
@@ -281,13 +283,14 @@ export function umaTomada3112(prompt: string, cena: Cena, nucleo?: string | null
       'Keep the same location unless the action specifies a change. Change the light only if the shot specifies a different time of day.',
       AUDIO_TOMADA_3112, cabeca.includes(LETREIRO_0101) ? LETREIRO_0101 : '',
       'Within each shot, never cut or jump. Keep absent characters off screen until they arrive. Anything put down or dropped stays where it lands until moved. Nothing appears twice.',
+      objetos,
       quemChega ? 'Keep newcomers distinct from returning characters. Introduce them at the indicated time with their described ' + detalhes + '.' : '',
       emPe ? 'Track the character in full view, moving closer only for the last action.' : 'Drift slowly sideways within each shot.',
       salto?.ages
         ? 'Change age or life stage only at a cut, never by morphing. For a human, show the same person at the age described in each shot, with the same face traits and colouring. For an animal or plant, show the stated life stage, preserving recognizable markings and colouring where applicable. Keep everyone else’s face and clothing unchanged.'
         : 'Keep the same appearance, proportions, outfit and style across ' + (tres ? 'both cuts.' : 'the cut.'),
     ].filter(Boolean).join(' ')
-    return fimDaTomada(tres ? 'tres' : 'duas', partes.join('\n'))
+    return fimDaTomada(tres ? 'tres' : 'duas', mapa ? montarMapa0201(partes.join('\n'), mapa) : partes.join('\n'))
   }
   const referencia = ref.includes('<IMAGE_REF_0>') ? '<IMAGE_REF_0>' : 'the first reference image'
   const uniforme = ref && nucleo && (quemChega === 'person' || quemChega === true) &&
@@ -295,5 +298,5 @@ export function umaTomada3112(prompt: string, cena: Cena, nucleo?: string | null
   const distinguir = uniforme ? ' and a face distinct from the one in ' + referencia : ' and never those of ' + referencia
   const aparencia = quemChega ? ', with the ' + detalhes + ' written for them' + (ref ? distinguir : '') : ''
   const nova = partes.join('\n') + ' If someone arrives, have them walk in from the edge of the frame' + aparencia + '; everyone stays in frame until the end.'
-  return fim === 15 ? fimDaTomada('uma', nova) : fimDaTomada('duracao')
+  return fim === 15 ? fimDaTomada('uma', mapa ? montarMapa0201(nova, mapa) : nova) : fimDaTomada('duracao')
 }

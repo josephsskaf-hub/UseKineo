@@ -31,6 +31,8 @@
 import { JUIZ_STILL_MODELO } from '@/lib/hollywood/juizStill'
 import { modeloDaLeitura2612, pedidoDaLeitura2612, PRECO_DE_JANEIRO_2612 } from '@/lib/leiturasDeJaneiro2612'
 
+import { dentroDoPrazo0201, type conferirMapa0201 } from '../mapaDoCenario0201'
+
 export const MARCA_CRITICO_STILL = 'KINEO-JUIZ-STILL-1410'
 export const STILL_CRITIC_VERSAO = 'still_critic_v1'
 /** Um evento por foto julgada. session_id = generation_id. */
@@ -125,6 +127,7 @@ export type EntradaCritico = {
   /** KINEO-FOTO-COM-FICHA-2612 — quem deveria estar na foto (quemNaFoto2612, figurasDaFoto2612.ts). Com ele o crítico observa também quando há folha: o pedido não diz quem se espera, pergunta quem aparece, e `ler` compara no
    *  código. Ausente = o pedido de sempre. Este módulo não importa nada: a pergunta e a leitura chegam prontas. */
   quem?: QuemNaFotoDoCritico2612 | null
+  mapa0201?: ReturnType<typeof conferirMapa0201>
   base3112?: { pergunta: string; ler(url: string, raw: string): void }
   /** OLHO-QUE-ENXERGA-2712 — quem olha a foto no lugar do gpt-4o-mini (olhoDoConferente2712.ts), com a imagem de referência de quem está na cena. Ausente = o de sempre. */
   olho?: OlhoDoCritico2712 | null
@@ -253,6 +256,7 @@ export function montarPedidoAoCritico(e: EntradaCritico, url: string): { message
   const elenco = elencoNoPrompt(e.prompt) // KINEO-JUIZ-REFAZ-2810
   const texto = [
     `SHOT ${e.indice + 1}`,
+    ...(e.mapa0201 ? [e.mapa0201.pergunta] : []),
     `What the shot must show: ${limpa(e.mostra || e.prompt).slice(0, 420)}`,
     ...(elenco ? [`Named character(s) who MUST appear in this shot, exactly as described: ${elenco}`] : []), // KINEO-JUIZ-REFAZ-2810 — sem elenco no prompt: o texto de sempre, byte a byte
     `Narration heard during the shot: "${limpa(e.fala).slice(0, 300)}"`,
@@ -264,7 +268,7 @@ export function montarPedidoAoCritico(e: EntradaCritico, url: string): { message
   const extra0311 = criteriosDoCritico0311(contextoDaEntrada2612(e), Boolean(e.referencia)) // KINEO-JUIZ-PERGUNTAS-0311 — época / sem gente / estilo, lidos do prompt da cena
   if (extra0311) parts[0] = { type: 'text', text: `${texto}\n${extra0311}` } // KINEO-JUIZ-PERGUNTAS-0311 — sem marca no prompt: o pedido de sempre, byte a byte
   if (e.olhar) parts.push({ type: 'text', text: PERGUNTA_DO_OLHAR_2612(objetoDoOlhar2612(e)) }) // KINEO-FOTOS-QUE-COMBINAM-2612 — depois das imagens: a pergunta é sobre a última
-  return { messages: [{ role: 'system', content: sistema }, { role: 'user', content: parts }], imagens: e.referencia ? 2 : 1, caracteres: sistema.length + texto.length + textoReferencia.length } // KINEO-META95-PERSONAGEM-2010 — era: sistema fixo, 1 imagem (sem folha, os mesmos números)
+  return { messages: [{ role: 'system', content: sistema + (e.mapa0201?.sistema ?? '') }, { role: 'user', content: parts }], imagens: e.referencia ? 2 : 1, caracteres: sistema.length + texto.length + textoReferencia.length } // KINEO-META95-PERSONAGEM-2010 — era: sistema fixo, 1 imagem (sem folha, os mesmos números)
 }
 
 // ── 2. A RESPOSTA ──
@@ -369,6 +373,7 @@ export function montarPedidoObservado(e: EntradaCritico, url: string): { message
   const sistema = e.base3112 ? original.replace('"subject_kind_ok":', () => e.base3112!.pergunta + '"subject_kind_ok":') : original
   const texto = [
     `SHOT ${e.indice + 1}`,
+    ...(e.mapa0201 ? [e.mapa0201.pergunta] : []),
     ...(e.quem ? [] : [`What the shot must show: ${limpa(e.mostra || e.prompt).slice(0, 420)}`, // KINEO-FOTO-COM-FICHA-2612 — com quem: nada do que se espera
     ...(elenco ? [`Named character(s) who must appear: ${elenco}`] : []),
     `Narration heard during the shot: "${limpa(e.fala).slice(0, 300)}"`]),
@@ -378,7 +383,7 @@ export function montarPedidoObservado(e: EntradaCritico, url: string): { message
     ...(e.olhar ? [PERGUNTA_DO_OLHAR_2612(objetoDoOlhar2612(e))] : []), // KINEO-FOTOS-QUE-COMBINAM-2612
   ].join('\n')
   return {
-    messages: [{ role: 'system', content: sistema }, { role: 'user', content: [{ type: 'text', text: texto }, { type: 'image_url', image_url: { url, detail: 'low' } }] }],
+    messages: [{ role: 'system', content: sistema + (e.mapa0201?.sistema ?? '') }, { role: 'user', content: [{ type: 'text', text: texto }, { type: 'image_url', image_url: { url, detail: 'low' } }] }],
     imagens: 1,
     caracteres: sistema.length + texto.length,
   }
@@ -463,7 +468,7 @@ export async function chamarCritico(
       method: 'POST',
       signal: ctrl.signal,
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
-      body: JSON.stringify(pedidoDaLeitura2612('critico', { model: STILL_CRITIC_MODELO, temperature: 0, max_tokens: (observa ? STILL_CRITIC_OBSERVA_MAX_TOKENS : 120) + (e.olhar ? 40 : 0) + (observa && e.quem ? 140 : 0) + (observa && e.base3112 && !e.quem ? 140 : 0), response_format: { type: 'json_object' }, messages }, opts.medir)), // KINEO-CRITICO-OBSERVA-0911 — a observação é mais longa que o veredito; era: max_tokens: 120
+      body: JSON.stringify(pedidoDaLeitura2612('critico', { model: STILL_CRITIC_MODELO, temperature: 0, max_tokens: (observa ? STILL_CRITIC_OBSERVA_MAX_TOKENS : 120) + (e.mapa0201 ? 420 : 0) + (e.olhar ? 40 : 0) + (observa && e.quem ? 140 : 0) + (observa && e.base3112 && !e.quem ? 140 : 0), response_format: { type: 'json_object' }, messages }, opts.medir)), // KINEO-CRITICO-OBSERVA-0911 — a observação é mais longa que o veredito; era: max_tokens: 120
     })
     if (!res.ok) return { ...base, erro: `http_${res.status}`, ms: agora() - t0 }
     const data = (await res.json()) as { choices?: Array<{ message?: { content?: string } }>; usage?: { prompt_tokens?: number; completion_tokens?: number } }
@@ -471,6 +476,7 @@ export async function chamarCritico(
     const r = (observa ? lerObservacaoDoCritico(data.choices?.[0]?.message?.content ?? '', contextoDaEntrada2612(e)) : null) ?? lerRespostaDoCritico(data.choices?.[0]?.message?.content ?? '', Boolean(e.referencia)) // KINEO-CRITICO-OBSERVA-0911 — observação lida primeiro; resposta no formato antigo (verdict) cai na leitura de sempre // KINEO-META95-PERSONAGEM-2010 — "identity" só conta com a folha; era: lerRespostaDoCritico(conteúdo)
     if (r) Object.assign(r, aplicarPerguntas0311(r, data.choices?.[0]?.message?.content ?? '', contextoDaEntrada2612(e))) // KINEO-JUIZ-PERGUNTAS-0311 — "era"/"person"/"style" só contam quando o prompt da cena os pediu
     if (!r) return { ...base, erro: 'resposta_ilegivel', custoUsd, ms: agora() - t0 }
+    e.mapa0201?.ler(url, data.choices?.[0]?.message?.content ?? '')
     if (observa) e.base3112?.ler(url, data.choices?.[0]?.message?.content ?? '')
     const quem2612 = observa && e.quem ? e.quem.ler(data.choices?.[0]?.message?.content ?? '', contextoDaEntrada2612(e).estilo === 'desenho') : null // KINEO-FOTO-COM-FICHA-2612
     Object.assign(r, comQuem2612(r, quem2612))
@@ -737,6 +743,15 @@ export type DepsCritico = {
   agora?: () => number
 }
 
+// Uma correção pode citar o cenário inteiro. O evento só recebe dados estruturados.
+export function resumoCriticoMapa0201(r: RelatoCriticoStill) {
+  return {
+    cena: r.cena, estado_final: r.estado_final, veredito: r.veredito, problemas: r.problemas,
+    chamadas: r.chamadas, regeracoes: r.regeracoes, ms: r.ms,
+    tentativas: r.tentativas.map(({ n, veredito, problemas }) => ({ n, veredito, problemas })),
+  }
+}
+
 /**
  * Julga o still de uma cena e decide qual foto segue. NUNCA lança e NUNCA devolve "sem foto": no pior caso devolve a que
  * recebeu. 'off' não chama nada. 'log_only' julga e devolve SEMPRE a original. 'enforce': no máximo UMA regeração.
@@ -786,13 +801,18 @@ export async function criticarStill(e: EntradaCritico, d: DepsCritico): Promise<
       if (filme.erros >= STILL_CRITIC_ERROS_PARA_DESLIGAR) filme.desligado = true
       return { url, relato: r }
     }
-    if (v1.veredito !== 'FAIL') return { url, relato: r }
+    const faltam = e.mapa0201?.faltam(url) ?? []
+    const completar = faltam.length > 0
+    if (v1.veredito !== 'FAIL' && !completar) return { url, relato: r }
+    // Uma falha normal mantém seu tratamento. A conferência adicional só compara fotos aprovadas.
+    const ateMapa = agora() + 6_000
+    const tempoMapa = () => Math.min(restante(), ateMapa - agora())
     r.regeraria = true
     // log_only: mede e devolve a original — NUNCA regera.
     if (filme.modo !== 'enforce') { r.pulado_por = 'modo_log_only'; return { url, relato: r } }
     if (filme.regeracoesRestantes <= 0) { r.pulado_por = 'teto_regeracoes'; return { url, relato: r } }
     if (restante() < (typeof d.minRegeracaoMs === 'number' && d.minRegeracaoMs > 0 ? d.minRegeracaoMs : STILL_CRITIC_MIN_REGERACAO_MS)) { r.pulado_por = quemLimita(); if (d.relatarMotivo) r.regeracao_motivo = `sem_tempo:${r.pulado_por}`; return { url, relato: r } } // KINEO-META95-PERSONAGEM-AJUSTE-2010 — era: restante() < STILL_CRITIC_MIN_REGERACAO_MS
-    const instrucao = instrucaoDoCritico(v1.problemas)
+    const instrucao = completar ? [v1.veredito === 'FAIL' ? instrucaoDoCritico(v1.problemas) : '', ...faltam].filter(Boolean).join('; ') : instrucaoDoCritico(v1.problemas)
     if (!instrucao) return { url, relato: r }
     // ═══ KINEO-JUIZ-REFAZ-2810 — O LAÇO: foto nova → julga de novo → ainda FAIL → 2ª foto nova (instrução mais forte) → julga de novo ═══
     // Antes: UMA foto nova e "a melhor das duas" — a melhor de duas reprovadas ainda era o mascote (Gênesis 28/10: 20 → 30 FAIL, a 30 foi entregue).
@@ -800,38 +820,49 @@ export async function criticarStill(e: EntradaCritico, d: DepsCritico): Promise<
     const minRegeracaoMs = typeof d.minRegeracaoMs === 'number' && d.minRegeracaoMs > 0 ? d.minRegeracaoMs : STILL_CRITIC_MIN_REGERACAO_MS // KINEO-JUIZ-REFAZ-2810
     const janelaMs = typeof d.janelaRegeracaoMs === 'number' && d.janelaRegeracaoMs > 0 ? d.janelaRegeracaoMs : STILL_CRITIC_JANELA_REGERACAO_MS // KINEO-JUIZ-REFAZ-2810
     let atual: ChamadaDoCritico = v1 // KINEO-JUIZ-REFAZ-2810 — o último veredito; o laço só continua enquanto for FAIL
-    for (let n = 1; n <= maxCena && atual.veredito === 'FAIL'; n++) { // KINEO-JUIZ-REFAZ-2810
+    for (let n = 1; n <= maxCena && (completar ? n === 1 : atual.veredito === 'FAIL'); n++) { // KINEO-JUIZ-REFAZ-2810
       if (n > 1 && (filme.regeracoesRestantes <= 0 || restante() < minRegeracaoMs)) break // KINEO-JUIZ-REFAZ-2810 — a 1ª já foi conferida acima (teto e folga); a 2ª confere de novo e para em silêncio
-      const instrucaoN = instrucaoDaTentativa(atual.problemas, atual.motivo, e.mostra || e.prompt, n) // KINEO-JUIZ-REFAZ-2810 — 1ª: a de sempre (+ exigência do motivo); 2ª: + a cena inteira ditada
+      const instrucaoN = completar ? instrucao : instrucaoDaTentativa(atual.problemas, atual.motivo, e.mostra || e.prompt, n) // KINEO-JUIZ-REFAZ-2810 — 1ª: a de sempre (+ exigência do motivo); 2ª: + a cena inteira ditada
       if (!instrucaoN) break // KINEO-JUIZ-REFAZ-2810
+      const instrucaoRelato = e.mapa0201 ? 'mapa' : instrucaoN.slice(0, 240)
       filme.regeracoesRestantes -= 1 // reservado ANTES do await: tarefas paralelas do mesmo filme não passam do teto
       r.regerou = true
-      if (n === 1) { r.instrucao = instrucaoN.slice(0, 240); r.regeracao_ok = false } // KINEO-JUIZ-REFAZ-2810 — `instrucao` do relato = a da 1ª foto nova (como antes); as demais ficam em `tentativas`
+      if (n === 1) { r.instrucao = instrucaoRelato; r.regeracao_ok = false } // KINEO-JUIZ-REFAZ-2810 — `instrucao` do relato = a da 1ª foto nova (como antes); as demais ficam em `tentativas`
       r.regeracoes = n // KINEO-JUIZ-REFAZ-2810
       r.custo_usd = arred(r.custo_usd + STILL_CRITIC_REGERACAO_USD)
       r.custo_regeracoes_usd = arred(r.custo_regeracoes_usd + STILL_CRITIC_REGERACAO_USD) // KINEO-JUIZ-REFAZ-2810
       let urlNova: string | null = null
       try {
-        const saida = await d.gerarStill(promptDaRegeracaoCritico(e.prompt, instrucaoN), seedDaRegeracaoCritico(e.seed, e.indice, n), Math.max(1_000, Math.min(janelaMs, restante() - STILL_CRITIC_MIN_CHAMADA_MS))) // KINEO-META95-PERSONAGEM-AJUSTE-2010 · KINEO-JUIZ-REFAZ-2810 — semente própria por tentativa
+        const saida = completar
+          ? await dentroDoPrazo0201(tempoMapa() - STILL_CRITIC_MIN_CHAMADA_MS, () =>
+              d.gerarStill(promptDaRegeracaoCritico(e.prompt, instrucaoN), seedDaRegeracaoCritico(e.seed, e.indice, n), tempoMapa() - STILL_CRITIC_MIN_CHAMADA_MS))
+          : await d.gerarStill(promptDaRegeracaoCritico(e.prompt, instrucaoN), seedDaRegeracaoCritico(e.seed, e.indice, n), Math.max(1_000, Math.min(janelaMs, restante() - STILL_CRITIC_MIN_CHAMADA_MS))) // KINEO-META95-PERSONAGEM-AJUSTE-2010 · KINEO-JUIZ-REFAZ-2810 — semente própria por tentativa
         urlNova = typeof saida === 'string' ? saida : saida && typeof saida === 'object' && typeof saida.url === 'string' ? saida.url : null // KINEO-META95-PERSONAGEM-AJUSTE-2010
         if (d.relatarMotivo) r.regeracao_motivo = saida && typeof saida === 'object' && typeof saida.motivo === 'string' && saida.motivo ? saida.motivo.slice(0, 60) : urlNova ? 'ok' : 'sem_url' // KINEO-META95-PERSONAGEM-AJUSTE-2010
       } catch {
         urlNova = null
         if (d.relatarMotivo) r.regeracao_motivo = 'lancou' // KINEO-META95-PERSONAGEM-AJUSTE-2010
       }
-      if (!urlNova) { r.tentativas.push({ n, origem: 'regerada', url: null, veredito: 'PULADO', problemas: [], motivo: 'foto nova não saiu', nota: null, instrucao: instrucaoN.slice(0, 240) }); r.notas.push(null); break } // KINEO-JUIZ-REFAZ-2810 — gerador falhou/estourou a janela: não insiste (a 2ª falharia igual e o prazo acabaria)
+      if (!urlNova) { r.tentativas.push({ n, origem: 'regerada', url: null, veredito: 'PULADO', problemas: [], motivo: 'foto nova não saiu', nota: null, instrucao: instrucaoRelato }); r.notas.push(null); break } // KINEO-JUIZ-REFAZ-2810 — gerador falhou/estourou a janela: não insiste (a 2ª falharia igual e o prazo acabaria)
       r.regeracao_ok = true // KINEO-JUIZ-REFAZ-2810 — ao menos uma foto nova saiu
-      if (restante() < STILL_CRITIC_MIN_CHAMADA_MS) { r.tentativas.push({ n, origem: 'regerada', url: urlNova, veredito: 'PULADO', problemas: [], motivo: 'sem tempo para julgar', nota: null, instrucao: instrucaoN.slice(0, 240) }); r.notas.push(null); break } // KINEO-JUIZ-REFAZ-2810 — foto nova sem 2º veredito: segue (regra de antes), o laço para
-      const vN = await chamarCritico(e, urlNova, { timeoutMs: Math.min(STILL_CRITIC_TIMEOUT_MS, restante()), fetchImpl: d.fetchImpl, apiKey: d.apiKey, agora, ...(e.olho ? { restanteMs: restante(), filme } : {}) }) // KINEO-JUIZ-REFAZ-2810 — JULGA DE NOVO, sempre que há tempo
+      if (restante() < STILL_CRITIC_MIN_CHAMADA_MS) { r.tentativas.push({ n, origem: 'regerada', url: urlNova, veredito: 'PULADO', problemas: [], motivo: 'sem tempo para julgar', nota: null, instrucao: instrucaoRelato }); r.notas.push(null); break } // KINEO-JUIZ-REFAZ-2810 — foto nova sem 2º veredito: segue (regra de antes), o laço para
+      const vN = completar
+        ? await dentroDoPrazo0201(tempoMapa(), () => chamarCritico(e, urlNova, { timeoutMs: tempoMapa(), fetchImpl: d.fetchImpl, apiKey: d.apiKey, agora, restanteMs: tempoMapa(), filme }))
+        : await chamarCritico(e, urlNova, { timeoutMs: Math.min(STILL_CRITIC_TIMEOUT_MS, restante()), fetchImpl: d.fetchImpl, apiKey: d.apiKey, agora, ...(e.olho ? { restanteMs: restante(), filme } : {}) }) // KINEO-JUIZ-REFAZ-2810 — JULGA DE NOVO, sempre que há tempo
+      if (!vN) break
       r.chamadas += 1
       r.custo_usd = arred(r.custo_usd + vN.custoUsd)
-      r.tentativas.push({ n, origem: 'regerada', url: urlNova, veredito: vN.veredito, problemas: vN.problemas, motivo: vN.motivo, nota: vN.nota, instrucao: instrucaoN.slice(0, 240), ...(vN.olhar ? { olhar: vN.olhar } : {}), ...(vN.faltam ? { faltam: vN.faltam } : {}), ...(vN.olho ? { olho: vN.olho } : {}) }) // KINEO-JUIZ-REFAZ-2810
+      r.tentativas.push({ n, origem: 'regerada', url: urlNova, veredito: vN.veredito, problemas: vN.problemas, motivo: vN.motivo, nota: vN.nota, instrucao: instrucaoRelato, ...(vN.olhar ? { olhar: vN.olhar } : {}), ...(vN.faltam ? { faltam: vN.faltam } : {}), ...(vN.olho ? { olho: vN.olho } : {}) }) // KINEO-JUIZ-REFAZ-2810
       r.notas.push(vN.nota) // KINEO-JUIZ-REFAZ-2810
       if (vN.erro === SEM_TEMPO_2712) { Object.assign(r.tentativas[r.tentativas.length - 1], { veredito: 'PULADO', motivo: 'sem tempo para julgar' }); break } // OLHO-QUE-ENXERGA-2712
       if (vN.veredito === 'ERRO') { filme.erros += 1; if (filme.erros >= STILL_CRITIC_ERROS_PARA_DESLIGAR) filme.desligado = true; break } // KINEO-JUIZ-REFAZ-2810 — crítico caiu na foto nova: ela segue sem veredito (regra de antes) e o laço para
       atual = vN // KINEO-JUIZ-REFAZ-2810
     } // KINEO-JUIZ-REFAZ-2810
     r.escolhida_tentativa = escolherTentativaCritico(r.tentativas) // KINEO-JUIZ-REFAZ-2810 — aprovada > foto nova sem veredito > maior nota (empate = original)
+    if (completar && v1.veredito === 'PASS') {
+      const nova = r.tentativas[1]
+      if (!nova?.url || nova.veredito !== 'PASS' || !e.mapa0201?.melhor(e.url, nova.url)) r.escolhida_tentativa = 0
+    }
     r.escolhida = r.escolhida_tentativa === 0 ? 'original' : 'regerada' // KINEO-JUIZ-REFAZ-2810
     const ref = (r.escolhida_tentativa > 0 ? r.tentativas[r.escolhida_tentativa] : [...r.tentativas].reverse().find((t) => t.n > 0 && t.url)) ?? null // KINEO-JUIZ-REFAZ-2810 — os campos antigos (veredito_regerada…) descrevem a foto nova que SEGUIU; sem escolha, a última que saiu
     if (ref) { r.veredito_regerada = ref.veredito === 'PULADO' ? null : ref.veredito; r.problemas_regerada = ref.veredito === 'PULADO' ? null : ref.problemas; r.nota_regerada = ref.nota } // KINEO-JUIZ-REFAZ-2810 — PULADO = sem 2º veredito (null, como antes)
