@@ -336,7 +336,7 @@ import { garantirAcaoCentral, silenciarFalaNoPrompt, apararComFolga, removerData
 import { planejarCenasS25, montarPromptS25, ambienteComEpoca, epocaDoFilmeS25, S25_CENA_EVENTO } from '@/lib/hollywood/s25Cena' // KINEO-S25-NOTA95-2026-10-06
 import { juizStillLigado, novoFilmeDoJuiz, julgarFotoBase, anterioresDoJuiz, resumoDoJuizStill, JUIZ_STILL_EVENTO, JUIZ_STILL_RESUMO_EVENTO } from '@/lib/hollywood/juizStill' // KINEO-JUIZ-STILL-2026-10-06
 import { ehPedidoDeStills, lerPedidoDoBanco, verificarExpectativas, pontuarCaso, custoDoCasoUsd, BANCO_PROVA_EVENTO, BANCO_PROVA_VERSAO, BANCO_PROVA_MOTIVO_ESTORNO } from '@/lib/cinematic/bancoProva' // KINEO-BANCO-PROVA-2710 [TRAVA 8.2 — vai do fundador 27/10 "aprovo banco"] — dry_run:'stills': o banco de pedidos-prova para no still
-import { modoDoCriticoDoStill, criticoNaFamiliaHollywood, novoFilmeDoCritico, criticarStill, esperarCriticos, esperaMaximaDoCritico, STILL_CRITIC_EVENTO, STILL_CRITIC_ORCAMENTO_SERIAL_MS, type RelatoCriticoStill, relatoStillNoClaim, decisaoFinalStill, type EvidenciaStillFinal } from '@/lib/cinematic/criticoStill' // KINEO-JUIZ-STILL-1410
+import { modoDoCriticoDoStill, criticoNaFamiliaHollywood, novoFilmeDoCritico, criticarStill, resumoCriticoMapa0201, esperarCriticos, esperaMaximaDoCritico, STILL_CRITIC_EVENTO, STILL_CRITIC_ORCAMENTO_SERIAL_MS, type RelatoCriticoStill, relatoStillNoClaim, decisaoFinalStill, type EvidenciaStillFinal } from '@/lib/cinematic/criticoStill' // KINEO-JUIZ-STILL-1410
 import { stillPodeAnimar } from '@/lib/cinematic/reprovadaNaoAnima' // KINEO-REPROVADA-NAO-ANIMA-1111
 import { elencoComFichaLiteral, trocarFichaNoPrompt, novoJuizFicha, julgarSemFolha, folhaErrada, metadadoSemFolha, relatoJuizFicha, stillsFinaisDaFolha } from '@/lib/cinematic/juizFicha' // KINEO-JUIZ-FICHA-2710 [TRAVA 8.2 — vai do fundador 27/10 "faz todos esses consertos de 1 a 6"] — itens 1 e 2: a ficha leva as palavras do cliente; still reprovado 2x em identidade não segue (texto puro sem folha)
 // KINEO-MULTIFORMATO-2026-09-02 — enquadramento pedido (9:16 · 16:9 · 1:1 · 4:5).
@@ -4801,7 +4801,7 @@ ${prompt}`) } catch { return null } })()
         return gerada.then(url => {
           if (url) {
             fotosDeTexto3112?.add(url)
-            if (custoImagens3112) custoImagens3112.flux++
+            if (custoImagens3112 && !pedido.fluxAceito) custoImagens3112.flux++
           }
           return url
         })
@@ -10557,13 +10557,13 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
           ? { mapa0201: comMapa0201, mostra: quadro0201, prompt: quadro0201 } : null
         const julgado = await julgarStillDoFilme({ indice: idx, url, referencia: referenciaDaCena(qualidadeHerdada ?? qualitySnapshot, fichasDaCena2812(idx, classicScenePrompts[idx], cenaC.voiceover ?? '')), mostra: cenaC.aiPrompt || cenaC.stockSearchQuery || cenaC.description, fala: cenaC.voiceover ?? '', prompt: classicScenePrompts[idx], seed: generationSeed, ...(typeof umSoNaCena2612 === 'function' && typeof objeto2512 !== 'undefined' ? umSoNaCena2612(classicScenePrompts[idx], objeto2512) : {}) /* KINEO-CONTA-O-OBJETO-2612 */, ...(typeof olhar2612 !== 'undefined' ? olhar2612 : {}) /* KINEO-FOTOS-QUE-COMBINAM-2612 */, ...(typeof base3112 !== 'undefined' && base3112 && idx === 0 ? { base3112 } : {}), ...conferencia0201, ...(typeof andando0101 !== 'undefined' && andando0101 && idx === 0 && { planoAberto0101: true }) }, { // KINEO-JUIZ-STILL-1410 // KINEO-QUALIDADE-TODOS-MOTORES-2910
           filme, herdado: qualidadeHerdada?.approvedStills.find(s => s.url === url), fichas: fichasDaCena2812(idx, classicScenePrompts[idx], cenaC.voiceover ?? ''), ...(typeof casa2612 !== 'undefined' && casa2612 ? { casa2612 } : {}) /* KINEO-FOTO-COM-FICHA-2612 */, // KINEO-QUALIDADE-TODOS-MOTORES-2910 // KINEO-JUIZ-STILL-1410
-          gerarStill: (scenePrompt, seed, pollWindowMs) => generateCinematicSceneStill({ scenePrompt: visualParaImagemOuReserva(scenePrompt, idx), styleSuffix: '', ...(romanceAdulto.ativo ? { adultSuffix: ROMANCE_ADULT_SUFFIX } : {}), seed, pollWindowMs, aspect: aspectRequested }), // KINEO-JUIZ-STILL-1410
+          gerarStill: (scenePrompt, seed, pollWindowMs) => generateCinematicSceneStill({ scenePrompt: visualParaImagemOuReserva(scenePrompt, idx), styleSuffix: '', ...(romanceAdulto.ativo ? { adultSuffix: ROMANCE_ADULT_SUFFIX } : {}), seed, pollWindowMs, aspect: aspectRequested, ...(idx === 0 && typeof primeira0201 !== 'undefined' && primeira0201 ? { fluxAceito: () => { conta0201.flux++ } } : {}) }), // KINEO-JUIZ-STILL-1410
         }) // KINEO-JUIZ-STILL-1410
         if (stillFoiAprovado(julgado.relato, julgado.url)) registrarStillAprovado(julgado.url, classicScenePrompts[idx], cenaC.voiceover ?? '', fichasDaCena2812(idx, classicScenePrompts[idx], cenaC.voiceover ?? '').map(f => f.nome)) // KINEO-QUALIDADE-TODOS-MOTORES-2910
         stillDecisionReports.push(julgado.relato) // KINEO-JUIZ-ESTADOS-3010
         const rc: RelatoCriticoStill = julgado.relato // KINEO-JUIZ-STILL-1410
         console.log(`[still-critic] cena ${rc.cena} (${anchorEngine}, ${rc.modo}): ${rc.veredito}${rc.problemas.length ? ` ${rc.problemas.join('+')}` : ''}${rc.motivo ? ` — ${rc.motivo}` : ''}${rc.regerou ? ` → foto nova ${rc.regeracao_ok ? (rc.veredito_regerada ?? 'sem 2º julgamento') : 'falhou'}, segue a ${rc.escolhida}` : ''} · US$ ${rc.custo_usd.toFixed(4)} · ${rc.ms} ms`) // KINEO-JUIZ-STILL-1410
-        criticoEventos.push(writeServerEvent({ name: STILL_CRITIC_EVENTO, userId: user.id, path: '/api/generate-video-cinematic', sessionId: generationId, metadata: { generation_id: generationId, engine: anchorEngine, path_kind: 'classico', ...rc, refaz_com_ficha: refazComFicha2712(idx) } })) // KINEO-JUIZ-STILL-1410
+        criticoEventos.push(writeServerEvent({ name: STILL_CRITIC_EVENTO, userId: user.id, path: '/api/generate-video-cinematic', sessionId: generationId, metadata: { generation_id: generationId, engine: anchorEngine, path_kind: 'classico', ...(conferencia0201 ? resumoCriticoMapa0201(rc) : rc), refaz_com_ficha: refazComFicha2712(idx) } })) // KINEO-JUIZ-STILL-1410
         const animar = stillPodeAnimar(rc) // KINEO-REPROVADA-NAO-ANIMA-1111
         if (!animar) console.log(`[still-critic] KINEO-REPROVADA-NAO-ANIMA-1111: cena ${rc.cena} reprovada por ${rc.problemas.join('+')} — segue sem foto (texto→vídeo)`) // KINEO-REPROVADA-NAO-ANIMA-1111
         return { idx, url: julgado.url, animar } // KINEO-JUIZ-STILL-1410 · KINEO-REPROVADA-NAO-ANIMA-1111
@@ -10668,8 +10668,6 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
       // (ANCHORS_USD per generated still).
       const qtdQwen0201 = typeof conta0201 !== 'undefined' && conta0201.url ? 1 : 0
       if (typeof primeira0201 !== 'undefined' && primeira0201) {
-        const refeitas = bancoProvaCriticoFlux.find(r => r.cena === 1)?.regeracoes ?? 0
-        await registrarFotos3112({ generationId, userId: user.id }, 'inicio', 0, 0, { flux: conta0201.flux + refeitas, qwen: conta0201.qwen })
         if (typeof comMapa0201 !== 'undefined' && comMapa0201 && sceneStills[0] &&
             bancoProvaCriticoFlux.some(r => r.cena === 1 && stillFoiAprovado(r, sceneStills[0]!))) {
           // O quadro aprovado é a abertura. Um retrato isolado perderia o cenário.
@@ -11252,6 +11250,12 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
         if (reserva) Object.assign(reserva, { prompt: fotosDoPedido2712.comFolha.get(i)?.() ?? plano, mostra: visual, fala: c.voiceover })
         if (antes || !cenasSemFoto2712.has(i)) await refotografar2912?.(i)
       }))
+    }
+
+    // O teto deduplica por filme e etapa. Feche a abertura com as demais fotos após os possíveis retoques.
+    const inicioComAbertura0201 = typeof conta0201 !== 'undefined' && (conta0201.qwen > 0 || conta0201.flux > 0)
+    if (inicioComAbertura0201) {
+      await registrarFotos3112({ generationId, userId: user.id }, 'inicio', custoImagens3112?.flux ?? 0, custoImagens3112?.nano ?? 0, conta0201)
     }
 
     // ═══ KINEO-BANCO-PROVA-2710 [TRAVA 8.2 — vai do fundador 27/10 "aprovo banco"] — O BANCO DE PEDIDOS-PROVA PARA AQUI ═══
@@ -11955,7 +11959,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
       }
       let tetoGeral3112 = false
       const conferirGrupo = async (jaReservou: boolean): Promise<boolean | null> => {
-        if (jaReservou && typeof registrarFotos3112 === 'function' && typeof custoImagens3112 !== 'undefined' && custoImagens3112 && typeof personagemRelatoFinal !== 'undefined' && personagemRelatoFinal) {
+        if (jaReservou && typeof registrarFotos3112 === 'function' && !(typeof inicioComAbertura0201 !== 'undefined' && inicioComAbertura0201) && typeof custoImagens3112 !== 'undefined' && custoImagens3112 && typeof personagemRelatoFinal !== 'undefined' && personagemRelatoFinal) {
           await registrarFotos3112({ generationId, userId: user.id }, 'inicio', custoImagens3112.flux, custoImagens3112.nano)
         }
         if (jaReservou && cheio === null) return null

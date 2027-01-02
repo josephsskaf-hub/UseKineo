@@ -56,7 +56,10 @@ const escrita = /(?<!\p{L})(?:words?|lines?|text|wording|story|script|narration|
 
 export function separarOrdem0201(ideia: string): string | null {
   let fala: string | undefined
+  // A pontuação interna não encerra a fala citada. Preserve os índices do texto original.
+  const citacoes = [...ideia.matchAll(/"[^"]*"|“[^”]*”|„[^“”]*[“”]|«[^»]*»|‹[^›]*›|「[^」]*」|『[^』]*』|(?<![\p{L}\p{N}])['‘][\s\S]*?['’](?![\p{L}\p{N}])/gu)]
   for (const trecho of ideia.matchAll(/[^.:：!！。।۔\r\n]+/gu)) {
+    if (citacoes.some(c => trecho.index >= c.index && trecho.index < c.index + c[0].length)) continue
     // Depois de dois-pontos a frase pertence a quem a introduziu.
     if (/[:：]\s*$/u.test(ideia.slice(0, trecho.index))) continue
     const frase = trecho[0].normalize('NFC').replace(/\*\*|__/g, '').trim().replace(/\s+/gu, ' ').replace(/’/g, "'")

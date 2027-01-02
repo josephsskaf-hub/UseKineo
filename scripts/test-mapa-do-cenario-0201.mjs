@@ -193,6 +193,8 @@ async function filmar(falhar=false,source,obra=escrita) {
   assert.equal(custo.qwen,1)
   assert.equal(custo.fotos_milliusd,falhar?37:12)
   if(falhar==='sem-url') {assert.equal(custo.flux,1);return}
+  const evento=r.evento('cinematic_still_critic').find(e=>e.path_kind==='classico' && e.cena===1)
+  assert.ok(evento && evento.chamadas>0 && !('motivo' in evento) && !('instrucao' in evento))
   const salvo=r.claim[0].metadata.response
   const restaurar=r.mundo.load('lib/mapaPrivado0201.ts').reporMapa0201
   assert.equal((await restaurar(id,salvo.scene_fal_inputs[0])).prompt,motor.prompt)
@@ -247,6 +249,34 @@ await foto(load,parcial,pior,0,1)
 await foto(load,parcial,parcial,0,1)
 await foto(load,parcial,undefined,0,1)
 await foto(load,parcial,tudo,0,1,true)
+async function duasReprovacoes(h) {
+  const q=h('lib/cinematic/criticoStill.ts'), mapa0201=h(modulo).conferirMapa0201(ceia)
+  const mostra='A copper tray by the blue bowl', fotos=[]
+  let chamadas=0
+  const {relato}=await q.criticarStill({indice:0,url:'https://fal.media/a.jpg',mostra,fala:gato.l1,prompt:'Wide shot',seed:3,mapa0201},{
+    filme:q.novoFilmeDoCritico('enforce'),apiKey:'offline',
+    gerarStill:async t=>'https://fal.media/'+fotos.push(t)+'.jpg',
+    fetchImpl:async ()=>{
+      const falha=++chamadas<=2
+      const content=JSON.stringify({verdict:falha?'FAIL':'PASS',issues:falha?['text']:[],reason:mostra,score:falha?20:90,set_visible:tudo})
+      return Response.json({choices:[{message:{content}}]})
+    },
+  })
+  assert.equal(fotos.length,2)
+  assert.ok(fotos[1].includes(mostra))
+  assert.equal(relato.tentativas[2].instrucao,'mapa')
+  const resumo=q.resumoCriticoMapa0201(relato)
+  assert.equal(resumo.chamadas,3)
+  assert.equal(resumo.ms,relato.ms)
+  assert.deepEqual(Array.from(resumo.tentativas,t=>t.veredito),['FAIL','FAIL','PASS'])
+  assert.ok(!JSON.stringify(resumo).includes(mostra))
+  for(const t of resumo.tentativas)assert.deepEqual(Object.keys(t).sort(),['n','problemas','veredito'])
+}
+await duasReprovacoes(load)
+for(const [de,para] of [["e.mapa0201 ? 'mapa'","completar ? 'mapa'"],['tentativas: r.tentativas.map(({ n, veredito, problemas }) => ({ n, veredito, problemas }))','tentativas: r.tentativas']]){
+  const mut=createOfflineLoader({globals,source:(p,t)=>p==='lib/cinematic/criticoStill.ts'?t.replace(de,para):t})
+  await assert.rejects(()=>duasReprovacoes(mut),assert.AssertionError)
+}
 for(const [de,para] of [['faltam(b).length < faltam(a).length','true'],['faltam.length > 0','false'],['6_000','12_000']]){
   const f=de==='faltam.length > 0'||de==='6_000'?'lib/cinematic/criticoStill.ts':modulo
   const mut=createOfflineLoader({globals,source:(p,t)=>p===f?t.replace(de==='6_000'?'agora() + '+de:de,para==='12_000'?'agora() + '+para:para):t})

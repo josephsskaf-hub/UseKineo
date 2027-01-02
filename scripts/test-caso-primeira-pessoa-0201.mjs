@@ -224,10 +224,14 @@ const relatos = [
   ['es','Olvidé mis palabras al entrar y el público terminó la canción.'],
 ]
 const citacoes = ["I told him: Don't change a word.", "I said: Do not paraphrase.",
+  'Eu gritei: “Volte! Não reescreva! Corra!”', 'Eu li «Espere. Não mude uma palavra. Volte.»',
+  'I yelled "Wait! Do not paraphrase! Run!"', "I heard 'Wait! Don't change a word! Run!'",
+  'Er rief „Stopp! Wort für Wort! Weiter!“', '我听见「停。一字一句。快。」',
   'Eu disse: Não mude uma palavra.', 'Le dijo: No cambies ni una palabra.',
   'Elle dit : Mot à mot.', 'Er sagte: Wort für Wort.', 'Я сказал: Дословно.', '我说：一字一句。']
 function conferirFalas(api) {
   for (const t of citacoes) assert.equal(api.falaLiteral0201(t,body,true),null,t)
+  assert.equal(api.falaLiteral0201('Leia meu texto: '+citacoes[1],body,true),citacoes[1])
   for(const [idioma,ordem] of [...Object.entries(ordensDeFala),
     ['pt','Não mude minhas falas'],['pt','Mantenha minha fala'],['pt','Narre as minhas falas'],
     ['pt','Leia meu texto'],['pt','Use minha fala'],['en','Do not change my line'],
@@ -251,13 +255,15 @@ for(const [language,ordem] of Object.entries(ordensDeFala)){
   assert.equal(r.res.body.script,fala,ordem)
   assert.equal(r.atuais.length,0)
 }
-for(const [language,topic] of relatos){
+for(const [language,topic] of [...relatos,['pt',citacoes[1]]]){
   const r=await post({language,topic},{leituraIdeia:'{"kind":"other","minor":false}'})
+  assert.notEqual(r.res.body.pastedScript,true,topic)
   assert.ok(r.luna.some(([c])=>c.response_format.json_schema.name==='leitura_ideia_3112' && c.messages[1].content.includes(topic)),topic)
 }
 const arquivoOrdem='lib/ordemLiteral0201.ts'
 const fonteOrdem=readFileSync(arquivoOrdem,'utf8')
 for(const [de,para,conferir=conferirFrases] of [
+  ['if (citacoes.some(c => trecho.index >= c.index && trecho.index < c.index + c[0].length)) continue','',conferirFalas],
   ['if (/[:：]\\s*$/u.test(ideia.slice(0, trecho.index))) continue','',conferirFalas],
   [' || literalSemVerbo.test(frase)','',conferirLiteral],
   ['palavras?|falas?|texto','palavras?|texto',conferirFalas],
