@@ -252,7 +252,7 @@ assert.equal(pedido.colado,false)
 assert.equal(pedido.seconds,35)
 const medida3012=filmar(pedido.script,'en',pedido.seconds,'nosso')
 assert.equal(medida3012.motivo,null)
-const conferir=body=>execute({medida3012,episodioPago2612:null,body,cost:preco('filme')(35),duration:35,NextResponse:{json:b=>b}},
+const conferir=body=>execute({medida3012,segundo0201:false,episodioPago2612:null,body,cost:preco('filme')(35),duration:35,NextResponse:{json:b=>b}},
   trecho(V,'    if (medida3012 && !episodioPago2612','    if (episodioPago2612) cost'))
 assert.equal(conferir({custo_3012:pedido.cost,segundos_3012:pedido.seconds}),undefined)
 for(const body of [{custo_3012:1,segundos_3012:35},{custo_3012:pedido.cost,segundos_3012:45}])assert.equal(conferir(body).charged,false)
@@ -265,7 +265,7 @@ const db={from(table){
     select(){return this},eq(k,v){if(k==='id')id=v;return this},
     async maybeSingle(){return duplicate?{error:{code:'23505'}}:{data:rows.get(id)}}}
 }}
-const debit=execute({episodioPago2612:null,supabase:{},user:{id:'offline'},billingReference:'cinematic-film',isServiceJob:false,
+const debit=execute({segundo0201:false,cost:pedido.cost,episodioPago2612:null,supabase:{},user:{id:'offline'},billingReference:'cinematic-film',isServiceJob:false,
   debitVideoCredits:async(_,body)=>{debitos.push(body.cost);return {data:100-body.cost}}},
   trecho(V,'    const ensureCinematicDebit =','    const confirmCinematicRefund =')+'return ensureCinematicDebit')
 for(let replay=0;replay<2;replay++){
