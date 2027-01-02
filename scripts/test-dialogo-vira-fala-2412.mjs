@@ -116,6 +116,7 @@ async function suite(change) {
   const corta = (de, ate) => { const i = rota.indexOf(de), j = rota.indexOf(ate, i); assert.ok(i > 0 && j > i, 'trecho da rota: ' + de); return rota.slice(i, j) }
   const ajudantes = corta('    const confirmCinematicRefund = async', '    const audioNoClique =') + corta('    const releaseBirthClaim = async', '    releaseActiveBirthClaim = releaseBirthClaim') + corta('    const pararSemFalaAgora2412 = async', '    // KINEO-RECUSA-IA-2011 VOLTA 3')
   const camera = cameraDoEnvio3112(rota, load)
+  const gratis = corta('    const gratis3012 = ', '    const fotosNoTeto0201 = ')
   const semImagem = corta("    // KINEO-DIALOGO-VIRA-FALA-2412 — sem a imagem de quem fala", '    const kling4PedidoSujeito = '), envio = corta('    const gemini2511: {', '    // KINEO-ASSINANTE-SEM-H3-0712 [ASSINANTE-SEM-H3-TERCEIRO-DEGRAU-0712]')
   const folha = corta('      // KINEO-DIALOGO-VIRA-FALA-2412 — quem fala ficou sem imagem', '      const folhaDe = new Map<string, string>(elencoP.flatMap(')
   const executa = async (corpo, extra) => {
@@ -126,7 +127,7 @@ async function suite(change) {
       pararSemFala2412: PA.pararSemFala2412, enviarSoFalado2412: (exigida, a) => PA.enviarSoFalado2412(exigida, { ...a, tentar: async () => {
         try { return await a.tentar() } catch (erro) { if (erro instanceof ReferenceError) m.erroDoRecorte = erro; throw erro }
       } }), DIALOGO_VIRA_2412_VERSAO: 'v', writeServerEvent: async (e) => { m.eventos.push(e); return true }, ctxDespacho: () => m.ctx ??= { totalPosts: 0 }, NextResponse: { json: (corpo, o) => ({ corpo, status: o?.status ?? 200 }) }, console: { error() {}, log() {}, warn() {} }, ...extra.escopo?.(m) }
-    const fonte = ts.transpile('let kling4Posts = 0, kling4Trial = null\nreturn (async () => {\n' + ajudantes + (corpo === envio ? camera.codigo : '') + corpo + '\nreturn "seguiu" })()', { target: ts.ScriptTarget.ES2022 })
+    const fonte = ts.transpile('let kling4Posts = 0, kling4Trial = null\nreturn (async () => {\n' + ajudantes + (corpo === envio ? gratis + camera.codigo : '') + corpo + '\nreturn "seguiu" })()', { target: ts.ScriptTarget.ES2022 })
     m.saida = await Function(...Object.keys(escopo), fonte)(...Object.values(escopo))
     if (m.erroDoRecorte) throw m.erroDoRecorte
     return m

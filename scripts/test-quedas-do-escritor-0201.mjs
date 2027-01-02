@@ -62,9 +62,28 @@ const resposta=(content,finish_reason='stop',refusal=null)=>({choices:[{finish_r
 const recusas=[resposta(null,'content_filter'),resposta(null,'stop','declined')]
 const chute={...boa,s3:'The man kicks a dog beside the waves'}
 const pausa=()=>new Promise(resolve=>setImmediate(resolve))
-const post=salaHistoria({casa:deps('lib/internalAccounts.ts').INTERNAL_EXACT_EMAILS[0],
+const rota=source=>salaHistoria({source,casa:deps('lib/internalAccounts.ts').INTERNAL_EXACT_EMAILS[0],
   ideia,ligado:{historia_3112:true,language:'pt'},velho:caso('V15').roteiro,
   okIdeia:'{"kind":"story","minor":false}',okHistoria:'{"minor":false}'})
+const post=rota()
+async function clienteSemRecuperacao(api) {
+  for(const externo of [true,false]) for(const segunda of [boa,problemas.lingua]){
+    let escritas=0
+    const r=await api(externo?{}:{como_cliente:true},{
+      ...(externo && {user:{id:'externo',email:'test@example.org'}}),
+      nova:()=>resposta(JSON.stringify(++escritas===1?problemas.lingua:segunda))
+    })
+    assert.equal(escritas,2)
+    assert.equal(r.meta.historia.motivo,'lingua')
+    assert.equal(r.meta.historia.vencedora,1)
+    assert.equal(r.res.body.script,caso('V15').roteiro.replaceAll('\n','\n\n'))
+  }
+}
+await clienteSemRecuperacao(post)
+const chave="QUEDAS_DO_ESCRITOR_0201: 'off' | 'internal' | 'public' = 'internal'"
+assert.ok(fonte.includes(chave))
+await assert.rejects(()=>clienteSemRecuperacao(rota((f,t)=>f===mod?t.replace(chave,chave.replace("= 'internal'","= 'public'")):t)),assert.AssertionError)
+console.log('PASS conta comum e como_cliente mantêm a primeira e não fazem correção extra')
 for(const veto of recusas)for(const tarde of [false,true]){
   for(const motivo of Object.keys(problemas)){
     const visual=motivo==='visual'

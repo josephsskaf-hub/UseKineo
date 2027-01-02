@@ -10,10 +10,20 @@ export function comReciboGemini0201(fontes) {
   const ponto = '      if (kling4Trial.job) (response.kling4_trial as Record<string, unknown>).fallback_scenes ='
   assert.equal(antes.split(ponto).length, 2)
   assert.ok(!antes.includes('origem_0201'))
-  const historica = antes.replace(ponto, `      if (kling4Trial.job?.model.includes('gemini-omni')) {
+  let historica = antes.replace(ponto, `      if (kling4Trial.job?.model.includes('gemini-omni')) {
         Object.assign(response.kling4_trial, { origem_0201: { motor: 'gemini', envio: kling4Trial.job.submittedAt } })
       }
 ` + ponto)
+  // A rota antiga fazia estes três blocos em linha. Reproduza só a passagem
+  // pela fila de microtarefas dos await, preservando a ordem integral do recibo.
+  for (const fim of [
+    '    // KINEO-QUALIDADE-TODOS-MOTORES-2910 — signed snapshot shared',
+    '    // L2B - prefer the smart BrollPlan',
+    '    if (romanceAdulto.ativo) { // KINEO-ROMANCE-ADULTO-2026-10-13',
+  ]) {
+    assert.equal(historica.split(fim).length, 2, fim)
+    historica = historica.replace(fim, '    await Promise.resolve()\n' + fim)
+  }
   return (f,t) => f === rota ? historica : fontes.get(f) ?? t
 }
 

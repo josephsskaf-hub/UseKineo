@@ -51,7 +51,8 @@ function problems(over) {
   no(!fem || fem.genero !== 'feminino', `(b) o caso inverso (mulher inventada) não foi achado → ${JSON.stringify(fem)}`)
   const rota = over[ROTA] ?? read(ROTA)
   no(!rota.includes('those are the ONLY people: never add a partner, lover, stranger, friend, rival or anyone else who arrives, appears or is revealed'), '(c) a regra saiu do prompt do roteirista')
-  no(!rota.includes('script_head: script.slice(0, 200), pessoa_inventada: pessoaInventadaNoRoteiro(topic, script),'), '(c) a medida saiu do script_written')
+  const evento = rota.slice(rota.indexOf("name: 'script_written'")).split('await prova2212')[0]
+  no(!evento.includes('...(!(pedidoLongo && disputa?.script) && { original_idea: topic.slice(0, 4000), script_head: script.slice(0, 200) }), pessoa_inventada: pessoaInventadaNoRoteiro(topic, script),'), '(c) a medida saiu do script_written')
   return p
 }
 
@@ -65,6 +66,7 @@ const MUT = [
   ['M2 o pedido sem ninguém também acusa', { [LIB]: lib.replace('if (pm + pf === 0) return null', 'if (false) return null') }],
   ['M3 a regra sai do prompt', { [ROTA]: rota.replace('those are the ONLY people: never add', 'those are the people: you may add') }],
   ['M4 o leitor ignora o pedido', { [LIB]: lib.replace('if (noPedido > 0) continue', '') }],
+  ['M5 a medida desaparece do evento', { [ROTA]: rota.replace('}), pessoa_inventada: pessoaInventadaNoRoteiro(topic, script),', '}),') }],
 ]
 for (const [nome, over] of MUT) {
   const [k, v] = Object.entries(over)[0]

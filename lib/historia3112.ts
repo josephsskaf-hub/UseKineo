@@ -35,6 +35,7 @@ export const LONGA_COM_CRIANCA_0101: 'off' | 'internal' | 'public' = 'public'
 export const PEDIDO_PRONTO_0101: 'off' | 'internal' | 'public' = 'public'
 export const MARCA_CRUA_0201: 'off' | 'internal' | 'public' = 'public'
 export const CENA_COMPLETA_0201: 'off' | 'internal' | 'public' = 'internal'
+export const QUEDAS_DO_ESCRITOR_0201: 'off' | 'internal' | 'public' = 'internal'
 export const PEDIDO_LONGO_0201: 'off' | 'internal' | 'public' = 'internal'
 export const PRIMEIRA_PESSOA_0201: 'off' | 'internal' | 'public' = 'internal'
 
@@ -780,7 +781,10 @@ function formaDoTexto0201(p: Pedido, linhas: string[], cenas: string[], script: 
   return null
 }
 
+const recuperarForma0201 = (p: Pedido) => pedidoPronto0101(p.casa, p.historia_3112 === true, QUEDAS_DO_ESCRITOR_0201)
+
 function outraPorForma0201(p: Pedido, d: Dados) {
+  if (!recuperarForma0201(p)) return false
   const linhas = [d.l1,d.l2,d.l3].map(t => t.trim())
   const cenas = [d.s1,d.s2,d.s3].map(t => semPonto(t) + ', ' + semPonto(d.place))
   const script = montarTexto0201(linhas, cenas)
@@ -1212,7 +1216,7 @@ export async function escreverHistoria3112(p: Pedido, relato: Relato = inicioDoR
       if ([...linhas, ...acoes, d.place.trim(), ...cenas, script].some(looksLikeModelRefusal)) return fim('recusa')
       if (decideSexualContentRefusal(script).refuse || (mapa && decideSexualContentRefusal(comMapa(script)).refuse)) return fim('sexual')
       let forma = formaDoTexto0201(p, linhas, cenas, script, d.arrival)
-      const podeCorrigir = fiel && pedidoPronto0101(p.casa, p.historia_3112 === true) &&
+      const podeCorrigir = fiel && recuperarForma0201(p) && pedidoPronto0101(p.casa, p.historia_3112 === true) &&
         !menor && !relato.menor_saida && !p.escritas0201?.recusou
       if (forma === 'romance' && podeCorrigir) {
         const limpas = cenas.map(semClimaRomantico0201)
