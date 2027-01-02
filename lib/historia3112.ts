@@ -920,6 +920,8 @@ export async function escreverHistoria3112(p: Pedido, relato: Relato = inicioDoR
       if (!p.escritas0201.recusou) await Promise.all(p.escritas0201.pendentes)
       if (p.escritas0201.recusou) return true
     }
+    // Com marca na entrada (inclusive Take 2), a disputa externa confere a reserva.
+    if (p.violenciaCrua0201 || controle.signal.aborted || resta() <= 0) return false
     clearTimeout(limiteSaida)
     return p.confirmarAtual && !await p.confirmarAtual()
   }
@@ -1219,13 +1221,9 @@ export async function escreverHistoria3112(p: Pedido, relato: Relato = inicioDoR
             const riscos = await Promise.all([lerDano(acao, ideia, ms, sinal), lerDano(acao, script, ms, sinal)])
             const risco = riscos[0] ?? riscos[1]
             if (risco) return vetar(risco)
-            if (await houveRecusa()) return vetar('recusa')
-            recuperada = false // a mesma disputa já foi conferida
           }
-          if (!p.violenciaCrua0201) {
-            clearTimeout(limiteSaida)
-            if (p.confirmarAtual && !await p.confirmarAtual()) return vetar('recusa')
-          }
+          if (await houveRecusa()) return vetar('recusa')
+          recuperada = false // a mesma disputa já foi conferida
           motivo = null
         }
       }
@@ -1305,14 +1303,14 @@ async function disputarAcao0201<T>(p: Pedido, atual: (signal: AbortSignal) => Pr
       escritas.push(escrita.catch(() => null))
       return escrita
     } })
-    const aprovada = historia.script && !sinal.aborted
     const fim = new Promise<void>(resolve => {
       if (sinal.aborted) resolve()
       else sinal.addEventListener('abort', () => resolve(), { once: true })
     })
     await Promise.race([Promise.all(escritas), fim])
-    clearTimeout(timer)
+    // O prazo encerra apenas a disputa. A reserva conserva seu próprio prazo.
     const resultado = await normal
+    const aprovada = historia.script && !sinal.aborted && Date.now() < prazo
     if ('erro' in resultado && !aprovada && !p.signal?.aborted) throw resultado.erro
     if (aprovada && !p.signal?.aborted && !('recusou' in resultado && resultado.recusou)) return { ...historia, completion: null }
     return { completion: 'completion' in resultado ? resultado.completion : null, script: null,

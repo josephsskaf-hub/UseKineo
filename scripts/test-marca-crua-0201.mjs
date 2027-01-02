@@ -460,6 +460,73 @@ async function temposAcao(codigo){
   }
 }
 await temposAcao(fonte)
+
+// Conferência da reserva e recusa de concorrente têm prazos distintos.
+async function conferirJuncao(codigo){
+  const fila=new Map()
+  let agora=0
+  const globals={AbortController,AbortSignal,Date:{now:()=>agora},
+    setTimeout(fn,ms){fila.set(fn,agora+ms);return fn},clearTimeout(fn){fila.delete(fn)}}
+  const h=createOfflineLoader({globals,mocks,source:(f,t)=>f===mod?codigo:t})(mod)
+  const depois=(ms,r)=>new Promise(resolve=>globals.setTimeout(()=>resolve(r),ms))
+  for(const caso of ['isolada','abortada','limite','take','take-recusa','take-prazo','take-aborto','take-reserva']){
+    agora=0
+    const take=caso.startsWith('take'), externa=['take-prazo','take-aborto','take-reserva'].includes(caso)
+    const cancelar=new AbortController(), escritas0201={recusou:false,pendentes:[]}
+    let escritas=0,confirmacoes=0,valor
+    const p={ideia:acoes[0],lingua:'en',casa:true,historia_3112:true,emPe0101:true,
+      faixa:{min:34,max:48},prazoMs:18000,longa:true,inicioDaRota:0,signal:cancelar.signal,
+      violenciaCrua0201:take,escritas0201,...(take&&{remake:{system:'Keep the action.',user:'Move the bridge.'}}),
+      confirmarAtual:async()=>{confirmacoes++;return depois(5000,true)},
+      conferir:async()=>externa?null:'violencia',
+      chamar:async c=>{
+        switch(c.response_format.json_schema.name){
+          case 'leitura_ideia_3112':return '{"minor":false,"kind":"story"}'
+          case 'leitura_historia_3112':return '{"minor":false}'
+          case 'leitura_dano_0101':return seguro
+        }
+        if(++escritas===1)return JSON.stringify(boa)
+        if(externa && caso!=='take-reserva')return new Promise(()=>{})
+        await depois(caso==='limite'?4100:1000)
+        escritas0201.recusou=caso==='take-recusa'
+        return null
+      }}
+    if(caso==='abortada'||caso==='take-aborto')globals.setTimeout(()=>cancelar.abort(),500)
+    const reserva=escolha(velho)
+    const tarefa=externa?h.disputar3112(p,async()=>caso==='take-reserva'?depois(17000,reserva):reserva):h.escreverHistoria3112(p)
+    tarefa.then(r=>{valor=r})
+    for(let i=0;i<10&&!valor;i++){
+      await new Promise(resolve=>setImmediate(resolve))
+      if(valor)break
+      const [fn,t]=[...fila].sort((a,b)=>a[1]-b[1])[0]??[]
+      assert.ok(fn,caso)
+      agora=t
+      fila.delete(fn)
+      fn()
+    }
+    assert.ok(valor,caso)
+    assert.equal(escritas,2,caso)
+    assert.equal(!!valor.script,caso==='isolada'||caso==='take',caso)
+    if(externa)assert.equal(valor.completion,reserva,caso)
+    assert.equal(agora,({isolada:6000,abortada:500,limite:4000,take:1000,'take-recusa':1000,'take-prazo':16000,'take-aborto':500,'take-reserva':17000})[caso],caso)
+    // Deixar a chamada atrasada terminar depois do aborto não deve iniciar outra confirmação.
+    for(const [fn,t] of fila){
+      assert.ok(caso==='abortada'||caso==='limite',caso)
+      fila.delete(fn);agora=t;fn()
+    }
+    await new Promise(resolve=>setImmediate(resolve))
+    assert.equal(confirmacoes,caso==='isolada'?1:0,caso)
+    assert.equal(fila.size,0,caso)
+  }
+}
+await conferirJuncao(fonte)
+for(const [de,para] of [
+  ['if (await houveRecusa()) return vetar(\'recusa\')','if (!p.violenciaCrua0201 && await houveRecusa()) return vetar(\'recusa\')'],
+  ['p.violenciaCrua0201 || controle.signal.aborted || resta() <= 0','p.violenciaCrua0201'],
+  ['historia.script && !sinal.aborted && Date.now() < prazo','historia.script'],
+]){
+  await assert.rejects(()=>conferirJuncao(trocar(fonte,de,para)),assert.AssertionError,de)
+}
 for(const [de,para] of [
   ["p.violenciaCrua0201 ? perguntaDano","false ? perguntaDano"],
   ["const risco = await lerDano(p, ideia, prazo, controle.signal)","const risco = null"],
