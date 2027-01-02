@@ -1,7 +1,7 @@
 /** Only verified birth models and a server render intent are evidence of the engine. */
 type EngineClaim = { response?: Record<string, unknown> | null; falModels: string[]; falRequestIds: (string | null)[]; authorizedCompletedUrls: (string | null)[] }
 import { peloModelo0201 } from './cinematic/motorPadrao0201'
-function engineOf(model: string) {
+export function engineOf(model: string) {
   const direto = peloModelo0201(model)
   if (direto) return direto
   if (model.startsWith('minimax/h3-max-turbo/')) return 'h3_max_turbo'

@@ -27,11 +27,33 @@ async function teto(a: Conta, motor: Direto0201, acao: 'reservar' | 'soltar' | '
   } catch { return false }
 }
 
-// Somente a resposta de falha do fornecedor, nunca o texto do pedido.
-function protegido(erro: unknown) {
-  const texto = JSON.stringify(erro ?? '').replace(/https?:\/\/[^" ]+/g, '').normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '').replace(/[_-]+/g, ' ')
-  return /minor|under\s*(?:(?:the )?age|18|eighteen)|below\s*18|younger than\s*18|child|csam|pedoph|menor|crianca|adolescen|juvenile|teenager|nudi|nude|naked|sex|porn|nsfw|explicit|graphic|blood|sangue|gore|violence|violent|violencia|harm|damage|injury|dano|suicid|abuse/i.test(texto)
+// Só os campos de diagnóstico do fornecedor. Um motivo adicional precisa ser permitido também.
+function falhaDaFila(erro: unknown) {
+  const motivos: string[] = []
+  function ler(x: unknown): void {
+    if (Array.isArray(x)) return x.forEach(ler)
+    if (x && typeof x === 'object') {
+      for (const [k, v] of Object.entries(x)) {
+        // Dados da fila e ecos da entrada não descrevem a recusa.
+        if (/^(?:request_id|status|status_code|logs|metrics|timings|queue_position|loc|input|prompt|url|.*_url|timestamp|created_at|updated_at)$/i.test(k)) continue
+        ler(v)
+      }
+    } else if (typeof x === 'string' && x.trim()) {
+      motivos.push(x.toLowerCase().replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim().replace(/[.!]+$/, ''))
+    }
+  }
+  if (typeof erro === 'string') {
+    try { erro = JSON.parse(erro) } catch { /* Texto simples. */ }
+  }
+  ler(erro)
+  const generico = /^(?:content policy(?: violation)?|content (?:rejected|blocked|moderation|filter|violation)|policy violation|safety filter)$/
+  const permitido = /^(?:celebrity|famous (?:person|character)|public figure|politician|political figure|protected (?:character|brand|trademark)|copyright(?:ed character| infringement)?|brand|trademark)(?: violation)?$/
+  const tecnico = /^(?:(?:http )?\d{3}[: ]*)?(?:failure|(?:unknown |internal |server )?error|bad request|invalid request|not found|unprocessable entity|(?:generation |request |gateway )?(?:failed|timeout|timed out)|(?:the )?queue (?:full|is full)|internal server error|service unavailable|rate limit(?: exceeded)?|too many requests)?(?:[.,] (?:please )?try again later)?$/
+  const semGeracao = /^(?:no (?:video )?generation|(?:video )?generation (?:was )?(?:not started|refused|rejected)|no video (?:was )?generated|video (?:was )?not generated)$/
+  const razoes = motivos.filter(m => !tecnico.test(m) && !semGeracao.test(m))
+  if (!razoes.length) return motivos.some(m => semGeracao.test(m)) ? 'sem_geracao' : 'falha'
+  return razoes.every(m => generico.test(m) || permitido.test(m.replace(/^content policy violation[: ]+/, '')))
+    ? 'recusa_conteudo' : 'bloqueado'
 }
 export async function enviar0201(a: Conta, estado: Envio0201, motor: Direto0201, gemini: string, entrada: EntradaGeminiSimples,
   gratis: boolean, onPost: () => void, abertura: string | null) {
@@ -53,8 +75,9 @@ export async function enviar0201(a: Conta, estado: Envio0201, motor: Direto0201,
   if (!resp?.ok || !data?.request_id || typeof data.request_id !== 'string' || data.request_id.length > 512) {
     const recusado = !!resp && resp.status >= 400 && resp.status < 500 && resp.status !== 408
     if (recusado && gratis) await teto(a, motor, 'soltar')
-    if (protegido(data)) estado.bloqueado = true
-    const motivo = estado.bloqueado ? 'recusa_conteudo' : motivo0201(data)
+    const falha = resp && resp.status < 500 && resp.status !== 408 && resp.status !== 429 ? falhaDaFila(data) : 'falha'
+    if (falha === 'bloqueado') estado.bloqueado = true
+    const motivo = estado.bloqueado || falha === 'recusa_conteudo' ? 'recusa_conteudo' : 'falha'
     estado.origem = { motor, envio: submittedAt, motivo, ...(!recusado && { custo_usd: custo0201(motor) }) }
     estado.recusado = recusado
     return
@@ -86,29 +109,37 @@ async function consultar(d: Dados, now: number) {
   const base = enderecoDoPedido(d)
   const get = (s: string) => fetch(base + s, { headers: { Authorization: 'Key ' + process.env.FAL_KEY },
     signal: AbortSignal.timeout(d.prontoEm === undefined ? 8000 : Math.min(8000, d.prontoEm + JANELA_ARQUIVO - now)), cache: 'no-store', redirect: 'error' })
-  const falha = (x: unknown) => protegido(x) ? 'bloqueado' : motivo0201(x)
+  const falha = (x: unknown, concluido = false) => {
+    const f = falhaDaFila(x)
+    if (f === 'sem_geracao') return 'falha'
+    if (concluido && f === 'falha') return 'sem_arquivo'
+    if (concluido && f === 'bloqueado' && motivo0201(x) !== 'recusa_conteudo') return 'bloqueado_pago'
+    return f
+  }
   if (d.prontoEm === undefined) {
     const status = await get('/status')
     if (!status.ok) {
       const erro = await status.text()
-      return protegido(erro) || [400, 422].includes(status.status) ? falha(erro) : null
+      return [400, 403, 422].includes(status.status) ? falha(erro) : null
     }
     const s = await status.json()
     if (s?.request_id !== d.id) return null
-    if (s.status === 'FAILED' || s.error) return falha(s)
-    if (s.status !== 'COMPLETED') return null
+    if (s.status !== 'COMPLETED') return s.status === 'FAILED' || s.error ? falha(s) : null
+    if (s.error || s.error_type || s.detail) {
+      const erro = falha(s, true)
+      if (erro !== 'sem_arquivo') return erro
+    }
   } else if (now >= d.prontoEm + JANELA_ARQUIVO) return 'sem_arquivo'
   try {
     const res = await get('')
     if (!res.ok) {
       const erro = await res.text()
-      if (protegido(erro) || [400, 422].includes(res.status)) return falha(erro)
+      if ([400, 403, 422].includes(res.status)) return falha(erro, true)
       return 'sem_arquivo'
     }
     const data = await res.json()
-    if (data?.error) return falha(data)
-    if (daFal(data?.video?.url)) return { url: data.video.url as string }
-    if (protegido(data) || motivo0201(data) === 'recusa_conteudo') return falha(data)
+    if (!data?.error && !data?.error_type && !data?.detail && daFal(data?.video?.url)) return { url: data.video.url as string }
+    return falha(data, true)
   } catch { /* A consulta do arquivo pode falhar depois da conclusão. */ }
   return 'sem_arquivo'
 }
@@ -141,7 +172,7 @@ export async function avancar0201(a: Args & { now?: number }): Promise<Kling4Tri
     return { kind: 'kling_done', claim: salvo.claim, url: resultado.url }
   }
   if (!resultado && now - Date.parse(String(m.submitted_at)) < SILENCIO_2912) return aguardar()
-  const bloqueado = resultado === 'bloqueado'
+  const bloqueado = resultado === 'bloqueado' || resultado === 'bloqueado_pago'
   const vez = await mudarMotor0201(a, { ...m, motor_0201: { ...d, desde: now, bloqueado } })
   if (!vez.ok) return aguardar()
   // Um cancelamento incerto conserva a reserva, pois a fila pode já estar processando o clipe.
@@ -150,10 +181,10 @@ export async function avancar0201(a: Args & { now?: number }): Promise<Kling4Tri
     redirect: 'error', cache: 'no-store',
   }).then(async r => r.ok && (await r.json()).status === 'CANCELLED').catch(() => false)
   // O teto já inclui os dois envios. Só retirar o adicional se a fila confirmou a recusa ou o cancelamento.
-  const pago = resultado === 'sem_arquivo' || (!resultado && !cancelado)
+  const pago = resultado === 'bloqueado_pago' || resultado === 'sem_arquivo' || (!resultado && !cancelado)
   if (!pago && d.gratis) await teto(a, d.motor, 'soltar')
   const origem: Origem0201 = { motor: d.motor, envio: String(m.submitted_at), ...(pago && { custo_usd: custo0201(d.motor) }),
-    motivo: resultado === 'bloqueado' ? 'recusa_conteudo' : resultado === 'sem_arquivo' ? 'falha' : resultado ?? 'prazo' }
+    motivo: bloqueado ? 'recusa_conteudo' : resultado === 'sem_arquivo' ? 'falha' : resultado ?? 'prazo' }
   if (bloqueado) {
     await falha0201(a, d.motor, origem.motivo, 'fila', null, !pago)
     return parar(vez.claim, true)

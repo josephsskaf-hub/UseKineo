@@ -18,6 +18,7 @@ const COST = load(rd('lib/credits/engineCost.ts'), () => ({}))
 // MOTOR-PÚBLICO-2712. O exemplo do Standard mostra o motor do filme
 // narrado, mantendo a mesma régua de faturamento de cada chave.
 const naming = load(rd('lib/seo/citacoesRotina1711.ts'), n => {
+  if (n === '../cinematic/nomeMotor0201') return load(rd('lib/cinematic/nomeMotor0201.ts'), id => { throw Error(id) })
   if (n === '../cinematic/geminiNaEsteiraChave2511') return load(rd('lib/cinematic/geminiNaEsteiraChave2511.ts'), id => { throw Error(id) })
   throw Error(n)
 })

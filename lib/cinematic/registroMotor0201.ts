@@ -3,7 +3,7 @@ import { seloDoFilmeGratis2511 } from '../kling4TrialBudget'
 import type { CinematicClaim } from './claim'
 import type { Envio0201 } from './filaMotor0201'
 import type { Args } from './rascunho0101'
-import { custo0201, direto0201, type Motor0201 } from './motorPadrao0201'
+import { custoComReserva0201, custo0201, direto0201, type Motor0201 } from './motorPadrao0201'
 import { recusaDeConteudo } from './recusaDoMotor2812'
 
 type Conta = Pick<Args, 'db' | 'userId' | 'generationId'>
@@ -51,12 +51,12 @@ export async function entrega0201(db: Conta['db'], c: CinematicClaim, entregue: 
   if (!Number.isFinite(inicio)) return
   const motor = entregue === 'omni' ? 'gemini' : entregue
   const inicial = origem?.motor ?? (direto0201(motor) || (!m.gemini_queda && !m.gemini_versao) ? motor : 'gemini')
-  const selo = seloDoFilmeGratis2511(m, {})
   const gemini = motor === 'gemini' && !m.vidu_3112 && !m.gemini_queda && typeof m.gemini_est_usd === 'number'
+  const selo = gemini ? custoComReserva0201(m, { cost_usd: m.gemini_est_usd, cost_basis: 'estimated' }) : seloDoFilmeGratis2511(m, {})
   await registrar({ db, generationId: c.generationId, userId: c.userId }, 'entrega', '/api/compose/status', {
     etapa: 'entrega', resultado: 'entregue', motor, motor_inicial: inicial,
     reserva: inicial === motor ? null : motor, envio_entrega_ms: Math.max(0, agora - inicio),
-    custo_usd: gemini ? m.gemini_est_usd : selo?.cost_usd ?? m.cost_usd ?? null,
-    base_custo: gemini ? 'estimated' : selo?.cost_basis ?? 'reserved_upper_bound',
+    custo_usd: selo?.cost_usd ?? m.cost_usd ?? null,
+    base_custo: selo?.cost_basis ?? 'reserved_upper_bound',
   })
 }

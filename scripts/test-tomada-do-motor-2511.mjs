@@ -39,7 +39,7 @@ const BUDGET = 'lib/kling4TrialBudget.ts'
 const ORQ = 'lib/kling4Trial.ts'
 const ROUTE = 'app/api/generate-video-cinematic/route.ts'
 const SQL = 'docs/migracoes-pendentes/20261125_chaves_de_motor.sql'
-const motorPadrao = await mod(read('lib/cinematic/motorPadrao0201.ts'))
+const motorPadrao = await mod(read('lib/cinematic/motorPadrao0201.ts'), { './nomeMotor0201': await mod(read('lib/cinematic/nomeMotor0201.ts')) })
 const leitores = ['lib/kling4TrialAsyncStatus.ts', 'lib/cinematic/geminiNaEsteiraAsync2511.ts',
   'app/api/cinematic-clip-status/route.ts', 'app/api/cron/finish-stranded-renders/route.ts']
 const ORIGINAIS = Object.fromEntries([CHAVE, BUDGET, ORQ, ROUTE, SQL, ...leitores].map((p) => [p, read(p)]))

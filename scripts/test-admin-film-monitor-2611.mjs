@@ -17,7 +17,7 @@ function load(file, imports = {}) {
   return exports
 }
 const release = load('lib/cinematic/geminiNaEsteiraChave2511.ts')
-const labels = load('lib/engineLabel.ts', { './cinematic/geminiNaEsteiraChave2511':release })
+const labels = load('lib/engineLabel.ts', { './cinematic/nomeMotor0201': load('lib/cinematic/nomeMotor0201.ts'), './cinematic/geminiNaEsteiraChave2511':release })
 const noteHelpers = load('lib/admin/filmNotes.ts')
 const readAll = async build => await build()
 const noteReaders = load('lib/admin/filmNotesRead.ts', { '@/lib/supabase/readAll':{readAll}, './filmNotes':noteHelpers })

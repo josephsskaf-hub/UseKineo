@@ -1,14 +1,13 @@
-export const MOTORES_0201 = {
-  muse2: { nome: 'Muse Video 2', modelo: 'meta/muse-video-2/image-to-video', micros: 80000 },
-  pixverse7: { nome: 'PixVerse V7', modelo: 'pixverse/v7/image-to-video', micros: 71040 },
-  kling45: { nome: 'Kling 4.5 Preview', modelo: 'kling/v4.5-preview/image-to-video', micros: 246000 },
-  happywan: { nome: 'Happy Wan', modelo: 'alibaba/happy-wan/image-to-video', micros: 100000 },
-  magi2: { nome: 'Magi 2', modelo: 'sand-ai/magi-2/image-to-video', micros: 100000 },
-} as const
-export type Direto0201 = keyof typeof MOTORES_0201
-export type Motor0201 = 'gemini' | Direto0201
-export const MOTOR_DO_FILME_0201: { padrao: Motor0201; casa: Motor0201 } = { padrao: 'gemini', casa: 'muse2' }
+import { MOTOR_DO_FILME_0201, NOMES_0201, type Direto0201, type Motor0201 } from './nomeMotor0201'
+export { MOTOR_DO_FILME_0201, nomePadrao0201, type Direto0201, type Motor0201 } from './nomeMotor0201'
 
+export const MOTORES_0201 = {
+  muse2: { nome: NOMES_0201.muse2, modelo: 'meta/muse-video-2/image-to-video', micros: 80000 },
+  pixverse7: { nome: NOMES_0201.pixverse7, modelo: 'pixverse/v7/image-to-video', micros: 71040 },
+  kling45: { nome: NOMES_0201.kling45, modelo: 'kling/v4.5-preview/image-to-video', micros: 246000 },
+  happywan: { nome: NOMES_0201.happywan, modelo: 'alibaba/happy-wan/image-to-video', micros: 100000 },
+  magi2: { nome: NOMES_0201.magi2, modelo: 'sand-ai/magi-2/image-to-video', micros: 100000 },
+} as const
 export function direto0201(x: unknown): x is Direto0201 {
   return typeof x === 'string' && Object.hasOwn(MOTORES_0201, x)
 }
@@ -20,10 +19,6 @@ export function escolher0201(casa: boolean, pedido?: unknown, voz?: { voice_mode
 }
 export function peloModelo0201(modelo: string) {
   return (Object.keys(MOTORES_0201) as Direto0201[]).find(k => MOTORES_0201[k].modelo === modelo)
-}
-export function nomePadrao0201(omni: string) {
-  const k = MOTOR_DO_FILME_0201.padrao
-  return k === 'gemini' ? omni : MOTORES_0201[k].nome
 }
 export function custoComReserva0201(marca: unknown, selo: Record<string, unknown> | null) {
   const origem = (marca as { origem_0201?: { motor?: unknown; custo_usd?: number } })?.origem_0201

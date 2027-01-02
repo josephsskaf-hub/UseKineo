@@ -42,7 +42,7 @@ async function filme({email=casa,source,extra={},queda=false,ouvido={text:'',wor
   const fontes = []
   const r = await pedirFilme({email,source:comFichaAntiga(source),script,idea:'An old boxer with a secret',segundosDaVoz:14,
     perfil:{plan:'creator',has_paid:true,video_credits:400,trial_status:null},recusaDoMotor:queda,
-    corpo:{script_mode:'verbatim',voice_mode:'narrator',dialogue_or_ask:false,dialogue_idea:null,look:'photoreal',look_source:'create_film',...extra},
+    corpo:{...(email===casa && {motor_0201:'gemini'}),script_mode:'verbatim',voice_mode:'narrator',dialogue_or_ask:false,dialogue_idea:null,look:'photoreal',look_source:'create_film',...extra},
     escuta: c => c.file.type === 'video/mp4' ? ouvido : null,
     redeAntes: async (url,init) => {
       if(url.endsWith('/trim-video'))return J({video:{url:'https://v3.fal.media/corte.mp4'}})

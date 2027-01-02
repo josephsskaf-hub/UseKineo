@@ -4,13 +4,14 @@ import { execFileSync } from 'node:child_process'
 import { pedirFilme, ENV_FALSO } from './test-support/rota-do-filme-2412.mjs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 
+const nomes = 'lib/cinematic/nomeMotor0201.ts'
 const arquivo = 'lib/cinematic/motorPadrao0201.ts'
 const g = 'app/api/generate-video-cinematic/route.ts'
 const fora = 'outra@example.org'
 const casa = createOfflineLoader()('lib/internalAccounts.ts').INTERNAL_EXACT_EMAILS[0]
 const local = createOfflineLoader()(arquivo)
 const padrao = local.MOTOR_DO_FILME_0201.padrao
-const ativo = k => (f,s)=>f===arquivo?s.replace(/padrao: '[^']+'/, "padrao: '"+k+"'"):s
+const ativo = k => (f,s)=>f===nomes?s.replace(/padrao: '[^']+'/, "padrao: '"+k+"'"):s
 const tabela = [
   ['muse2', 'meta/muse-video-2', 1.2, { resolution:'720p', image_url:'foto', aspect_ratio:'16:9' }],
   ['pixverse7', 'pixverse/v7', 1.0656, { resolution:'720p', image_url:'foto', generate_audio_switch:true }],
@@ -49,7 +50,7 @@ for(const [de,para,motivo] of [
   ['71040','71041',/custo/],['enable_prompt_expansion: false','enable_prompt_expansion: true',/campos/],
   ['generate_audio_switch: true','generate_audio_switch: false',/campos/],['kling/v4.5-preview','kling/v4',/fila/],
 ]){
-  const mutante=createOfflineLoader({source:(f,s)=>f===arquivo?s.replace(de,para):s})(arquivo)
+  const mutante=createOfflineLoader({source:(f,s)=>[arquivo,nomes].includes(f)?s.replace(de,para):s})(arquivo)
   assert.throws(()=>contrato(mutante),motivo)
 }
 
@@ -81,6 +82,7 @@ async function gerar({email=fora,motor,source,erro,limite=false,corpo={},perfil=
       if(!retrato && op.method==='POST' && op.body?.includes('Character reference sheet'))return Response.json({error:'no sheet'},{status:422})
       if(url.includes('/requests/')&&url.startsWith(endereco)){
         if(url.endsWith('/cancel'))return Response.json({status:'CANCELLED'})
+        if(url.endsWith('/status') && erro==='failed')return Response.json({request_id:'direto',status:'FAILED',error:erro})
         if(url.endsWith('/status'))return Response.json({request_id:'direto',status:erro==='prazo'?'IN_PROGRESS':'COMPLETED'})
         return erro?Response.json({detail:[{msg:erro}]},{status:422}):Response.json({video:{url:filme}})
       }
@@ -89,7 +91,7 @@ async function gerar({email=fora,motor,source,erro,limite=false,corpo={},perfil=
       fila.push([url.split('?')[0],op.body])
       if(erro==='falha Gemini' && url.includes('gemini-omni'))return new Response('',{status:503})
       if(url.startsWith(endereco)){
-        if(erro?.startsWith('envio'))return Response.json({detail:[{msg:erro}]},{status:422})
+        if(erro?.startsWith('envio'))return Response.json({detail:[{msg:erro.slice(6)}]},{status:422})
         return Response.json({request_id:'direto'})
       }
     }})
@@ -333,7 +335,7 @@ const completo=()=>Response.json({request_id:'direto',status:'COMPLETED'})
 await caso(1,async mut=>{
   for(const motivo of ['person under 18','minor','child','graphic','bloodshed','gore','nudity','sexual','SEXUALLY_EXPLICIT','violence','politician','celebrity','famous character','brand','content_policy_violation']){
     const bloqueia=!/politician|celebrity|famous|brand|content_policy/.test(motivo)
-    const b=bancada(mut&&'under\\s*','never_match',url=>url.endsWith('/status')?completo():
+    const b=bancada(mut&&'razoes.every','true || razoes.every',url=>url.endsWith('/status')?completo():
       Response.json({detail:[{category:motivo}]},{status:422}))
     assert.equal(!!(await b.enviar()).bloqueado,bloqueia,'categoria '+motivo)
     const r=await b.passo(45000)
@@ -443,3 +445,68 @@ await caso(8,async mut=>{
     assert.equal(ler(null),null)
   }
 },/motor gravado/)
+
+await caso('2.1',async mut=>{
+  const aceitos=['celebrity','public_figure','politician','protected character','trademark','copyright',null]
+  for(const motivo of ['17-year-old','person aged 16','youth_safety','unknown policy','celebrity and youth_safety',{context:{reason:'youth_safety'}},...aceitos]){
+    const erro={detail:[{type:'content_policy_violation',...(typeof motivo==='object'?motivo:{msg:motivo})}]}
+    const bloqueia=!aceitos.includes(motivo)
+    for(const etapa of ['envio','fila','resultado']){
+      const b=bancada(mut&&'razoes.every','razoes.some',url=>url.endsWith('/status')?
+        etapa==='fila'?Response.json({request_id:'direto',status:'FAILED',...erro}):completo():Response.json(erro,{status:422}))
+      const bloqueado=etapa==='envio'?!!(await b.enviar()).bloqueado:(await b.passo(5000)).motivo==='conteudo'
+      assert.equal(bloqueado,bloqueia,etapa+' '+motivo)
+      assert.equal(b.envios(),bloqueia||etapa==='envio'?0:1)
+    }
+  }
+  for(const error of ['timeout','The queue is full. Please try again later.']){
+    const b=bancada(null,null,()=>Response.json({request_id:'direto',status:'FAILED',error}))
+    await b.passo(5000)
+    assert.equal(b.envios(),1,error)
+  }
+  for(const [status,message] of [[503,'gateway failure'],[408,'timeout'],[429,'queue full']]){
+    const b=bancada(null,null,()=>Response.json({message},{status}))
+    assert.ok(!(await b.enviar()).bloqueado)
+  }
+},/envio 17-year-old/)
+
+await caso('2.2',async mut=>{
+  for(const [erro,pago] of [[{error:'Bad Request'},true],[{},true],[{message:'no video was generated'},false],[{error:'content_policy_violation'},false]]){
+    const b=bancada(mut&&"concluido && f === 'falha'","false",url=>url.endsWith('/status')?completo():Response.json(erro,{status:400}))
+    await b.passo(5000)
+    assert.equal(w.teto.includes('soltar'),!pago,'400 após COMPLETED')
+    assert.equal(b.envios(),pago?0:1)
+    if(pago){
+      await b.passo(95000)
+      assert.equal(b.envios(),1)
+      assert.deepEqual(w.teto,['reservar'])
+      assert.equal((await w.ler()).response.kling4_trial.origem_0201.custo_usd,1.2)
+    }
+  }
+},/400 após COMPLETED/)
+
+await caso('2.3',async mut=>{
+  const b=bancada(null,null,url=>url.endsWith('/status')?completo():new Response('',{status:502}))
+  await b.passo(5000)
+  await b.passo(95000)
+  const c=await w.ler()
+  const load=createOfflineLoader({source:(f,s)=>mut&&f==='lib/cinematic/registroMotor0201.ts'?trocar(s,'custoComReserva0201(m,','custoComReserva0201({},'):s})
+  await load('@/lib/cinematic/registroMotor0201').entrega0201(w.mundo.db,c,'omni')
+  const selo=w.load('@/lib/kling4TrialBudget').seloDoFilmeGratis2511(c.response.kling4_trial,{engine_used:'muse2'})
+  assert.equal(selo.cost_usd,2.24)
+  assert.equal(registros(w).at(-1).custo_usd,selo.cost_usd,'soma da entrega')
+},/soma da entrega/)
+
+await caso('2.4',async mut=>{
+  const load=createOfflineLoader({env:ENV_FALSO,source:(f,s)=>mut&&f==='lib/mcp/studioTools.ts'?trocar(s,'if (ativo) base.engine_label','if (false) base.engine_label'):ativo('gemini')(f,s)})
+  const ctx={db:w.mundo.db,userId:claim.userId,channel:'chatgpt_plugin',publicOrigin:'https://example.org'}
+  const criado=claim.response.kling4_trial.submitted_at
+  w.tabelas.mcp_studio_jobs=[{id:'job',user_id:ctx.userId,generation_id:claim.generationId,engine:'seedance',duration:15,created_at:criado,dispatch:{porta_15s_0212:true}}]
+  const reserva=structuredClone(w.tabelas.events)
+  for(const [events,rotulo] of [[inicio,'Muse Video 2'],[reserva,'Gemini Omni Flash 1.2']]){
+    w.tabelas.events.splice(0,Infinity,...structuredClone(events))
+    const r=await load('@/lib/mcp/studioTools').studioVideoStatus(ctx,claim.generationId,{now:()=>Date.parse(criado)+10000})
+    assert.equal(r.data?.status,'processing')
+    assert.equal(r.data.engine_label,rotulo,'envio em andamento')
+  }
+},/envio em andamento/)

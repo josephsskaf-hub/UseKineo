@@ -1,6 +1,6 @@
 ﻿import crypto from 'node:crypto'
 import {syncBuiltinESMExports} from 'node:module'
-import { semPedidos0101 } from './test-support/modos-historia-0101.mjs'
+import { comReciboGemini0201, semPedidos0101 } from './test-support/modos-historia-0101.mjs'
 import vm from 'node:vm'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
@@ -29,6 +29,7 @@ const dupla={ideia:'A 3D animated story. Orin is a small brown dragon with a blu
 const rota='app/api/generate-video-cinematic/route.ts', mod='lib/cinematic/fichaBicho0101.ts'
 function versao(sha,arquivos=[rota,'lib/cinematic/juizDaFolha2411.ts','lib/cinematic/desenhoFichaRota0312.ts']){
   const fontes=new Map(arquivos.map(f=>[f,execFileSync('git',['show',sha+':'+f],{encoding:'utf8',maxBuffer:5e6}).replaceAll('\r','')]))
+  if(sha==='ce54c554e')return comReciboGemini0201(fontes)
   return (f,t)=>fontes.get(f)??t
 }
 const base=versao('9a6324f11')
@@ -118,7 +119,7 @@ async function rodar(h,{email=fora,look='animated3d',source,aberto=false,ruim=fa
   syncBuiltinESMExports()
   vm.runInNewContext=(code,ctx,opts)=>executar(code,{...ctx,Date,performance:{now:()=>0},Math:Object.assign(Object.create(Math),{random:()=>0.5})},opts)
   try{
-    const x=await filmar(h,{email,source:aberto?source:semPedidos0101(source),corpo:{duration:15,look,look_source:'create_film',dialogue_or_ask:false,dialogue_idea:null,...corpo},
+    const x=await filmar(h,{email,source:aberto?source:semPedidos0101(source),corpo:{...(email===casa && {motor_0201:'gemini'}),duration:15,look,look_source:'create_film',dialogue_or_ask:false,dialogue_idea:null,...corpo},
       quebra:p=>{if(p.includes('Film visual medium:')&&!p.startsWith('Any person'))ordem.push('abertura');return false},
       le:n=>{
         ordem.push('folha')

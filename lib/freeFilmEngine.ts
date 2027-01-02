@@ -10,7 +10,7 @@ export const FREE_FILM_TRIES_GEMINI = KLING4_TRIAL_LIVE && GEMINI_NA_ESTEIRA_251
 // também falhou, ou a história não cabe em 15 s). O nome segue "A / B / C" na ordem que o filme tenta (já era essa); a cláusula diz quando cada um entra.
 /** Todo filme grátis que cabe em 15 s tenta o Gemini primeiro (não só o com foto de referência). */
 export const FREE_FILM_ALL_GEMINI = FREE_FILM_TRIES_GEMINI && TRIAL_OMNI_0212 === 'on'
-import { nomePadrao0201 } from './cinematic/motorPadrao0201'
+import { nomePadrao0201 } from './cinematic/nomeMotor0201'
 export const FIRST_FILM_ENGINE_0201 = nomePadrao0201(GEMINI_OMNI_NOME_PUBLICO_2511)
 export const FREE_FILM_ENGINE_NAME = KLING4_TRIAL_LIVE ? `${FREE_FILM_TRIES_GEMINI ? `${[...new Set([FIRST_FILM_ENGINE_0201, GEMINI_OMNI_NOME_PUBLICO_2511])].join(" / ")} / ` : ''}Kling 4.0` : 'Standard'
 /** O filme grátis PODE sair no Kling 4.0 (interruptor de reversão). Para decisões de copy — nunca comparar o nome acima. */

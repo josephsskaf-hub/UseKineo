@@ -22,6 +22,7 @@ import { mintUserSession } from '@/lib/mcp/studioSession'
 import { filmCountryHeaders } from '@/lib/mcp/pluginCountry'
 import { PLUGIN_QUOTE_HEADER, pluginQuoteProof } from '@/lib/mcp/pluginDispatch'
 import { inPluginFilm, pluginFilmaEnabled } from '@/lib/mcp/pluginFilma'
+import { engineOf } from '@/lib/filmEngineUsed'
 import { engineLabelFor } from '@/lib/engineLabel' // KINEO-ROTULO-PORTA-15S-0212
 import {
   ACTIVE_JOB_WINDOW_MS,
@@ -712,6 +713,11 @@ export async function studioVideoStatus(ctx: StudioCtx, jobId: string, io: Studi
       ctx.db.from('events').select('metadata').eq('user_id', ctx.userId).eq('name', COMPOSE_CLAIM_EVENT).eq('session_id', generationId).order('created_at', { ascending: false }).limit(1).maybeSingle(),
     ])
     const claimMeta = asRecord(claim.data?.metadata)
+    const modelos = claimMeta.fal_models
+    if (Array.isArray(modelos) && modelos.length === 1 && typeof modelos[0] === 'string') {
+      const ativo = engineOf(modelos[0])
+      if (ativo) base.engine_label = studioEngineLabelDoFilme(job.engine as never, job.created_at, ativo)
+    }
     const composeMeta = asRecord(compose.data?.metadata)
     const renderId = typeof composeMeta.render_id === 'string' ? composeMeta.render_id : null
     let video: VideoRow | null = null

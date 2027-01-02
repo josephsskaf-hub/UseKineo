@@ -46,9 +46,9 @@ export function engineUsedDoFilmePadrao(claim: { quality?: unknown; falModels?: 
   return claim.falModels.includes(H3_TURBO_FAL_MODEL) || claim.falModels.includes(H3_TURBO_T2V_FAL_MODEL) /* KINEO-SEEDANCE-SAI-1111 */ ? 'h3_max_turbo' : null
 }
 
-import { MOTORES_0201 } from './cinematic/motorPadrao0201'
+import { NOMES_0201 } from './cinematic/nomeMotor0201'
 const deliveredLabels: Record<string, string> = {
-  ...Object.fromEntries(Object.entries(MOTORES_0201).map(([k, m]) => [k, m.nome])),
+  ...NOMES_0201,
   omni: GEMINI_OMNI_NOME_PUBLICO_2511, s25: 'Seedance 2.5', sora: 'Sora', avatar: 'Avatar',
   h3_max_reference: 'MiniMax H3 Max', h3_max: 'MiniMax H3 Max', h3: 'MiniMax H3', kineo1: 'Kineo 1', kling25: 'Kling 2.5',
   vidu_q4: 'Vidu Q4', kling4: 'Kling 4.0', kling3: 'Kling 3',
