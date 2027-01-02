@@ -7,7 +7,7 @@ export const fetchCache = 'force-no-store'
 export const maxDuration = 120
 
 const EVENTO = 'bancada_de_foto_0101'
-const TETO = 2000 // milésimos de dólar, em 24 h
+const TETO = 2500 // milésimos de dólar, em 24 h (era 2000; CEO 02/01: dez fotos para a troca de motor)
 const headers = { 'Cache-Control': 'private, no-store' }
 const nao = (error: string, status: number, extra: object = {}) => NextResponse.json({ error, ...extra }, { status, headers })
 const campos = new Set(['modelo', 'prompt', 'image_urls', 'consistent_edit', 'size', 'expand', 'seed'])

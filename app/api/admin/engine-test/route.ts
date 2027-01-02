@@ -99,7 +99,7 @@ function planosFrom(raw: unknown): Array<{ prompt: string; duration: string }> |
 //   POST ?probe=1 { endpoint, input }                 → { model, request_id, est_usd, day_total_usd }
 //   GET  ?engine=probe&endpoint=…&request_id=…        → { status, video_url } | { status: 'failed', error }
 // Trava de dinheiro NO SERVIDOR: soma o custo estimado das sondas das últimas 24 h (evento admin_engine_probe em public.events) e recusa
-// se este pedido passar de PROBE_DAILY_CAP_USD. Leitura da soma falhou = recusa (fecha por padrão). Não toca em crédito de ninguém.
+// se este pedido passar do teto vigente. Leitura da soma falhou = recusa (fecha por padrão). Não toca em crédito de ninguém.
 const PROBE_EVENT = 'admin_engine_probe'
 // KINEO-SONDA-TETO-2311 — dono 23/11: aprovou US$ 15,00 (rodada 1) e depois mais US$ 5,75 (rodada 2 do Gemini, na mesma noite).
 // O teto das 24 h passa a ser a soma do que ele aprovou, nem um centavo a mais. Voltar a 15 depois de 24/11.
@@ -117,6 +117,13 @@ const PROBE_EVENT = 'admin_engine_probe'
 // conversa e o Vidu FALANDO (audio true, o preço não muda). A conta: a janela de 24 h tem 7,9605 (uma delas caiu no fornecedor e não foi cobrada); + 2 Gemini de
 // 15 s (2 × 1,2285) + 2 Vidu de 15 s (2 × 1,425) = 13,2675 ≤ 13,30; qualquer pedido seguinte passaria de 13,30 e é recusado.
 const PROBE_DAILY_CAP_USD = 13.3
+// KINEO-BANCADA-MOTORES-0201 — dono 02/01/2027 05:49: US$ 15,00 uma vez só para os cinco motores.
+// US$ 12,285 na janela + US$ 15,00 = US$ 27,285. Às 06:18 do mesmo dia o dono aprovou mais US$ 20,00: US$ 16,00 entram aqui (dez histórias e um
+// Kling 4.5) e o resto paga filmes completos pelo site. Verba da rodada US$ 31,00, teto de US$ 43,30 até 04/01, depois volta a US$ 13,30 (Brasília).
+const BENCH_CAP_USD = 43.30
+const BENCH_BUDGET_USD = 31
+const BENCH_START = Date.parse('2027-01-02T05:49:00-03:00')
+const BENCH_END = Date.parse('2027-01-05T00:00:00-03:00')
 const PROBE_WINDOW_MS = 24 * 60 * 60 * 1000 // "dia" = 24 h corridas antes do pedido (mais apertado que o dia do calendário)
 // Preço por segundo a 720p, lido em 23/11/2026 na página de cada modelo na fal (fal.ai/models/<endpoint>).
 const KLING4_REF_USD_PER_S_720P_2311 = 0.157
@@ -137,12 +144,55 @@ const VIDU_Q4_PROMO_ATE_2511 = Date.UTC(2026, 10, 30) // [revisora §9.3] o desc
 const H3_MAX_TURBO_REF_USD_PER_S_768P_2511 = 0.08
 const H3_REF_RESERVA_USD_POR_FOTO_2511 = 0.0655 // 4.096 tokens × US$ 0,016/mil, por foto: a ficha não dá os tokens por foto
 type PerfilDaSonda2511 = 'vidu_q4' | 'h3_max_turbo'
-const PROBE_ENDPOINTS: Record<string, { usdPerSecond: number; multiPrompt: boolean; perfil?: PerfilDaSonda2511 }> = {
+type SingleImageProfile = {
+  photo: 'image_url' | 'start_image_url'
+  fixed: Record<string, string | boolean>
+  usdPerSecond1080p?: number
+  horizontal?: true // aceita também 16:9
+}
+type ProbeEndpoint = { usdPerSecond: number; multiPrompt: boolean; perfil?: PerfilDaSonda2511; singleImage?: SingleImageProfile }
+const PROBE_ENDPOINTS: Record<string, ProbeEndpoint> = {
   'kling/v4/reference-to-video': { usdPerSecond: KLING4_REF_USD_PER_S_720P_2311, multiPrompt: true },
   'kling/v4/flash/reference-to-video': { usdPerSecond: KLING4_FLASH_REF_USD_PER_S_720P_2311, multiPrompt: false },
   'google/gemini-omni-flash/v1.2/reference-to-video': { usdPerSecond: GEMINI_OMNI_FLASH_REF_USD_PER_S_720P_2311, multiPrompt: false },
   'fal-ai/vidu/q4/reference-to-video': { usdPerSecond: VIDU_Q4_REF_USD_PER_S_720P_PROMO_2511, multiPrompt: false, perfil: 'vidu_q4' }, // KINEO-SONDA-DOIS-MOTORES-2511
   'minimax/h3-max-turbo/reference-to-video': { usdPerSecond: H3_MAX_TURBO_REF_USD_PER_S_768P_2511, multiPrompt: false, perfil: 'h3_max_turbo' }, // KINEO-SONDA-DOIS-MOTORES-2511
+  'meta/muse-video-2/image-to-video': {
+    usdPerSecond: 0.08, multiPrompt: false,
+    singleImage: { photo: 'image_url', fixed: { resolution: '720p', aspect_ratio: '9:16' }, horizontal: true },
+  },
+  'pixverse/v7/image-to-video': {
+    usdPerSecond: 0.07104, multiPrompt: false,
+    singleImage: { photo: 'image_url', fixed: { resolution: '720p', generate_audio_switch: true } },
+  },
+  'kling/v4.5-preview/image-to-video': {
+    usdPerSecond: 0.066, multiPrompt: false,
+    singleImage: { photo: 'start_image_url', fixed: { resolution: '480p' }, usdPerSecond1080p: 0.246 },
+  },
+  'alibaba/happy-wan/image-to-video': {
+    usdPerSecond: 0.10, multiPrompt: false,
+    singleImage: { photo: 'start_image_url', fixed: { resolution: '720p', aspect_ratio: '9:16', audio: true } },
+  },
+  'sand-ai/magi-2/image-to-video': {
+    usdPerSecond: 0.10, multiPrompt: false,
+    singleImage: { photo: 'image_url', fixed: { aspect_ratio: '9:16', generate_audio: true, enable_prompt_expansion: false } },
+  },
+}
+
+function singleImageError(profile: SingleImageProfile, input: Record<string, unknown>): string | null {
+  const keys = ['prompt', 'duration', profile.photo, ...Object.keys(profile.fixed)]
+  if (Object.keys(input).some(key => !keys.includes(key))) return 'unknown_input_key'
+  if (keys.some(key => !Object.prototype.hasOwnProperty.call(input, key))) return 'missing_input_key'
+  if (secondsFrom(input.duration, 4, 15) === null) return 'bad_duration'
+  if (!probeText(input.prompt, PROBE_PROMPT_MAX)) return 'bad_prompt'
+  const storageBase = `${process.env.NEXT_PUBLIC_SUPABASE_URL ?? ''}/storage/v1/object/public/`
+  if (!imageAllowed(input[profile.photo], storageBase)) return 'image_not_allowed'
+  for (const [key, value] of Object.entries(profile.fixed)) {
+    if (key === 'resolution' && profile.usdPerSecond1080p && input.resolution === '1080p') continue
+    if (key === 'aspect_ratio' && profile.horizontal && input.aspect_ratio === '16:9') continue
+    if (input[key] !== value) return 'bad_' + key
+  }
+  return null
 }
 // KINEO-SONDA-DOIS-MOTORES-2511 — a entrada de cada perfil novo: as chaves exatas da ficha, todas obrigatórias (o padrão do fornecedor podia custar mais ou
 // mudar o texto), e o texto cita a 1ª foto do jeito daquele motor (sem isso a foto não amarra ninguém e o render pago se perde).
@@ -168,8 +218,9 @@ function probePerfilInputError(perfil: PerfilDaSonda2511, input: Record<string, 
   return (input.prompt as string).includes(p.citaFoto) ? null : 'prompt_sem_a_foto'
 }
 /** O custo estimado da sonda, por endpoint e data: o Vidu muda de preço em 01/12; o H3 soma a reserva das fotos. */
-function probeEstUsd(model: string, endpoint: { usdPerSecond: number; perfil?: PerfilDaSonda2511 }, input: Record<string, unknown>, agora: number): number {
+function probeEstUsd(model: string, endpoint: ProbeEndpoint, input: Record<string, unknown>, agora: number): number {
   const seconds = input.duration as number
+  if (endpoint.singleImage?.usdPerSecond1080p && input.resolution === '1080p') return seconds * endpoint.singleImage.usdPerSecond1080p
   if (endpoint.perfil === 'vidu_q4') return seconds * (agora < VIDU_Q4_PROMO_ATE_2511 ? VIDU_Q4_REF_USD_PER_S_720P_PROMO_2511 : VIDU_Q4_REF_USD_PER_S_720P_2511)
   // [revisora §9.1] a ficha: "output can run up to about 0.7 s longer than requested" — a estimativa cobre 1 s a mais (nunca abaixo do real)
   if (endpoint.perfil === 'h3_max_turbo') return (seconds + 1) * H3_MAX_TURBO_REF_USD_PER_S_768P_2511 + (input.reference_image_urls as unknown[]).length * H3_REF_RESERVA_USD_POR_FOTO_2511
@@ -182,6 +233,9 @@ const PROBE_CONTROL = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/
 // Dinheiro em décimos de milésimo de dólar (inteiro): 14 + 2,355 não pode virar 16,354999… e escapar da comparação.
 const toUnits = (usd: number) => Math.round(usd * 10000)
 const fromUnits = (units: number) => units / 10000
+// PixVerse usa cinco casas decimais. O contrato dos blocos Gemini continua em quatro.
+const toProbeUnits = (usd: number) => Math.round(usd * 100000)
+const fromProbeUnits = (units: number) => units / 100000
 
 function probeEndpointFrom(raw: unknown) {
   return typeof raw === 'string' && Object.prototype.hasOwnProperty.call(PROBE_ENDPOINTS, raw) ? PROBE_ENDPOINTS[raw] : undefined
@@ -195,8 +249,9 @@ function probeText(raw: unknown, max: number): boolean {
   return typeof raw === 'string' && raw.trim().length > 0 && raw.length <= max && !PROBE_CONTROL.test(raw)
 }
 
-function probeInputError(endpoint: { multiPrompt: boolean; perfil?: PerfilDaSonda2511 }, input: unknown): string | null {
+function probeInputError(endpoint: ProbeEndpoint, input: unknown): string | null {
   if (!isPlainObject(input)) return 'bad_input'
+  if (endpoint.singleImage) return singleImageError(endpoint.singleImage, input)
   if (endpoint.perfil) return probePerfilInputError(endpoint.perfil, input) // KINEO-SONDA-DOIS-MOTORES-2511
   if (Object.keys(input).some((k) => !PROBE_INPUT_KEYS.has(k))) return 'unknown_input_key'
   const d = input.duration
@@ -224,17 +279,18 @@ function probeInputError(endpoint: { multiPrompt: boolean; perfil?: PerfilDaSond
 }
 
 // Soma (em unidades) do custo estimado das sondas das últimas 24 h. null = não deu para saber → quem chama recusa.
-async function probeSpentUnits(db: NonNullable<ReturnType<typeof serviceClient>>, since: string): Promise<number | null> {
+async function probeSpentUnits(db: NonNullable<ReturnType<typeof serviceClient>>, since: string, scope: 'blocks' | 'probe' | 'bench' = 'blocks'): Promise<number | null> {
   try {
     const { data, error } = await db.from('events').select('metadata').eq('name', PROBE_EVENT).gte('created_at', since).limit(1000)
     if (error || !Array.isArray(data) || data.length >= 1000) return null
     let units = 0
-    for (const row of data as Array<{ metadata?: { est_usd?: unknown } | null }>) {
+    for (const row of data as Array<{ metadata?: { est_usd?: unknown; endpoint?: unknown } | null }>) {
       const v = row?.metadata?.est_usd
       if (typeof v !== 'number' || !Number.isFinite(v) || v < 0) return null
-      units += toUnits(v)
+      if (scope === 'bench' && !probeEndpointFrom(row.metadata?.endpoint)?.singleImage) continue
+      units += toProbeUnits(v)
     }
-    return units
+    return scope === 'blocks' ? Math.ceil(units / 10) : units
   } catch {
     return null
   }
@@ -261,13 +317,24 @@ async function legacyProbePost(req: NextRequest) {
   if (bad) return NextResponse.json({ error: bad }, { status: 400 })
   const input = body?.input as Record<string, unknown>
   const seconds = input.duration as number
-  const estUnits = toUnits(probeEstUsd(model, endpoint, input, Date.now())) // KINEO-SONDA-DOIS-MOTORES-2511 (os 3 de antes: segundos × preço, como era)
+  const now = Date.now()
+  const bench = now >= BENCH_START && now < BENCH_END
+  const cap = bench ? BENCH_CAP_USD : PROBE_DAILY_CAP_USD
+  const estUnits = toProbeUnits(probeEstUsd(model, endpoint, input, now))
   const db = serviceClient()
   if (!db) return NextResponse.json({ error: 'spend_unreadable' }, { status: 503 })
-  const spent = await probeSpentUnits(db, new Date(Date.now() - PROBE_WINDOW_MS).toISOString())
+  const spent = await probeSpentUnits(db, new Date(now - PROBE_WINDOW_MS).toISOString(), 'probe')
   if (spent === null) return NextResponse.json({ error: 'spend_unreadable' }, { status: 503 })
-  if (spent + estUnits > toUnits(PROBE_DAILY_CAP_USD)) {
-    return NextResponse.json({ error: 'daily_cap', cap_usd: PROBE_DAILY_CAP_USD, day_total_usd: fromUnits(spent), est_usd: fromUnits(estUnits) }, { status: 429 })
+  if (spent + estUnits > toProbeUnits(cap)) {
+    return NextResponse.json({ error: 'daily_cap', cap_usd: cap, day_total_usd: fromProbeUnits(spent), est_usd: fromProbeUnits(estUnits) }, { status: 429 })
+  }
+  if (bench && endpoint.singleImage) {
+    // O saldo desta rodada não se renova quando uma sonda sai da janela de 24 h.
+    const used = await probeSpentUnits(db, new Date(BENCH_START).toISOString(), 'bench')
+    if (used === null) return NextResponse.json({ error: 'spend_unreadable' }, { status: 503 })
+    if (used + estUnits > toProbeUnits(BENCH_BUDGET_USD)) {
+      return NextResponse.json({ error: 'bench_cap', cap_usd: BENCH_BUDGET_USD, bench_total_usd: fromProbeUnits(used), est_usd: fromProbeUnits(estUnits) }, { status: 429 })
+    }
   }
   if (!falReady()) return NextResponse.json({ error: 'fal_unavailable' }, { status: 503 })
   let requestId: string
@@ -276,13 +343,13 @@ async function legacyProbePost(req: NextRequest) {
   } catch (e) {
     return NextResponse.json({ error: 'submit_failed', detail: falDetail(e) }, { status: 502 })
   }
-  const est_usd = fromUnits(estUnits)
+  const est_usd = fromProbeUnits(estUnits)
   // A fila já aceitou: o pedido custa mesmo que o evento falhe. Por isso o aviso volta na resposta em vez de esconder.
   const logged = await Promise.resolve(
     db.from('events').insert({ user_id: userId, name: PROBE_EVENT, path: '/api/admin/engine-test', metadata: { endpoint: model, seconds, est_usd, request_id: requestId } }),
   ).then((r) => !(r as { error?: unknown } | null)?.error, () => false)
   if (!logged) console.error('[engine-test probe] evento não gravado; o teto do dia não vê este pedido:', requestId)
-  return NextResponse.json({ model, request_id: requestId, est_usd, day_total_usd: fromUnits(spent + estUnits), ...(logged ? {} : { warning: 'event_not_logged' }) })
+  return NextResponse.json({ model, request_id: requestId, est_usd, day_total_usd: fromProbeUnits(spent + estUnits), ...(logged ? {} : { warning: 'event_not_logged' }) })
 }
 
 async function probeGet(req: NextRequest) {

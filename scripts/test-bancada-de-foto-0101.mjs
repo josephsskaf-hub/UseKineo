@@ -125,19 +125,19 @@ for (const erro of [{ falha: true }, { soma: { data: [], count: 0 } }, { soma: {
   assert.equal(w.chamadas.length, 0)
 }
 const w = bancada()
-w.eventos.push({ id: 1, quando: w.agora, metadata: { custo_usd: 1.98 } })
+w.eventos.push({ id: 1, quando: w.agora, metadata: { custo_usd: 2.48 } })
 w.responder = () => new Response(prompt, { status: 503 })
 const falhou = await w.post(editar, 502)
 assert.equal(falhou.error, 'fornecedor_http_503')
-assert.equal(falhou.gasto_24h_usd, 2)
+assert.equal(falhou.gasto_24h_usd, 2.5)
 assert.equal(w.eventos[1].metadata.custo_usd, 0.02)
-assert.equal((await w.post(editar, 429)).gasto_24h_usd, 2)
+assert.equal((await w.post(editar, 429)).gasto_24h_usd, 2.5)
 assert.equal(w.chamadas.length, 1)
 w.agora += 86400001
 w.responder = null
 assert.equal((await w.post(editar)).gasto_24h_usd, 0.02)
 const corrida = bancada()
-corrida.eventos.push({ id: 1, quando: corrida.agora, metadata: { custo_usd: 1.98 } })
+corrida.eventos.push({ id: 1, quando: corrida.agora, metadata: { custo_usd: 2.48 } })
 let terminar, iniciou
 const aguardando = new Promise(resolve => { iniciou = resolve })
 corrida.responder = () => new Promise(resolve => { terminar = resolve; iniciou() })
