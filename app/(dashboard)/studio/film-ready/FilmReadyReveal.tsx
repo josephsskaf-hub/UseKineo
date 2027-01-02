@@ -161,7 +161,6 @@ export default function FilmReadyReveal({ film, actor, requestedId, oferta, from
         downloadHref={film.url} quietDownload={!retryOwner && (oferta === 'full_version' || oferta === 'next_film')}
         next={retryOwner || !mostrar || second || oferta !== 'none' ? null : { label: 'Next', title: 'Make another film', cta: 'Make another film', href: '/studio/create' }}
       >
-        {mostrar && <Take2 video={film.id} />}
         {!mostrar ? null : retryOwner ? (
           <div className="film-retry">
             <p role="status">{labels.resumed}</p>
@@ -178,7 +177,7 @@ export default function FilmReadyReveal({ film, actor, requestedId, oferta, from
           <FilmReadyFullVersionUpsell videoId={film.id} actor={actor} umaOferta freeFilmSeconds={film.seconds} />
         ) : oferta === 'next_film' ? (
           <FilmDeliveryPlanOffer currency={null} region="standard" canContinue={false} />
-        ) : null}
+        ) : <Take2 video={film.id} />}
       </PremiereResult>
       {mostrar && !retryOwner && !second && film.settings && <EmailDirections key={film.id} film={film} />}
       <QualityRefundNotice2712 ownerId={actor} videoId={film.id} />

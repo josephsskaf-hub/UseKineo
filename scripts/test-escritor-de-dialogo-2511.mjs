@@ -462,6 +462,13 @@ async function suite(change) {
     const casaFiel = '        casa: casa2912,\n'
     assert.equal(local(ROTA).split(casaFiel).length, 2, 'conta do escritor fiel')
     // A leitura do estilo chegou depois do pedido visual. Retire só os acréscimos conhecidos.
+    // Confira os trechos privados do Take 2 antes de desfazer as alterações anteriores.
+    const baseTake = fonte('fceee8cdc02a55e1f0e1f6147eb6816ca128f510').split('\n'), comTake = local(ROTA).split('\n')
+    const reciboTake = [[418,1,417,0],[439,2,437,0],[491,1,488,1],[524,1,520,0],[529,4,524,0],[547,1,538,0],[550,21,540,0],[731,2,700,0],[734,3,701,0],[738,4,702,0],[757,6,718,1],[767,2,723,1],[916,1,870,0],[921,1,875,1],[946,1,899,0],[949,3,902,2],[957,2,909,2],[976,1,927,0],[1080,2,1031,1],[1112,1,1062,1],[1246,1,1196,1],[1353,1,1303,1],[1387,1,1337,1],[1571,4,1520,0],[1641,1,1586,0]]
+    const trechosTake = reciboTake.map(([i,n]) => comTake.slice(i-1,i-1+n))
+    assert.equal(createHash('sha256').update(JSON.stringify(trechosTake)).digest('hex'), '904da30a0d648499583a47ecd483debf8ef70a6e4458a0b323937c603c8a286a')
+    for (const [i,n,j,m] of reciboTake.reverse()) comTake.splice(i-1,n,...baseTake.slice(j-1,j-1+m))
+    assert.equal(comTake.join('\n'),baseTake.join('\n'),'sem Take 2 a rota inteira volta à base')
     const semEstilo = [
       ["pisoPorLetras, permiteMarcaCrua0201 } from '@/lib/historia3112'", "pisoPorLetras } from '@/lib/historia3112'"],
       ["      !temaModerado.wouldBlock?.length && (!temaModerado.flagged || (typeof permiteMarcaCrua0201 === 'function' &&\n        permiteMarcaCrua0201(temaModerado, body, casa2912, topicOriginal, language)))", "      !temaModerado.flagged && !temaModerado.wouldBlock?.length"],
@@ -507,7 +514,7 @@ import { iniciarEstilo0101, permitido0101, leiturasInternas0101 } from '@/lib/ci
     ].reduce((t, [de, para, vezes = 1]) => {
       assert.equal(t.split(de).length, vezes + 1, 'recibo do estilo: ' + de)
       return t.replaceAll(de, () => para)
-    }, local(ROTA))
+    }, comTake.join('\n'))
     const semVisual = [
       ['import { admiteVisual0101, disputar3112,', 'import { disputar3112,'],
       ["import { pedidoVisual0101 } from '@/lib/pedidoVisual0101'\n", ''],

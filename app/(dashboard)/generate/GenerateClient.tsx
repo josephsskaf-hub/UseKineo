@@ -19253,9 +19253,7 @@ export default function GenerateClient({
                   <span aria-hidden="true">⬇</span> {readyLabels?.download ?? 'Download'} MP4
                 </a>
               </>}
-              followUp={<>
-                {hasPaid && publicVideoId && <Take2 video={publicVideoId} />}
-                {readyOfferForFilm(nextBox && publicVideoId ?
+              followUp={<>{readyOfferForFilm(nextBox && publicVideoId ?
                 <SecondFilm actor={initialUserId} video={publicVideoId} language={language} suggestion={nextIdea}>
                   {fullVersionOfferEligible ? link => <FilmReadyFullVersionUpsell videoId={publicVideoId} actor={initialUserId} umaOferta freeFilmSeconds={finalVideoSeconds ?? duration} differentFilm={link} /> : undefined}
                 </SecondFilm> : <>
@@ -19271,6 +19269,7 @@ export default function GenerateClient({
                   </div>
                 )}
               </>)}
+              {hasPaid && publicVideoId && <Take2 video={publicVideoId} />}
               {/* SERIE-NO-PRONTO-2512 — os episódios que já saíram do fim da página: sobem para baixo da oferta. */}
               {mostrarEpisodio && telaDoFluxo === 'ready' && <ProximosEpisodios key={publicVideoId} videoId={publicVideoId} engine={aiEngine === 'hollywood' ? 'hollywood' : 'seedance'} duration={duration} language={language} aspect={aspectRequested} voiceMode={episodeVoice} aoChegar={setSerieDoPronto} soBusca={!!nextBox || (Boolean(episode2Seed) && !showFilmNextSteps)} />}</>}
               share={<>

@@ -687,10 +687,10 @@ export async function GET(
     let shortDelivery = false
     entregaDoArquivo: if (state.status === 'succeeded' && state.url) { // KINEO-FILTRO-NUDEZ-3011 — + rótulo (o portão de nudez sai daqui para o ramo de falha); era: if (state.status === 'succeeded' && state.url) {
       const deliveredEngine = recordedFilmEngine(filmEngineUsed(prepaidCinematicClaim, prepaidAvatarClaim ? 'avatar' : intent?.quality))
-      const takeGeneration = prepaidCinematicClaim?.response?.take2_0201 === true ? prepaidCinematicClaim.generationId : undefined
-      if (prepaidCinematicClaim?.status === 'released' &&
-          !(takeGeneration && prepaidCinematicClaim.resolutionReason === 'provider_abandoned_refunded')) {
-        return NextResponse.json({
+      if (prepaidCinematicClaim?.status === 'released') {
+        const lateTake = prepaidCinematicClaim.response?.take2_0201 === true && prepaidCinematicClaim.generationId &&
+          prepaidCinematicClaim.resolutionReason === 'provider_abandoned_refunded'
+        if (!lateTake) return NextResponse.json({
           phase: 'failed',
           // KINEO-FAILURE-REASON-2026-07-30 — see the note on the client's
           // failure tracking: `phase:'failed'` has three unrelated causes and
@@ -702,6 +702,7 @@ export async function GET(
           progress: 0,
         })
       }
+      const takeGeneration = prepaidCinematicClaim?.response?.take2_0201 === true ? prepaidCinematicClaim.generationId : undefined
       // KINEO-FILME15-PERFEITO-2610: authoritative birth, never ?duration or ?quality.
       // This runs BEFORE any settlement, history insert, ready email or URL response.
       const inicioRevisao2912 = Date.now()
@@ -1959,7 +1960,7 @@ export async function GET(
           creditsRefunded = prepaidCinematicClaim.response?.take2_0201 === true ? 0 : prepaidCinematicClaim.creditCost
         } else if (billingReference.startsWith('cinematic-')) {
           const remake = prepaidCinematicClaim.response?.take2_0201 === true
-          creditsRefunded = remake ? 0 : await refundRenderCredits(billingReference)
+          if (!remake) creditsRefunded = await refundRenderCredits(billingReference)
           if ((remake || creditsRefunded > 0) && cinematicAdmin && cinematicSecret) {
             const released = await releaseCinematicClaim({
               db: cinematicAdmin,

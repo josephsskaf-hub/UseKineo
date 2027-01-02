@@ -3586,7 +3586,8 @@ ${prompt}`) } catch { return null } })()
         { status: 402 }
       )
     }
-    if (episodioPago2612 || take2) balance = saldoDaPessoa2612 // TEMPORADA-2612
+    if (episodioPago2612) balance = saldoDaPessoa2612
+    else if (take2) balance = saldoDaPessoa2612 // TEMPORADA-2612
     if (reconexaoDoMesmoFilme) balance = saldoDaReconexao // KINEO-RECONEXAO-MESMO-FILME-2026-10-13
 
     // KINEO-353A.1 — MOTOR REAL. O #353A gravava `engine: 'hollywood'` no
@@ -3810,7 +3811,7 @@ ${prompt}`) } catch { return null } })()
       error: string
     }> => {
       // The signed tariff still binds the clips to compose. The reservation pays for this birth.
-      if (take2) return { ok: true, balance, insufficient: false, error: '' }
+      if (typeof take2 !== 'undefined' && take2) return { ok: true, balance, insufficient: false, error: '' }
       if (creditCost === 0 && paidKling4Promo?.isFree) {
         const authorized = await verifyKling4PromoReservation(cinematicAdmin, { userId: user.id, jobId: generationId, kind: 'film', seconds: duration })
         return { ok: authorized, balance, insufficient: false, error: authorized ? '' : 'promotion reservation unavailable' }
@@ -3842,7 +3843,7 @@ ${prompt}`) } catch { return null } })()
     }
 
     const confirmCinematicRefund = async (): Promise<boolean> => {
-      if (take2) return true
+      if (typeof take2 !== 'undefined' && take2) return true
       if (cost === 0 && paidKling4Promo?.isFree) return true
       const refunded = await refundRenderCredits(billingReference)
       if (refunded > 0) return true
@@ -4351,7 +4352,7 @@ ${prompt}`) } catch { return null } })()
         const judged = [...stillDecisionReports].reverse().flatMap(r => [...r.tentativas].reverse()).find(t => t.url === s.url)
         return !judged || judged.veredito === 'PASS'
       })
-      if (take2) {
+      if (typeof take2 !== 'undefined' && take2) {
         response = { ...response, take2_0201: true, credits_charged: 0 }
         if (take2.voice) response.narration_voice = take2.voice
       }
@@ -4901,7 +4902,7 @@ ${prompt}`) } catch { return null } })()
       if (medida.reason) return parar(medida.reason, medida)
       pronta0101 = { medida, leitor, chaveVoz }
     }
-    if (take2 && duration !== take2.seconds) {
+    if (typeof take2 !== 'undefined' && take2 && duration !== take2.seconds) {
       await releaseBirthClaim('take2_duration_changed')
       return NextResponse.json({ charged: false }, { status: 422 })
     }
@@ -5013,11 +5014,11 @@ ${prompt}`) } catch { return null } })()
     // 35 s, cobrado 100 em vez de 59 (reembolsado à mão em 23/09). Agora a diferença volta NA HORA, pelo mesmo RPC atômico
     // de crédito, uma vez por geração (evento com a referência de cobrança), sem tocar claim nem débito.
     // KINEO-SOBRA-NO-ESTORNO-2412: se este render ainda falhar, o estorno desconta o que já voltou aqui (lib/credits/diferencaDevolvida2412.ts).
-    if (duration < duracaoCobrada) {
+    if (duration < duracaoCobrada && !take2) {
       const precoEntregue = creditCostForDuration(costQuality, true, duration) + estrelaSobretaxaDe(duration) + hd1080SobretaxaDe(duration) // KINEO-ESTRELA-DO-FILME-2026-09-29: a estrela da duração entregue (a diferença dela volta junto)
       const diferenca = cost - precoEntregue
       // TEMPORADA-2612 — na temporada a diferença não volta como crédito: o episódio foi comprado inteiro, e o saldo da pessoa não entra na conta.
-      if (diferenca > 0 && !episodioPago2612 && !take2) {
+      if (diferenca > 0 && !episodioPago2612) {
         try {
           // AJUSTE-PRECO-JUNTO-2512 — o crédito e o registro dele entram na MESMA transação, uma vez por cobrança (migrations_pending/2026-12-25_ajuste_preco_junto_2512.sql).
           const { data: devolvido, error: ajusteErr } = await cinematicAdmin.rpc('adjust_cinematic_price_2512', { p_render: billingReference, p_user: user.id, p_delivered: precoEntregue,

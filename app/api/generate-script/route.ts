@@ -414,8 +414,8 @@ export async function POST(req: NextRequest) {
 }
 
 async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (prazoMs: number) => void) {
-  let privateEdit = false
   let openai = openaiDoSite // ESCRITOR-DE-JANEIRO-2512
+  let privateEdit = false
   let prazos: ReturnType<typeof prazos3012> | undefined
   const restante = () => prazos ? prazos.escrita - (Date.now() - inicioDaRota) : Infinity
   const semTempo = (erro: unknown) => prazos && (restante() <= 0 || erro instanceof PrazoDoEscritor2512)
@@ -488,7 +488,7 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
       }
     }
     // OBRA 34 — só dispense o escritor e a detecção de idioma se a fala render um plano.
-    const pronta2812 = takeWriter || body.dialogue_or_ask === true && body.voice_mode === 'characters' ? null : lerNarracao2812(topic, body.como_cliente === true ? null : user.email)
+    const pronta2812 = (typeof takeWriter !== 'undefined' && takeWriter) || body.dialogue_or_ask === true && body.voice_mode === 'characters' ? null : lerNarracao2812(topic, body.como_cliente === true ? null : user.email)
     const plano2812 = pronta2812 && planoNarracao2812(pronta2812, alvoSegundos, body.engine,
       body.language_chosen ? narrationLanguage(body.language) ?? 'en' : resolveNarrationLanguage(body.language, pronta2812.fala).language,
       body.duration_options, limiteDaConta)
@@ -522,9 +522,13 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
     // KINEO-RECUSA-ANTES-DE-COBRAR-2026-09-18 — sexo explícito não vira filme; recusa antes de qualquer OpenAI
     // e antes de qualquer débito (esta rota não cobra). Ver lib/contentPolicy/sexualContent.ts.
     const moderationInput = takeWriter ? takeWriter.change + '\n' + topicOriginal : topicOriginal
-    const sexual = decideSexualContentRefusal(moderationInput)
+    const sexual = decideSexualContentRefusal(topicOriginal)
     if (sexual.refuse) {
       return await recusar(400, { error: sexualContentRefusalMessage(sexual.namedPerson, sexual.match), reason: sexual.reason, ...(recusaAtiva3112() && { category: sexual.namedPerson ? 'sexual_deepfake' : 'sexual' }) }, user.id, { reason: sexual.reason, named_person: sexual.namedPerson, version: sexual.version })
+    }
+    if (takeWriter) {
+      const edit = decideSexualContentRefusal(moderationInput)
+      if (edit.refuse) return await recusar(400, { error: sexualContentRefusalMessage(edit.namedPerson, edit.match), reason: edit.reason, ...(recusaAtiva3112() && { category: edit.namedPerson ? 'sexual_deepfake' : 'sexual' }) }, user.id, { reason: edit.reason, named_person: edit.namedPerson, version: edit.version })
     }
     // Even moderation calls a model. Reject an ineligible parent before sending any text.
     const episodeDialogue = body.series_text_parent && lerVoiceMode(body.voice_mode) === 'characters'
@@ -539,8 +543,8 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
     if (episodeDialogue && language === 'en' && crowdedDialogue(topic)) return NextResponse.json({ dialogueUnavailable: 'crowd' })
     let avisoModeracao3112 = false
     const marcarAviso3112 = () => { avisoModeracao3112 = true }
-    const temaModerado = await moderateTopic({ entry: 'generate-script', userId: user.id, text: moderationInput, language,
-      ...(takeWriter && { privateInput: true }),
+    const temaModerado = await moderateTopic({ entry: 'generate-script', userId: user.id, text: topicOriginal, language,
+      ...(takeWriter && { text: moderationInput, privateInput: true }),
       ...(recusaAtiva3112() && { meta: { text: undefined }, onWarning: marcarAviso3112 }) }) // KINEO-MODERACAO-1410 — antes do escritor e antes dos marcadores prontos; fora do ar = segue (falha aberta)
     if (!temaModerado.ok) return await recusar(temaModerado.status, { error: temaModerado.message, reason: temaModerado.reason, category: temaModerado.category, retryable: false }, user.id, { reason: temaModerado.reason, categories: temaModerado.categories }) // KINEO-MODERACAO-1410
     // A mudança também passa pela leitura quando o escritor é o de diálogo ou o longo.
@@ -724,13 +728,14 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
       // Keep the realistic writer's own adult checks and response format.
       const realisticPair = returning && !desenhado2412 ? returning : null
       if (realisticPair?.some(f => !/\d{2}-year-old/.test(f.aposto))) return NextResponse.json({ dialogueUnavailable: 'style' })
+      const dialogueEdit = typeof takeWriter !== 'undefined' && takeWriter
       let dialogueRefused = false
       const chamarDialogo3112: import('@/lib/cinematic/escritorDeDialogo2511').ChamarModelo = async (corpo, prazoDialogo2511, signal) => {
-        if (takeWriter) corpo = { ...corpo, messages: [
-          ...corpo.messages, { role:'system', content:takeWriter.system }, { role:'user', content:takeWriter.user }
+        if (dialogueEdit) corpo = { ...corpo, messages: [
+          ...corpo.messages, { role:'system', content:dialogueEdit.system }, { role:'user', content:dialogueEdit.user }
         ] }
         const c = await openai.chat.completions.create(corpo as unknown as Parameters<typeof openai.chat.completions.create>[0], { timeout: prazoDialogo2511, maxRetries: 0, ...(signal ? { signal } : {}) }) as { choices?: Array<{ finish_reason?: string; message?: { refusal?: unknown; content?: string | null } }> }
-        if (takeWriter && c.choices?.some(x => x.message?.refusal || x.finish_reason === 'content_filter' || looksLikeModelRefusal(x.message?.content ?? ''))) {
+        if (dialogueEdit && c.choices?.some(x => x.message?.refusal || x.finish_reason === 'content_filter' || looksLikeModelRefusal(x.message?.content ?? ''))) {
           dialogueRefused = true
           return null
         }
@@ -749,17 +754,17 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
         } } : {}), ...(umPersonagem2412 ? { umPersonagem: true } : {}), ...(typeof falaLonga2412 !== 'undefined' && falaLonga2412 ? { plano: PLANO_DE_30S_2412 } : {}), regua: reguaDoDialogo2511(user.email, body.dialogue_rule), prazoMs: prazo3112,
         chamar: chamarDialogo3112 }).catch(erro => { corrida3112?.cancelar(); throw erro })
       const provaSoma3112 = corrida3112 ? await corrida3112.escolher(dialogo2511) : typeof somarRoteiro3112 === 'function' && alvoSegundos === 15 ? await somarRoteiro3112(dialogo2511, topic, body, user.email, permiteDupla, movimento3112, ambiente3112, undefined, !!returning, chamarDialogo3112) : undefined
-      if (takeWriter && dialogueRefused) return await refusalTake2()
-      if (takeWriter && dialogo2511.script) {
+      if (dialogueEdit && dialogueRefused) return await refusalTake2()
+      if (dialogueEdit && dialogo2511.script) {
         const blocked = await checkTake2(dialogo2511.script)
         if (blocked) return blocked
       }
-      if (!takeWriter) await writeServerEvent({ name: DIALOGO_ESCRITO_EVENTO, userId: user.id, path: '/api/generate-script', metadata: { ...dialogo2511.relato, ...(corrida3112 ? { soma: corrida3112.soma } : {}), ...(dialogo2511.relato.caminho || movimento3112 ? {} : recusadosParaACasa2511(user.email, dialogo2511.recusados)), target_seconds: alvoSegundos, engine: typeof body.engine === 'string' ? body.engine : null } })
+      if (!dialogueEdit) await writeServerEvent({ name: DIALOGO_ESCRITO_EVENTO, userId: user.id, path: '/api/generate-script', metadata: { ...dialogo2511.relato, ...(corrida3112 ? { soma: corrida3112.soma } : {}), ...(dialogo2511.relato.caminho || movimento3112 ? {} : recusadosParaACasa2511(user.email, dialogo2511.recusados)), target_seconds: alvoSegundos, engine: typeof body.engine === 'string' ? body.engine : null } })
       if (dialogo2511.script && realisticPair?.some(f => !dialogo2511.dialogo?.falantes.includes(f.rotulo))) {
         return NextResponse.json({ dialogueUnavailable: 'describe' })
       }
       if (dialogo2511.script) {
-        if (takeWriter) await writeServerEvent({ name: ROTEIRO_ESCRITO_EVENTO, userId: user.id, path: '/api/generate-script', metadata: { original_idea: topicOriginal.slice(0, 4000), voice_mode: 'characters', target_seconds: alvoSegundos } })
+        if (dialogueEdit) await writeServerEvent({ name: ROTEIRO_ESCRITO_EVENTO, userId: user.id, path: '/api/generate-script', metadata: { original_idea: topicOriginal.slice(0, 4000), voice_mode: 'characters', target_seconds: alvoSegundos } })
         else await writeServerEvent({ name: ROTEIRO_ESCRITO_EVENTO, userId: user.id, path: '/api/generate-script', metadata: { original_idea: topic.slice(0, 4000), script_head: dialogo2511.script.slice(0, 200), pessoa_inventada: pessoaInventadaNoRoteiro(topic, dialogo2511.script), ...cartao2812(dialogo2511.script), voice_mode: 'characters', family: regua.family, voice: regua.voice, words_per_second: regua.wordsPerSecond, engine: typeof body.engine === 'string' ? body.engine : null, target_seconds: alvoSegundos, dialogue: dialogo2511.relato } })
         const falado2212 = dialogo2511.script // KINEO-FALA-LONGA-GRATIS-2212 — o diálogo é do nosso escritor: refeito em narração, continua nosso
         await gravarComTeto0212(() => provarRoteiro2212(falado2212, colado.pasted)).catch(() => undefined)
@@ -908,11 +913,12 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
       + (colado.reason === 'production_brief' ? `\n\n${PRODUCTION_BRIEF_RULE}` : '') // KINEO-BRIEF-NAO-E-FALA-3010 [TRAVA 8.2 — vai do fundador 30/10 "estão todos autorizados"]: pedido de produção vira história, nunca a narração do pedido
       + (colado.reason === 'scene_description' ? `\n\n${SCENE_DESCRIPTION_RULE}` : '') // KINEO-NARRADOR-DESCRICAO-0111 [TRAVA 8.2 — vai do fundador 01/11]: descrição do que VER vira história narrada + pistas [Pexels] do sujeito descrito
     // KINEO-ROTEIRO-NO-TAMANHO-0111 — o plano vai só nas chamadas do escritor (1ª e nova tentativa); o resgate da recusa segue com o SYSTEM_PROMPT e os 700 tokens de sempre
-    const PROMPT_DO_ROTEIRO = SYSTEM_PROMPT + (takeWriter ? '\n' + takeWriter.system : '') + (planoDoTamanho ? `\n\n${instrucaoDoPlano(planoDoTamanho, alvoSegundos)}` : '') // KINEO-ROTEIRO-NO-TAMANHO-0111
+      + (typeof takeWriter !== 'undefined' && takeWriter ? '\n' + takeWriter.system : '')
+    const PROMPT_DO_ROTEIRO = SYSTEM_PROMPT + (planoDoTamanho ? `\n\n${instrucaoDoPlano(planoDoTamanho, alvoSegundos)}` : '') // KINEO-ROTEIRO-NO-TAMANHO-0111
       + (faixaK4 && !shortPlan ? `\n\n${comTresPartes2512(instrucaoDoKling4NoEscritor(faixaK4), tresPartes2512, false)}` : '') // KINEO-K4-NARRACAO-CABE-0111 — a faixa do Kling 4 grátis substitui a do prompt (1ª e nova tentativa)
       + (tresPartes2512 ? comTresPartes2512('', true, true, faixaK4) : '') // KINEO-TRES-PARTES-2512 — a regra dos três momentos, por último
       + (faixaK4 && colado.pasted ? `\n\n${instrucaoDoColadoNoKling4(faixaK4)}` : '') // KINEO-K4-FAIXA-TETO-0511 — colado condensado: a faixa vence o "±10 %" da regra do colado
-    const temaDoEscritor = takeWriter ? takeWriter.user : colado.reason === 'production_brief' ? semPreambuloDeChat(topic) // KINEO-BRIEF-NAO-E-FALA-3010: sem o "aqui está prontinho pra copiar:" do chat
+    const temaDoEscritor = typeof takeWriter !== 'undefined' && takeWriter ? takeWriter.user : colado.reason === 'production_brief' ? semPreambuloDeChat(topic) // KINEO-BRIEF-NAO-E-FALA-3010: sem o "aqui está prontinho pra copiar:" do chat
       : colado.reason === 'scene_description' ? temaDaDescricao(topic) : topic // KINEO-NARRADOR-DESCRICAO-0111 — a pergunta diz que é a imagem, não a fala
     const descricaoDeCena = colado.reason === 'scene_description' // KINEO-NARRADOR-DESCRICAO-0111
     if (descricaoDeCena) console.log(`[generate-script] KINEO-NARRADOR-DESCRICAO-0111 descrição de cena → ideia do escritor (${notaDeDescricaoDeCena(topic).sinais.join(' ')})`) // KINEO-NARRADOR-DESCRICAO-0111
@@ -937,18 +943,19 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
       // hard 503 plus a false "OpenAI is down" page to the founder.
       { timeout: teto(OPENAI_SCRIPT_TIMEOUT_MS), maxRetries: 0, ...(signal ? { signal } : {}) },
     )
+    const rewrite = typeof takeWriter !== 'undefined' && takeWriter
     const permitido = !medir2512 && !avisoModeracao3112 && !temaModerado.unavailable && temaModerado.mode !== 'off' &&
       !temaModerado.wouldBlock?.length && (!temaModerado.flagged || (typeof permiteMarcaCrua0201 === 'function' &&
-        permiteMarcaCrua0201(temaModerado, body, casa2912, typeof takeWriter !== 'undefined' && takeWriter ? moderationInput : topicOriginal, language)))
-    const historia = permitido && ((takeWriter && body.engine === 'seedance' && alvoSegundos === 15 && body.voice_mode !== 'characters') ||
+        permiteMarcaCrua0201(temaModerado, body, casa2912, rewrite ? moderationInput : topicOriginal, language)))
+    const historia = permitido && ((rewrite && body.engine === 'seedance' && alvoSegundos === 15 && body.voice_mode !== 'characters') ||
       entraHistoria3112(body, topicOriginal, alvoSegundos, casa2912, colado.pasted))
     const lerVisual = permitido && !(typeof fechado0101 !== 'undefined' && fechado0101) && typeof pedidoVisual0101 === 'function' && typeof admiteVisual0101 === 'function' &&
       pedidoVisual0101(body, alvoSegundos, casa2912) && body.revisao_3012 !== 'colado' &&
       !/^verbatim$/i.test(String(body.script_mode)) && admiteVisual0101(topicOriginal, body, casa2912)
     const disputar = historia || lerVisual
     const faixaHistoria = disputar && faixaHistoria3112(language, faixaK4Pago)
-    const longa = disputar && (!!takeWriter || Array.from(topicOriginal).length > 160)
-    const recusaFiel0201 = takeWriter || faixaHistoria && temaModerado.flagged ? new AbortController() : null
+    const longa = disputar && (!!rewrite || Array.from(topicOriginal).length > 160)
+    const recusaFiel0201 = rewrite || faixaHistoria && temaModerado.flagged ? new AbortController() : null
     let pisoAceito0101: number | undefined
     const disputa = faixaHistoria ? await disputar3112({
         ideia: longa ? topicOriginal : topic, longa, inicioDaRota, lingua: language, prazoMs: Math.min(restante(), OPENAI_SCRIPT_TIMEOUT_MS, 57_000 - (Date.now() - inicioDaRota)),
@@ -966,7 +973,7 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
           const escolha = c.choices[0]
           return escolha.finish_reason === 'stop' && !escolha.message.refusal ? escolha.message.content : null
         },
-        ...(takeWriter && { remake: { system: takeWriter.system, user: takeWriter.user } }),
+        ...(rewrite && { remake: { system: rewrite.system, user: rewrite.user } }),
         ...(recusaFiel0201 && { violenciaCrua0201: true, signal: recusaFiel0201.signal }),
         moderarEntrada: async (text, orcamentoMs, signal) => {
           let aviso = false
@@ -1070,7 +1077,8 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
           conteudoBarrado = moderacao.reason === 'blocked' // KINEO-MOTOR-15S-1510
         } else { // KINEO-PRIMEIRO-FILME-2026-10-13
           try { // KINEO-PRIMEIRO-FILME-2026-10-13
-            const deNovo = await openai.chat.completions.create({ model: 'gpt-4o', temperature: 0.7, max_tokens: comCena3012 ? tokensDoRoteiro : 700, messages: [{ role: 'system', content: (takeWriter ? PROMPT_DO_ROTEIRO : SYSTEM_PROMPT) + instrucaoDoResgate({ alvoSegundos, piso: filmeCurto ? pisoFilmeCurto : null, teto: filmeCurto ? tetoFilmeCurto : null }) }, { role: 'user', content: 'Write a viral YouTube Short script about this topic:\n\n' + (takeWriter ? takeWriter.user : novaTentativa.story) }] }, { timeout: ativa3112 ? prazoResgate(OPENAI_SCRIPT_TIMEOUT_MS) : teto(OPENAI_SCRIPT_TIMEOUT_MS), maxRetries: 0 }) // KINEO-PRIMEIRO-FILME-2026-10-13 · KINEO-MOTOR-15S-1510: o texto é o ASSUNTO; no curto, a faixa de palavras
+            const resgate = { alvoSegundos, piso: filmeCurto ? pisoFilmeCurto : null, teto: filmeCurto ? tetoFilmeCurto : null }
+            const deNovo = await openai.chat.completions.create({ model: 'gpt-4o', temperature: 0.7, max_tokens: comCena3012 ? tokensDoRoteiro : 700, messages: [{ role: 'system', content: rewrite ? PROMPT_DO_ROTEIRO + instrucaoDoResgate(resgate) : SYSTEM_PROMPT + instrucaoDoResgate(resgate) }, { role: 'user', content: 'Write a viral YouTube Short script about this topic:\n\n' + (rewrite ? rewrite.user : novaTentativa.story) }] }, { timeout: ativa3112 ? prazoResgate(OPENAI_SCRIPT_TIMEOUT_MS) : teto(OPENAI_SCRIPT_TIMEOUT_MS), maxRetries: 0 }) // KINEO-PRIMEIRO-FILME-2026-10-13 · KINEO-MOTOR-15S-1510: o texto é o ASSUNTO; no curto, a faixa de palavras
             if (ativa3112 && deNovo.choices[0]?.finish_reason === 'content_filter') semResgate3112 = true
             const roteiroDeNovo = ativa3112 && recusou3112(deNovo.choices[0]) ? '' : deNovo.choices[0]?.message?.content?.trim() ?? ''
             if (roteiroDeNovo && !looksLikeModelRefusal(roteiroDeNovo)) historiaAceita = roteiroDeNovo // KINEO-PRIMEIRO-FILME-2026-10-13
@@ -1101,7 +1109,7 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
             await rastroCondensa('skipped', 'moderation_not_ok')
           } else {
             try {
-              const condensado = await openai.chat.completions.create({ model: 'gpt-4o', temperature: 0.7, max_tokens: tokensDoRoteiro, messages: [{ role: 'system', content: PROMPT_DO_ROTEIRO }, { role: 'user', content: 'Write a viral YouTube Short script about this topic:\n\n' + (takeWriter ? takeWriter.user : temaCondensado({ topic, seconds: alvoSegundos, engine: typeof body.engine === 'string' ? body.engine : null, language })) }] }, { timeout: ativa3112 ? prazoResgate(prazo) : prazo, maxRetries: 0 })
+              const condensado = await openai.chat.completions.create({ model: 'gpt-4o', temperature: 0.7, max_tokens: tokensDoRoteiro, messages: [{ role: 'system', content: PROMPT_DO_ROTEIRO }, { role: 'user', content: 'Write a viral YouTube Short script about this topic:\n\n' + (rewrite ? rewrite.user : temaCondensado({ topic, seconds: alvoSegundos, engine: typeof body.engine === 'string' ? body.engine : null, language })) }] }, { timeout: ativa3112 ? prazoResgate(prazo) : prazo, maxRetries: 0 })
               if (ativa3112 && condensado.choices[0]?.finish_reason === 'content_filter') semResgate3112 = true
               const texto = ativa3112 && recusou3112(condensado.choices[0]) ? '' : condensado.choices[0]?.message?.content?.trim() ?? ''
               if (texto && !looksLikeModelRefusal(texto)) historiaAceita = texto
@@ -1235,7 +1243,7 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
       const orcamentoDoJuiz = outroMotivoDeRetry ? null : orcamentoDoJuizDoFinal(Date.now() - inicioDaRota, OPENAI_SCRIPT_TIMEOUT_MS)
       if (!outroMotivoDeRetry && !orcamentoDoJuiz) rastroDoFinal.semantico = { ok: false, hook_promises_answer: null, ends_with_concrete_answer: null, erro: 'sem_tempo_na_rota', ms: 0, tentativas: 0 }
       if (!outroMotivoDeRetry && orcamentoDoJuiz) {
-        const juiz = await finalTemRespostaConcreta(script, { pedido: takeWriter ? topicOriginal : temaDoEscritor, ...orcamentoDoJuiz })
+        const juiz = await finalTemRespostaConcreta(script, { pedido: rewrite ? topicOriginal : temaDoEscritor, ...orcamentoDoJuiz })
         rastroDoFinal.semantico = juiz.ok ? { ok: true, hook_promises_answer: juiz.valor.hook_promises_answer, ends_with_concrete_answer: juiz.valor.ends_with_concrete_answer, erro: null, ms: juiz.ms, tentativas: juiz.tentativas } : { ok: false, hook_promises_answer: null, ends_with_concrete_answer: null, erro: juiz.erro, ms: juiz.ms, tentativas: juiz.tentativas }
         // a reescrita pedida só pelo juiz só sai se ainda couber inteira quando ele responde; senão o roteiro segue como está (com rastro)
         if (juiz.ok && fimSemResposta(juiz.valor)) {

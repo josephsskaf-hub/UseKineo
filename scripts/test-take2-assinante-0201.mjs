@@ -364,15 +364,18 @@ grant.authorizeTake(req,{ owner:'a', generation:'g' })
 assert(!grant.consumeTake({},'a','g'))
 assert(grant.consumeTake(req,'a','g'))
 assert(!grant.consumeTake(req,'a','g'))
-const debitCheck = source => {
+const debitCheck = async (source, take = true) => {
   const fn = source.slice(source.indexOf('const ensureCinematicDebit ='),source.indexOf('const audioNoClique ='))
   const methods = new Function('take2','balance','paidKling4Promo','episodioPago2612','debitVideoCredits','refundRenderCredits','supabase','user','billingReference','isServiceJob','cost', ts.transpileModule(fn,{compilerOptions:{target:ts.ScriptTarget.ES2020}}).outputText+';return [ensureCinematicDebit,confirmCinematicRefund]')
-  let changes = 0
-  const [debit,refund] = methods(true,0,null,null,()=>{changes++; return { data:0 }},()=>{changes++;return 1},{},{id:'a'},'ref',false,20)
-  return Promise.all([debit(20),refund()]).then(([d,r])=>{assert(d.ok && r); assert.equal(changes,0)})
+  const changes = []
+  const [debit,refund] = methods(take,0,null,null,(_,args)=>{changes.push(args); return {data:0}},
+    ref=>{changes.push(ref); return 1},{},{id:'a'},'ref',false,20)
+  assert((await debit(20)).ok && await refund())
+  assert.deepEqual(changes,take ? [] : [{userId:'a',renderId:'ref',cost:20,service:false},'ref'])
 }
 await debitCheck(cinematic)
-for(const s of ["if (take2) return { ok: true, balance","if (take2) return true"]) await assert.rejects(debitCheck(cinematic.replace(s,s.replace('take2','false'))))
+await debitCheck(cinematic,null)
+for(const s of ["&& take2) return { ok: true, balance","&& take2) return true"]) await assert.rejects(debitCheck(cinematic.replace(s,s.replace('take2','false'))))
 console.log('OK policy, rolling window, private grant, debit, refund and SQL mutations')
 
 const changes = 'Use an amber sky'
@@ -462,13 +465,13 @@ for(const rail of ['stripe','paypal','dodo','apple']){
 }
 for (const [file,contract] of [
   ['app/api/generate-video-cinematic/route.ts', "reservedTake && !take2"],
-  ['app/api/generate-video-cinematic/route.ts', 'diferenca > 0 && !episodioPago2612 && !take2'],
+  ['app/api/generate-video-cinematic/route.ts', "if (duration < duracaoCobrada && !take2) {"],
   ['app/api/generate-video-cinematic/route.ts', 'take2 && duration !== take2.seconds'],
   ['app/api/compose/status/[renderId]/route.ts', 'const adiarEntrega = !!takeGeneration ||'],
   ['app/api/compose/status/[renderId]/route.ts', '...(takeGeneration && { takeGeneration })'],
   ['app/api/compose/status/[renderId]/route.ts', 'if (takeGeneration && !persistedVideoId) return NextResponse.json'],
   ['app/api/compose/status/[renderId]/route.ts', 'creditsUsed: free15GateFailure || prepaidCinematicClaim?.response?.take2_0201 === true ? 0 : cost'],
-  ['app/api/generate-script/route.ts', "takeWriter && body.engine === 'seedance' && alvoSegundos === 15"],
+  ['app/api/generate-script/route.ts', "rewrite && body.engine === 'seedance' && alvoSegundos === 15"],
   ['lib/freeRedo/take2Server.ts', 'Date.parse(e.created_at) <= Date.parse(debit.created_at)'],
   ['lib/freeRedo/take2Server.ts', "r.freeTrial === true || !!r.kling4_trial"],
 ]) {

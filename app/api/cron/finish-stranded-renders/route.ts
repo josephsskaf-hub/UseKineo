@@ -1226,8 +1226,8 @@ async function rodadaDoResgate(req: NextRequest, montadosAgora3011: FilmeDoCron[
         results.push({ generation: gen8, outcome: `too_few_release_failed:${collected.done}/${collected.total}`, error: String(released.error ?? '').slice(0, 80) })
         continue
       }
-      if (!remake && (refunded > 0 || released.ok)) {
-        await admin.from('events').insert({
+      if (refunded > 0 || released.ok) {
+        if (!remake) await admin.from('events').insert({
           user_id: userId, name: paidPromo ? 'kling4_promo_film_failed' : 'credits_refunded', path: '/api/cron/finish-stranded-renders', session_id: genId,
           metadata: { render_id: billingReference, amount: refunded, reason: 'provider_failed_refunded', why: 'too_few', done: collected.done, total: collected.total, dead: collected.dead, released: released.ok },
         })
