@@ -229,6 +229,26 @@ const reserva=x=>{
   assert.notEqual(x.meta?.escritor,'historia_3112')
   assert.ok(x.res.body.script.includes('stone arch'))
 }
+async function vetoSaida(api,recusa,tardia){
+  let ordem=0
+  const x=await api(semMarca,{como_cliente:true},{...acaoFinal,dano:seguro,async nova(){
+    if(ordem++!==(tardia?1:0))return escolha(JSON.stringify(alterada))
+    if(tardia){
+      const sinal=this.luna.at(-1)[1].signal
+      await new Promise(resolve=>setImmediate(()=>setImmediate(resolve)))
+      if(sinal.aborted)throw Error('cancelada')
+    }
+    return recusa
+  }})
+  assert.equal(ordem,2)
+  assert.equal(danos(x).length,2)
+  assert.ok(danos(x)[1].messages[1].content.includes(alterada.s3))
+  assert.equal(x.meta.historia.trava_menor,'recusa','recusa fecha a exceção da saída')
+  reserva(x)
+}
+for(const recusa of recusas)for(const tardia of [false,true])await vetoSaida(post,recusa,tardia)
+let ordemLimpa=0
+entrou(await post(semMarca,{},{nova:()=>ordemLimpa++?escolha(JSON.stringify(boa)):recusas[0]}),'saída sem marca')
 for(const entrada of [resultado,semMarca]){
   for(const topic of [acoes[0],acoes[1],acoes[9],acoes[15]]){
     const x=await post(entrada,{topic,como_cliente:true},acaoFinal)
@@ -452,6 +472,14 @@ for(const [de,para] of [
 }
 const semVetoFiel=abrir((f,t)=>f===rota?trocar(t,'recusaFiel0201.abort()','void 0'):t)
 await assert.rejects(()=>vetoFiel(semVetoFiel,recusas[0]),assert.AssertionError)
+for(const [arquivo,de,para,tardia] of [
+  [rota,'else escritas0201.recusou = true','',false],
+  [mod,'await Promise.all(p.escritas0201.pendentes)','void 0',true],
+  [mod,'observar ? signal : sinal','sinal',true],
+]){
+  const mutante=abrir((f,t)=>f===arquivo?trocar(t,de,para):t)
+  await assert.rejects(()=>vetoSaida(mutante,recusas[0],tardia),/recusa fecha a exceção da saída/,de)
+}
 console.log('PASS prazos de dano e recusa tardia, mutantes de entrada, saída e veto')
 
 if(process.argv[2]){

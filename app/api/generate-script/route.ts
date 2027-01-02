@@ -908,6 +908,7 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
     const faixaHistoria = disputar && faixaHistoria3112(language, faixaK4Pago)
     const longa = disputar && Array.from(topicOriginal).length > 160
     const recusaFiel0201 = faixaHistoria && temaModerado.flagged ? new AbortController() : null
+    const escritas0201 = { recusou: false, pendentes: [] as Promise<unknown>[] }
     let pisoAceito0101: number | undefined
     const disputa = faixaHistoria ? await disputar3112({
         ideia: longa ? topicOriginal : topic, longa, inicioDaRota, lingua: language, prazoMs: Math.min(restante(), OPENAI_SCRIPT_TIMEOUT_MS, 57_000 - (Date.now() - inicioDaRota)),
@@ -919,13 +920,16 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
         chamar: async (corpo, timeout, signal) => {
           const direto = openaiDireto2512()
           const c = await direto.chat.completions.create(corpo as unknown as Parameters<typeof direto.chat.completions.create>[0], { timeout, maxRetries: 0, signal })
-          if (recusaFiel0201 && corpo.response_format?.json_schema?.name === 'historia_3112' && 'choices' in c &&
-              c.choices.some(x => recusou3112(x) || looksLikeModelRefusal(x.message.content ?? ''))) recusaFiel0201.abort()
+          if (corpo.response_format?.json_schema?.name === 'historia_3112' && 'choices' in c &&
+              c.choices.some(x => recusou3112(x) || looksLikeModelRefusal(x.message.content ?? ''))) {
+            if (recusaFiel0201) recusaFiel0201.abort()
+            else escritas0201.recusou = true
+          }
           if (!('choices' in c) || c.choices.length !== 1) return null
           const escolha = c.choices[0]
           return escolha.finish_reason === 'stop' && !escolha.message.refusal ? escolha.message.content : null
         },
-        ...(recusaFiel0201 && { violenciaCrua0201: true, signal: recusaFiel0201.signal }),
+        ...(recusaFiel0201 ? { violenciaCrua0201: true, signal: recusaFiel0201.signal } : { escritas0201 }),
         moderarEntrada: async (text, orcamentoMs, signal) => {
           let aviso = false
           const m = await moderateContent({ surface: 'script', stage: 'input', text, userId: user.id,

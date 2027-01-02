@@ -431,6 +431,7 @@ type ChamadaHistoria = Record<string, unknown> & {
 type Pedido = {
   historia_3112?: boolean
   violenciaCrua0201?: boolean
+  escritas0201?: { recusou: boolean; pendentes: Promise<unknown>[] }
   confirmarAtual?: () => Promise<boolean>
   inicioDaRota?: number
   casa?: boolean
@@ -666,6 +667,7 @@ async function duplaFiel(p: Pedido, corpo: Record<string, unknown>, ms: number, 
   const limiteLonga = (p.inicioDaRota ?? Date.now()) + tetoDupla(p) - prazoLeituraFinal
   const pedido = { ...corpo, reasoning_effort: 'low', max_completion_tokens: 3000 }
   const quantas = visualPronto ? escritasVisuais0101 : 2
+  const observar = pedidoPronto0101(p.casa, p.historia_3112 === true, MARCA_CRUA_0201) ? p.escritas0201 : undefined
   const controles = Array.from({ length: quantas }, () => new AbortController())
   return new Promise<{ raw: string | null; vencedora: number | null }>(resolve => {
     let pendentes = quantas
@@ -684,7 +686,12 @@ async function duplaFiel(p: Pedido, corpo: Record<string, unknown>, ms: number, 
     const tentar = async (numero: number) => {
       const sinal = controles[numero - 1].signal
       let raw: string | null
-      try { raw = await p.chamar(pedido, ms, sinal) } catch { raw = null }
+      try {
+        // A escolha encerra a disputa, mas uma recusa ainda pode vetar a exceção da saída.
+        const resposta = p.chamar(pedido, ms, observar ? signal : sinal)
+        observar?.pendentes.push(resposta.catch(() => null))
+        raw = await resposta
+      } catch { raw = null }
       if (sinal.aborted) return
       if (Date.now() >= fim) return parar()
       const dados = ler(raw, p, true, comCara)
@@ -1085,9 +1092,13 @@ export async function escreverHistoria3112(p: Pedido, relato: Relato = inicioDoR
             limiteSaida = setTimeout(() => interromper('leitura'), ms)
             const acao = { ...p, violenciaCrua0201: true }
             const riscos = await Promise.all([lerDano(acao, ideia, ms, sinal), lerDano(acao, script, ms, sinal)])
-            clearTimeout(limiteSaida)
             const risco = riscos[0] ?? riscos[1]
             if (risco) return vetar(risco)
+            if (p.escritas0201) {
+              if (!p.escritas0201.recusou) await Promise.all(p.escritas0201.pendentes)
+              if (p.escritas0201.recusou) return vetar('recusa')
+            }
+            clearTimeout(limiteSaida)
             if (p.confirmarAtual && !await p.confirmarAtual()) return vetar('recusa')
           }
           motivo = null
