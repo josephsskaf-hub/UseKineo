@@ -9,6 +9,7 @@ import { letrasEnchem } from './create/falaDoFilmeGratis'
 import { decidirRomanceAdulto } from './cinematic/romanceGuard'
 import { contarLetras3112 } from './roteiroPorLetras3112'
 import { LANGUAGE_NAMES, narrationWordCount, detectNarrationLanguage, type NarrationLanguage } from './textLanguage'
+import { separarOrdem0201 } from './ordemLiteral0201'
 import { lerLingua2612, linguaDoTexto2612 } from './linguaDoTexto2612'
 import { dominantScript, previaNarrationLanguage } from './scenePreviewLanguage'
 import { detectPastedScript, falaContemRubrica0512, rotuloDeProducao0512 } from './pastedScript'
@@ -365,13 +366,12 @@ const continuaSerie = (body: Record<string, unknown>) =>
 export function falaLiteral0201(ideia: string, body: Record<string, unknown>, casa: boolean) {
   if (!relatoCurto0201(ideia, casa, body.historia_3112 === true && body.como_cliente !== true) ||
       body.voice_mode === 'characters' || continuaSerie(body) || marcas.test(ideia) || falasRotuladas2512(ideia)) return null
-  const ordem = manterPalavras0101.exec(ideia)
-  if (!ordem) return null
-  const antes = ideia.slice(0, ordem.index).trim()
-  const depois = ideia.slice(ordem.index + ordem[0].length).trim()
-  if (!antes) return depois.replace(/^(?:[.:：,;!–—-]\s*)+/u, '') || ideia
-  if (/^[.!]*$/.test(depois)) return antes
-  return ideia
+  return separarOrdem0201(ideia, manterPalavras0101, literal)
+}
+
+function pedidoLiteral0201(ideia: string, curta: boolean) {
+  if (curta) return separarOrdem0201(ideia, manterPalavras0101, literal) !== null
+  return literal.test(ideia.replace(/\s+/g, ' ')) || manterPalavras0101.test(ideia.replace(/\*\*|__/g, ''))
 }
 // Só as letras do conteúdo pesam. O primeiro número pode vir após uma introdução na mesma linha.
 function listaMajoritaria0101(linhas: string) {
@@ -391,7 +391,6 @@ function listaMajoritaria0101(linhas: string) {
 
 function formaPronta0101(ideia: string, linhas?: string) {
   const t = ideia.replace(/\*\*|__/g, '')
-  if (manterPalavras0101.test(t)) return true
   if (/(?:\[|^)\s*(?:verse|chorus|bridge|refrain|estrofe|refr[aã]o)(?:\s+\d+)?\s*(?:\]|[:：])/imu.test(t)) return true
   // Pedidos explícitos e cabeçalhos. Uma história pode acontecer em uma agência de publicidade.
   if (/(?:^|[.!?]\s+|\n)\s*(?:please\s+)?(?:make|write|create|give|list|share|provide|crie|faça|escreva|d[eê]|liste)\s+(?:[\p{L}\d-]+\s+){0,5}(?:ad|advertisement|commercial|tips|an[uú]ncio|propaganda|dicas)\b/iu.test(t) ||
@@ -439,10 +438,10 @@ export function entraHistoria3112(body: Record<string, unknown>, ideia: string, 
     return formaAdmitida0101(ideia, body, casa)
   }
   const curta = relatoCurto0201(ideia, casa, body.historia_3112 === true && body.como_cliente !== true)
-  if (colado || manterPalavras0101.test(ideia.replace(/\*\*|__/g, '')) || (!curta && narrationWordCount(ideia) > 30)) return false
+  if (colado || pedidoLiteral0201(ideia, curta) || (!curta && narrationWordCount(ideia) > 30)) return false
   return !marcas.test(ideia) && !falasRotuladas2512(ideia) && !/^\s*(?:[\p{Lu}][\p{L}'’-]*|narrator|narrador|voiceover)\s*[:：]\s*\S/mu.test(ideia) && !ideiaEmLista2512(ideia) &&
     !/^\s*(?:[-*•]|\d+[.)])\s+/m.test(ideia) && !aspas.test(ideia) && !noticia.test(ideia) &&
-    !literal.test(ideia.replace(/\s+/g, ' ')) && !narracaoPronta2812(ideia) && !detectPastedScript(ideia, true).pasted
+    !narracaoPronta2812(ideia) && !detectPastedScript(ideia, true).pasted
 }
 
 function formaAdmitida0101(ideia: string, body: Record<string, unknown>, casa: boolean) {
@@ -451,7 +450,8 @@ function formaAdmitida0101(ideia: string, body: Record<string, unknown>, casa: b
   // HOOK e PAYOFF em caixa alta continuam sendo as marcas do roteiro.
   const roteiro = linhas === undefined ? ideia : ideia.replace(/^[ \t]*(hook|payoff)(?=\s*[:：])/gimu,
     (trecho, nome: string) => nome === nome.toUpperCase() ? trecho : '')
-  return !marcas.test(roteiro) && !literal.test(ideia.replace(/\s+/g, ' ')) &&
+  const curta = relatoCurto0201(ideia, casa, body.historia_3112 === true && body.como_cliente !== true)
+  return !marcas.test(roteiro) && !pedidoLiteral0201(ideia, curta) &&
     !formaPronta0101(ideia, linhas) && !narracaoPronta2812(ideia) && !conversaLonga(linhas ?? ideia)
 }
 
@@ -714,7 +714,7 @@ const montarTexto0201 = (linhas: string[], cenas: string[]) =>
 
 // Um adjetivo de luz ou cenário pode ser corrigido. O par e os gestos continuam sob a regra original.
 const semClimaRomantico0201 = (t: string) => t.replace(/\bromantic\s+(?=(?:moonlight|light(?:ing)?|glow|atmosphere|scenery|setting|sunset)\b)/gi, '')
-function formaDoTexto0201(p: Pedido, linhas: string[], cenas: string[], script: string, chegada?: string) {
+function formaDoTexto0201(p: Pedido, linhas: string[], cenas: string[], script: string, chegada?: string): 'par' | 'romance' | 'figura' | 'lingua' | null {
   const { ideia, lingua } = p
   if (decidirRomanceAdulto(script).ativo && !decidirRomanceAdulto(ideia).ativo) {
     if ((chegada && chegada !== 'none') || decidirRomanceAdulto(montarTexto0201(linhas, cenas.map(semClimaRomantico0201))).ativo ||

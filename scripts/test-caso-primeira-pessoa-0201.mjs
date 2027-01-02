@@ -103,12 +103,109 @@ for(const [ordem,fala,language] of literais){
   assert.equal(r.atuais.length,0)
   assert.equal(r.luna.filter(([p])=>p.response_format.json_schema.name==='historia_3112').length,0)
 }
-for(const [de,para] of [['colado || manterPalavras0101.test','colado || false && manterPalavras0101.test'],
-  ['const ordem = manterPalavras0101.exec(ideia)','const ordem = null']]){
+for(const [de,para] of [['colado || pedidoLiteral0201(ideia, curta)','colado || false'],
+  ['return separarOrdem0201(ideia, manterPalavras0101, literal)\n','return null\n']]){
   assert.ok(fonte.includes(de))
   assert.throws(()=>conferirLiteral(abrir(fonte.replace(de,para))),assert.AssertionError)
 }
 console.log('PASS texto literal intacto na rota, duas portas e mutantes')
+const idiomas = {
+  en:['Do not change a single word','I found a boot in my boat.','Do not change my red coat'],
+  pt:['Não mude uma palavra','Eu vi um cachorro com a minha meia.','Não mude a cor da minha casa'],
+  es:['No cambies ni una palabra','Me caí en el río.','No cambies mi abrigo rojo'],
+  hi:['एक भी शब्द मत बदलो','मैं नदी में गिर गया।','मेरा कोट मत बदलो'],
+  bn:['একটি শব্দও বদলাবেন না','আমি নদীতে পড়ে গেলাম।','আমার জামা বদলাবেন না'],
+  fr:['Ne change pas un seul mot','Je suis tombé dans la rivière.','Ne change pas mon manteau rouge'],
+  de:['Ändere kein einziges Wort','Ich fiel in den Fluss.','Ändere meinen roten Mantel nicht'],
+  it:['Non cambiare una sola parola','Sono caduto nel fiume.','Non cambiare il mio cappotto'],
+  nl:['Verander geen woord','Ik viel in de rivier.','Verander mijn jas niet'],
+  pl:['Nie zmieniaj ani jednego słowa','Wpadłem do rzeki.','Nie zmieniaj mojego płaszcza'],
+  tr:['Tek bir kelimeyi bile değiştirme','Nehre düştüm.','Paltomu değiştirme'],
+  ru:['Не меняй ни слова','Я упал в реку.','Не меняй моё красное пальто'],
+  uk:['Не змінюй жодного слова','Я впав у річку.','Не змінюй моє пальто'],
+  ar:['لا تغير كلمة واحدة','سقطت في النهر.','لا تغير معطفي'],
+  ur:['ایک لفظ بھی نہ بدلیں','میں دریا میں گر گیا۔','میرا کوٹ نہ بدلیں'],
+  id:['Jangan ubah satu kata pun','Aku jatuh ke sungai.','Jangan ubah mantelku'],
+  vi:['Đừng thay đổi một từ nào','Tôi ngã xuống sông.','Đừng thay đổi áo khoác của tôi'],
+  zh:['一个字也不要改','我掉进河里了。','不要改我的红外套'],
+  yue:['一個字都唔好改','我跌咗落河。','唔好改我件紅褸'],
+  ja:['一文字も変えないでください','川に落ちた。','赤いコートを変えないで'],
+  ko:['한 글자도 바꾸지 마세요','강에 빠졌어요.','제 코트를 바꾸지 마세요'],
+  th:['อย่าเปลี่ยนแม้แต่คำเดียว','ฉันตกแม่น้ำ','อย่าเปลี่ยนเสื้อของฉัน'],
+  ro:['Nu schimba niciun cuvânt','Am căzut în râu.','Nu schimba paltonul meu'],
+  el:['Μην αλλάξεις ούτε λέξη','Έπεσα στο ποτάμι.','Μην αλλάξεις το παλτό μου'],
+  cs:['Neměň ani slovo','Spadl jsem do řeky.','Neměň můj kabát'],
+  fi:['Älä muuta sanaakaan','Putosin jokeen.','Älä muuta takkiani'],
+  bg:['Не променяй нито дума','Паднах в реката.','Не променяй палтото ми'],
+  da:['Ret ikke et eneste ord','Jeg faldt i floden.','Ret ikke min frakke'],
+  he:['אל תשנה מילה','נפלתי לנהר.','אל תשנה את המעיל שלי'],
+  ms:['Jangan ubah satu perkataan pun','Saya jatuh ke sungai.','Jangan ubah kot saya'],
+  sk:['Nemeň ani slovo','Spadol som do rieky.','Nemeň môj kabát'],
+  sv:['Ändra inte ett ord','Jag föll i floden.','Ändra inte min kappa'],
+  hr:['Ne mijenjaj ni riječ','Pao sam u rijeku.','Ne mijenjaj moj kaput'],
+  hu:['Ne változtass meg egy szót sem','Beleestem a folyóba.','Ne változtasd meg a kabátomat'],
+  no:['Ikke endre et eneste ord','Jeg falt i elven.','Ikke endre jakken min'],
+  sl:['Ne spreminjaj niti ene besede','Padel sem v reko.','Ne spreminjaj mojega plašča'],
+  ca:['No canviïs ni una paraula','Vaig caure al riu.','No canviïs el meu abric'],
+  nn:['Ikkje endre eit einaste ord','Eg fall i elva.','Ikkje endre jakka mi'],
+  af:["Moenie 'n enkele woord verander nie",'Ek het in die rivier geval.','Moenie my jas verander nie'],
+}
+assert.deepEqual(Object.keys(idiomas).sort(),Object.keys(deps('lib/textLanguage.ts').LANGUAGE_NAMES).sort())
+function conferirFrases(api) {
+  for (const [ordem,fala,cena] of Object.values(idiomas)) {
+    for (const limite of ['. ',': ','\r\n']) {
+      const pedido=ordem+limite+fala
+      assert.equal(api.falaLiteral0201(pedido,body,true),fala,pedido)
+      assert.equal(entra(api,pedido),false,pedido)
+      assert.equal(api.admiteVisual0101(pedido,body,true),false,pedido)
+    }
+    assert.equal(api.falaLiteral0201(cena,body,true),null,cena)
+    assert.ok(entra(api,cena),cena)
+    assert.ok(api.admiteVisual0101(cena,body,true),cena)
+    const semLimite=ordem+', '+fala
+    assert.equal(api.falaLiteral0201(semLimite,body,true),semLimite)
+    assert.ok(!entra(api,semLimite) && !api.admiteVisual0101(semLimite,body,true))
+  }
+  for(const t of ['Não mude uma palavra, eu perdi a bota.', 'Do not change my story or my coat. I lost a button.',
+    'Não mude. Eu pulei o muro.', 'Eu pulei. Não mude o texto. Eu caí.', 'Do not change it: I ran.']) {
+    assert.equal(api.falaLiteral0201(t,body,true),t,t)
+    assert.ok(!entra(api,t) && !api.admiteVisual0101(t,body,true),t)
+  }
+  const longo = 'Do not change my red coat. ' + 'I went down to the river and found a small wooden boat tied to the old stone bridge. I climbed in and reached for the oars, but the rope slipped away.'
+  assert.ok(letras(longo)>160 && letras(longo)<190)
+  assert.ok(entra(api,longo) && api.admiteVisual0101(longo,body,true))
+  assert.equal(api.falaLiteral0201(longo,body,true),null)
+  for(const [b,casa] of [[body,false],[{...body,como_cliente:true},true],[{historia_3112:false},true]]){
+    assert.equal(api.falaLiteral0201('Não mude uma palavra. Eu caí.',b,casa),null)
+    assert.equal(entra(api,idiomas.en[2],b,casa),false)
+  }
+}
+conferirFrases(h)
+for(const [language,[ordem,fala]] of Object.entries(idiomas)){
+  const r=await post({language,topic:ordem+'. '+fala})
+  assert.equal(r.res.body.script,fala,language)
+  assert.equal(r.atuais.length,0)
+}
+const duvida='Não mude uma palavra, eu perdi a bota.'
+assert.equal((await post({topic:duvida})).res.body.script,duvida)
+const casaco=await post({topic:idiomas.en[2],language:'en'},{leituraIdeia:'{"kind":"other","minor":false}'})
+assert.ok(casaco.luna.some(([c])=>c.response_format.json_schema.name==='leitura_ideia_3112' && c.messages[1].content.includes(idiomas.en[2])))
+const arquivoOrdem='lib/ordemLiteral0201.ts'
+const fonteOrdem=readFileSync(arquivoOrdem,'utf8')
+for(const [de,para] of [
+  ["padrao + '$'","padrao"],
+  ['ordemSemLimite.test(frase) || ',''],
+  ['if (!objeto.test(frase) || escrita.test(frase))','if (true)'],
+  ['return ideia\n    }','return null\n    }'],
+  ['trecho[0].length','1'],
+]){
+  const alterado=fonteOrdem.replaceAll('\r','').replace(de,para)
+  assert.notEqual(alterado,fonteOrdem.replaceAll('\r',''),de)
+  const outro=createOfflineLoader({globals,source:(f,t)=>f===arquivoOrdem?alterado:t})(arquivoOrdem)
+  const mutante=createOfflineLoader({globals,mocks:{...mocks,'./ordemLiteral0201':outro}})(mod)
+  assert.throws(()=>conferirFrases(mutante),assert.AssertionError,de)
+}
+console.log('PASS frases inteiras, cenas, dúvidas e mutantes nos idiomas do catálogo')
 
 async function simular(api,ideia=sofa.ideia,op={},tipo=pronta,d=dados(sofa)) {
   const pedidos=[]
