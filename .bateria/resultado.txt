@@ -1,0 +1,46 @@
+execucao 53274932239 · tipos success · montagem success
+
+## RESUMO
+total 16 · verdes 15 · novos 1 · vermelhos nos dois 0 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-sonda-motores-2311.mjs
+
+## NOS_DOIS
+nenhum
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
+
+## test-sonda-motores-2311.mjs
+ envio: Expected values to be strictly eq
+MUTANTE MORTO · teto antigo de US$ 6.1 · 13 asserção(ões), ex.: teto do dia: já há US$ 26,00 e chega um pedido de US$ 2,355 → 429 sem envio: Expected values to be strictly eq
+MUTANTE MORTO · teto antigo de US$ 8.3 · 13 asserção(ões), ex.: teto do dia: já há US$ 26,00 e chega um pedido de US$ 2,355 → 429 sem envio: Expected values to be strictly eq
+MUTANTE MORTO · teto antigo de US$ 13.3 · 9 asserção(ões), ex.: teto do dia: já há US$ 26,00 e chega um pedido de US$ 2,355 → 429 sem envio: Expected values to be strictly eq
+MUTANTE MORTO · um centavo acima do aprovado · 4 asserção(ões), ex.: teto do dia: já há US$ 26,00 e chega um pedido de US$ 2,355 → 429 sem envio: Expected values to be strictly eq
+MUTANTE MORTO · aumento sem data de fim · 2 asserção(ões), ex.: o teto volta a US$ 13,30 na virada de 04 para 05/01 em Brasília: status 200 {"model":"kling/v4/reference-to-vi
+MUTANTE MORTO · renovar a verba da rodada · 2 asserção(ões), ex.: US$ 15 uma vez só entre os cinco motores, inclusive depois de 24 h: status 200 {"model":"meta/muse-video-2/ima
+MUTANTE MORTO · preço do PixVerse sem a quinta casa · 3 asserção(ões), ex.: pixverse/v7/image-to-video 720p: 12 s, entrada idêntica, gasto registrado e vídeo no GET: Expected values to b
+MUTANTE MORTO · Kling 1080p cobrado como rascunho · 2 asserção(ões), ex.: kling/v4.5-preview/image-to-video 1080p: 12 s, entrada idêntica, gasto registrado e vídeo no GET: Expected val
+MUTANTE MORTO · o Vidu no preço do desconto até 01/12 (§9.3) · 2 asserção(ões), ex.: Vidu depois do desconto (01/12): US$ 0,095/s: Expected "actual" to be strictly unequal to:
+
+'// KINEO-TESTE-MO
+MUTANTE MORTO · H3 no preço de 1080P · 4 asserção(ões), ex.: válido minimax/h3-max-turbo/reference-to-video (15 s, 2 foto) chega à fal com a entrada idêntica e o custo da 
+MUTANTE MORTO · H3 deixa a expansão do texto · 2 asserção(ões), ex.: H3 com expansão balanced: 400 sem envio: status 200 {"model":"minimax/h3-max-turbo/reference-to-video","reques
+MUTANTE MORTO · motor aposentado volta a gastar · 2 asserção(ões), ex.: motor aposentado: 410 sem envio; os que ficaram passam: status 200 {"model":"minimax/h3-max-turbo/reference-to
+MUTANTE MORTO · Vidu com qualquer coisa no áudio · 3 asserção(ões), ex.: Vidu com audio que não é sim nem não: 400 sem envio: status 200 {"model":"fal-ai/vidu/q4/reference-to-video","
+MUTANTE MORTO · Vidu sempre mudo · 4 asserção(ões), ex.: a conta de 31/12 (KINEO-SONDA-COM-VOZ-3112): 7,9605 na janela; dois Gemini e dois Vidu com voz de 15 s cabem; 
+MUTANTE MORTO · sonda engole o modo antigo · 4 asserção(ões), ex.: modo antigo (engine kling4_flash) envia a mesma entrada de antes e não toca no banco: Expected values to be st
+
+108/109 casos verdes · 47/47 mutantes mortos
+
+FALHOU os quatro pedidos antigos mantêm os campos e a ordem: Expected values to be strictly equal:
++ actual - expected
+
++ '[{"model":"fal-ai/wan-3/image-to-video","input":{"prompt":"walk","start_image_url":"https://fixtur
