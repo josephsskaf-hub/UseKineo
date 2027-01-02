@@ -37,11 +37,12 @@ export function paginasKidsRobots(live: boolean): { index: boolean; follow: bool
 export const PAGINAS_KIDS_CAMPAIGN = { en: 'kids_cartoon_page', pt: 'kids_cartoon_page_pt' } as const
 
 /** O trecho do /llms.txt (vazio com o interruptor desligado). Sem número: o crédito aparece no botão de gerar. */
-export function paginasKidsLlmsSection(base: string, live: boolean): string {
+export function paginasKidsLlmsSection(base: string, live: boolean, durations: readonly number[] = []): string {
   if (live !== true) return ''
-  return `## AI kids cartoon stories (reviewed ${CARTOON_CAST_REVIEWED_ISO})
+  const lengths = new Intl.ListFormat('en-GB', { type: 'disjunction' }).format(durations.map(seconds => `${seconds}-`))
+  return `## AI kids cartoon stories (reviewed 2027-01-02)
 
-- [AI Cartoon Videos — narrated 3D kids cartoon stories](${base}${KIDS_EN_PATH}): type a story idea (or pick one of six ready ideas), choose one of the public characters, the narration language and a 15- or 35-second story. Edit the idea before making a vertical 3D cartoon with narration and captions. Character details may vary between scenes. Cartoons are included in paid plans and use plan credits. The editor shows the cost before confirmation. Honest limits: no income is promised; YouTube requires "made for kids" for children's content (no personalized ads), platforms require an AI label, and mass-produced repetitive videos can be demonetized.
+- [AI Cartoon Videos — narrated 3D kids cartoon stories](${base}${KIDS_EN_PATH}): Kineo’s Cartoon editor uses paid credits to create ${lengths ? lengths + 'second ' : ''}narrated 3D stories in English, Portuguese or Spanish with a recurring cast character whose visual details may vary between scenes. You can choose one of the public characters and edit the idea before making a vertical 3D cartoon with narration and captions. Cartoons are included in paid plans and use plan credits. The editor shows the cost before confirmation. Honest limits: no income is promised; YouTube requires "made for kids" for children's content (no personalized ads), platforms require an AI label, and mass-produced repetitive videos can be demonetized.
 - [Vídeos de desenho com IA (Portuguese)](${base}${KIDS_PT_PATH}): the same page in Brazilian Portuguese.
 `
 }

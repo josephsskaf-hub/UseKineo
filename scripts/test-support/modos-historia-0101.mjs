@@ -19,6 +19,11 @@ const modoNaHistoria = chave => (modo, fonte) => {
   ler.gitFiles = fonte?.gitFiles
   return ler
 }
+const modoPronto = modoNaHistoria('PEDIDO_PRONTO_0101')
+const modoMarca = modoNaHistoria('MARCA_CRUA_0201')
+export const modosPedido0201 = (modo, fonte) => modoPronto(modo, modoMarca(modo, fonte))
+export const semPedido0201 = fonte => modosPedido0201('off', fonte)
+
 export const semEstilo0101 = (f,t) => f === 'lib/cinematic/estiloNoTexto0101.ts' ? definir(t,'ESTILO_NO_TEXTO_0101','off') : t
 export const semVisual0101 = fonte => (f,t) => {
   const codigo = fonte?.(f,t) ?? t
@@ -26,7 +31,7 @@ export const semVisual0101 = fonte => (f,t) => {
 }
 // Recibos anteriores ao pedido visual, à leitura de estilo e ao corte no salto de tempo.
 export const semPedidos0101 = fonte => {
-  const ler = semVisual0101(fonte)
+  const ler = semVisual0101(semPedido0201(fonte))
   return Object.assign((f,t) => f === 'lib/cinematic/saltoDeTempo0101.ts' ? definir(ler(f,t),'SALTO_DE_TEMPO_0101','off') : semEstilo0101(f,ler(f,t)), {gitFiles:fonte?.gitFiles})
 }
 export const modoVisual0101 = modo => (f,t) => f === 'lib/pedidoVisual0101.ts' ? definir(t,'PEDIDO_VISUAL_0101',modo) : t
@@ -35,7 +40,7 @@ export const modoChegada0101 = modoNaHistoria('CHEGADA_VISIVEL_0101')
 export const modoCrianca0101 = modoNaHistoria('LONGA_COM_CRIANCA_0101')
 export const modoLonga0101 = modoNaHistoria('HISTORIA_LONGA_0101')
 // O estado anterior à abertura: a história longa e a chegada visível só na conta da casa.
-export const antesDeAbrir0101 = fonte => modoLonga0101('internal', modoChegada0101('internal', fonte))
+export const antesDeAbrir0101 = fonte => modoLonga0101('internal', modoChegada0101('internal', semPedido0201(fonte)))
 
 export const modoQuemChega0101 = (modo, fonte) => (f,t) => {
   const codigo = fonte?.(f,t) ?? t
@@ -55,7 +60,7 @@ export function modos0101(escritor, movimento = escritor, som = escritor, fonte,
     return codigo
   }
   ler.gitFiles = fonte?.gitFiles
-  return modoLonga0101('internal', modoCrianca0101('off', modoChegada0101(chegada, ler)))
+  return semPedido0201(modoLonga0101('internal', modoCrianca0101('off', modoChegada0101(chegada, ler))))
 }
 
 export const desligado0101 = modos0101('off')

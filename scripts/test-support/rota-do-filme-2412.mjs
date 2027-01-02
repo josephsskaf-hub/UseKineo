@@ -89,7 +89,11 @@ export function mundoDaRota({ usuario, tabelas, rpc, rede, ia, source, modera = 
   const arquivos = new Map(), db = bancoFalso(tabelas, rpc, usuario, arquivos)
   let fala = ''
   const NOTAS = ['sexual', 'sexual/minors', 'violence', 'violence/graphic', 'hate', 'hate/threatening', 'harassment', 'harassment/threatening', 'self-harm', 'self-harm/intent', 'self-harm/instructions', 'illicit', 'illicit/violent']
-  const notas = (m) => ({ flagged: false, categories: {}, category_scores: { ...Object.fromEntries(NOTAS.map((k) => [k, 0])), ...(modera?.(JSON.stringify(m.input ?? m)) ?? {}) } })
+  const notas = (m) => {
+    const resposta = modera?.(JSON.stringify(m.input ?? m))
+    if (resposta?.category_scores) return resposta
+    return { flagged: false, categories: {}, category_scores: { ...Object.fromEntries(NOTAS.map((k) => [k, 0])), ...resposta } }
+  }
   const responde = async (corpo) => {
     registro.push({ tipo: 'ia', corpo }); const texto = await ia(corpo)
     if (texto == null) throw Object.assign(new Error('ia fora do ar'), { status: 500 })

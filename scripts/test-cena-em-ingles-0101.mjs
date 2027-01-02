@@ -3,12 +3,13 @@ import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
+import { modosPedido0201 } from './test-support/modos-historia-0101.mjs'
 
 const mod = 'lib/historia3112.ts'
 const fonte = readFileSync(mod, 'utf8').replaceAll('\r', '')
 const antes = execFileSync('git', ['show', '9b9a2035db79249e76f36f0e5d7c8a9652fd5e6f:' + mod], { encoding: 'utf8', maxBuffer: 1 << 26 }).replaceAll('\r', '')
 const globals = { AbortController, AbortSignal, setTimeout, clearTimeout }
-const carregar = codigo => createOfflineLoader({ globals, source: (f, t) => f === mod ? codigo : t })(mod)
+const carregar = (codigo, modo = 'off') => createOfflineLoader({ globals, source: modosPedido0201(modo, (f, t) => f === mod ? codigo : t) })(mod)
 const novo = carregar(fonte), velho = carregar(antes)
 
 const campos = { kind: 'story', given: 'an old lighthouse goes dark, the keeper climbs with a candle', why: 'One boat still looks for him.', object: 'yellow candle',
@@ -114,4 +115,16 @@ const mutantes = {
   'só olha a última pista': troca('[d.s1, d.s2, d.s3].some(t => dominantScript', '[d.s3].some(t => dominantScript'),
 }
 for (const [nome, codigo] of Object.entries(mutantes)) await assert.rejects(() => guarda(carregar(codigo)), assert.AssertionError, nome)
+
+// Em public, uma segunda versão comprida já é separada antes do desempate.
+async function desempate(h) {
+  const primeira = { ...espanhol, l3: curta }
+  for (const [a, b] of [[primeira, espanhol], [espanhol, primeira]]) {
+    const r = await contar(h, 'es', [[0, a], [20, b]])
+    assert.equal(r.pedidos.length, 2)
+    assert.ok(r.script.includes(a.l3 ?? fala.l3), 'entre duas que cabem, fica a primeira')
+  }
+}
+await desempate(carregar(fonte, 'public'))
+await assert.rejects(() => desempate(carregar(mutantes['fica com a última'], 'public')), /entre duas que cabem, fica a primeira/)
 console.log('PASS CENA-EM-INGLES-0101 ' + Object.keys(mutantes).length + ' mutantes mortos')

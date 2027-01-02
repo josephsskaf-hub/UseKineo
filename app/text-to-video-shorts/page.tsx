@@ -145,7 +145,14 @@ export default function TextToVideoShortsPage() {
       <FilmBreadcrumb name="Text to YouTube Shorts" path="/text-to-video-shorts" />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd).replace(/</g, '\\u003c') }} />
       <HouseVideoSchema src={ARRIVAL_FILM.src} />
-      {heroV2 && <style dangerouslySetInnerHTML={{ __html: IDEA_FIRST_CSS }} />}
+      {heroV2 && <style dangerouslySetInnerHTML={{ __html: IDEA_FIRST_CSS + `
+        .text-shorts-arrival { grid-template-areas: "title film" "intro film" "form film" "plans film" }
+        .text-shorts-arrival .script-intro { grid-area: intro; align-self: center; margin: 0; color: var(--kpl-text); font-size: 16px; line-height: 1.45 }
+        @media (max-width: 640px) {
+          .text-shorts-arrival { grid-template-columns: 38% minmax(0, 1fr); grid-template-areas: "title title" "film intro" "form form" "plans plans"; column-gap: 14px }
+          .text-shorts-arrival .script-intro { font-size: 14px; line-height: 1.4 }
+        }
+      ` }} />}
       <PaginaClaraTopo />{/* KINEO-PAGINAS-IA-CLARAS-2110 */}
       <div style={{ maxWidth: 860, margin: '0 auto', padding: heroV2 ? '18px 20px 88px' : '64px 20px 88px' }}>
         <Opening {...(heroV2 ? { className: 'text-shorts-arrival' } : {})}>
@@ -158,6 +165,7 @@ export default function TextToVideoShortsPage() {
         {heroV2 ? (
           <ArrivalFilmPreview src={ARRIVAL_FILM.src} poster={ARRIVAL_FILM.poster} title={ARRIVAL_FILM.title} />
         ) : citationAnswer}
+        {heroV2 && <p className="script-intro">Choose “I have a finished script” to keep your narration wording and turn it into a new 9:16 YouTube Short with AI scenes, voiceover and captions without uploading a long video.</p>}
         {!heroV2 && (
           <>
         <BuyerBatch2Lead page="script" />

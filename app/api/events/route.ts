@@ -34,6 +34,7 @@ export const dynamic = 'force-dynamic'
 const FILM_ID_PATTERN = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
 
 const SERVER_ONLY_EVENTS = new Set([
+  'affiliate_kit_started_0201', 'affiliate_kit_claimed_0201',
   'creatomate_accepted_0101', 'creatomate_quota_alert', 'creatomate_quota_hwm',
   'copia_limpa_sweep_0101', 'copia_limpa_fonte_0101', 'copia_limpa_fila_0101', 'copia_limpa_falha_0101',
   'copia_limpa_0712_entregue', 'copia_limpa_0712_reexport_trava', 'copia_limpa_0712_recibo', 'copia_limpa_0712_render',
@@ -806,6 +807,18 @@ export async function POST(req: NextRequest) {
     const admin = createServiceClient(supabaseUrl, serviceKey, {
       auth: { persistSession: false, autoRefreshToken: false },
     })
+
+    if (['affiliate_kit_viewed', 'affiliate_kit_downloaded', 'affiliate_kit_copied'].includes(name)) {
+      const film = metadata.film_id
+      if (!userId || offerMeasurementBlocked() || !['bears-pie', 'bears-snow', 'bear-light'].includes(film)) {
+        return NextResponse.json({ ok: true, stored: false })
+      }
+      // No free text, link, attribution fields or query string in kit events.
+      const saved = await admin.from('events').insert({
+        name, user_id: userId, path: '/affiliate', metadata: { film_id: film },
+      })
+      return NextResponse.json({ ok: !saved.error, stored: !saved.error })
+    }
 
     // Falha técnica anônima. Não incluir conta, sessão, rota de origem ou
     // carimbos de atribuição, nem repetir a escrita sem os dois códigos.
