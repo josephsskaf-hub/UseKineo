@@ -21,7 +21,8 @@ const modoNaHistoria = chave => (modo, fonte) => {
 }
 const modoPronto = modoNaHistoria('PEDIDO_PRONTO_0101')
 const modoMarca = modoNaHistoria('MARCA_CRUA_0201')
-export const modosPedido0201 = (modo, fonte) => modoPronto(modo, modoMarca(modo, fonte))
+export const modoCenaCompleta0201 = modoNaHistoria('CENA_COMPLETA_0201')
+export const modosPedido0201 = (modo, fonte) => modoCenaCompleta0201('off', modoPronto(modo, modoMarca(modo, fonte)))
 export const semPedido0201 = fonte => modosPedido0201('off', fonte)
 
 export const semEstilo0101 = (f,t) => f === 'lib/cinematic/estiloNoTexto0101.ts' ? definir(t,'ESTILO_NO_TEXTO_0101','off') : t

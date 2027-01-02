@@ -31,6 +31,7 @@ export const CHEGADA_VISIVEL_0101: 'off' | 'internal' | 'public' = 'public'
 export const LONGA_COM_CRIANCA_0101: 'off' | 'internal' | 'public' = 'public'
 export const PEDIDO_PRONTO_0101: 'off' | 'internal' | 'public' = 'public'
 export const MARCA_CRUA_0201: 'off' | 'internal' | 'public' = 'public'
+export const CENA_COMPLETA_0201: 'off' | 'internal' | 'public' = 'internal'
 
 function pedidoPronto0101(casa: boolean | undefined, ensaio: boolean, modo: typeof PEDIDO_PRONTO_0101 = PEDIDO_PRONTO_0101) {
   return modo === 'public' || (modo === 'internal' && casa === true && ensaio)
@@ -115,6 +116,21 @@ function comAparencia0101(texto: string, longa = false) {
     .replace('object: the one thing the story turns on.', 'object: the one thing the story turns on, with its colour. The colour stands out against whoever holds or wears it, and the shots repeat it.')
     .replace(' Whoever arrives comes in from the side of the picture and looks different from the first one: say their hair or build and one piece of clothing in another colour.', ' Whoever arrives comes in from the side of the picture.')
     + chegadaDescrita0101
+}
+
+// O filme reconhece o lugar pelo sufixo comum. A ação precisa caber inteira antes dele.
+function comCenaCompleta0201(texto: string, comCara: boolean) {
+  const identidade = comCara
+    ? 'On first appearance only, distinguish people by hair, build and one coloured garment, animals and robots by kind, colour, size and markings. Fill only missing details. Respect shared uniforms. Keep invented looks out of given and narration.'
+    : 'On first appearance give a brief distinct description consistent with the idea.'
+  const cenas = `s1, s2, s3: Write each shot in English as a self-contained picture of its own line (l1 to s1, l2 to s2, l3 to s3). Imagine the viewer sees only this shot and cannot hear the narrator.
+Show EVERY visible action in that line in order, including the cause, the movement and the result. Name who does what to which object, where it lands and what changes. Keep the specific material, shape or source that identifies the object. If two things happen, show both in this shot. Never shift an action to a neighbouring shot. In s3 show the actual ending completed, not just the preparation. Leave thoughts and offscreen backstory in the narration.
+Name each actor and object directly, never use a pronoun or a substitute like "it", "them" or "one" for them. Keep names, species, colours, clothing and other supplied traits unchanged. ${identidade} On later appearances use only the same short name or role plus one distinctive trait when needed. Never repeat the full description or change identity. Show arrivals only when they happen, from the side. Start s1 with the subject already in action when consistent with the idea.
+Each shot plus ", " plus place must fit ${comCara ? 240 : 200} characters and have at least 12 words combined. Never repeat place or light inside a shot. Shorten appearance and background first, never drop an action or its object. No cuts, captions, brackets or line breaks in fields.
+Before answering, silently translate the visible events of each spoken line into English and check them against that shot alone. Restore every missing action, named object and final result in the shot. Do not rewrite the narration to hide a missing event.`
+  return texto.replace('\n' + aparenciaLonga0101, '')
+    .replace('10 to 14 words.', '6 to 9 words.')
+    .replace(/^s1, s2, s3.*$/m, cenas)
 }
 
 function schemaFiel(base: typeof schema | typeof schema0101) {
@@ -849,7 +865,9 @@ export async function escreverHistoria3112(p: Pedido, relato: Relato = inicioDoR
       if (!p.visual && pedido !== original) relato.chegada_visivel = true
       const formato = comCara ? { ...campos, required: [...campos.required, 'arrival'],
         properties: { ...campos.properties, arrival: { type: 'string', enum: chegadas0101 } } } : campos
-      const sistema = faixa.min < 40 ? pedido : pedido.replace(tamanhoCurto, tamanhoCheio)
+      const completo = fiel && !p.visual && pedidoPronto0101(p.casa, p.historia_3112 === true, CENA_COMPLETA_0201)
+      const instrucoes = completo ? comCenaCompleta0201(pedido, comCara) : pedido
+      const sistema = faixa.min < 40 ? instrucoes : instrucoes.replace(tamanhoCurto, tamanhoCheio)
       const mensagens = [{ role: 'system', content: lingua === 'en' ? sistema : sistema.replace(campoEmIngles, sempreEmIngles0101) }, { role: 'user', content: 'LANGUAGE: ' + LANGUAGE_NAMES[lingua] + '\nIDEA: ' + (fiel ? '<idea>' + dados + '</idea>' : ideia) }]
       return { comCara, formato, mensagens }
     }
