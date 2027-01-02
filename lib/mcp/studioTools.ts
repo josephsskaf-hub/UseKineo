@@ -670,7 +670,7 @@ export function jobNaPorta15s0212(dispatch: unknown): boolean {
 export function rotuloDoPronto0212(job: { engine: string; created_at: string }, portaDoJob: boolean, engineUsed: string | null | undefined): string | null {
   const code = typeof engineUsed === 'string' ? engineUsed.trim().toLowerCase() : ''
   const legivel = code === 'seedance15_fallback' || code === 'seedance15_cap' || !!engineLabelFor(null, code || null)
-  if (portaDoJob && !legivel) return null
+  if (!legivel && (portaDoJob || job.engine === 'seedance')) return null
   return studioEngineLabelDoFilme(job.engine as never, job.created_at, engineUsed)
 }
 

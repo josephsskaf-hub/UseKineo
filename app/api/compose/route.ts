@@ -3093,7 +3093,7 @@ async function submitCompose(req: NextRequest, sendPreview?: import('@/lib/previ
       (await import('@/lib/espera3112')).esperaAtiva3112(contaDaCasaExata(user.email))
     let approved: { veredito: string; ms: number; usd: number } | null = null
     if (early && previewClip && sendPreview) {
-      const seconds = kling4TrialClipSecondsFromClaim(cinematicBirthClaim?.response)
+      const seconds = Math.max(15, kling4TrialClipSecondsFromClaim(cinematicBirthClaim?.response))
       const { earlyCheck3112 } = await import('@/lib/preview3112')
       const { renderOutputSpecFor } = await import('@/lib/renderProfile')
       const { aspectSpec } = await import('@/lib/aspect')
@@ -3111,7 +3111,7 @@ async function submitCompose(req: NextRequest, sendPreview?: import('@/lib/previ
     }
     const previewCheck = previewClip && !early ? (async () => {
       const started = Date.now()
-      const seconds = kling4TrialClipSecondsFromClaim(cinematicBirthClaim?.response)
+      const seconds = Math.max(15, kling4TrialClipSecondsFromClaim(cinematicBirthClaim?.response))
       let timer: ReturnType<typeof setTimeout> | undefined
       try {
         const check = import('@/lib/safety/videoNudity').then(({ conferirNudezDoVideo, extrairQuadrosParaNudez }) =>

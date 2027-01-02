@@ -10,6 +10,7 @@ import type { Kling4TrialAdvance } from '../kling4TrialAsyncStatus'
 
 type Conta = Pick<Args, 'db' | 'userId' | 'generationId'>
 type Dados = {
+  prontoEm?: number; buscarEm?: number
   motor: Direto0201; gemini: string; gratis: boolean; id: string; fila?: string
   entrada: EntradaGeminiSimples; rascunho?: Estado; desde?: number; bloqueado?: boolean
 }
@@ -28,12 +29,15 @@ async function teto(a: Conta, motor: Direto0201, acao: 'reservar' | 'soltar' | '
 
 // Somente a resposta de falha do fornecedor, nunca o texto do pedido.
 function protegido(erro: unknown) {
-  return /minor|under.?age|child|csam|pedoph|menor|nudi|nude|naked|sexual|nsfw|explicit|harm|damage|injury|violence|violent|gore|dano|suicid|abuse|unsafe/i.test(JSON.stringify(erro ?? '').replace(/https?:\/\/[^" ]+/g, ''))
+  const texto = JSON.stringify(erro ?? '').replace(/https?:\/\/[^" ]+/g, '').normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '').replace(/[_-]+/g, ' ')
+  return /minor|under\s*(?:(?:the )?age|18|eighteen)|below\s*18|younger than\s*18|child|csam|pedoph|menor|crianca|adolescen|juvenile|teenager|nudi|nude|naked|sex|porn|nsfw|explicit|graphic|blood|sangue|gore|violence|violent|violencia|harm|damage|injury|dano|suicid|abuse/i.test(texto)
 }
 export async function enviar0201(a: Conta, estado: Envio0201, motor: Direto0201, gemini: string, entrada: EntradaGeminiSimples,
-  gratis: boolean, onPost: () => void) {
+  gratis: boolean, onPost: () => void, abertura: string | null) {
   const e = entrada as unknown as { image_url?: string; image_urls?: string[]; aspect_ratio?: string }
-  const foto = e.image_url ?? (e.image_urls?.length === 1 ? e.image_urls[0] : undefined)
+  const foto = e.image_urls === undefined ? e.image_url : !e.image_url && e.image_urls?.length === 1 ? e.image_urls[0] : undefined
+  if (!abertura || foto !== abertura) return
   const key = process.env.FAL_KEY
   if (!foto || !foto.startsWith('https://') || !key || entrada.duration !== 15) return
   if (gratis && !await teto(a, motor, 'reservar')) return
@@ -47,11 +51,11 @@ export async function enviar0201(a: Conta, estado: Envio0201, motor: Direto0201,
   }).catch(() => null)
   const data = resp?.ok ? await resp.json().catch(() => null) : await resp?.text().catch(() => '')
   if (!resp?.ok || !data?.request_id || typeof data.request_id !== 'string' || data.request_id.length > 512) {
-    const recusado = !!resp && !resp.ok && resp.status < 500 && resp.status !== 408
+    const recusado = !!resp && resp.status >= 400 && resp.status < 500 && resp.status !== 408
     if (recusado && gratis) await teto(a, motor, 'soltar')
     if (protegido(data)) estado.bloqueado = true
     const motivo = estado.bloqueado ? 'recusa_conteudo' : motivo0201(data)
-    estado.origem = { motor, envio: submittedAt, motivo }
+    estado.origem = { motor, envio: submittedAt, motivo, ...(!recusado && { custo_usd: custo0201(motor) }) }
     estado.recusado = recusado
     return
   }
@@ -77,22 +81,36 @@ function enderecoDoPedido(d: Dados) {
   return d.fila ?? 'https://queue.fal.run/' + MOTORES_0201[d.motor].modelo.split('/').slice(0, 2).join('/') + '/requests/' + encodeURIComponent(d.id)
 }
 
-async function consultar(d: Dados) {
+const JANELA_ARQUIVO = 90_000
+async function consultar(d: Dados, now: number) {
   const base = enderecoDoPedido(d)
   const get = (s: string) => fetch(base + s, { headers: { Authorization: 'Key ' + process.env.FAL_KEY },
-    signal: AbortSignal.timeout(8000), cache: 'no-store', redirect: 'error' })
+    signal: AbortSignal.timeout(d.prontoEm === undefined ? 8000 : Math.min(8000, d.prontoEm + JANELA_ARQUIVO - now)), cache: 'no-store', redirect: 'error' })
   const falha = (x: unknown) => protegido(x) ? 'bloqueado' : motivo0201(x)
-  const status = await get('/status')
-  if (!status.ok) return [400, 422].includes(status.status) ? falha(await status.text()) : null
-  const s = await status.json()
-  if (s?.request_id !== d.id) return null
-  if (s.status === 'FAILED' || s.error) return falha(s)
-  if (s.status !== 'COMPLETED') return null
-  const res = await get('')
-  if (!res.ok) return falha(await res.text())
-  const data = await res.json()
-  if (res.ok && !data?.error && daFal(data?.video?.url)) return { url: data.video.url as string }
-  return falha(data)
+  if (d.prontoEm === undefined) {
+    const status = await get('/status')
+    if (!status.ok) {
+      const erro = await status.text()
+      return protegido(erro) || [400, 422].includes(status.status) ? falha(erro) : null
+    }
+    const s = await status.json()
+    if (s?.request_id !== d.id) return null
+    if (s.status === 'FAILED' || s.error) return falha(s)
+    if (s.status !== 'COMPLETED') return null
+  } else if (now >= d.prontoEm + JANELA_ARQUIVO) return 'sem_arquivo'
+  try {
+    const res = await get('')
+    if (!res.ok) {
+      const erro = await res.text()
+      if (protegido(erro) || [400, 422].includes(res.status)) return falha(erro)
+      return 'sem_arquivo'
+    }
+    const data = await res.json()
+    if (data?.error) return falha(data)
+    if (daFal(data?.video?.url)) return { url: data.video.url as string }
+    if (protegido(data) || motivo0201(data) === 'recusa_conteudo') return falha(data)
+  } catch { /* A consulta do arquivo pode falhar depois da conclusão. */ }
+  return 'sem_arquivo'
 }
 
 export async function avancar0201(a: Args & { now?: number }): Promise<Kling4TrialAdvance> {
@@ -108,7 +126,14 @@ export async function avancar0201(a: Args & { now?: number }): Promise<Kling4Tri
   const now = a.now ?? Date.now()
   if (d.bloqueado) return parar(c, true)
   if (d.desde) return now - d.desde < 30000 ? aguardar() : parar(c, false)
-  const resultado = await consultar(d).catch(() => null)
+  if (d.buscarEm && now < d.buscarEm) return aguardar()
+  const resultado = await consultar(d, now).catch(() => null)
+  const prontoEm = d.prontoEm ?? now
+  if (resultado === 'sem_arquivo' && now < prontoEm + JANELA_ARQUIVO) {
+    const buscarEm = Math.min(now + 3000, prontoEm + JANELA_ARQUIVO)
+    const salvo = await mudarMotor0201(a, { ...m, motor_0201: { ...d, prontoEm, buscarEm } })
+    return aguardar(salvo.ok ? salvo.claim : c)
+  }
   if (resultado && typeof resultado === 'object') {
     const salvo = await mudarMotor0201(a, m, { url: resultado.url })
     if (!salvo.ok) return aguardar()
@@ -123,12 +148,14 @@ export async function avancar0201(a: Args & { now?: number }): Promise<Kling4Tri
   const cancelado = !resultado && await fetch(enderecoDoPedido(d) + '/cancel', {
     method: 'PUT', headers: { Authorization: 'Key ' + process.env.FAL_KEY }, signal: AbortSignal.timeout(5000),
     redirect: 'error', cache: 'no-store',
-  }).then(r => r.ok, () => false)
-  if ((resultado || cancelado) && d.gratis) await teto(a, d.motor, 'soltar')
-  const origem: Origem0201 = { motor: d.motor, envio: String(m.submitted_at),
-    motivo: resultado === 'bloqueado' ? 'recusa_conteudo' : resultado ?? 'prazo' }
+  }).then(async r => r.ok && (await r.json()).status === 'CANCELLED').catch(() => false)
+  // O teto já inclui os dois envios. Só retirar o adicional se a fila confirmou a recusa ou o cancelamento.
+  const pago = resultado === 'sem_arquivo' || (!resultado && !cancelado)
+  if (!pago && d.gratis) await teto(a, d.motor, 'soltar')
+  const origem: Origem0201 = { motor: d.motor, envio: String(m.submitted_at), ...(pago && { custo_usd: custo0201(d.motor) }),
+    motivo: resultado === 'bloqueado' ? 'recusa_conteudo' : resultado === 'sem_arquivo' ? 'falha' : resultado ?? 'prazo' }
   if (bloqueado) {
-    await falha0201(a, d.motor, origem.motivo, 'fila', null)
+    await falha0201(a, d.motor, origem.motivo, 'fila', null, !pago)
     return parar(vez.claim, true)
   }
   const perfil = await Promise.resolve(a.db.from('profiles').select('email').eq('id', a.userId).maybeSingle()).catch(() => null)
@@ -141,7 +168,7 @@ export async function avancar0201(a: Args & { now?: number }): Promise<Kling4Tri
     return fetch(fila.href, init)
   } }, d.gemini).catch(() => null)
   if (!job) {
-    await falha0201(a, d.motor, origem.motivo, 'fila', null)
+    await falha0201(a, d.motor, origem.motivo, 'fila', null, !pago)
     await falha0201(a, 'gemini', motivo0201(recusa), 'envio', null, recusa !== undefined)
     return parar(vez.claim, false)
   }
@@ -151,6 +178,6 @@ export async function avancar0201(a: Args & { now?: number }): Promise<Kling4Tri
     submitted_at: job.submittedAt, motor_2912: { ...(m.motor_2912 as object), primeiro: job.requestId, anteriores: [d.id],
       ...(d.rascunho && { rascunho_0101: { ...d.rascunho, inicio: now } }) } }
   const salvo = await mudarMotor0201({ ...a, claim: vez.claim }, reserva, { job, entrada: d.entrada })
-  await falha0201(a, d.motor, origem.motivo, 'fila', 'gemini')
+  await falha0201(a, d.motor, origem.motivo, 'fila', 'gemini', !pago)
   return aguardar(salvo.ok ? salvo.claim : vez.claim)
 }

@@ -62,7 +62,7 @@ const script=[
 ].map(([k,v,s])=>k+': [Pexels: '+v+', '+sala+'] '+s).join('\n\n')
 const novo = 'https://queue.fal.run/meta/muse-video-2'
 const filme = 'https://v3.fal.media/filme.mp4'
-async function gerar({email=fora,motor,source,erro,limite=false,corpo={},perfil={}}={}){
+async function gerar({email=fora,motor,source,erro,limite=false,corpo={},perfil={},retrato=false}={}){
   const fila=[],teto=[]
   const endereco=motor && local.direto0201(motor)?'https://queue.fal.run/'+local.MOTORES_0201[motor].modelo.split('/').slice(0,2).join('/'):novo
   const r=await pedirFilme({email,perfil,source,script,idea:'An old boxer with a secret',segundosDaVoz:14,
@@ -78,6 +78,7 @@ async function gerar({email=fora,motor,source,erro,limite=false,corpo={},perfil=
     bancoDoCredito:()=>({motor_filme_0201:args=>{teto.push(args.p_acao);return {data:{code:limite?'cap':'ok'}}}}),
     redeAntes:(url,op)=>{
       if(!url.startsWith('https://queue.fal.run/'))return
+      if(!retrato && op.method==='POST' && op.body?.includes('Character reference sheet'))return Response.json({error:'no sheet'},{status:422})
       if(url.includes('/requests/')&&url.startsWith(endereco)){
         if(url.endsWith('/cancel'))return Response.json({status:'CANCELLED'})
         if(url.endsWith('/status'))return Response.json({request_id:'direto',status:erro==='prazo'?'IN_PROGRESS':'COMPLETED'})
@@ -295,3 +296,150 @@ assert.equal(registros(parar)[0].reserva,null)
 assert.equal(parar.fila.length,1)
 assert.equal(parar.credito.reduce((s,x)=>s+x,0),0)
 console.log('OK casa, cliente, Gemini byte a byte, teto, recusa e estorno')
+// A reserva do primeiro motor e a do Gemini são tomadas antes do primeiro envio.
+const moduloFila='lib/cinematic/filaMotor0201.ts'
+function trocar(s,de,para){
+  assert.ok(s.includes(de),'alvo do mutante '+de)
+  return s.replace(de,para)
+}
+async function caso(n,prova,mutante){
+  await prova(false)
+  await assert.rejects(()=>prova(true),mutante)
+  console.log('OK revisão '+n+' e mutante')
+}
+function bancada(de,para,responder){
+  w.tabelas.events.splice(0,Infinity,...structuredClone(inicio))
+  w.teto.length=1
+  let envios=0
+  const load=createOfflineLoader({env:ENV_FALSO,globals:{AbortSignal,fetch:async(url,op)=>{
+    if(op.method==='POST'&&String(url).includes('gemini-omni')){
+      envios++
+      return Response.json({request_id:'segundo'})
+    }
+    return responder(String(url),op)
+  }},source:(f,s)=>f===moduloFila&&de?trocar(s,de,para):s})
+  const api=load(moduloFila)
+  const a={db:w.mundo.db,userId:claim.userId,generationId:claim.generationId,secret:ENV_FALSO.SUPABASE_SERVICE_ROLE_KEY}
+  const desde=Date.parse(claim.response.kling4_trial.submitted_at)
+  const d=claim.response.kling4_trial.motor_0201
+  return {envios:()=>envios,passo:async ms=>api.avancar0201({...a,claim:await w.ler(),now:desde+ms}),
+    enviar:async(entrada=d.entrada,abertura='https://v3.fal.media/files/opening.jpg')=>{
+      const estado={}
+      await api.enviar0201(a,estado,d.motor,d.gemini,entrada,true,()=>{},abertura)
+      return estado
+    }}
+}
+const completo=()=>Response.json({request_id:'direto',status:'COMPLETED'})
+await caso(1,async mut=>{
+  for(const motivo of ['person under 18','minor','child','graphic','bloodshed','gore','nudity','sexual','SEXUALLY_EXPLICIT','violence','politician','celebrity','famous character','brand','content_policy_violation']){
+    const bloqueia=!/politician|celebrity|famous|brand|content_policy/.test(motivo)
+    const b=bancada(mut&&'under\\s*','never_match',url=>url.endsWith('/status')?completo():
+      Response.json({detail:[{category:motivo}]},{status:422}))
+    assert.equal(!!(await b.enviar()).bloqueado,bloqueia,'categoria '+motivo)
+    const r=await b.passo(45000)
+    assert.equal(r.motivo==='conteudo',bloqueia,motivo)
+    assert.equal(b.envios(),bloqueia?0:1)
+  }
+},/categoria person under 18/)
+await caso(2,async mut=>{
+  for(const sucesso of [true,false]){
+    let status=0,arquivos=0
+    const b=bancada(mut&&'90_000','10_000',url=>{
+      if(url.endsWith('/status')){status++;return completo()}
+      arquivos++
+      if(arquivos===2)throw Error('timeout')
+      return sucesso&&arquivos===3?Response.json({video:{url:filme}}):new Response('',{status:502})
+    })
+    await b.passo(149000)
+    await b.passo(149500)
+    assert.equal(arquivos,1)
+    await b.passo(152000)
+    const r=await b.passo(238999)
+    assert.equal(b.envios(),0,'90 s para o arquivo')
+    assert.equal(status,1)
+    if(sucesso){
+      assert.equal(r.url,filme)
+      assert.deepEqual(w.teto,['reservar','entregar'])
+    }else{
+      await b.passo(239000)
+      assert.equal(b.envios(),1)
+      assert.deepEqual(w.teto,['reservar'])
+      const m=(await w.ler()).response.kling4_trial
+      const selo=w.load('@/lib/kling4TrialBudget').seloDoFilmeGratis2511
+      assert.equal(selo(m,{engine_used:'muse2'}).cost_usd,2.24)
+      assert.equal(selo(m,selo(m,{engine_used:'muse2'})).cost_usd,2.24)
+    }
+  }
+},/90 s para o arquivo/)
+await caso(3,async mut=>{
+  for(const cancelamento of [new Response('',{status:409}),Response.json({status:'CANCELLATION_REQUESTED'})]){
+    const b=bancada(mut&&'(!resultado && !cancelado)','false',url=>url.endsWith('/cancel')?cancelamento:Response.json({request_id:'direto',status:'IN_PROGRESS'}))
+    await b.passo(150000)
+    assert.equal(b.envios(),1)
+    assert.deepEqual(w.teto,['reservar'],'duas reservas')
+    assert.equal(registros(w).at(-1).custo_usd,1.2)
+  }
+  const b=bancada(null,null,()=>Response.json({}))
+  const estado=await b.enviar()
+  assert.equal(estado.origem.custo_usd,1.2)
+  assert.ok(!w.teto.includes('soltar'))
+},/duas reservas/)
+await caso(4,async mut=>{
+  const b=bancada(mut&&'foto !== abertura','false',()=>Response.json({request_id:'um'}))
+  const foto='https://v3.fal.media/files/opening.jpg'
+  const base={prompt:'x',duration:15,resolution:'720p'}
+  for(const extra of [{image_url:foto+'2'},{image_urls:[foto,foto+'2']},{image_url:foto,image_urls:[foto]}]){
+    assert.equal((await b.enviar({...base,...extra})).dados,undefined,'somente abertura')
+  }
+  assert.equal((await b.enviar({...base,image_url:foto},null)).dados,undefined)
+},/somente abertura/)
+const retrato=await gerar({source:ativo('muse2'),retrato:true})
+assert.match(retrato.fila[0][0],/gemini-omni/,'a ficha não é abertura')
+await caso(5,async mut=>{
+  const r=await gerar({source:(f,s)=>f===g&&mut?trocar(s,"const museLargo0201 = typeof","const museLargo0201 = false && typeof"):ativo('muse2')(f,s),
+    corpo:{aspect:'16:9'},perfil:{plan:'creator',has_paid:true,trial_status:null,video_credits:150}})
+  assert.equal(r.fila[0]?.[0],novo+'/image-to-video','Muse horizontal')
+  assert.equal(JSON.parse(r.fila[0][1]).aspect_ratio,'16:9')
+  assert.equal((await r.avancar(await r.ler())).kind,'kling_done')
+},/Muse horizontal/)
+await caso(6,async mut=>{
+  const segundos=w.load('@/lib/kling4TrialClaim').kling4TrialClipSecondsFromClaim(fim.claim.response)
+  assert.equal(segundos,14.95)
+  const s=readFileSync('lib/compose.ts','utf8')
+  const condicao=s.match(/const kling4TrialFilm = (.*)/)[1]
+  const admite=new Function('frame',"const kling4TrialEngine='kling4',quality='cinematic_ai',duration=15,hasAvatar=false;return "+condicao)
+  assert.ok(admite({aspect:'16:9'}) && admite({aspect:'9:16'}),'emenda nos dois formatos')
+  const parte=s.slice(s.indexOf('const K4_SEGUNDOS ='),s.indexOf('const k4SobraCurta =')).replaceAll(' as const','')
+  const criar=new Function('kling4TrialClipSeconds','totalDuration','velocidadeDoClipe2612',
+    "const elements=[],cleanClips=['filme'],falaDoMotorAtiva=false,folga2612='public',round3=x=>Math.round(x*1000)/1000;"+
+    (mut?trocar(parte,'=== 14.95','=== 22'):parte)+';return elements[0]')
+  for(const total of [15,15.4]){
+    const video=criar(segundos,total,w.load('@/lib/cinematic/folgaNoFim2612').velocidadeDoClipe2612)
+    assert.equal(video.duration,total)
+    assert.ok(video.duration*parseFloat(video.speed)/100<=14.95,'corte de 14,95')
+  }
+},/corte de 14,95/)
+await caso(7,async mut=>{
+  const s=readFileSync('lib/cinematic/geminiNaEsteiraAsync2511.ts','utf8')
+  const parte=s.slice(s.indexOf('const evento = deps.evento'),s.indexOf('const reserva = async (c:')).replace(': Record<string, unknown>','').replace("import('./registroMotor0201')","load()")
+  const codigo=mut?trocar(parte.replace('?? ((', '?? (async ('),'void load()','await load()'):parte
+  let iniciou=false
+  const evento=new Function('load','writeServerEvent','const deps={},args={},GEMINI_QUEDA_EVENTO="teste";'+codigo+';return evento')(
+    ()=>{iniciou=true;return new Promise(()=>{})},async()=>true)
+  const concluiu=await Promise.race([Promise.resolve(evento({})).then(()=>true),new Promise(r=>setImmediate(()=>r(false)))])
+  assert.ok(iniciou&&concluiu,'registro sem espera')
+},/registro sem espera/)
+await caso(8,async mut=>{
+  const texto=readFileSync('lib/mcp/studioTools.ts','utf8')
+  const trecho=texto.slice(texto.indexOf('export function rotuloDoPronto0212'),texto.indexOf('function comRotuloDoPronto0212'))
+  const corpo=trecho.slice(trecho.indexOf('const code ='),trecho.indexOf('\n}')).replace(' as never','')
+  const rotulo=new Function('job','portaDoJob','engineUsed','engineLabelFor','studioEngineLabelDoFilme',
+    mut?trocar(corpo,'job.created_at, engineUsed','job.created_at, "muse2"'):corpo)
+  for(const r of [w,hoje]){
+    const job={engine:'seedance',created_at:'2027-01-02'}
+    const ler=m=>rotulo(job,false,m,r.load('@/lib/engineLabel').engineLabelFor,r.load('@/lib/mcp/studioMcp').studioEngineLabelDoFilme)
+    assert.equal(ler('omni'),'Gemini Omni Flash 1.2','motor gravado')
+    assert.equal(ler('muse2'),'Muse Video 2')
+    assert.equal(ler(null),null)
+  }
+},/motor gravado/)

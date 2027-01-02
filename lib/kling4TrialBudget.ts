@@ -111,8 +111,11 @@ export async function recordKling4TrialFilm(admin: SupabaseClient, i: Identity &
 // Filme que não passou pelo Gemini: nada é lido nem escrito (byte a byte). Nunca lança; falha = o evento de antes.
 /** KINEO-FALA-DOS-PERSONAGENS-2511 — o selo diz também a VOZ real do filme (falado só quando o Gemini entregou o pedido falado; queda = narrado, motivo gemini_caiu).
  *  Sem o marcador da fala = o selo de antes, byte a byte. */
-import { direto0201, custo0201 } from './cinematic/motorPadrao0201'
+import { direto0201, custo0201, custoComReserva0201 } from './cinematic/motorPadrao0201'
 export function seloDoFilmeGratis2511(marker: unknown, atual: Record<string, unknown>): Record<string, unknown> | null {
+  return custoComReserva0201(marker, seloDaReserva2511(marker, atual))
+}
+function seloDaReserva2511(marker: unknown, atual: Record<string, unknown>): Record<string, unknown> | null {
   const base = seloBaseDoFilmeGratis2511(marker, atual)
   const m = marker && typeof marker === 'object' ? (marker as Record<string, unknown>) : null
   if (m?.motor_0201 && direto0201(m.engine_used)) return { ...atual, engine_used: m.engine_used, motor_do_clipe: m.engine_used,
@@ -160,7 +163,8 @@ function seloBaseDoFilmeGratis2511(marker: unknown, atual: Record<string, unknow
       gemini_est_usd: est, gemini_cobrado: (m.gemini_queda as { estado?: unknown } | undefined)?.estado === 'no_envio' ? 'nao' : 'possivel' }
   }
   if (noGemini) {
-    if (atual.engine_used !== 'kling4' && atual.engine_used !== 'omni') return null // o razão já foi para a reserva de hoje: o evento de sempre fica
+    const anterior = (m.origem_0201 as { motor?: unknown })?.motor
+    if (atual.engine_used !== 'kling4' && atual.engine_used !== 'omni' && !(direto0201(anterior) && atual.engine_used === anterior)) return null // o razão já foi para a reserva de hoje: o evento de sempre fica
     return { ...atual, engine_used: 'omni', motor_do_clipe: 'gemini_omni_flash', cost_usd: est, cost_basis: 'estimado_gemini_sem_tokens',
       teto_reservado_usd: typeof m.cost_usd === 'number' ? m.cost_usd : (atual.teto_reservado_usd ?? atual.cost_usd ?? null), seconds: 15 }
   }

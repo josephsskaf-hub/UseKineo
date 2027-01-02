@@ -25,6 +25,13 @@ export function nomePadrao0201(omni: string) {
   const k = MOTOR_DO_FILME_0201.padrao
   return k === 'gemini' ? omni : MOTORES_0201[k].nome
 }
+export function custoComReserva0201(marca: unknown, selo: Record<string, unknown> | null) {
+  const origem = (marca as { origem_0201?: { motor?: unknown; custo_usd?: number } })?.origem_0201
+  if (!selo || !origem || !direto0201(origem.motor) || !origem.custo_usd || typeof selo.cost_usd !== 'number') return selo
+  const adicional = custo0201(origem.motor)
+  return { ...selo, motor_inicial: origem.motor, custo_inicial_usd: adicional,
+    cost_usd: Math.round((selo.cost_usd + adicional) * 1e6) / 1e6 }
+}
 export const custo0201 = (k: Direto0201) => MOTORES_0201[k].micros * 15 / 1e6
 export function entradaDireta0201(k: Direto0201, foto: string, prompt: string, aspect_ratio: '9:16' | '16:9') {
   const base = { prompt, duration: 15 }
