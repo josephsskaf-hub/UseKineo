@@ -24,10 +24,10 @@ export const semVisual0101 = fonte => (f,t) => {
   const codigo = fonte?.(f,t) ?? t
   return f === 'lib/pedidoVisual0101.ts' ? definir(codigo,'PEDIDO_VISUAL_0101','off') : codigo
 }
-// Recibos anteriores ao pedido visual e à leitura de estilo.
+// Recibos anteriores ao pedido visual, à leitura de estilo e ao corte no salto de tempo.
 export const semPedidos0101 = fonte => {
   const ler = semVisual0101(fonte)
-  return Object.assign((f,t) => semEstilo0101(f,ler(f,t)), {gitFiles:fonte?.gitFiles})
+  return Object.assign((f,t) => f === 'lib/cinematic/saltoDeTempo0101.ts' ? definir(ler(f,t),'SALTO_DE_TEMPO_0101','off') : semEstilo0101(f,ler(f,t)), {gitFiles:fonte?.gitFiles})
 }
 export const modoVisual0101 = modo => (f,t) => f === 'lib/pedidoVisual0101.ts' ? definir(t,'PEDIDO_VISUAL_0101',modo) : t
 export const modoEstilo0101 = modo => (f,t) => f === 'lib/cinematic/estiloNoTexto0101.ts' ? definir(t,'ESTILO_NO_TEXTO_0101',modo) : t
