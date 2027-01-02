@@ -193,22 +193,24 @@ export default function AiShortsSeriesPage() {
         <section id="cartoon" aria-label="Lumi in two Kineo Originals" style={{marginBottom: 22}}>
           <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,330px),1fr))',gap:16}}>
             {[
-              { name: 'Lumi and the lantern', media: 'raposa-lanterna', poster: 'raposa-lanterna', note: 'Lumi carries her lantern through the forest.', path: '/originals?story=cartoon', action: 'Continue with Lumi' },
-              { name: 'Who saves Tico?', media: 'tico-originals', poster: 'boneco-de-neve', note: 'Lumi knows a shortcut. Can she get Tico out of the sun?', path: '/originals?story=tico&path=1', action: 'Rescue Tico' },
+              { name: 'Lumi and the lantern', media: 'raposa-lanterna', poster: 'raposa-lanterna', note: 'Lumi carries her lantern through the forest.', path: '/originals?story=cartoon', action: 'Continue with Lumi', detail: 'To make another episode with Lumi, open your finished cartoon in Library, choose a continuation and edit the next story before generating it with paid credits, then check for changes in her appearance or voice.' },
+              { name: 'Who saves Tico?', media: 'tico-originals', poster: 'boneco-de-neve', note: 'Lumi knows a shortcut. Can she get Tico out of the sun?', path: '/originals?story=tico&path=1', action: 'Rescue Tico', detail: 'Both previews use the same shot of Lumi. When you generate a new episode, her appearance and voice may vary.' },
             ].map(sample => (
-              <article key={sample.media} style={{...CARD, display:'flex', alignItems:'center', gap:16, padding:14}}>
-                <video controls playsInline preload="none" aria-label={sample.name}
-                  poster={'/posters/galeria/' + sample.poster + '.webp'} src={'/previews/galeria/' + sample.media + '.mp4'}
-                  style={{display:'block',width:'40%',maxWidth:176,aspectRatio:'9/16',borderRadius:10,background:'#090c12'}} />
-                <div style={{minWidth:0}}>
-                  <h2 style={{...H2,fontSize:20,letterSpacing:'-0.025em'}}>{sample.name}</h2>
-                  <p style={{...P,fontSize:14,lineHeight:1.5,marginBottom:10}}>{sample.note}</p>
-                  <Link href={sample.path} style={{color:ACCENT,fontSize:14,fontWeight:750,lineHeight:1.45}}>{sample.action} →</Link>
+              <article key={sample.media} style={{...CARD, display:'flex', flexDirection:'column', padding:14}}>
+                <div style={{display:'flex', alignItems:'center', gap:16}}>
+                  <video controls playsInline preload="none" aria-label={sample.name}
+                    poster={'/posters/galeria/' + sample.poster + '.webp'} src={'/previews/galeria/' + sample.media + '.mp4'}
+                    style={{display:'block',width:'40%',maxWidth:176,aspectRatio:'9/16',borderRadius:10,background:'#090c12'}} />
+                  <div style={{minWidth:0}}>
+                    <h2 style={{...H2,fontSize:20,letterSpacing:'-0.025em'}}>{sample.name}</h2>
+                    <p style={{...P,fontSize:14,lineHeight:1.5,marginBottom:10}}>{sample.note}</p>
+                    <Link href={sample.path} style={{color:ACCENT,fontSize:14,fontWeight:750,lineHeight:1.45}}>{sample.action} →</Link>
+                  </div>
                 </div>
+                <p style={{...P,fontSize:14,margin:'14px 0 0'}}>{sample.detail}</p>
               </article>
             ))}
           </div>
-          <p style={{...P,fontSize:14,marginTop:12}}>Both previews use the same shot of Lumi. When you generate a new episode, her appearance and voice may vary.</p>
           <details style={{...CARD,padding:'14px 16px'}}>
             <summary style={{fontWeight:750,cursor:'pointer'}}>What does a narrated cartoon cost per episode?</summary>
             <p style={{...P,fontSize:14,marginTop:10}}>Explore a story before signing in. Generating a Cartoon requires paid credits. Film has a separate trial. {publicFreeFirstFilmOfferSentence('en')}</p>
