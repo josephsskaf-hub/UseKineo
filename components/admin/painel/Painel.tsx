@@ -13,6 +13,7 @@ import {
 } from '@/lib/admin/painel/contas'
 import Agora, { AGORA_CADA_MS } from './Agora'
 import Ultimas, { ULTIMAS_CADA_MS } from './Ultimas'
+import QuemFezFilme from './QuemFezFilme0201'
 import PrimeiroPago, { UltimasVendas } from './PrimeiroPago'
 import Sinais from './Sinais'
 import Motores from './Motores'
@@ -57,7 +58,7 @@ function Atraso({ bloco }: { bloco: EstadoDoBloco<unknown> }) {
   </p>
 }
 
-const ABAS = [['hoje', 'Hoje'], ['agora', 'Agora'], ['ultimas', 'Últimas'], ['pessoas', 'Pessoas'], ['filmes', 'Filmes'], ['visitas', 'Pessoas de país que compra'], ['mudancas', 'Mudanças']] as const
+const ABAS = [['hoje', 'Hoje'], ['agora', 'Agora'], ['ultimas', 'Últimas'], ['quemfez', 'Quem fez filme'], ['pessoas', 'Pessoas'], ['filmes', 'Filmes'], ['visitas', 'Pessoas de país que compra'], ['mudancas', 'Mudanças']] as const
 
 function Topo({ lidoEm, atrasado }: { lidoEm: number | null; atrasado: boolean }) {
   const [aba, setAba] = useState('hoje')
@@ -307,6 +308,8 @@ export default function Painel({ children }: { children?: ReactNode }) {
         {ultimas.dados ? <Ultimas q={ultimas.dados} estreito={estreito} /> : !ultimas.falhou && <div style={{ marginTop: 22 }}><Esqueleto alto={260} /></div>}
         <Atraso bloco={ultimas} />
       </section>
+
+      <QuemFezFilme />
 
       <section className="pn-bl pn-agora" id="primeiros" aria-busy={!primeiros.dados && !primeiros.falhou}>
         <h2>Primeiro filme de quem pagou</h2>

@@ -4,6 +4,7 @@ import { ehTelaAntiga, type TelaAntiga } from '@/lib/telasAntigas2912'
 import { detalhesDasTelas } from './telasAntigas2912'
 import { ENTRADAS, rede, visitasDeGente } from './visitaDeGente0101'
 import { lerPorta } from './porta2912'
+import { lerQuemFez } from './lerQuemFez0201'
 import { paisQueCompra } from './paisQueCompra'
 import { temporadasParadas, type TemporadaParada } from '@/lib/temporada2612/atencao'
 import type { SupabaseClient } from '@supabase/supabase-js'
@@ -518,6 +519,7 @@ export async function lerAntigas(db: SupabaseClient, agora = Date.now()) {
 }
 
 export type Blocos = {
+  quemfez: Awaited<ReturnType<typeof lerQuemFez>>
   porta: Awaited<ReturnType<typeof lerPorta>>
   antigas: Awaited<ReturnType<typeof lerAntigas>>
   dinheiro: Dinheiro; caminho: Caminho; dias: Dias; motores: { tamanhos: TamanhoDoFilme[] }; visitas: Visitas; pessoas: { pessoas: Chegada[] }; mudancas: { mudancas: MudancaLida[] }
@@ -526,6 +528,7 @@ export type Blocos = {
 }
 export type NomeDoBloco = keyof Blocos
 export const LEITORES: { [B in NomeDoBloco]: (db: SupabaseClient) => Promise<Blocos[B]> } = {
+  quemfez: db => lerQuemFez(db),
   dinheiro: db => lerDinheiro(db), caminho: db => lerCaminho(db), dias: db => lerDias(db), motores: db => lerMotores(db),
   visitas: db => lerVisitas(db), pessoas: db => lerPessoas(db), mudancas: db => lerOQueMudou(db),
   semanas: db => lerSemanas(db), agora: db => lerAgora(db), ultimas: db => lerUltimas(db), publico: db => lerPublico(db), primeiros: db => lerPrimeiros(db),

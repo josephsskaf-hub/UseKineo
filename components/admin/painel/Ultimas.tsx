@@ -15,12 +15,12 @@ const n = (v: number, casas = 0) => v.toLocaleString('pt-BR', { minimumFractionD
 const hora = (em: number) => new Date(em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' })
 const quantos = (v: number, um: string, varios: string) => `${n(v)} ${v === 1 ? um : varios}`
 const idade = (c: UltimaConta, em: number) => (c.nova ? `criou a conta ${haQuanto(c.criada, em)}` : `conta de ${quantos(Math.floor((em - c.criada) / 86_400_000), 'dia', 'dias')}`)
-const ehDaApple = (c: UltimaConta) => c.email.toLowerCase().startsWith('support+apple@')
+const ehDaApple = (c: Pick<UltimaConta, 'email'>) => c.email.toLowerCase().startsWith('support+apple@')
 
 /** "veio de ChatGPT pela página ai-kids-cartoon-videos": qual página trouxe a pessoa. */
 const porOnde = (c: UltimaConta) => [veioDe(c.origem), c.chegou === null ? null : c.chegou === '' ? 'pelo início' : `pela página ${c.chegou}`].filter(Boolean).join(' ')
 
-function Selos({ c }: { c: UltimaConta }) {
+export function Selos({ c }: { c: Pick<UltimaConta, 'email' | 'nossa' | 'assinante' | 'plano' | 'jaPagou' | 'creditos'> }) {
   return <p className="pn-selos">
     {c.nossa ? <span>{ehDaApple(c) ? 'Teste da Apple' : 'Conta nossa'}</span>
       : c.assinante ? <span data-tom="assina">Assinante{c.plano ? ` ${c.plano}` : ''}</span> : c.jaPagou ? <span data-tom="pagou">Já pagou, hoje no grátis</span> : <span>Grátis</span>}
