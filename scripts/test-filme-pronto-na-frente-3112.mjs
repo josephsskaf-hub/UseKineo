@@ -122,21 +122,21 @@ function storage() {
   const map = new Map()
   return { setItem: (k,v) => map.set(k,v), getItem: k => map.get(k) ?? null, removeItem: k => map.delete(k) }
 }
-async function screen(s, { path = '/create/film', guest = false, enabled = true, returning = false, mutation, session = storage(), accountId = actor, consent = 'accepted' } = {}) {
+async function screen(s, { path = '/create/film', guest = false, enabled = true, returning = false, mutation, session = storage(), local = storage(), accountId = actor, consent = 'accepted' } = {}) {
   const doc = documentDouble(), win = doc.defaultView, events = [], calls = [], timers = new Map()
   const account = { useAccountActor: () => guest ? null : accountId }
   const labels = { useUiCopy: () => s => s, useInterfaceLanguage: () => 'en', UiLabel: ({ children }) => children }
   const track = (name, meta) => { events.push([name,meta]) }
-  const location = { search:'', pathname:path }
+  const location = win.location = { search:'', pathname:path, hash:'' }
   const load = createOfflineLoader({
     source: source(mutation),
     mocks: {
       react:React, 'react-dom':ReactDOM, 'react/jsx-runtime':runtime,
-      'next/navigation': { usePathname: () => path, useRouter: () => ({ push() { throw Error('saiu da tela') } }) },
+      'next/navigation': { usePathname: () => path, useSearchParams: () => new URLSearchParams(), useRouter: () => ({ push() { throw Error('saiu da tela') } }) },
       './AccountActorContext':account, '@/components/AccountActorContext':account,
       './InterfaceLanguage':labels, '@/components/InterfaceLanguage':labels,
       '@/lib/analytics': { trackEvent:(name,meta)=>track(name,{...meta,utm_source:'private'}), trackClosedEvent:track },
-      '@/lib/seriesDoorImpressions': { useSeriesDoorSeen: () => ({}) },
+      '@/lib/seriesDoorImpressions': { useSeriesDoorSeen: () => ({ registrarPorta: () => null }) },
       '@/lib/library/libraryReady1312': { announceLibraryReady() {} },
       '@/lib/navigation/studioSeriesReview':{ buildStudioSeriesReviewHref: () => '/studio' }, '@/lib/cinematic/qualityFailureUi':{},
       '@/lib/ui/useTextosCriacao': { useTextosCriacao() {} },
@@ -147,7 +147,7 @@ async function screen(s, { path = '/create/film', guest = false, enabled = true,
     globals: {
       Date:Clock, navigator:{}, window:win, document:doc, location, AbortController, CustomEvent, HTMLElement:Element,
       MutationObserver: class { observe() {} disconnect() {} },
-      sessionStorage:session, localStorage:storage(),
+      sessionStorage:session, localStorage:local, Event,
       setTimeout(f,ms=0) { timers.set(f,ms); return f }, clearTimeout(f) { timers.delete(f) },
       fetch: async url => {
         calls.push(url)
@@ -191,13 +191,14 @@ async function screen(s, { path = '/create/film', guest = false, enabled = true,
 }
 
 const s = await contract()
+s.db.videos = [film(163)]
 // A janela aberta roda em outro processo: cada tela carrega os módulos de novo e a memória não cabe toda aqui.
 if (process.argv[2] === 'janela') {
   for (const path of ['/create/film','/','/library']) await assistindo(undefined,path)
   for (const m of [[pill,'if (suppressed || assistindo.current) return','if (suppressed) return'],
-    [pill,'const [aberta, abrir] = useState(false)','const [, abrir] = useState(false); const aberta = false'],
-    [pill,'assistindo.current = sim; abrir(sim)','assistindo.current = sim; if (sim) abrir(sim)'],
-    [card,'    film.onOpen(true)\n','']]) {
+    [card,'const film = playing ?? pending[0]', 'const film = pending[0]'],
+    [card,'props.onOpen?.(value)', 'if (value) props.onOpen?.(value)'],
+    [card,'props.onOpen?.(value)', '']]) {
     await assert.rejects(assistindo(m), e=>e instanceof assert.AssertionError && !e.message.includes('alvo do mutante'), m.join(' '))
   }
   console.log('OK: a janela do filme fica aberta até a pessoa fechar')
@@ -225,30 +226,38 @@ for (const accountId of [null, 'outra']) {
 
 // A mesma resposta de 2min43, controle e fila ocupada por retorno verdadeiro.
 const visible = t => t.events.filter(([n]) => n === 'active_render_pill_shown').length
-const old = await screen(s,{enabled:false})
-assert.equal(visible(old),1)
-assert.equal(old.element('.fa-andando').props['data-filme'],'pronto')
-await old.unmount()
-const before = await screen(s,{enabled:false,returning:true})
-assert.ok(before.element('.render-open'),'o outro aviso de pronto está visível')
-assert.equal(visible(before),0)
-await before.click(before.element('.render-close'))
-for (const ms of [12000,7000,999]) {
-  await before.advance(ms)
-  assert.equal(visible(before),0)
-  assert.equal(before.element('.fa-andando'),null)
+for (const returning of [false,true]) {
+  const old = await screen(s,{enabled:false,returning})
+  assert.equal(visible(old),0)
+  for (const sel of ['.fa-andando','.render-open','.waiting-film']) assert.equal(old.element(sel),null)
+  await old.unmount()
 }
-await before.advance(1)
-assert.equal(visible(before),1)
-await before.unmount()
 const after = await screen(s,{returning:true})
 assert.deepEqual(after.calls,['/api/compose/active?nao_visto=1'],'entrega substitui a leitura de retorno')
 assert.ok(after.element('.waiting-film'))
 assert.equal(after.element('.render-open'),null)
+await after.paint('dinheiro')
+assert.ok(after.element('i') && after.element('.waiting-film'), 'o dinheiro não esconde a entrega')
+await after.paint('retomada')
+assert.equal(after.element('i'),null,'a oferta cede ao filme')
+await after.click(after.element('.waiting-close'))
+for (const ms of [12000,7000,999,1]) {
+  await after.advance(ms)
+  assert.equal(visible(after),0)
+  for (const sel of ['.fa-andando','.render-open','.waiting-film']) assert.equal(after.element(sel),null)
+}
 await after.unmount()
-console.log('163 s: livre = linha; retorno = outro aviso sem impressão da pílula; fechou = sem linha aos 12 e 19 s, linha aos 20 s.')
 
 async function experience(mutation, path = '/create/film', consent = 'accepted') {
+  const local = storage()
+  const closed = await screen(s,{path,mutation,local,consent})
+  await closed.click(closed.element('.waiting-close'))
+  assert.ok(!closed.element('.waiting-film') && !closed.element('.render-open'))
+  assert.deepEqual(closed.events.map(e=>e[0]), consent==='denied'?[]:['film_waiting_card_shown','film_waiting_card_closed'])
+  await closed.unmount()
+  const second = await screen(s,{path,mutation,local})
+  assert.ok(!second.element('.waiting-film'), 'dispensa resiste a nova sessão')
+  await second.unmount()
   const session = storage()
   const t = await screen(s,{path,mutation,session,consent})
   try {
@@ -264,11 +273,6 @@ async function experience(mutation, path = '/create/film', consent = 'accepted')
     assert.ok(el('.waiting-film'),'durante a pausa')
     const box = el('textarea')
     if (box) await act(async () => box.props.onChange({ target:{ value:'Keep this idea' } }))
-    await t.click(el('.waiting-close'))
-    assert.ok(el('.waiting-film').props['data-small'])
-    const second = await screen(s,{ path,session,mutation })
-    assert.equal(second.element('.waiting-film').props['data-small'],true)
-    await second.unmount()
     await t.click(el('.waiting-film').findAllByType('button')[0])
     const player = el('video')
     assert.equal(player.sound,true,'play com som no gesto')
@@ -283,7 +287,7 @@ async function experience(mutation, path = '/create/film', consent = 'accepted')
       assert.equal(box.props.value,'Keep this idea')
     }
     assert.deepEqual(JSON.parse(JSON.stringify(t.events)),[
-      ...(consent === 'denied' ? [] : ['shown','closed','opened'].map(k=>['film_waiting_card_'+k,{onde:path,horas_depois:0}])),
+      ...(consent === 'denied' ? [] : ['shown','opened'].map(k=>['film_waiting_card_'+k,{onde:path,horas_depois:0}])),
       ['video_ready_viewed',{video_id:id,surface:'film_waiting_card'}],
     ])
   } finally { await t.unmount() }
@@ -335,8 +339,8 @@ const mutants = [
   [rule,".order('created_at', { ascending: false })",".order('created_at')"],
   [rule,".eq('user_id', actor).in('name', sinais)",".in('name', sinais)"],
   ...signals.map(n=>[rule,"'"+n+"'","'missing'"]),
-  [pill,"useMensagem('entrega', cartao)","useMensagem('pilula', cartao)"],
-  [card,"sessionStorage.getItem(key)","null"],[notice,'player.muted = false','player.muted = true'],
+  [card,"useMensagem('entrega', eligible)","useMensagem('pilula', eligible)"],
+  ['lib/create/avisoUnico0201.ts',"localStorage.getItem(key)","null"],[notice,'player.muted = false','player.muted = true'],
   [card,"    measure('opened')","    measure('opened'); document.querySelector('textarea').props.onChange({target:{value:''}})"],
 ]
 for (const mutant of mutants) {
@@ -376,7 +380,7 @@ async function editor(tab) {
   await view.clica(view.botao(/Watch your film/))
   await view.clica(view.classe('film-ready-close'))
   assert.deepEqual([input().props.value,view.idas,view.aba.log.pushes],[text,[],[]])
-  assert.ok(view.botao(/Watch it/))
+  assert.equal(view.acha(p => p.className === 'waiting-film' || p['data-filme'] === 'pronto').length,0)
   await view.aba.desmontar()
 }
 await editor('film')

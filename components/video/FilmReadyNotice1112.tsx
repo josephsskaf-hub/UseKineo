@@ -107,6 +107,7 @@ export function FilmReadyNotice({ src, poster, videoId, title, next, onClose, on
   const [watching, setWatching] = useState(false)
   const ref = useRef<HTMLDialogElement>(null)
   const preview = useRef<HTMLVideoElement>(null)
+  const retries = useRef(0)
   const titleId = useId()
   const [motion, setMotion] = useState(false)
   const [facts, setFacts] = useState<ReturnType<typeof filmFacts>>(null)
@@ -162,6 +163,10 @@ export function FilmReadyNotice({ src, poster, videoId, title, next, onClose, on
       <video ref={preview} src={src} poster={poster ?? undefined} autoPlay={!inline && motion} muted={!watching} loop={!inline} playsInline preload="metadata"
         aria-hidden={!watching} controls={watching} aria-label={watching ? name ?? t('Watch') : undefined}
         onPlaying={event => { if (event.currentTarget.controls && !document.hidden) inline?.playing() }}
+        onError={inline?.requestedPlay ? event => {
+          const video = event.currentTarget, ms = [2000, 4000, 8000, 16000][retries.current++]
+          if (ms) setTimeout(() => { if (video.isConnected) video.load() }, ms)
+        } : undefined}
         onLoadedMetadata={event => setFacts(filmFacts(event.currentTarget))} />
     </div>
     <div className="film-ready-notice-content">

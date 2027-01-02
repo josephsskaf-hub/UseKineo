@@ -89,6 +89,7 @@ function mount({ files }) {
     '@/components/KineoBolt': { KineoBrandIcon: () => null },
     '@/components/homeZero/emCena': { useMovimento: () => false },
     '@/lib/siteNovoContext': { useSiteNovoActive: () => true },
+    '@/lib/seriesDoorImpressions': { useSeriesDoorSeen: () => ({ registrarPorta: () => null }) },
     '@/lib/analytics': { trackEvent() {}, trackClosedEvent() {} },
     '@/lib/proximoEpisodioFila': { lerIdeiaDaFila: () => null },
     '@/lib/consent': { parseConsentCookie: () => 'denied' },
@@ -112,7 +113,7 @@ function mount({ files }) {
     const field = React.useRef()
     const [money, set] = React.useState(false)
     window.showMoney = set
-    const panel = h(Pill, { naCriacao: path === '/create/film' ? () => null : undefined })
+    const panel = h(Pill, { naCriacao: path === '/create/film' ? f => f?.cartao : undefined })
     return h(Maestro, null,
       h(require('returning').default),
       money && h(Mensagem, { tipo: 'dinheiro' }, h('div', { id: 'money' }, 'Payment confirmed')),
@@ -222,7 +223,7 @@ try {
   for (const width of [320,390,1366,1920]) await scenario(width, width === 320 || width === 1366 ? 'free' : 'subscriber')
   const waiting = '@/components/video/WaitingFilm3112'
   for (const [label, change] of [
-    ['pílula', [waiting, 'if (!eligible || !vez) return null', 'if (!eligible) return <div data-small="">Watch it</div>; if (!vez) return null']],
+    ['pílula', [waiting, 'if (!eligible || !vez) return props.fallback ?? null', 'if (!eligible) return <div data-small="">Watch it</div>; if (!vez) return null']],
     ['fechar', [waiting, 'className="waiting-close"', 'className="missing"']],
     ['outra aba', ['@/lib/create/avisoUnico0201', "localStorage.setItem(key, '1')", "sessionStorage.setItem(key, '1')"]],
     ['duplicado', [waiting, '<strong>{ready}', '<span className="waiting-film" /><strong>{ready}']],

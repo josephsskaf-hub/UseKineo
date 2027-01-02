@@ -53,3 +53,7 @@ html[data-theme="light"] .waiting-film {
   .waiting-film .waiting-watch { grid-column:2/-1; grid-row:2; padding:4px 8px }
   .waiting-film .waiting-close { grid-area:1 / 3 }
 }
+
+.waiting-actions { grid-column:1/-1; display:flex; align-items:center; gap:10px; flex-wrap:wrap; justify-content:flex-end }
+.waiting-actions span { min-width:0; flex:1 1 120px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; color:var(--sub) }
+.waiting-actions button { min-height:44px; color:inherit; background:none; cursor:pointer; font:inherit; border:none }

@@ -38,7 +38,7 @@ import WaitingFilm from '@/components/video/WaitingFilm3112'
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
-import { trackEvent } from '@/lib/analytics'
+import { trackClosedEvent, trackEvent } from '@/lib/analytics'
 // KINEO-SPRINT-V1V4-2026-08-31 (#15) — a fila da espera (#14) so existia numa
 // tela. O proprio "Watch" desta pilula manda a pessoa para /history, onde a
 // ideia guardada NAO aparece: a promessa "it'll be waiting" morria no primeiro
@@ -59,8 +59,10 @@ import {
 // na tela, que e literalmente o loop de 16 cliques que o #9 mediu, mudado de
 // lugar. `mesmaTela` e a trava.
 import { alvoDaPilula, FRASE_RENDER_NO_MOTOR, mesmaTela } from '@/lib/renderPillTarget'
-import { readyFilmId } from '@/lib/growth/firstFilmReadyGate1012'
-import { filmesDoAviso } from '@/lib/create/avisoUnico0201'
+import { readyFilmId, rememberReadyView } from '@/lib/growth/firstFilmReadyGate1012'
+import { buildStudioSeriesReviewHref } from '@/lib/navigation/studioSeriesReview'
+import { useSeriesDoorSeen } from '@/lib/seriesDoorImpressions'
+import { dispensarAvisos, filmesDoAviso } from '@/lib/create/avisoUnico0201'
 import { announceLibraryReady } from '@/lib/library/libraryReady1312'
 import { listenForFilmReady } from '@/lib/filmReadySignal1312'
 import { useAccountActor } from '@/components/AccountActorContext'
@@ -95,10 +97,11 @@ function probeIdentity(probe: Probe): string {
 }
 
 /** FILME-EM-ANDAMENTO-2812 — o que a sonda leu, para a tela de criar desenhar a linha dela. `filme` só troca quando chega outra leitura; `tocar` mede o toque, que nunca sai da página; `visto` = a pessoa viu o filme ali, e o aviso dele não repete. */
-export type FilmeNaCriacao = { filme: Extract<Probe, { state: 'rendering' | 'completed' }>; agora: number; tocar: () => void; visto: () => void; episodio?: () => void }
+export type FilmeNaCriacao = { filme: Extract<Probe, { state: 'rendering' | 'completed' }>; agora: number; tocar?: () => void; visto: () => void; cartao?: ReactNode; assistindo?: (open: boolean) => void }
 
 /** `naCriacao`: em /create/film e /create/cartoon a mesma sonda desenha uma linha dentro da tela, no lugar da pílula flutuante. null = nada a dizer. */
 export default function ActiveRenderPill({ naCriacao }: { naCriacao?: (f: FilmeNaCriacao | null, failure?: VideoQualityFailure | null) => ReactNode }) {
+  const { registrarPorta } = useSeriesDoorSeen()
   const pathname = usePathname()
   const router = useRouter()
   const actor = useAccountActor(), naTelaDeCriar = naCriacao !== undefined // FILME-EM-ANDAMENTO-2812
@@ -367,18 +370,48 @@ export default function ActiveRenderPill({ naCriacao }: { naCriacao?: (f: FilmeN
     setFila(null)
   }
 
+  const filaVisivel = !coordenada && probe?.state !== 'rendering' && filaPillVisible
+  const filaAvulsa = filaPillVisible && fila ? <FilaLinedUpPill ideia={fila} onGo={handleFilaGo} onDismiss={handleFilaDismiss} /> : null
+
   if (!suppressed && espera && espera.actor === entrega && actor === entrega && finishedId &&
     probe?.state === 'completed' && probe.url && Number.isFinite(espera.pronto)) {
-    return <WaitingFilm key={espera.actor + finishedId} actor={espera.actor} films={espera.filmes}
-      onde={pathname} onOpen={sim => { assistindo.current = sim }} />
+    const owner = espera.actor
+    const onOpen = (sim: boolean) => { assistindo.current = sim }
+    const cartao = <WaitingFilm key={espera.actor + finishedId} actor={espera.actor} films={espera.filmes}
+      onde={pathname} onOpen={onOpen} fallback={filaAvulsa}
+      actions={!coordenada && !naTelaDeCriar && !home ? film => {
+        const nextSeed = film.id === finishedId ? probe.seriesSeed : film.title
+        function handleNextEpisode(seed: string) {
+          void trackEvent('series_continue_clicked', {
+            source: 'render_pill', seed_length: seed.length, video_id: film.id, path: pathname,
+          })
+          dispensarAvisos(owner, [film])
+          router.push(buildStudioSeriesReviewHref(seed, 'render_pill'))
+        }
+        if (!nextSeed && !(filaVisivel && fila)) return null
+        return <div className="waiting-actions">
+          {filaVisivel && fila && <span title={fila.seed}>Next: {fila.seed}</span>}
+          {nextSeed && <button type="button" ref={registrarPorta({ source: 'render_pill', video_id: film.id })}
+            onClick={() => handleNextEpisode(nextSeed)}>{filaVisivel && fila ? 'Series' : 'Next episode →'}</button>}
+          {filaVisivel && fila && <button type="button" onClick={() => handleFilaGo(fila)}
+            className="waiting-watch">Make it now →</button>}
+        </div>
+      } : undefined} />
+    if (!naCriacao) return cartao
+    return <>{naCriacao({
+      filme: probe, agora: tick, cartao, assistindo: onOpen,
+      visto: () => {
+        rememberReadyView(owner, finishedId)
+        void trackClosedEvent('video_ready_viewed', { video_id: finishedId, surface: 'film_waiting_card' }, pathname)
+      },
+    })}</>
   }
   if (hidden || !probe) {
     if (naCriacao) return <>{naCriacao(null, probe?.state === 'failed' ? probe.failure : null)}</>
     // Sem render e sem aviso de pronto — mas com uma ideia guardada. Este e o
     // caminho de volta que os 31 medidos (presentes no site depois do 1o video,
     // zero cliques em gerar) nao tinham em pagina nenhuma.
-    if (!filaPillVisible || !fila) return null
-    return <FilaLinedUpPill ideia={fila} onGo={handleFilaGo} onDismiss={handleFilaDismiss} />
+    return filaAvulsa
   }
 
   const isRendering = probe.state === 'rendering'

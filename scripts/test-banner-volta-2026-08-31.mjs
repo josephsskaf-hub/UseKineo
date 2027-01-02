@@ -15,12 +15,12 @@ check('fonte documentada com o numero das 160 pessoas', /160\s*\n?\s*\/\/\s*pess
 check('helper de prompt de serie intacto', sc.includes('buildSeriesContinuationPrompt'))
 check('helper de href de serie intacto', sc.includes('buildSeriesContinuationHref'))
 
-const bloco = readFileSync(new URL('../components/fluxoA/FilmeEmAndamento.tsx', import.meta.url), 'utf8')
+const bloco = readFileSync(new URL('../components/video/WaitingFilm3112.tsx', import.meta.url), 'utf8')
 const pill = readFileSync(new URL('../components/ActiveRenderPill.tsx', import.meta.url), 'utf8')
 check('cartaz na linha do filme', bloco.includes("t('Your film is ready')"))
-check('episódio dois com o tema do vídeo', bloco.includes('Build episode 2') && bloco.includes('onClick={f.episodio}') && pill.includes("probe.state === 'completed' && probe.title ? () => handleNextEpisode(probe.title!, 'returning_ready_banner')"))
-check('leva o id e a origem', pill.includes("video_id: probe && probe.state === 'completed' ? probe.videoId") && pill.includes('buildStudioSeriesReviewHref(seed, source)'))
-check('reprodução sem sair da edição', bloco.includes('Watch it') && bloco.includes('src={comPrimeiroQuadro(filme.url)}') && pill.includes('if (naTelaDeCriar || !cliqueMudaDeTela) return'))
+check('episódio dois com o tema do vídeo', bloco.includes("t('Build episode 2')") && bloco.includes("buildStudioSeriesReviewHref(film.title, 'returning_ready_banner')"))
+check('leva o id e a origem', /trackEvent\('series_continue_clicked',[^}]*source: 'returning_ready_banner'[^}]*video_id: film.id/.test(bloco) && bloco.includes("registrarPorta({ source: 'returning_ready_banner', video_id: film.id })"))
+check('reprodução sem sair da edição', bloco.includes("t('Watch your film')") && bloco.includes('src={film.src}') && bloco.includes('requestedPlay: true') && pill.includes('if (naTelaDeCriar || !cliqueMudaDeTela) return'))
 check('biblioteca na espera', gc.includes('href="/library"'))
 
 // ── PISTA DO CODEX: o bloco novo nao encosta em dinheiro ─────────────────

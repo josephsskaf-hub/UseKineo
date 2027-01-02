@@ -90,7 +90,8 @@ checa('o icone condicional ficou SO na pilula horizontal',
 checa('o cartao vertical da #15 continua intacto (Make it now + Next episode)',
   pill.includes('Make it now →') && pill.includes('Next episode →'))
 checa('render MORTO nunca cai no cartao "Your film is ready"',
-  pill.includes("if (probe.state === 'completed' && (nextSeed || (filaVisivel && fila)))"))
+  /if \(!suppressed && espera[^{}]+probe\?\.state === 'completed' && probe.url[^{}]+\{[^]*?const cartao = <WaitingFilm/.test(pill) &&
+  pill.includes("const espera = probe?.state === 'completed' ? probe.esperando : undefined"))
 checa('o evento de exibicao continua saindo', conta(pill, "trackEvent('active_render_pill_shown'") === 1)
 checa('os dois eventos de clique continuam saindo', conta(pill, "trackEvent('active_render_pill_clicked'") === 2)
 
