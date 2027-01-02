@@ -1,5 +1,7 @@
 'use client'
 
+import Take2 from '@/components/video/Take2'
+
 import { recusaAtiva3112, origem3112, mesmaIdeia3112 } from '@/lib/safety/recusa3112'
 import { cabeFalado3112 } from '@/lib/safety/fala3112'
 import { mensagemSemEnvio3112 } from '@/lib/cinematic/semEnvio3112'
@@ -19268,6 +19270,7 @@ export default function GenerateClient({
                   </div>
                 )}
               </>)}
+              {hasPaid && publicVideoId && <Take2 video={publicVideoId} />}
               {/* SERIE-NO-PRONTO-2512 — os episódios que já saíram do fim da página: sobem para baixo da oferta. */}
               {mostrarEpisodio && telaDoFluxo === 'ready' && <ProximosEpisodios key={publicVideoId} videoId={publicVideoId} engine={aiEngine === 'hollywood' ? 'hollywood' : 'seedance'} duration={duration} language={language} aspect={aspectRequested} voiceMode={episodeVoice} aoChegar={setSerieDoPronto} soBusca={!!nextBox || (Boolean(episode2Seed) && !showFilmNextSteps)} />}</>}
               share={<>
@@ -19720,6 +19723,7 @@ export default function GenerateClient({
                   </a>
                   {/* KINEO-VENDER-NO-DOWNLOAD-2026-09-18 — o gêmeo, colado no download. */}
                   {cleanDownloadTwinButton}
+                  {hasPaid && publicVideoId && <Take2 video={publicVideoId} />}
                   {renderDownloadUpsell('main')}
                   {/* sprint-retencao #2 — a porta do episodio 2, no primeiro
                       viewport. Ver o bloco de comentario em episode2Engine:
@@ -20084,6 +20088,7 @@ export default function GenerateClient({
                 )}
                 {/* KINEO-VENDER-NO-DOWNLOAD-2026-09-18 — o gêmeo, no ramo onde o trial cai. */}
                 {pronto.gemeoLimpo && cleanDownloadTwinButton}{/* KINEO-PRONTO-NO-AR-0112 */}
+                {hasPaid && publicVideoId && <Take2 video={publicVideoId} />}
                 {!showPostVideoExportChoice && renderDownloadUpsell('main')}
 
                 {/* sprint-retencao #11 (2026-09-05) — A MESMA PORTA, NO RAMO

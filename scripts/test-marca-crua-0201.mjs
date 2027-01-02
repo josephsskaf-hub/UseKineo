@@ -219,8 +219,11 @@ assert.ok(ler(rota).includes("!temaModerado.flagged && !temaModerado.wouldBlock.
 console.log('PASS off contra d2a12c997, cliente, public e resgate')
 
 // A comparação da abertura usa os modos reais das duas revisões.
-const noAr=new Map([mod,rota,tema].map(f=>[f,execFileSync('git',['show','b5c3e8831:'+f],{encoding:'utf8'}).replaceAll('\r','')]))
-const anteriorPublicacao=abrir((f,t)=>noAr.get(f)??t)
+function revisao(ref){
+  const fontes=new Map([mod,rota,tema].map(f=>[f,execFileSync('git',['show',ref+':'+f],{encoding:'utf8'}).replaceAll('\r','')]))
+  return abrir((f,t)=>fontes.get(f)??t)
+}
+const anteriorPublicacao=revisao('58e837489')
 const semMarca={flagged:false,categories:{violence:false}}
 const marcaSaida=(categories,notas={})=>({pararModeracao:async()=>({results:[{flagged:true,categories,
   category_scores:{sexual:0,'sexual/minors':0,...resultado.category_scores,...notas}}]})})
@@ -283,7 +286,7 @@ for(const topic of [...curtas,...longas]){
   entrou(atual,topic)
   assert.equal(bytes(atual),bytes(original),topic)
 }
-console.log('PASS 20 pedidos, roteiros e recibos idênticos a b5c3e8831')
+console.log('PASS 20 pedidos, roteiros e recibos idênticos a 58e837489')
 
 const pedido={topic:visual,historia_3112:undefined,engine:'seedance'}
 const site=await post({},pedido,{...comoVisual,user:cliente})
@@ -295,7 +298,8 @@ for(const x of [site,simulado]){
 }
 assert.equal(site.res.body.script,simulado.res.body.script)
 assert.deepEqual(site.luna.map(([c])=>c),simulado.luna.map(([c])=>c))
-fora(await anteriorPublicacao({},pedido,{...comoVisual,user:cliente}))
+assert.equal(bytes(site),bytes(await anteriorPublicacao({},pedido,{...comoVisual,user:cliente})))
+fora(await revisao('b5c3e8831')({},pedido,{...comoVisual,user:cliente}))
 const chamadas=[]
 const plugin=await pedirFilme({email:cliente.email,jobId:'gptfilm-12345678-1234-4567-8123-123456789abc',
   cabecalhos:{'x-kineo-mcp-studio':'1'},script:visual,segundosDaVoz:14,
@@ -473,7 +477,7 @@ for(const [de,para] of [
 const semVetoFiel=abrir((f,t)=>f===rota?trocar(t,'recusaFiel0201.abort()','void 0'):t)
 await assert.rejects(()=>vetoFiel(semVetoFiel,recusas[0]),assert.AssertionError)
 for(const [arquivo,de,para,tardia] of [
-  [rota,'else escritas0201.recusou = true','',false],
+  [rota,'escritas0201.recusou = true','',false],
   [mod,'await Promise.all(p.escritas0201.pendentes)','void 0',true],
   [mod,'observar ? signal : sinal','sinal',true],
 ]){

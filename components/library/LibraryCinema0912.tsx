@@ -35,6 +35,7 @@ import QualityRefundNotice2712 from '@/components/billing/QualityRefundNotice271
 import { useLibraryFavorites } from './useLibraryFavorites'
 import { episodeSetup, type EpisodeSettings } from '@/lib/growth/episodeGuide'
 import { EPISODE_REVIEW_1212, episodeReviewHref, readEpisodeReview, saveEpisodeReview } from '@/lib/growth/episodeReview1212'
+import Take2 from '@/components/video/Take2'
 import { STUDIO_PALETTE } from '@/components/siteNovo/palette'
 import {
   buildEpisode2CardModel,
@@ -749,6 +750,7 @@ export default function LibraryCinema0912({
                 aria-pressed={favorites.has(activeFilm.id)} disabled={!stars.enabled} onClick={() => toggleFavorite(activeFilm.id)}><Icone nome="estrela" /></button>
               {films.length === 1 && criar}
             </div>
+            {!aberta && own && concluido && <Take2 video={activeFilm.id} />}
           </div>
           <Baralho rotulo={t('Your films')} cartas={baralho.map((f) => ({ id: f.id, nome: nomeDe(f), capa: f.thumbnail_url, src: filmPlayableUrl(f) }))}
             frente={activeFilm.id} vivo={palcoVivo} rotuloDaFrente={(n) => t('Play') + ' ' + n}
@@ -868,6 +870,7 @@ export default function LibraryCinema0912({
                 </>}
               </div>
             </CinemaHero>
+            {own && concluido && <Take2 video={activeFilm.id} />}
             {own && ownerId && concluido && (
               <QualityRefundNotice2712 ownerId={ownerId} videoId={activeFilm.id} />
             )}

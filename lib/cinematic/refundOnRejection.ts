@@ -92,8 +92,9 @@ export async function refundCinematicBirthOnProviderRejection(args: {
 
     // A permissão não tem débito. O UPDATE assinado também devolve a vaga, no mesmo commit.
     const secondFree = claim.creditCost === 0 && claim.engine === 'second-free-0201'
-    const amount = secondFree ? 0 : await refundRenderCredits(reference)
-    if (!secondFree && amount <= 0) return 0
+    const remake = claim.response?.take2_0201 === true
+    const amount = remake || secondFree ? 0 : await refundRenderCredits(reference)
+    if (!remake && !secondFree && amount <= 0) return 0
 
     // Soltar o claim é OBRIGATÓRIO, não cosmético: um claim que continua
     // `settled` depois do estorno diz "já pago" para a próxima tentativa de
@@ -130,6 +131,7 @@ export async function refundCinematicBirthOnProviderRejection(args: {
       )
     }
 
+    if (remake) return 0
     // Auditoria com o MESMO nome de evento que o cron e o status já escrevem,
     // para que uma consulta única enxergue os três. Nunca fatal: supabase-js
     // NÃO lança em erro de banco (devolve `{ error }`), daí o try/catch E a

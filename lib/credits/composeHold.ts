@@ -1,3 +1,4 @@
+import { takeGeneration } from '@/lib/freeRedo/take2'
 import { createClient as createAdminClient, type SupabaseClient } from '@supabase/supabase-js'
 import {
   COMPOSE_CLAIM_EVENT,
@@ -255,6 +256,10 @@ export async function inspectActiveComposeCreditHolds(args: {
       if (verified.claim.status === 'settled' || verified.claim.status === 'released') continue
       const createdAt = typeof row.created_at === 'string' ? row.created_at : ''
       if (verified.claim.status === 'pending' && (!createdAt || createdAt < activeSince)) continue
+      if (typeof takeGeneration === 'function' && takeGeneration(generationId)) {
+        if (claimId === args.currentClaimId) currentSeen = true
+        continue
+      }
       const cost = verified.claim.creditCost
       const confirmedDebit = confirmedProviderDebits.get(`cinematic-${claimId}`)
       if (confirmedDebit?.userId === args.userId && confirmedDebit.amount === cost) {

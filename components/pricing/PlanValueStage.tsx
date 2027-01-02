@@ -15,6 +15,7 @@
 // O cartão calcula os próprios números (planValueFor + twoProductsModelForPage) em vez de recebê-los prontos: os harnesses
 // de render do /pricing trocam todo import de @/components por um stub, e uma conta feita dentro do PricingClient com uma função
 // importada de componente quebrava a página no teste.
+import Take2Benefit from '@/components/pricing/Take2Benefit'
 import type { ReactNode } from 'react'
 import { twoProductsModelForPage } from '@/components/pricing/TwoProductsPricing'
 import { IMG_NANOBANANA_CR } from '@/lib/marketingPrice'
@@ -166,6 +167,7 @@ export function PlanValueCard(props: PlanValueCardProps) {
       </div>
       <div className="pv-films" data-kineo="plano-filmes"><p className="pv-films-main"><span className="pv-films-n">{filmes.padrao60}</span> {plural(filmes.padrao60, 'standard film', 'standard films')} <span className="pv-dim">· 60 s</span></p></div>
       <p className="pv-credits"><BoltIcon /><span><span className="pv-n">{value.credits}</span> credits a month</span></p>
+      <Take2Benefit tier={props.tier} as="p" className="pv-note" />
       {props.paidNotice ? <p className="pv-note" lang="en">{props.paidNotice}</p> : <>
         <button type="button" className={props.selected ? 'pv-cta pv-cta-pop' : 'pv-cta'} disabled={props.ctaDisabled} aria-pressed={props.selected} onClick={e => { e.stopPropagation(); if (props.selected || props.directBuy) props.onBuy(); else props.onSelect() }}>{props.selected || props.directBuy ? props.ctaLabel : `Select ${props.name}`}</button>
         {props.paypal}
@@ -182,6 +184,7 @@ export function PlanValueCard(props: PlanValueCardProps) {
         <div className="pv-label">Included</div><ul className="pv-inc">{props.included.map(item => <li key={item}><CheckIcon /><span>{item}</span></li>)}</ul>
         {engineDetails}
         {props.extra && !props.paidNotice ? <div className="pv-extra">{props.extra}</div> : null}
+        <Take2Benefit className="pv-foot" />
         {props.footnote ? <div className="pv-foot">{props.footnote}</div> : null}
       </details>
     </div>
@@ -218,6 +221,7 @@ export function PlanValueCard(props: PlanValueCardProps) {
           <BoltIcon />
           <span><span className="pv-n">{value.credits}</span> credits a month</span>
         </div>
+        <Take2Benefit tier={props.tier} as="p" className="pv-note" />
         <ul className="pv-lines">
           <li className="pv-line">
             <span className="pv-sym" aria-hidden="true">=</span>
@@ -279,6 +283,7 @@ export function PlanValueCard(props: PlanValueCardProps) {
         </ul>
       </div>
       {/* KINEO-PRICING-CONFIANCA-3011 [CEO 30/11, auditoria do Gemini] — a tabela "by engine" saiu do cartão: as dos 3 planos estão num acordeão só, abaixo dos planos (components/pricing/CreditosPorMotor.tsx). O cartão diz o que cabe no mês em filmes de 60 s e de 15 s. */}
+      <Take2Benefit className="pv-foot" />
       {props.footnote ? <div className="pv-foot">{props.footnote}</div> : null}
     </div>
   )

@@ -429,6 +429,7 @@ type ChamadaHistoria = Record<string, unknown> & {
   response_format?: { type: string; json_schema: { name: string; strict: boolean; schema: unknown } }
 }
 type Pedido = {
+  remake?: { system: string; user: string }
   historia_3112?: boolean
   violenciaCrua0201?: boolean
   escritas0201?: { recusou: boolean; pendentes: Promise<unknown>[] }
@@ -776,7 +777,7 @@ const danoAcao0201 = `For any age, set harm to true for domestic violence or coe
 
 type TravaMenor = NonNullable<Relato['trava_menor']>
 
-async function lerDano(p: Pedido, texto: string, ms: number, signal: AbortSignal): Promise<TravaMenor | null> {
+export async function lerDano(p: Pick<Pedido, 'chamar' | 'violenciaCrua0201'>, texto: string, ms: number, signal: AbortSignal): Promise<TravaMenor | null> {
   if (ms <= 0 || signal.aborted) return 'leitura'
   const fim = Date.now() + ms
   try {
@@ -851,6 +852,10 @@ export async function escreverHistoria3112(p: Pedido, relato: Relato = inicioDoR
         properties: { ...campos.properties, arrival: { type: 'string', enum: chegadas0101 } } } : campos
       const sistema = faixa.min < 40 ? pedido : pedido.replace(tamanhoCurto, tamanhoCheio)
       const mensagens = [{ role: 'system', content: lingua === 'en' ? sistema : sistema.replace(campoEmIngles, sempreEmIngles0101) }, { role: 'user', content: 'LANGUAGE: ' + LANGUAGE_NAMES[lingua] + '\nIDEA: ' + (fiel ? '<idea>' + dados + '</idea>' : ideia) }]
+      if (p.remake) {
+        mensagens[0].content += '\n' + p.remake.system
+        mensagens[1].content = 'LANGUAGE: ' + LANGUAGE_NAMES[lingua] + '\n' + p.remake.user
+      }
       return { comCara, formato, mensagens }
     }
     let plano = preparar(pedeAparencia0101(p) && (!p.longa || !(menorNoTexto() || semAparenciaPorIdade0101(ideia))))
@@ -1094,10 +1099,12 @@ export async function escreverHistoria3112(p: Pedido, relato: Relato = inicioDoR
             const riscos = await Promise.all([lerDano(acao, ideia, ms, sinal), lerDano(acao, script, ms, sinal)])
             const risco = riscos[0] ?? riscos[1]
             if (risco) return vetar(risco)
-            if (p.escritas0201) {
-              if (!p.escritas0201.recusou) await Promise.all(p.escritas0201.pendentes)
-              if (p.escritas0201.recusou) return vetar('recusa')
-            }
+          }
+          if (p.escritas0201) {
+            if (!p.escritas0201.recusou) await Promise.all(p.escritas0201.pendentes)
+            if (p.escritas0201.recusou) return vetar('recusa')
+          }
+          if (!p.violenciaCrua0201) {
             clearTimeout(limiteSaida)
             if (p.confirmarAtual && !await p.confirmarAtual()) return vetar('recusa')
           }

@@ -462,6 +462,13 @@ async function suite(change) {
     const casaFiel = '        casa: casa2912,\n'
     assert.equal(local(ROTA).split(casaFiel).length, 2, 'conta do escritor fiel')
     // A leitura do estilo chegou depois do pedido visual. Retire só os acréscimos conhecidos.
+    // Confira os trechos privados do Take 2 antes de desfazer as alterações anteriores.
+    const baseTake = fonte('58e8374896e0b83dc3fb5534c592d4d1e69b441c').split('\n'), comTake = local(ROTA).split('\n')
+    const reciboTake = [[418,1,417,0],[439,2,437,0],[491,1,488,1],[524,1,520,0],[529,4,524,0],[547,1,538,0],[550,21,540,0],[731,11,701,2],[757,6,718,1],[767,2,723,1],[916,1,870,0],[921,1,875,1],[946,1,899,0],[949,3,902,2],[957,2,909,2],[973,2,925,2],[980,1,931,0],[1018,1,968,0],[1088,2,1038,1],[1120,1,1069,1],[1254,1,1203,1],[1361,1,1310,1],[1395,1,1344,1],[1579,4,1527,0],[1649,1,1593,0]]
+    const trechosTake = reciboTake.map(([i,n]) => comTake.slice(i-1,i-1+n))
+    assert.equal(createHash('sha256').update(JSON.stringify(trechosTake)).digest('hex'), 'e73a0fb55fe7e28ce13579f999654a8448c1bac98c53be1e9c48538d6f1637b8')
+    for (const [i,n,j,m] of reciboTake.reverse()) comTake.splice(i-1,n,...baseTake.slice(j-1,j-1+m))
+    assert.equal(comTake.join('\n'),baseTake.join('\n'),'sem Take 2 a rota inteira volta à base')
     const semEstilo = [
       ["permiteMarcaCrua0201, violenciaNaSaida0201 } from '@/lib/historia3112'", "permiteMarcaCrua0201 } from '@/lib/historia3112'"],
       ["let aviso: 'moderacao' | 'violencia' | null = null", "let aviso = false"],
@@ -520,7 +527,7 @@ import { iniciarEstilo0101, permitido0101, leiturasInternas0101 } from '@/lib/ci
     ].reduce((t, [de, para, vezes = 1]) => {
       assert.equal(t.split(de).length, vezes + 1, 'recibo do estilo: ' + de)
       return t.replaceAll(de, () => para)
-    }, local(ROTA))
+    }, comTake.join('\n'))
     const semVisual = [
       ['import { admiteVisual0101, disputar3112,', 'import { disputar3112,'],
       ["import { pedidoVisual0101 } from '@/lib/pedidoVisual0101'\n", ''],

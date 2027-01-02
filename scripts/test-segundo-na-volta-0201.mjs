@@ -368,6 +368,80 @@ assert.ok((await claims.releaseCinematicClaim({...birth,reason:'provider_failed_
 assert.equal(row.metadata.status,'released')
 console.log('OK assinatura, duração, reserva e falha terminal')
 
+// Na junção, as duas migrações rodam juntas no mesmo PostgreSQL descartável.
+// A mesma pessoa tem um Take 2 de assinante e uma vaga interna de segundo filme.
+async function coexistencia() {
+  let caminho = process.env.KINEO_PGLITE_PATH
+  if (!caminho) {
+    try { caminho = require.resolve('@electric-sql/pglite') }
+    catch { console.warn('PGlite ausente. Configure KINEO_PGLITE_PATH para testar as migrações juntas.'); return }
+  }
+  const { PGlite } = require(caminho)
+  const db = new PGlite()
+  const who='11111111-1111-4111-8111-111111111111', orig='22222222-2222-4222-8222-222222222222'
+  const val=async(q,p=[])=>Object.values((await db.query(q,p)).rows[0])[0]
+  try {
+    const base = `
+      create role anon; create role authenticated; create role service_role;
+      create table profiles(id uuid,plan text,is_pro boolean,has_paid boolean);
+      create table videos(id uuid primary key default gen_random_uuid(),user_id uuid,status text,video_url text,
+        thumbnail_url text,render_id text unique,topic text,title text,platform text,duration int,quality_mode text,
+        credits_used int,engine_used text,youtube_description text,script text,published_via text,created_at timestamptz default now());
+      create table events(name text,user_id uuid,path text,metadata jsonb,session_id text);
+      create table credit_debits(user_id uuid,render_id text,kind text,amount int,refunded_at timestamptz);`
+    const k=read('supabase/migrations/20261117180000_kling4_trial_clip_longo.sql')
+    await db.exec(base+`
+    alter table events add column id uuid default gen_random_uuid(),add column created_at timestamptz default now();
+    alter table profiles add column email text, add column stripe_subscription_id text, add column trial_status text;
+    create table courtesy_grants(user_id uuid);
+    create table trial_signup_fingerprints(user_id uuid,fingerprint_hash text,outcome text,created_at timestamptz);
+    insert into profiles values('${who}','starter',true,true,'someone@example.test',null,null);
+    insert into videos(id,user_id,status,video_url,credits_used) values('${orig}','${who}','completed','orig',1);
+    insert into credit_debits values('${who}','paid','video',1,null);
+    `+read('supabase/migrations/20261029011109_kling4_trial_daily_budget.sql').split('create function public.reserve_kling4_trial')[0].split('begin;')[1]+
+    'alter table kling4_trial_films add column released_at timestamptz;'+
+    k.slice(k.indexOf('create function public.reserve_kling4_trial'),k.indexOf('revoke all on function public.reserve_kling4_trial'))+
+    k.slice(k.indexOf('create or replace function public.release_kling4_trial'),k.indexOf('revoke all on function public.record_kling4_trial_film'))+
+    read('supabase/migrations/20270102001800_take2_assinante_0201.sql')+
+    read('supabase/migrations/20270102040000_take2_delivery.sql')+source)
+    const job=i=>'second0201-'+String(i).repeat(36)
+    const second=i=>val("select second_free_reserve_0201($1,'someone@example.test','someone',null,array['US'],$2,true)",[who,job(i)])
+    const film=async(id,rid)=>db.query(`insert into events(user_id,name,path,metadata,session_id) values($1,'compose_submission_claim','/api/compose',jsonb_build_object('status','done','generation_id',$2::text,'render_id',$3::text),$2)`,[who,id,rid])
+    const deliver=i=>db.query("insert into videos(user_id,render_id,video_url,status) values($1,$2,'second','completed')",[who,'s'+i])
+    const release=i=>db.query(`update events set metadata=metadata || '{"status":"released"}' where name='cinematic_submission_claim' and session_id=$1`,[job(i)])
+    const state=i=>val('select second_free_state_0201($1,$2)',[who,job(i)])
+    for(const i of [1,2,3,4])await db.query(`insert into events(user_id,name,path,metadata,session_id) values($1,'cinematic_submission_claim','/api/generate-video-cinematic','{"engine":"second-free-0201","status":"pending","credit_cost":0}',$2)`,[who,job(i)])
+    assert.equal(await second(1),true)
+    assert.equal(await second(2),false)
+    assert.equal(await val("select reserve_take2_0201($1,$2,'take2-original','paid',326,1200)",[who,orig]),'writing')
+    await db.exec("update take2_runs set state='filming'")
+    await film('take2-original','take2-r')
+    assert.ok((await val("select deliver_take2_0201('take2-original',$1)",[{user_id:who,render_id:'take2-r',video_url:'ok'}])).id)
+    assert.equal(await state(1),'reserved')
+    await film(job(1),'s1')
+    await release(1)
+    assert.equal(await state(1),'closed')
+    assert.equal(await second(2),true)
+    await assert.rejects(deliver(1),/second_free_closed/)
+    assert.equal(await state(2),'reserved')
+    await db.exec("update second_free_0201 set started_at=now()-interval '21 hours' where released_at is null")
+    await film(job(2),'s2')
+    await assert.rejects(deliver(2),/second_free_expired/)
+    assert.equal(await val('select second_free_expire_0201()'),1)
+    assert.equal(await second(3),true)
+    await film(job(3),'s3')
+    await deliver(3)
+    await assert.rejects(release(3),/second_free_already_delivered/)
+    assert.equal(await state(3),'delivered')
+    assert.equal(await second(4),false)
+    assert.equal(await val("select count(*)::int from take2_runs where state='ready'"),1)
+    assert.equal(await val("select count(*)::int from videos where render_id in ('s1','s2','s3')"),1)
+    assert.equal(await val("select count(*)::int from events where name='second_free_delivered'"),1)
+    console.log('OK local PGlite shared tables: independent Take 2 and Second Film, exclusive delivery/release, 21h expiry')
+  } finally { await db.close() }
+}
+await coexistencia()
+
 // Mesma página de cancelamento e CSS da aplicação, com dados de conta fictícios e sem rede.
 const ui = 'components/checkout/SegundoNaVolta0201.tsx'
 const files = {

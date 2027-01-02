@@ -76,8 +76,9 @@ export async function finalizeSceneFailure(a: {
   }
   const secondFree = claim.creditCost === 0 && claim.engine === 'second-free-0201'
   let refunded: number
-  try { refunded = secondFree ? 0 : await refundRenderCredits(claim.resolutionReference) } catch { return pending }
-  if (!secondFree && refunded <= 0) {
+  const remake = claim.response?.take2_0201 === true
+  try { refunded = remake || secondFree ? 0 : await refundRenderCredits(claim.resolutionReference) } catch { return pending }
+  if (!remake && !secondFree && refunded <= 0) {
     const debit = await a.db.from('credit_debits').select('refunded_at').eq('render_id', claim.resolutionReference).maybeSingle()
     if (debit.error || typeof debit.data?.refunded_at !== 'string' || !debit.data.refunded_at) return pending
   }

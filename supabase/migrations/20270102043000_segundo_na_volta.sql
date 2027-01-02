@@ -18,7 +18,7 @@ create index second_free_day on public.second_free_0201(day_br) where released_a
 -- As quatro operações usam a mesma trava. A hora é lida depois de entrar na fila.
 -- Expirar libera a permissão, sem apagar custos já incorridos no fornecedor.
 create function public.second_free_expire_0201()
-returns integer language plpgsql security invoker set search_path = '' as $
+returns integer language plpgsql security invoker set search_path = '' as $$
 declare n integer;
 begin
   perform pg_advisory_xact_lock(hashtextextended('second-free-0201',0));
@@ -27,17 +27,17 @@ begin
       and started_at <= clock_timestamp() - interval '21 hours';
   get diagnostics n = row_count;
   return n;
-end $;
+end $$;
 revoke all on function public.second_free_expire_0201() from public,anon,authenticated;
 grant execute on function public.second_free_expire_0201() to service_role;
 
 create function public.second_free_state_0201(p_user uuid, p_job text)
-returns text language sql security invoker set search_path = '' as $
+returns text language sql security invoker set search_path = '' as $$
   select case when delivered_at is not null then 'delivered'
     when released_at is not null or forfeited or started_at <= clock_timestamp() - interval '21 hours' then 'closed'
     else 'reserved' end
   from public.second_free_0201 where user_id=p_user and job_id=p_job;
-$;
+$$;
 revoke all on function public.second_free_state_0201(uuid,text) from public,anon,authenticated;
 grant execute on function public.second_free_state_0201(uuid,text) to service_role;
 

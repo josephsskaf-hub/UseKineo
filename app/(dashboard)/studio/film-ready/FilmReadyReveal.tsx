@@ -1,5 +1,7 @@
 'use client'
 
+import Take2 from '@/components/video/Take2'
+
 import SegundoNaVolta0201 from '@/components/checkout/SegundoNaVolta0201'
 import { useMensagem } from '@/components/Maestro2912'
 
@@ -176,7 +178,7 @@ export default function FilmReadyReveal({ film, actor, requestedId, oferta, from
           <FilmReadyFullVersionUpsell videoId={film.id} actor={actor} umaOferta freeFilmSeconds={film.seconds} />
         ) : oferta === 'next_film' ? (
           <FilmDeliveryPlanOffer currency={null} region="standard" canContinue={false} />
-        ) : null}
+        ) : <Take2 video={film.id} />}
       </PremiereResult>
       {mostrar && <SegundoNaVolta0201 surface="ready" />}
       {mostrar && !retryOwner && !second && film.settings && <EmailDirections key={film.id} film={film} />}

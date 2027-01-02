@@ -432,6 +432,7 @@ import { CINEMATIC_ANCHOR_ENABLED } from '@/lib/flags'
 // isTrialActive() é sempre
 // false e debitVideoCredits é byte-idêntico ao rpc direto.
 import { isTrialActive, trialUiState, TRIAL_ENTITLEMENT_COLUMNS } from '@/lib/reverseTrial'
+import { takeGeneration } from '@/lib/freeRedo/take2'
 import { debitVideoCredits } from '@/lib/credits/debit'
 import { filmRequestHeaders } from '@/lib/mcp/pluginCountry'
 import { matchesPluginQuote, PLUGIN_QUOTE_HEADER } from '@/lib/mcp/pluginDispatch'
@@ -2182,6 +2183,10 @@ async function manipularPost(req: NextRequest): Promise<NextResponse> {
       }
     }
     const generationId = typeof body.generationId === 'string' ? body.generationId.trim() : ''
+    const reservedTake = typeof takeGeneration === 'function' && takeGeneration(generationId)
+    const take2 = reservedTake
+      ? (await import('@/lib/freeRedo/take2Dispatch')).consumeTake(req, user.id, generationId) : null
+    if (reservedTake && !take2) return NextResponse.json({ charged: false }, { status: 403 })
     vincularFila3112(user.id, generationId, user.email)
     if (!validCinematicGenerationId(generationId)) {
       return NextResponse.json(
@@ -3147,7 +3152,7 @@ ${prompt}`) } catch { return null } })()
       const paidKey = process.env.SUPABASE_SERVICE_ROLE_KEY
       if (!paidUrl || !paidKey) return NextResponse.json({ error: 'Film safety is temporarily unavailable.', charged: false }, { status: 503 })
       paidKling4Admin = createAdminClient(paidUrl, paidKey, { auth: { persistSession: false, autoRefreshToken: false } })
-      if (!body.dry_run) paidKling4Promo = await reserveKling4Promo(paidKling4Admin, { userId: user.id, jobId: generationId,
+      if (!take2 && !body.dry_run) paidKling4Promo = await reserveKling4Promo(paidKling4Admin, { userId: user.id, jobId: generationId,
         kind: 'film', seconds: duration, falExtrasMilliUsd: kling4PaidFalExtrasMilliUsd(duration) })
       if ((body as unknown as Record<string, unknown>).kling4_expect_promo === true && !paidKling4Promo?.isFree) {
         return NextResponse.json({ error: 'The free Kling 4.0 allowance is unavailable. Review the credit price before generating.', reason: paidKling4Promo?.reason ?? 'promo_unavailable', charged: false, credits_required: kling4PaidCredits(duration) }, { status: 409 })
@@ -3334,7 +3339,7 @@ ${prompt}`) } catch { return null } })()
     let hold: UnsettledHold = EMPTY_HOLD
     let liveRelease: LiveHoldRelease = NO_LIVE_RELEASE
     // PEDIDO-FECHADO-2412 — o crédito DESTE pedido está voltando agora: o saldo lido é o de antes da volta. Espera, em vez de abrir os planos.
-    const saldoDaPessoa2612 = balance; if (episodioPago2612) balance = Math.max(balance, cost) // TEMPORADA-2612 — o saldo dela não conta nem é tocado; volta ao número real logo depois do portão
+    const saldoDaPessoa2612 = balance; if (episodioPago2612 || take2) balance = Math.max(balance, cost) // TEMPORADA-2612 — o saldo dela não conta nem é tocado; volta ao número real logo depois do portão
     if (balance < cost && pedido2412?.status === 'pending' && pedidoAindaVivo(pedido2412.startedAt, Date.now()) && !(await geracaoJaDebitada(user.id, generationId))) { // PEDIDO-FECHADO-2412 · KINEO-RECONEXAO-MESMO-FILME-2026-10-13
       const agora2412 = await lerPedido2412(user.id, generationId) // PEDIDO-FECHADO-2412
       if (agora2412?.status === 'released' && !fechadoPorSaldo(agora2412.resolutionReason)) return responderFechado2412(agora2412.resolutionReason, agora2412.response) // PEDIDO-FECHADO-2412
@@ -3602,7 +3607,8 @@ ${prompt}`) } catch { return null } })()
         { status: 402 }
       )
     }
-    if (episodioPago2612) balance = saldoDaPessoa2612 // TEMPORADA-2612
+    if (episodioPago2612) balance = saldoDaPessoa2612
+    else if (take2) balance = saldoDaPessoa2612 // TEMPORADA-2612
     if (reconexaoDoMesmoFilme) balance = saldoDaReconexao // KINEO-RECONEXAO-MESMO-FILME-2026-10-13
 
     // KINEO-353A.1 — MOTOR REAL. O #353A gravava `engine: 'hollywood'` no
@@ -3641,6 +3647,8 @@ ${prompt}`) } catch { return null } })()
         : wantsVeo
           ? 'veo'
           : 'seedance'
+    if (take2 && (take2.seconds !== duration || take2.quality !== claimQuality || !isPaidUser))
+      return NextResponse.json({ charged: false }, { status: 422 })
     const calado0101 = pedido0101 && claimQuality === 'cinematic_ai' && !desenhoInfantil.ativo
       ? decidir0101(pedido0101, requestedDuration) : null
     const claimFingerprint = cinematicRequestFingerprint({
@@ -3823,9 +3831,13 @@ ${prompt}`) } catch { return null } })()
       insufficient: boolean
       error: string
     }> => {
-      if (segundo0201) {
-        const ok = creditCost === 0 && await (await import('@/lib/segundoNaVolta0201Server')).reservado0201(cinematicAdmin, user.id, generationId)
-        return { ok, balance, insufficient: false, error: ok ? '' : 'missing second film reservation' }
+      // The signed tariff still binds the clips to compose. The reservation pays for this birth.
+      if (typeof take2 !== 'undefined' && take2) return { ok: true, balance, insufficient: false, error: '' }
+      if (cost === 0) {
+        if (segundo0201) {
+          const ok = creditCost === 0 && await (await import('@/lib/segundoNaVolta0201Server')).reservado0201(cinematicAdmin, user.id, generationId)
+          return { ok, balance, insufficient: false, error: ok ? '' : 'missing second film reservation' }
+        }
       }
       if (creditCost === 0 && paidKling4Promo?.isFree) {
         const authorized = await verifyKling4PromoReservation(cinematicAdmin, { userId: user.id, jobId: generationId, kind: 'film', seconds: duration })
@@ -3858,7 +3870,9 @@ ${prompt}`) } catch { return null } })()
     }
 
     const confirmCinematicRefund = async (): Promise<boolean> => {
-      if (cost === 0 && (segundo0201 || paidKling4Promo?.isFree)) return true
+      if (typeof take2 !== 'undefined' && take2) return true
+      if (cost === 0 && segundo0201) return true
+      if (cost === 0 && paidKling4Promo?.isFree) return true
       const refunded = await refundRenderCredits(billingReference)
       if (refunded > 0) return true
       const { data, error } = await cinematicAdmin
@@ -3964,7 +3978,7 @@ ${prompt}`) } catch { return null } })()
           await anteciparContinuacao(cinematicAdmin, userId, generationId, response, tema, { ...ioDaContinuacao(userId, Date.now()), cedo: true })
         })
       }
-      return NextResponse.json({ ...response, ...tempos2912.resposta(ctxDespacho().assuntoTraduzido?.ms), credits_charged: claim.creditCost, balance: debit.balance })
+      return NextResponse.json({ ...response, ...tempos2912.resposta(ctxDespacho().assuntoTraduzido?.ms), credits_charged: take2 ? 0 : claim.creditCost, balance: debit.balance })
     }
 
     const acquired = await acquireCinematicClaim({
@@ -4244,7 +4258,7 @@ ${prompt}`) } catch { return null } })()
       isTrialActive(currentProfile)
     const currentBalance = Math.max(0, currentProfile.video_credits)
     const heldByOtherJobs = Math.max(0, holds.totalHeld - cost)
-    if (!currentPaid || (!episodioPago2612 && (cost > 0 && holds.totalHeld > currentBalance))) {
+    if (!currentPaid || (!episodioPago2612 && !take2 && (cost > 0 && holds.totalHeld > currentBalance))) {
       await releaseBirthClaim('insufficient_available_credits')
       return NextResponse.json(
         {
@@ -4340,7 +4354,7 @@ ${prompt}`) } catch { return null } })()
 
     // KINEO-QUALIDADE-TODOS-MOTORES-2910 — load only from the paid intent owned by this user.
     const filmCompleteId = (body as unknown as Record<string, unknown>).film_complete_id
-    const qualidadeHerdada = typeof filmCompleteId === 'string' ? await loadFilmCompleteQuality(cinematicAdmin, user.id, filmCompleteId, generationId) : null
+    const qualidadeHerdada = take2 ? take2.snapshot : typeof filmCompleteId === 'string' ? await loadFilmCompleteQuality(cinematicAdmin, user.id, filmCompleteId, generationId) : null
     if (typeof filmCompleteId === 'string' && !qualidadeHerdada) {
       await releaseBirthClaim('film_complete_quality_unavailable')
       return NextResponse.json({ error: 'The original film references could not be loaded. Please retry this same film.', reason: 'film_complete_quality_unavailable', charged: false }, { status: 409 })
@@ -4367,6 +4381,10 @@ ${prompt}`) } catch { return null } })()
         const judged = [...stillDecisionReports].reverse().flatMap(r => [...r.tentativas].reverse()).find(t => t.url === s.url)
         return !judged || judged.veredito === 'PASS'
       })
+      if (typeof take2 !== 'undefined' && take2) {
+        response = { ...response, take2_0201: true, credits_charged: 0 }
+        if (take2.voice) response.narration_voice = take2.voice
+      }
       if (personagemRelatoFinal) response = { ...response, personagem: personagemRelatoFinal } // KINEO-META95-PERSONAGEM-2010 — só com a folha ligada (sem ela, resposta e hash de sempre)
       if (elencoTravaRelato) response = { ...response, elenco_trava: elencoTravaRelato } // KINEO-ELENCO-TRAVA-0311 — só com a folha ligada; assinado junto do claim (o portão refaz o still da cena com a folha)
       if (typeof relatoRoteirista3112 !== 'undefined') response = { ...response, cena_do_roteirista: relatoRoteirista3112 }
@@ -4913,6 +4931,10 @@ ${prompt}`) } catch { return null } })()
       if (medida.reason) return parar(medida.reason, medida)
       pronta0101 = { medida, leitor, chaveVoz }
     }
+    if (typeof take2 !== 'undefined' && take2 && duration !== take2.seconds) {
+      await releaseBirthClaim('take2_duration_changed')
+      return NextResponse.json({ charged: false }, { status: 422 })
+    }
     if (segundo0201 && (!KLING4_TRIAL_LIVE || !seedanceShortFilm || duration !== 15 || !kling4TrialCandidate || porta0212 || cost !== 0 ||
         !await (await import('@/lib/segundoNaVolta0201Server')).segundoNaVolta(cinematicAdmin,user,req.headers,generationId))) {
       await releaseBirthClaim('second_unavailable')
@@ -5026,7 +5048,7 @@ ${prompt}`) } catch { return null } })()
     // 35 s, cobrado 100 em vez de 59 (reembolsado à mão em 23/09). Agora a diferença volta NA HORA, pelo mesmo RPC atômico
     // de crédito, uma vez por geração (evento com a referência de cobrança), sem tocar claim nem débito.
     // KINEO-SOBRA-NO-ESTORNO-2412: se este render ainda falhar, o estorno desconta o que já voltou aqui (lib/credits/diferencaDevolvida2412.ts).
-    if (duration < duracaoCobrada) {
+    if (duration < duracaoCobrada && !take2) {
       const precoEntregue = creditCostForDuration(costQuality, true, duration) + estrelaSobretaxaDe(duration) + hd1080SobretaxaDe(duration) // KINEO-ESTRELA-DO-FILME-2026-09-29: a estrela da duração entregue (a diferença dela volta junto)
       const diferenca = cost - precoEntregue
       // TEMPORADA-2612 — na temporada a diferença não volta como crédito: o episódio foi comprado inteiro, e o saldo da pessoa não entra na conta.
