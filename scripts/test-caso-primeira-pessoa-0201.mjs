@@ -104,7 +104,7 @@ for(const [ordem,fala,language] of literais){
   assert.equal(r.luna.filter(([p])=>p.response_format.json_schema.name==='historia_3112').length,0)
 }
 for(const [de,para] of [['colado || pedidoLiteral0201(ideia, curta)','colado || false'],
-  ['return separarOrdem0201(ideia, manterPalavras0101, literal)\n','return null\n']]){
+  ['return separarOrdem0201(ideia)\n','return null\n']]){
   assert.ok(fonte.includes(de))
   assert.throws(()=>conferirLiteral(abrir(fonte.replace(de,para))),assert.AssertionError)
 }
@@ -190,9 +190,65 @@ const duvida='Não mude uma palavra, eu perdi a bota.'
 assert.equal((await post({topic:duvida})).res.body.script,duvida)
 const casaco=await post({topic:idiomas.en[2],language:'en'},{leituraIdeia:'{"kind":"other","minor":false}'})
 assert.ok(casaco.luna.some(([c])=>c.response_format.json_schema.name==='leitura_ideia_3112' && c.messages[1].content.includes(idiomas.en[2])))
+const ordensDeFala = {
+  pt:'Não mude a minha fala', en:'Do not change my lines', es:'No cambies mis líneas',
+  fr:'Ne change pas mes répliques', de:'Ändere meine Zeilen nicht', it:'Non cambiare le mie battute',
+  nl:'Verander mijn zinnen niet', pl:'Nie zmieniaj moich kwestii', tr:'Repliklerimi değiştirme',
+  ru:'Не меняй мои реплики', uk:'Не змінюй мої репліки', hi:'मेरे संवाद मत बदलो',
+  bn:'আমার সংলাপ বদলাবেন না', ar:'لا تغير كلامي', ur:'میرے مکالمے نہ بدلیں',
+  id:'Jangan ubah dialog saya', vi:'Đừng sửa lời thoại của tôi', zh:'不要改我的台词',
+  yue:'唔好改我嘅對白', ja:'私のセリフを変えないでください', ko:'제 대사를 바꾸지 마세요',
+  th:'อย่าเปลี่ยนบทพูดของฉัน', ro:'Nu schimba replicile mele', el:'Μην αλλάξεις τις ατάκες μου',
+  cs:'Neměň moje repliky', fi:'Älä muuta repliikkejäni', bg:'Не променяй репликите ми',
+  da:'Ret ikke mine replikker', he:'אל תשנה את השורות שלי', ms:'Jangan ubah dialog saya',
+  sk:'Nemeň moje repliky', sv:'Ändra inte mina repliker', hr:'Ne mijenjaj moje replike',
+  hu:'Ne változtasd meg a soraimat', no:'Ikke endre replikkene mine', sl:'Ne spreminjaj mojih replik',
+  ca:'No canviïs les meves frases', nn:'Ikkje endre replikkane mine', af:'Moenie my reëls verander nie',
+}
+assert.deepEqual(Object.keys(ordensDeFala).sort(),Object.keys(idiomas).sort())
+const relatos = [
+  ['pt','Eu esqueci minhas palavras no palco e a plateia cantou por mim'],
+  ['pt','Minha fala acabou antes da música e eu tive de dançar até o fim.'],
+  ['pt','Eu deixei meu texto no banco e o vento levou a última página.'],
+  ['en','I lost my lines halfway through the play and my sister whispered the ending.'],
+  ['en','My words came back to me just as the curtain fell.'],
+  ['es','Olvidé mis palabras al entrar y el público terminó la canción.'],
+]
+function conferirFalas(api) {
+  for(const [idioma,ordem] of [...Object.entries(ordensDeFala),
+    ['pt','Não mude minhas falas'],['pt','Mantenha minha fala'],['pt','Narre as minhas falas'],
+    ['pt','Leia meu texto'],['pt','Use minha fala'],['en','Do not change my line'],
+    ['en','Keep my lines'],['en','Use my line']]){
+    const fala=idiomas[idioma][1], pedido=ordem+': '+fala
+    assert.equal(api.falaLiteral0201(pedido,body,true),fala,ordem)
+    assert.ok(!entra(api,pedido) && !api.admiteVisual0101(pedido,body,true),ordem)
+  }
+  for(const [,t] of relatos){
+    assert.equal(api.falaLiteral0201(t,body,true),null,t)
+    assert.ok(entra(api,t) && api.admiteVisual0101(t,body,true),t)
+  }
+  for(const t of ['Minhas falas','Word for word','Palavra por palavra','Eu pedi ao elenco que use minhas palavras']){
+    assert.equal(api.falaLiteral0201(t,body,true),null,t)
+  }
+}
+conferirFalas(h)
+for(const [language,ordem] of Object.entries(ordensDeFala)){
+  const fala=idiomas[language][1]
+  const r=await post({language,topic:ordem+'. '+fala})
+  assert.equal(r.res.body.script,fala,ordem)
+  assert.equal(r.atuais.length,0)
+}
+for(const [language,topic] of relatos){
+  const r=await post({language,topic},{leituraIdeia:'{"kind":"other","minor":false}'})
+  assert.ok(r.luna.some(([c])=>c.response_format.json_schema.name==='leitura_ideia_3112' && c.messages[1].content.includes(topic)),topic)
+}
 const arquivoOrdem='lib/ordemLiteral0201.ts'
 const fonteOrdem=readFileSync(arquivoOrdem,'utf8')
-for(const [de,para] of [
+for(const [de,para,conferir=conferirFrases] of [
+  ['palavras?|falas?|texto','palavras?|texto',conferirFalas],
+  ['words?|lines?|text','words?|text',conferirFalas],
+  ['pedidoIncompleto.test(frase)','pedidoIncompleto.test(frase) || /minhas palavras/iu.test(frase)',conferirFalas],
+  ["const padrao = '^(?:'","const padrao = '(?:'",conferirFalas],
   ["padrao + '$'","padrao"],
   ['ordemSemLimite.test(frase) || ',''],
   ['if (!objeto.test(frase) || escrita.test(frase))','if (true)'],
@@ -203,7 +259,7 @@ for(const [de,para] of [
   assert.notEqual(alterado,fonteOrdem.replaceAll('\r',''),de)
   const outro=createOfflineLoader({globals,source:(f,t)=>f===arquivoOrdem?alterado:t})(arquivoOrdem)
   const mutante=createOfflineLoader({globals,mocks:{...mocks,'./ordemLiteral0201':outro}})(mod)
-  assert.throws(()=>conferirFrases(mutante),assert.AssertionError,de)
+  assert.throws(()=>conferir(mutante),assert.AssertionError,de)
 }
 console.log('PASS frases inteiras, cenas, dúvidas e mutantes nos idiomas do catálogo')
 

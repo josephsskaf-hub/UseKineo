@@ -366,11 +366,11 @@ const continuaSerie = (body: Record<string, unknown>) =>
 export function falaLiteral0201(ideia: string, body: Record<string, unknown>, casa: boolean) {
   if (!relatoCurto0201(ideia, casa, body.historia_3112 === true && body.como_cliente !== true) ||
       body.voice_mode === 'characters' || continuaSerie(body) || marcas.test(ideia) || falasRotuladas2512(ideia)) return null
-  return separarOrdem0201(ideia, manterPalavras0101, literal)
+  return separarOrdem0201(ideia)
 }
 
 function pedidoLiteral0201(ideia: string, curta: boolean) {
-  if (curta) return separarOrdem0201(ideia, manterPalavras0101, literal) !== null
+  if (curta) return separarOrdem0201(ideia) !== null
   return literal.test(ideia.replace(/\s+/g, ' ')) || manterPalavras0101.test(ideia.replace(/\*\*|__/g, ''))
 }
 // Só as letras do conteúdo pesam. O primeiro número pode vir após uma introdução na mesma linha.
