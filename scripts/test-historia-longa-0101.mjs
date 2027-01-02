@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 import { salaHistoria } from './test-support/sala-historia-3112.mjs'
-import { semVisual0101, antesDeAbrir0101, modoChegada0101, modoCrianca0101, modos0101, modoQuemChega0101 } from './test-support/modos-historia-0101.mjs'
+import { semPedidos0101, antesDeAbrir0101, modoChegada0101, modoCrianca0101, modos0101, modoQuemChega0101 } from './test-support/modos-historia-0101.mjs'
 import { pedirFilme } from './test-support/rota-do-filme-2412.mjs'
 import { bancada, conferir } from './test-support/historia-longa-0101/verificar.mjs'
 
@@ -344,7 +344,7 @@ const fora={id:'u-guardiao',email:'outside@example.org'}
 const velho='HOOK: [Pexels: morning] The baker walks down the street and sets a loaf by the door.\nMICRO REWARD 1: [Pexels: bag] He ties the bag to the knob so it swings in the wind.\nPAYOFF: [Pexels: man] An old man opens the door and takes the bread inside.'
 const instante=Date.now()
 const relogio={Date:class extends Date {static now(){return instante}},performance:{now:()=>0}}
-const sala=source=>salaHistoria({source:semVisual0101(source),casa,ideia,ligado,texto:JSON.stringify(boa),velho,okIdeia:JSON.stringify(ok),okHistoria:'{"minor":false}',relogio})
+const sala=source=>salaHistoria({source:semPedidos0101(source),casa,ideia,ligado,texto:JSON.stringify(boa),velho,okIdeia:JSON.stringify(ok),okHistoria:'{"minor":false}',relogio})
 assert.match(leitura.system,/HUMAN child.*student at school.*school pupil.*never count/)
 for(const p of [leitura,bancada]) assert.ok(p.system.includes('song lyrics or a poem'))
 const agora=sala(semChegada), antes=sala((f,t)=>base.get(f)??t)

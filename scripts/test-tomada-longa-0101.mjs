@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { pedirFilme } from './test-support/rota-do-filme-2412.mjs'
-import { semEstilo0101 } from './test-support/modos-historia-0101.mjs'
+import { semPedidos0101 } from './test-support/modos-historia-0101.mjs'
 import { fichaNaCasa } from './test-support/filme-com-ficha-2712.mjs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 
@@ -193,10 +193,10 @@ const base='ac0bafd20e1481ac03b7c9fcad5b3ced626c0fb0'
 const velhos=new Map([rota,'lib/compose.ts','lib/vozDoFilmeLongo2612.ts','lib/cinematic/falaLonga30_2412.ts'].map(p=>[p,
   execFileSync('git',['show',base+':'+p],{encoding:'utf8',maxBuffer:8e6})]))
 // Na base, as leituras da casa ainda usavam os mesmos modelos do público.
-const politicaDaBase = source => (p,s) => {
-  const texto=semEstilo0101(p,fichaNaCasa(p,source?.(p,s)??s))
+const politicaDaBase = source => semPedidos0101((p,s) => {
+  const texto=fichaNaCasa(p,source?.(p,s)??s)
   return p==='lib/leiturasDeJaneiro2612.ts' ? texto.replace(/^(  \w+: )'casa',/gm,"$1'off',") : texto
-}
+})
 const instante=Date.now()
 class Relogio extends Date {constructor(...args){super(...(args.length?args:[instante]))}static now(){return instante}}
 async function recibo(email,extra,source){

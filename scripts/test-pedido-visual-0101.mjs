@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import {execFileSync} from 'node:child_process'
 import {readFileSync} from 'node:fs'
+import {semPedidos0101,semEstilo0101,modoVisual0101 as modo} from './test-support/modos-historia-0101.mjs'
 import {salaHistoria} from './test-support/sala-historia-3112.mjs'
 import {pedirFilme} from './test-support/rota-do-filme-2412.mjs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
@@ -22,31 +23,43 @@ const velho=['HOOK','MICRO REWARD 1','PAYOFF'].map((s,i)=>s+': [Pexels: '+['man 
 const okIdeia='{"kind":"visual","minor":false}',okHistoria='{"minor":false}'
 const data=Date.now(),relogio={Date:class extends Date {static now(){return data}},performance:{now:()=>0}}
 // A comparação histórica do escritor isola o pedido visual. As duas chaves juntas rodam na rota do filme.
-const sala=source=>salaHistoria({source:(f,t)=>f==='lib/cinematic/estiloNoTexto0101.ts'
-  ? t.replace("Modo = 'internal'", "Modo = 'off'") : source?.(f,t)??t,casa,ideia,ligado:{},texto:JSON.stringify(resposta),velho,okIdeia,okHistoria,relogio})
+const sala=source=>salaHistoria({source,casa,ideia,ligado:{},texto:JSON.stringify(resposta),velho,okIdeia,okHistoria,relogio})
 const op={esperar:false,pago:true}
 const visual=c=>c.response_format.json_schema.name==='historia_3112' &&
   c.response_format.json_schema.schema.properties.kind.enum.includes('visual')
-const post=sala()
 const fontes=new Map(['lib/historia3112.ts','lib/meta95/ideiaNoEscritor.ts','lib/cinematic/pessoaDoPedido.ts','lib/cinematic/falaLongaGratis2212.ts','app/api/generate-script/route.ts','app/api/generate-video-cinematic/route.ts'].map(f=>[f,execFileSync('git',['show','283af3bac:'+f],{encoding:'utf8',maxBuffer:4e6})]))
 const base=(f,t)=>fontes.get(f)??t
 const chave='lib/pedidoVisual0101.ts'
 const {pedidoVisual0101,fatosPresentes0101,escritaVisual0101}=load(chave)
-assert.equal(load(chave).PEDIDO_VISUAL_0101,'internal')
-const modo=m=>(f,t)=>f===chave?t.replace(" = 'internal'", " = '"+m+"'"):t
+function publica(api){
+  assert.equal(api.PEDIDO_VISUAL_0101,'public')
+  assert.ok(api.pedidoVisual0101({engine:'seedance'},15,false))
+}
+publica(load(chave))
+for(const estado of ['internal','off']){
+  const mutante=createOfflineLoader({source:modo(estado)})(chave)
+  assert.equal(mutante.pedidoVisual0101({engine:'seedance'},15,false),false)
+  assert.throws(()=>publica(mutante),assert.AssertionError)
+}
 const user={id:'u-guardiao',email:'outside@example.org'}
-const fechado=sala(modo('off')), aberto=sala(modo('public')), antes=sala(base)
+const fechado=sala(semPedidos0101()), post=sala(semEstilo0101), antes=sala(semPedidos0101(base))
+const interno=sala((f,t)=>semEstilo0101(f,modo('internal')(f,t)))
 const bytes=x=>JSON.stringify([x.res,x.atuais,x.luna,x.eventos,x.saidas])
 const outro={...op,leituraIdeia:'{"kind":"other","minor":false}'}
-for(const [executar,b,o] of [[fechado,{},outro],[post,{},{...outro,user}],[post,{como_cliente:true},outro]]){
+for(const [executar,b,o] of [[fechado,{},outro],[fechado,{},{...outro,user}],[fechado,{como_cliente:true},outro],[interno,{},{...outro,user}],[interno,{como_cliente:true},outro]]){
   const r=await executar(b,o)
   assert.equal(bytes(r),bytes(await antes(b,o)))
   assert.ok(!r.luna[0][0].response_format.json_schema.schema.properties.kind.enum.includes('visual'))
 }
+const casal={topic:'Flat 2D illustration. Two adults on a romantic date take a ferry home.'}
+const namoro=await sala()(casal,{...outro,user})
+assert.equal(namoro.res.status,200)
+assert.ok(!namoro.meta.estilo_0101&&!namoro.prova?.visual_0101)
+assert.equal(bytes(namoro),bytes(await antes(casal,{...outro,user})))
 const r=await post({},op)
 assert.equal(r.meta?.historia?.ok,true,JSON.stringify(r.meta?.historia))
 assert.ok(r.prova.visual_0101)
-const cliente=await aberto({},{...op,user,nova:()=>({choices:[{finish_reason:'stop',message:{content:JSON.stringify(resposta)}}]})})
+const cliente=await post({},{...op,user,nova:()=>({choices:[{finish_reason:'stop',message:{content:JSON.stringify(resposta)}}]})})
 assert.equal(cliente.meta?.historia?.ok,true,JSON.stringify(cliente.meta?.historia))
 assert.equal(r.luna.filter(([c])=>visual(c) && c.reasoning_effort==='low').length,4)
 assert.equal(r.luna[0][0].messages[1].content,'<idea>'+ideia+'</idea>')
@@ -60,7 +73,7 @@ const anterior=fontes.get(mod)
 const agoraDaHistoria=readFileSync(mod,'utf8').replaceAll('\r',''), largada='let escrita = aguardar ? null : escrever('
 assert.equal(agoraDaHistoria.split(largada).length,2)
 const emSerie=agoraDaHistoria.replace(largada,'let escrita = aguardar ? null : (await leitura, escrever)(')
-async function corrida(kind,{longa=true,lerVisual=true,somenteVisual=false,antes=false,serie=false,demora=9000,inicio=0}={}){
+async function corrida(kind,{casa=true,longa=true,lerVisual=true,somenteVisual=false,antes=false,serie=false,demora=9000,inicio=0}={}){
   let agora=inicio,resultado
   const fila=new Map(),chamadas=[],escritas=[]
   const tempo={AbortController,AbortSignal,Date:{now:()=>agora},
@@ -83,7 +96,7 @@ async function corrida(kind,{longa=true,lerVisual=true,somenteVisual=false,antes
       },{once:true})
     })
   }
-  const disputa=api.disputar3112({casa:true,emPe0101:true,longa,lerVisual,somenteVisual,inicioDaRota:0,
+  const disputa=api.disputar3112({casa,emPe0101:true,longa,lerVisual,somenteVisual,inicioDaRota:0,
     ideia:longa?ideia:curta,lingua:'en',faixa:{min:34,max:48},prazoMs:35000,chamar},async()=>velho)
   disputa.then(r=>{resultado=r})
   for(let i=0;i<20;i++){
@@ -100,6 +113,12 @@ async function corrida(kind,{longa=true,lerVisual=true,somenteVisual=false,antes
 }
 for(const longa of [false,true]){
   const hoje=await corrida('story',{longa,antes:true,lerVisual:false})
+  const comum=await corrida('story',{casa:false,longa})
+  const anteriorComum=await corrida('story',{casa:false,longa,antes:true,lerVisual:false})
+  assert.equal(comum.agora,anteriorComum.agora)
+  assert.deepEqual(comum.chamadas,anteriorComum.chamadas)
+  assert.equal(comum.resultado.script,anteriorComum.resultado.script)
+  assert.ok(comum.resultado.script)
   const ligada=await corrida('story',{longa})
   assert.ok(ligada.resultado.script,JSON.stringify(ligada.resultado.historia))
   assert.equal(ligada.agora,9000)
@@ -218,6 +237,10 @@ for(const prefixo of ['Negative prompt: ','Avoid: ','no ','without ','not ','Pos
 assert.match(pessoaDoPedido('Studio clip: young man in a red hoodie walks',true)??'',/red hoodie/)
 for(const t of ['Man vs wild','woman power','boy band']) assert.equal(pessoaDoPedido(t,true),null)
 console.log('PASS palavras por pista, correção rápida, reserva e ficha sem artigo')
+const historia='{"kind":"story","minor":false}'
+const cotidiana={...resposta,kind:'story',lettering:undefined,given:'A cook saves a seat at his stall.',
+  s1:'The old cook lifts a dented lid',s2:'The old cook serves soup to his neighbors',
+  s3:'The old cook sets a bowl on an empty table'}
 async function filme(source,script=ideia,prova=null,email=casa,classe=okIdeia){
  const chamadas=[]
  const x=await pedirFilme({email,source,script,idea:script,segundosDaVoz:14,
@@ -227,9 +250,14 @@ async function filme(source,script=ideia,prova=null,email=casa,classe=okIdeia){
  iaAntes:(t,p)=>{
  chamadas.push(p)
  const nome=p.response_format?.json_schema?.name
- if(nome==='leitura_ideia_3112')return p.response_format.json_schema.schema.properties.kind.enum.includes('visual')?classe:outro.leituraIdeia
+ if(nome==='estilo_0101'){
+   if(classe===historia)return new Promise(()=>{})
+   const arte=script.startsWith('2D line art.')
+   return JSON.stringify({style:arte?'2d':'none',technique:arte?['line art']:[],finish:[],palette:[]})
+ }
+ if(nome==='leitura_ideia_3112')return classe===historia||p.response_format.json_schema.schema.properties.kind.enum.includes('visual')?classe:outro.leituraIdeia
  if(nome==='leitura_historia_3112')return okHistoria
- if(nome==='historia_3112')return JSON.stringify(resposta)
+ if(nome==='historia_3112')return JSON.stringify(classe===historia?cotidiana:resposta)
  if(/Write a viral YouTube Short/.test(t))return velho
  if(nome==='abertura_3112')return JSON.stringify({main:JSON.parse(p.messages[1].content).shot.split(' lifts ')[0],kind:'human',gender:'man'})
  if(/return its CAST/.test(t))return '{"protagonist":null,"supporting":[],"places_and_orgs":[]}'
@@ -241,19 +269,38 @@ async function filme(source,script=ideia,prova=null,email=casa,classe=okIdeia){
  const prompt=pedidos.find(([u])=>/gemini-omni/.test(u))?.[1]?.prompt
  return {x,prompt,pedidos,chamadas}
 }
-const primeira=await filme(base), segunda=await filme()
+// Uma leitura de estilo que nunca responde não pode segurar o escritor nem o filme.
+const normal='Every night a lonely cook saves a seat for a stranger. One winter evening he finally discovers who sits there.'
+const contar=async source=>{
+  const f=await filme(source,normal,null,user.email,historia)
+  const [meta]=f.x.evento('script_written')
+  assert.ok(f.prompt && meta.historia.ok && !meta.historia.visual,JSON.stringify(meta.historia))
+  return f.chamadas.map(c=>c.response_format?.json_schema?.name??c.model)
+}
+const atuais=await contar(semPedidos0101()), novas=await contar()
+assert.equal(novas.filter(n=>n==='estilo_0101').length,1)
+assert.deepEqual(novas.filter(n=>n!=='estilo_0101'),atuais)
+console.log('PASS história comum, chamadas de IA',atuais.length,novas.length,'sem esperar o estilo')
+const primeira=await filme(semPedidos0101(base)), segunda=await filme(semEstilo0101)
 for(const f of [primeira,segunda])assert.ok(f.x.status===200 && f.prompt,JSON.stringify([f.x.status,f.x.json?.reason]))
 const leitura=f=>f.chamadas.find(p=>p.response_format?.json_schema?.name==='leitura_ideia_3112')?.messages[1].content
 assert.equal(leitura(segunda),'<idea>'+ideia+'</idea>')
 assert.notEqual(leitura(primeira),leitura(segunda))
-const comumAntes=await filme(base,ideia,null,user.email),comum=await filme(undefined,ideia,null,user.email)
+const comumAntes=await filme(semPedidos0101(base),ideia,null,user.email),comum=await filme(semPedidos0101(),ideia,null,user.email)
 assert.ok(comumAntes.prompt)
 assert.equal(comum.prompt,comumAntes.prompt)
 assert.equal(leitura(comumAntes),leitura(comum))
-assert.equal((await filme(modo('off'))).prompt,primeira.prompt)
+assert.equal((await filme(semPedidos0101())).prompt,primeira.prompt)
 assert.notEqual(primeira.prompt,segunda.prompt)
 assert.match(segunda.prompt,/ONE single continuous shot/)
 const fotosDe=f=>f.pedidos.filter(([u,b])=>!/(tts|omni)/.test(u)&&b?.prompt).map(([,b])=>b.prompt)
+const publico=await filme(undefined,'2D line art. '+ideia,null,user.email)
+const [meta]=publico.x.evento('script_written')
+assert.ok(meta.historia.ok && meta.historia.visual && meta.estilo_0101.venceu==='texto')
+assert.equal(publico.chamadas.filter(c=>c.response_format?.json_schema?.name==='estilo_0101').length,1)
+assert.ok(fotosDe(publico).some(p=>p.includes(pessoa)&&p.includes('line art')))
+for(const pista of pistas)assert.ok(publico.prompt.includes(pista))
+assert.match(publico.prompt,/2D illustration, line art/)
 const fotos=fotosDe(segunda)
 assert.ok(fotos.some(p=>p.includes(pessoa)))
 for(const p of [...fotos,segunda.prompt])assert.doesNotMatch(p,/dark blue jacket|grey t-shirt/i)
@@ -289,6 +336,8 @@ console.log('PASS ficha da ideia sem artigo com o escritor antigo')
     ['stage fills with silver mist','silver mist fills the stage',true],
     ['stage fills with silver mist','silver curtain and mist fill the stage',false],
     ['hand-held, morning light','handheld in morning light',true],
+    ['red cap','a white cap and red boots',false],
+    ['white boots','a white cap and red boots',false],
     ['raises a violet flag','raising a violet flag',true],
     ['splashes through foam','splashing through foam',true],
     ['overhead view','seen from overhead',true],
@@ -297,6 +346,8 @@ console.log('PASS ficha da ideia sem artigo com o escritor antigo')
   assert.equal(fatosPresentes0101('1,2,3: paper cutout',semRecorte,tecnica),false)
   assert.equal(fatosPresentes0101('1,2,3: paper cutout animation',semRecorte,tecnica),true)
   assert.equal(fatosPresentes0101('1,2,3: paper cutout animation',semRecorte),false)
+  assert.equal(fatosPresentes0101('1: a blue drawing',semRecorte,'2d blue palette'),false)
+  assert.equal(fatosPresentes0101('1,2,3: blue drawing',semRecorte,'2d blue palette'),true)
   const trocadas=['a blue scarf and orange gloves','a blue scarf and orange gloves','a blue scarf and orange gloves']
   for (const fato of ['1,2,3: orange scarf and blue gloves','1,2,3: orange scarf, blue gloves','2: an orange scarf']) assert.equal(fatosPresentes0101(fato,trocadas),false,fato)
   const lugar='tabletop at dawn, soft early light'

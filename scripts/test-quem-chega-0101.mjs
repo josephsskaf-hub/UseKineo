@@ -5,11 +5,17 @@ import { readFileSync } from 'node:fs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 import { salaHistoria } from './test-support/sala-historia-3112.mjs'
 import { pedirFilme } from './test-support/rota-do-filme-2412.mjs'
-import { semVisual0101, antesDeAbrir0101, modoChegada0101, modoQuemChega0101 } from './test-support/modos-historia-0101.mjs'
+import { semPedidos0101, antesDeAbrir0101, modoChegada0101, modoQuemChega0101 } from './test-support/modos-historia-0101.mjs'
 import crypto from 'node:crypto'
 import vm from 'node:vm'
 import { syncBuiltinESMExports } from 'node:module'
 
+// Cada lote libera os módulos das rotas antes do próximo.
+const lote = process.argv[2]
+if (!['recibos','chegada'].includes(lote)) {
+  for (const parte of ['recibos','chegada']) execFileSync(process.execPath,[process.argv[1],parte],{stdio:'inherit'})
+  process.exit(0)
+}
 const BASE = '83b2969d3'
 const ler = f => readFileSync(f, 'utf8').replaceAll('\r', '')
 const base = f => execFileSync('git', ['show', BASE + ':' + f], { encoding: 'utf8', maxBuffer: 8e6 }).replaceAll('\r', '')
@@ -271,7 +277,7 @@ class Relogio extends Date {
   static now() { return instante }
 }
 const relogio = { Date:Relogio, performance:{now:()=>0} }
-const sala = source => salaHistoria({source:semVisual0101(source), casa, ideia, relogio, ligado:{historia_3112:true},
+const sala = source => salaHistoria({source:semPedidos0101(source), casa, ideia, relogio, ligado:{historia_3112:true},
   texto:JSON.stringify(historiaCurta), velho:historiaCurta.l1, okIdeia:'{"kind":"story","minor":false}', okHistoria:'{"minor":false}'})
 const baseQuatro = (f,t) => casaQuatro.get(f) ?? t
 const fechada = modoQuemChega0101('internal'), aberta = modoQuemChega0101('public')
@@ -356,7 +362,7 @@ async function filme(r,email=casa,corpo={},source=fechada,prova=r.prova) {
   vm.runInNewContext = (code,ctx,opts)=>executar(code,{...ctx,...relogio,Math:Object.assign(Object.create(Math),{random:()=>0.5})},opts)
   try {
     const chamadas = []
-    const x = await pedirFilme({email,source,script:r.res.body.script,idea:ideia,segundosDaVoz:14,
+    const x = await pedirFilme({email,source:semPedidos0101(source),script:r.res.body.script,idea:ideia,segundosDaVoz:14,
       perfil:{plan:'creator',has_paid:true,video_credits:400,trial_status:null},
       corpo:{script_mode:'verbatim',voice_mode:'narrator',dialogue_or_ask:false,dialogue_idea:null,look:'photoreal',look_source:'create_film',...corpo},
       tabelas:{events:[{user_id:uid,name:'script_proof_2212',metadata:prova}]},
@@ -381,6 +387,7 @@ async function filme(r,email=casa,corpo={},source=fechada,prova=r.prova) {
     syncBuiltinESMExports()
   }
 }
+if(lote==='chegada'){
 for (const [email,b] of [[cliente,{}],[casa,{como_cliente:true}]]) {
   const op = {user:{id:uid,email}}
   const r = await agora(b,op), velho = await antes(b,op)
@@ -393,6 +400,8 @@ for (const [email,b] of [[cliente,{}],[casa,{como_cliente:true}]]) {
   assert.doesNotMatch((await filme(interno,email,b)).prompt,/written for them/)
 }
 console.log('PASS cliente e como_cliente byte a byte nos dois POSTs contra b453ac978 e 3f1602672')
+}
+if(lote==='recibos'){
 for(const [email,b] of [[cliente,{}],[casa,{como_cliente:true}]]) {
   const op={user:{id:uid,email}}
   for(const pedido of [b,{topic,...b}]) {
@@ -409,6 +418,7 @@ for(const [email,b] of [[cliente,{}],[casa,{como_cliente:true}]]) {
   assert.doesNotMatch((await filme(publico,email,extra)).prompt,/written for them/)
 }
 console.log('PASS internal e public nas duas rotas, cliente e como_cliente contra e45385c40')
+} else {
 assert.match((await filme(interno)).prompt,/hair, build and clothes written for them/)
 const restaurante = await agora({topic:avental},escrever('person',{
   given:avental,why:'The cook helps the waiter.',l3:'The red-haired cook walks in and picks up the tray for him.',
@@ -447,3 +457,4 @@ for (const [tipo,quem] of [['animal','The small brown dog with white spots'],['r
   assert.doesNotMatch(prompt,/hair, build and clothes/)
 }
 console.log('PASS roteiro até o motor · pessoa sentada, longa, prova divergente, animal e robô')
+}

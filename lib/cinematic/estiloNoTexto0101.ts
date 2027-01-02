@@ -3,7 +3,7 @@ import type { FilmLook } from './filmLook2511'
 import type { StyleAnchor } from './sceneStyle'
 
 type Modo = 'off' | 'internal' | 'public'
-export const ESTILO_NO_TEXTO_0101: Modo = 'internal'
+export const ESTILO_NO_TEXTO_0101: Modo = 'public'
 export const estiloLigado0101 = (casa: boolean, modo: Modo = ESTILO_NO_TEXTO_0101) =>
   modo === 'public' || (modo === 'internal' && casa)
 

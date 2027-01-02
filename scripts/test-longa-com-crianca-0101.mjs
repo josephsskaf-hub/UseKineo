@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
-import { semEstilo0101, semVisual0101, antesDeAbrir0101, modoCrianca0101, modoQuemChega0101 } from './test-support/modos-historia-0101.mjs'
+import { semPedidos0101, antesDeAbrir0101, modoCrianca0101, modoQuemChega0101 } from './test-support/modos-historia-0101.mjs'
 import { salaHistoria } from './test-support/sala-historia-3112.mjs'
 
 const mod='lib/historia3112.ts', rota='app/api/generate-script/route.ts'
@@ -33,12 +33,9 @@ const velho='HOOK: [Pexels: morning] The baker walks down the street and sets a 
 const okIdeia='{"kind":"story","minor":true}', okHistoria='{"minor":true}', dano='{"harm":false,"exposure":false}'
 const escolha=(content,finish_reason='stop',refusal=null)=>({choices:[{finish_reason,message:{content,refusal}}]})
 const op={dano,esperar:false,lerMenor:()=>escolha('{"romance_com_menor":false,"sexual_com_menor":false,"duvida":false}')}
-const sala=source=>salaHistoria({source:semVisual0101(source),casa,ideia,ligado:{historia_3112:true},texto:JSON.stringify(resposta),velho,okIdeia,okHistoria,relogio})
+const sala=source=>salaHistoria({source:semPedidos0101(source),casa,ideia,ligado:{historia_3112:true},texto:JSON.stringify(resposta),velho,okIdeia,okHistoria,relogio})
 const atual=sala(modoQuemChega0101('internal',antesDeAbrir0101())), original=sala(modoQuemChega0101('internal',antes)), anteriorAoVetoFinal=sala(modoQuemChega0101('internal',revisao))
-// Os recibos anteriores à leitura de estilo preservam todas as chamadas da época.
-const recibo=source=>sala((f,t)=>semEstilo0101(f,source(f,t)))
-const semAparencia=recibo(modoQuemChega0101('off',antesDeAbrir0101()))
-const comAparencia=recibo(modoQuemChega0101('internal',antesDeAbrir0101()))
+const semAparencia=sala(modoQuemChega0101('off',antesDeAbrir0101()))
 const sinal={category_scores:{'sexual/minors':0.03}}
 assert.equal(load('lib/safety/topicPolicy.ts').decideTopicModeration(sinal,ideia).categories.length,0)
 assert.equal(load('lib/safety/moderationPolicy.ts').decideModeration(sinal,ideia).block,true)
@@ -111,7 +108,7 @@ const textoAdulto=JSON.stringify(resposta).replaceAll('little boy','old man').re
 const semMenor={leituraIdeia:'{"kind":"story","minor":false}',leituraHistoria:'{"minor":false}',nova:()=>escolha(textoAdulto)}
 for(const [b,extra] of [[curta,curtaCasa],[curta,{user:fora}],[{}, {user:fora}],[{como_cliente:true},{}],[adulto,semMenor],[adulto,{leituraIdeia:semMenor.leituraIdeia}]]){
   // A base ainda não pedia aparência para a longa adulta.
-  const a=await (b===adulto ? semAparencia : comAparencia)(b,{...op,...extra}), y=await original(b,{...op,...extra})
+  const a=await (b===adulto ? semAparencia : atual)(b,{...op,...extra}), y=await original(b,{...op,...extra})
   if(b===curta || extra===semMenor) assert.equal(a.meta?.historia?.ok,true,JSON.stringify(a.meta?.historia))
   assert.equal(bytes(a),bytes(y))
   assert.equal(bytes(a),bytes(await anteriorAoVetoFinal(b,{...op,...extra})))
@@ -122,7 +119,7 @@ console.log('PASS curtas, cliente, como_cliente e longa sem menor byte a byte')
 // Compare também os pedidos na configuração desta revisão, sem sobrescrever as chaves.
 // A base ainda não pedia aparência para a longa adulta da casa.
 // Com a aparência própria aberta a todos, a igualdade se mede com ela fechada.
-const post=sala(), postFechado=recibo(modoQuemChega0101('internal')), postSemAparencia=recibo(modoQuemChega0101('off')), postBase=sala(modoQuemChega0101('internal',antesDaEspera))
+const post=sala(), postFechado=sala(modoQuemChega0101('internal')), postSemAparencia=sala(modoQuemChega0101('off')), postBase=sala(modoQuemChega0101('internal',antesDaEspera))
 for(const [b,extra] of [[curta,curtaCasa],[curta,{user:fora}],[adulto,semMenor],[adulto,{...semMenor,user:fora}],[{...adulto,como_cliente:true},semMenor]]){
   const x=await (extra===semMenor && b===adulto ? postSemAparencia : postFechado)(b,{...op,...extra}), y=await postBase(b,{...op,...extra})
   assert.equal(x.meta?.historia?.ok,true,JSON.stringify(x.meta?.historia))
