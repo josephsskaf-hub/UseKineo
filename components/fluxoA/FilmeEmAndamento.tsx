@@ -32,26 +32,35 @@ function Linha({ f, recusa }: { f: FilmeNaCriacao | null; recusa?: VideoQualityF
   const t = useFluxoCopy()
   const fazendo = f?.filme.state === 'rendering' ? f.filme : null, andando = fazendo !== null, montando = Boolean(fazendo?.renderId)
   const geracao = useGeracao2812(andando, montando, fazendo?.startedAtMs, fazendo?.renderId)
-  const [aberta, setAberta] = useState<false | 'espera' | 'filme'>(false)
+  const [aberta, setAberta] = useState<false | 'espera'>(false)
   const sumiu = f === null && !(recusa && aberta === 'espera')
   useEffect(() => { if (sumiu) setAberta(false) }, [sumiu])
+  const naSala = aberta === 'espera' && f?.filme.state === 'completed'
+  useEffect(() => {
+    if (!naSala) return
+    f?.assistindo?.(true)
+    return () => f?.assistindo?.(false)
+  }, [naSala, f?.assistindo])
   // O filme deixou de andar com a pessoa na caixa: o lugar da linha fica, e o texto dela não pula.
   const apareceu = useRef(false)
-  if (f) apareceu.current = true
+  if (fazendo) apareceu.current = true
   if (!f) return apareceu.current ? <>
     <div className="fa-andando" data-vaga="" aria-hidden="true" />
-    {aberta === 'espera' && recusa && <Sala key="sala" filme={{ state: 'failed', recusa }} toca={false} fechar={() => setAberta(false)} />}
+    {aberta === 'espera' && recusa && <Sala key="sala" filme={{ state: 'failed', recusa }} fechar={() => setAberta(false)} />}
   </> : null
 
+  // A espera aberta recebe o arquivo sem trocar de janela. Fora dela, só o cartão anuncia.
+  if (!fazendo && !aberta) return <>{f.cartao}</>
   const [titulo, falta] = fazendo ? comNumeros(t, linhaDoFilme2812({ comecouEm: Math.min(fazendo.startedAtMs, geracao ? Date.parse(geracao.started_at) : Infinity), agora: f.agora, segundos: fazendo.segundos, motor: fazendo.motor })).split(' · ') : [t('Your film is ready')]
   const tempo = montando && geracao === undefined ? undefined : falta
   return <>
-    <span className="fa-leitor" role="status">{titulo}</span>
-    <button type="button" className="fa-andando" data-filme={fazendo ? 'andando' : 'pronto'} onClick={() => { f.tocar(); setAberta(fazendo ? 'espera' : 'filme') }}>
-      <i aria-hidden="true" /><b>{titulo}</b>{tempo && <span>{tempo}</span>}<em>{t(fazendo ? 'See it' : 'Watch it')}</em>
-    </button>
-    {f.episodio && <button type="button" className="fa-mais-ideias" onClick={f.episodio}>{t('Build episode 2')}</button>}
-    {aberta && <Sala key="sala" filme={f.filme} geracao={geracao?.id} tempo={tempo} toca={aberta === 'filme'} fechar={viu => { setAberta(false); if (viu) f.visto() }} />}
+    {fazendo && <>
+      <span className="fa-leitor" role="status">{titulo}</span>
+      <button type="button" className="fa-andando" data-filme="andando" onClick={() => { f.tocar?.(); setAberta('espera') }}>
+        <i aria-hidden="true" /><b>{titulo}</b>{tempo && <span>{tempo}</span>}<em>{t('See it')}</em>
+      </button>
+    </>}
+    {aberta && <Sala key="sala" filme={f.filme} geracao={geracao?.id} tempo={tempo} fechar={viu => { setAberta(false); if (viu) f.visto() }} />}
   </>
 }
 
@@ -60,7 +69,7 @@ const DE_NOVO_MS = [2000, 4000, 8000, 16000]
 
 /** A espera do gerador, a mesma tela, por cima da caixa; ficou pronto, o filme passa ali. A pessoa não sai da página: o que ela escreveu continua atrás.
     Toca sozinho só quando ela pediu para ver; quem esperava encontra a capa e aperta o play. Baixar é na Library, onde o arquivo sai com o nome certo. */
-function Sala({ filme, geracao, tempo, toca, fechar }: { filme: FilmeNaCriacao['filme'] | { state: 'failed'; recusa: VideoQualityFailure }; geracao?: string; tempo?: string; toca: boolean; fechar: (viu: boolean) => void }) {
+function Sala({ filme, geracao, tempo, fechar }: { filme: FilmeNaCriacao['filme'] | { state: 'failed'; recusa: VideoQualityFailure }; geracao?: string; tempo?: string; fechar: (viu: boolean) => void }) {
   const t = useFluxoCopy(), lingua = useInterfaceLanguage('avisos'), luz = useLuzDoFilme()
   const conta = useAccountActor()
   const [indisponivel, setIndisponivel] = useState<string | null>(null)
@@ -97,7 +106,7 @@ function Sala({ filme, geracao, tempo, toca, fechar }: { filme: FilmeNaCriacao['
         : filme.state === 'completed' && !historia.aguarda
         ? <section className="fa-espera" aria-label={t(frase)}>
           <div className="fa-coluna"><h1 className="fa-titulo">{t(frase)}</h1>{filme.title && <p className="fa-dele"><bdi>{filme.title}</bdi></p>}</div>
-          <video className="fa-filme" src={comPrimeiroQuadro(filme.url)} poster={filme.capa} controls controlsList="nodownload" autoPlay={toca} playsInline onPlay={() => { viu.current = true }}
+          <video className="fa-filme" src={comPrimeiroQuadro(filme.url)} poster={filme.capa} controls controlsList="nodownload" autoPlay={false} playsInline onPlaying={() => { viu.current = true }}
             onError={e => { const v = e.currentTarget, ms = DE_NOVO_MS[tentou.current++]; if (ms) setTimeout(() => { if (v.isConnected) v.load() }, ms) }} />
         </section>
         : <EsperaNoFluxo pronto={terminou} historia={historia.painel(fotos, [], () => { const v = caixa.current?.querySelector('video'); v?.focus(); void v?.play().catch(() => {}) })} rotulo={frase} frase={frase} titulo="" agora={terminou ? null : filme.renderId ? 'Putting your final film together' : filme.segundos ? 'Filming your scenes' : 'Getting your scenes ready to film'} itens={[]} prontas={0} limpa={() => false} proteger fotos={fotos}

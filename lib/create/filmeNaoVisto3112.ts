@@ -12,11 +12,13 @@ const lote = 100
 
 // Um clique no cartão e uma impressão do aviso antigo não provam reprodução.
 // As estreias antigas sem id só podem valer para o filme mais recente àquela hora.
-export async function filmeNaoVisto(admin: SupabaseClient, actor: string) {
+export async function filmeNaoVisto(admin: SupabaseClient, actor: string, agrupar = false) {
   const agora = Date.now(), desde = new Date(agora - semana).toISOString()
   const ate = new Date(agora).toISOString()
   const vistos = new Map<string, number>(), tentativas = new Map<string, string>()
   const semId: number[] = []
+  const pendentes: { id: string; title: string | null; src: string; poster: string | null; readyAt: number }[] = []
+  let primeiro: { id: string; title: string | null; video_url: string; thumbnail_url: string | null; created_at: string; render_id: string | null } | undefined
   let proximo = Infinity
   for (let inicio = 0; ; inicio += lote) {
     const filmes = await admin.from('videos')
@@ -26,7 +28,8 @@ export async function filmeNaoVisto(admin: SupabaseClient, actor: string) {
       .or('platform.is.null,platform.neq."Studio Ads"')
       .gte('created_at', desde).lte('created_at', ate)
       .order('created_at', { ascending: false }).order('id').range(inicio, inicio + lote - 1)
-    if (filmes.error || !filmes.data?.length) return null
+    if (filmes.error || !filmes.data) return null
+    if (!filmes.data.length) break
     // /v/[id]/play valida o link privado, mas grava sem login. O session_id
     // é o próprio id do vídeo. Só consultar ids já obtidos desta conta.
     const emails = await admin.from('events')
@@ -71,9 +74,12 @@ export async function filmeNaoVisto(admin: SupabaseClient, actor: string) {
       if (!visto && !['blocked', 'deleted'].includes(filme.published_via) &&
         readyFilmId(filme.id) && /^https:\/\//i.test(filme.video_url)) {
         const title = nomeDoFilme({ title: filme.title ?? '', topic: filme.topic })
-        return { ...filme, title: title || null }
+        primeiro ??= { ...filme, title: title || null }
+        pendentes.push({ id: filme.id, title: title || null, src: filme.video_url, poster: filme.thumbnail_url, readyAt: pronto })
+        if (!agrupar) return { ...primeiro, pendentes }
       }
     }
-    if (filmes.data.length < lote) return null
+    if (filmes.data.length < lote) break
   }
+  return primeiro ? { ...primeiro, pendentes } : null
 }

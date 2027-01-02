@@ -74,15 +74,16 @@ for (const caminho of ['/generate', '/studio/create', '/ads', '/ads/v2', '/accou
 }
 
 const id = '22222222-2222-4333-8444-555555555555'
-const completed = { state: 'completed', video_id: id }
+const completed = { state: 'completed', video_id: id, owner_id:'conta-de-teste', nao_visto:true, video_url:'https://local.invalid/a.mp4', completed_at:new Date().toISOString() }
 const series = { ...completed, title: 'The last orbit' }
 const live = { state: 'rendering', started_at: new Date().toISOString(), render_id: 'r1' }
 for (const [probe, button, action, destination, queue] of [
   [live, /Open$/, 'resume', '/studio/create'],
-  [completed, /Watch$/, 'watch', '/history?v=' + id],
-  [series, /^Watch$/, 'watch', '/history?v=' + id],
+  [completed, /Watch your film$/, 'watch'],
+  [series, /Watch your film$/, 'watch'],
   [series, /^Next episode/, 'series', '/studio'],
   [series, /^Series$/, 'series', '/studio', true],
+  [completed, /^Make it now/, 'queue', '/studio/create', true],
   [series, /^Make it now/, 'queue', '/studio/create', true],
   [series, /^×$/, 'dismiss'],
   [completed, /^×$/, 'dismiss'],
@@ -90,7 +91,13 @@ for (const [probe, button, action, destination, queue] of [
 ]) {
   const local = new Map()
   if (queue) local.set('kineo_proxima_ideia_v1', JSON.stringify({ seed: 'A second story', savedAt: Date.now() }))
-  const tab = abrir({ caminho: '/library', local, comoNoNavegador: true })
+  const tab = abrir({ caminho: '/viral-now', local, comoNoNavegador: true })
+  tab.m('components/video/Entrega3112').useEntrega3112 = () => completed.owner_id
+  tab.m('@/lib/analytics').trackClosedEvent = (name, meta) => tab.log.events.push([name,meta])
+  const handlers = new Map()
+  window.addEventListener = (key,cb) => handlers.set(key,cb)
+  window.dispatchEvent = e => handlers.get(e.type)?.(e)
+  const ready = probe.state === 'completed'
   const reads = []
   globalThis.fetch = async url => { reads.push(url); return { ok: true, json: async () => probe } }
   try {
@@ -98,23 +105,25 @@ for (const [probe, button, action, destination, queue] of [
     const notice = tab.um(p => p.role === 'status', 'film notice')
     assert.equal(notice.props['aria-live'], 'polite')
     assert.equal(notice.props['data-legacy-block'], undefined)
-    assert.match(notice.props.className, /render-film/)
+    if (ready) tab.um(p => p.className === 'waiting-film','único cartão')
+    else assert.match(notice.props.className, /render-film/)
     await tab.clicar((p, type) => type === 'button' && button.test(tab.texto(p.children).trim()), String(button))
-    assert.deepEqual(reads, ['/api/compose/active'])
+    assert.deepEqual(reads, ['/api/compose/active?nao_visto=1'])
     const { events, pushes } = tab.log
-    assert.equal(events.filter(([e]) => e === 'active_render_pill_shown').length, 1)
-    const event = action === 'series' ? 'series_continue_clicked' : action === 'queue' ? 'next_idea_started' : 'active_render_pill_clicked'
+    assert.equal(events.filter(([e]) => e === (ready ? 'film_waiting_card_shown' : 'active_render_pill_shown')).length, 1)
+    const event = action === 'series' ? 'series_continue_clicked' : action === 'queue' ? 'next_idea_started' : ready ? action === 'watch' ? 'film_waiting_card_opened' : 'film_waiting_card_closed' : 'active_render_pill_clicked'
     const hits = events.filter(([e]) => e === event)
     assert.equal(hits.length, 1)
     const meta = hits[0][1]
-    assert.equal(meta.path, '/library')
+    assert.equal(meta.path ?? meta.onde, '/viral-now')
     if (action === 'series' || action === 'queue') {
       assert.equal(meta.source, 'render_pill')
       const url = new URL(pushes[0], 'https://example.invalid')
       assert.equal(url.pathname, destination)
       assert.equal(url.searchParams.get(action === 'series' ? 'continuation_source' : 'idea_source'), action === 'series' ? 'render_pill' : 'wait_queue_pill')
     } else {
-      assert.equal(meta.action, action)
+      if (!ready) assert.equal(meta.action, action)
+      if (action === 'watch') tab.um(p => p.className === 'film-ready-notice','player sem navegação')
       assert.deepEqual(pushes, destination ? [destination] : [])
       if (action === 'dismiss') assert.equal(tab.achar(p => p.role === 'status').length, 0)
     }

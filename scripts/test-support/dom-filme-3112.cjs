@@ -36,6 +36,9 @@ class Element extends EventTarget {
     el.parentNode = this
     this.childNodes.splice(ref ? this.childNodes.indexOf(ref) : this.childNodes.length, 0, el)
   }
+  prepend(el) { this.insertBefore(el,this.firstChild) }
+  remove() { this.parentNode?.removeChild(this) }
+  set className(v) { this.setAttribute('class',v) }
   appendChild(el) { this.insertBefore(el,null) }
   removeChild(el) { this.childNodes.splice(this.childNodes.indexOf(el),1); el.parentNode = null }
   all() { return [this, ...this.childNodes.flatMap(el => el.all())] }
