@@ -398,7 +398,8 @@ await caso(4,async mut=>{
   assert.equal((await b.enviar({...base,image_url:foto},null)).dados,undefined)
 },/somente abertura/)
 const retrato=await gerar({source:ativo('muse2'),retrato:true})
-assert.match(retrato.fila[0][0],/gemini-omni/,'a ficha não é abertura')
+assert.match(retrato.fila[0][0],/meta\/muse-video-2/,'a ficha não impede uma abertura aprovada')
+assert.equal(JSON.parse(retrato.fila[0][1]).image_url,'https://v3.fal.media/files/opening.jpg')
 await caso(5,async mut=>{
   const r=await gerar({source:(f,s)=>f===g&&mut?trocar(s,"const museLargo0201 = typeof","const museLargo0201 = false && typeof"):ativo('muse2')(f,s),
     corpo:{aspect:'16:9'},perfil:{plan:'creator',has_paid:true,trial_status:null,video_credits:150}})

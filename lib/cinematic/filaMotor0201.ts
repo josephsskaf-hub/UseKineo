@@ -17,6 +17,7 @@ type Dados = {
   entrada: EntradaGeminiSimples; rascunho?: Estado; desde?: number; bloqueado?: boolean
 }
 export type Envio0201 = {
+  semTeto?: boolean
   dados?: Dados & { direta: ReturnType<typeof entradaDireta0201> }
   origem?: Origem0201; recusado?: boolean; bloqueado?: boolean
   inicioGemini?: string; falhaGemini?: boolean
@@ -138,20 +139,25 @@ function falhaDaFila(erro: unknown, concluido = false, fila = false) {
     ? 'recusa_conteudo' : bloqueio
 }
 export async function enviar0201(a: Conta, estado: Envio0201, motor: Direto0201, gemini: string, entrada: EntradaGeminiSimples,
-  gratis: boolean, onPost: () => void, abertura: string | null, expandir?: (texto: string) => string, pais?: string | null) {
+  gratis: boolean, onPost: () => void, abertura: string | null, expandir?: (texto: string) => string, pais?: string | null,
+  aberturaAprovada?: string | null) {
   const e = entrada as unknown as { image_url?: string; image_urls?: string[]; aspect_ratio?: string }
-  const foto = e.image_urls === undefined ? e.image_url : !e.image_url && e.image_urls?.length === 1 ? e.image_urls[0] : undefined
+  const foto = motor === 'muse2' && aberturaAprovada ? aberturaAprovada :
+    e.image_urls === undefined ? e.image_url : !e.image_url && e.image_urls?.length === 1 ? e.image_urls[0] : undefined
   if (!abertura || foto !== abertura) return
   const key = process.env.FAL_KEY
   if (!foto || !foto.startsWith('https://') || !key || entrada.duration !== 15) return
-  if (gratis && !await reservarEnvio0201(a, motor)) return
+  if (gratis && !await reservarEnvio0201(a, motor)) { estado.semTeto = true; return }
   const model = MOTORES_0201[motor].modelo
   const body = entradaDireta0201(motor, foto, entrada.prompt, e.aspect_ratio === '16:9' ? '16:9' : '9:16')
+  const texto = expandir ? expandir(body.prompt) : body.prompt
+  const prompt = motor === 'muse2' ? Array.from(texto.replace(/@Image\d+\b|<IMAGE_REF_\d+>|the second reference image/gi, 'the opening frame')).slice(0, 4000).join('') : texto
+  if (!expandir) body.prompt = prompt
   const submittedAt = new Date(Date.now()).toISOString()
   onPost()
   const resp = await fetch(filaComAviso3112('https://queue.fal.run/' + model), {
     method: 'POST', headers: { Authorization: 'Key ' + key, 'Content-Type': 'application/json' },
-    signal: AbortSignal.timeout(10000), body: JSON.stringify(expandir ? { ...body, prompt: expandir(body.prompt) } : body), cache: 'no-store', redirect: 'error',
+    signal: AbortSignal.timeout(10000), body: JSON.stringify({ ...body, prompt }), cache: 'no-store', redirect: 'error',
   }).catch(() => null)
   const data = resp?.ok ? await resp.json().catch(() => null) : await resp?.text().catch(() => '')
   if (!resp?.ok || !data?.request_id || typeof data.request_id !== 'string' || data.request_id.length > 512) {

@@ -27,10 +27,14 @@ async function registrar(a: Conta, chave: string, path: string, dados: Record<st
   } catch { /* A medição não interfere no filme. */ }
 }
 
+export function semMuse0201(a: Conta, motivo: import('./museEntra0201').MotivoSemMuse0201) {
+  return registrar(a, 'escolha', '/api/generate-video-cinematic', { etapa: 'escolha', motivo })
+}
+
 export function falha0201(a: Conta, motor: Motor0201, motivo: Motivo, etapa: 'envio' | 'fila',
   reserva: string | null, semCusto = false) {
   return registrar(a, motor, etapa === 'envio' ? '/api/generate-video-cinematic' : '/api/cinematic-clip-status',
-    { motor, etapa, resultado: motivo, reserva, custo_usd: semCusto ? 0 : direto0201(motor) ? custo0201(motor) : null })
+    { motor, etapa, motivo, resultado: motivo, reserva, custo_usd: semCusto ? 0 : direto0201(motor) ? custo0201(motor) : null })
 }
 
 export async function aoEnviar0201(a: Conta, envio: Envio0201, modelo: string | undefined,

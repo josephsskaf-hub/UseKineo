@@ -179,7 +179,21 @@ function relogio(x,{par=false}={}){
   return {folhas,leitura,lote,juiz,inicio,fim,mil:valorFotos3112(folhas+x.de('base').length,cenas)}
 }
 // A cena do roteirista já chega inteira dos dois lados: a comparação isola a ficha.
-const main=versao('ce54c554e')
+// Inclui no recibo histórico o evento de escolha esperado para cada pedido.
+// O banco simulado consome um UUID por inserção, mesmo com id explícito.
+const historica=versao('ce54c554e')
+const main=(f,t)=>{
+  const s=historica(f,t)
+  if(f!==rota)return s
+  const ponto='    let despachoFalaLongaAssinante0712:'
+  assert.equal(s.split(ponto).length,2)
+  return s.replace(ponto,`    if (duration === 15) {
+      const motivo = body.kids_cartoon ? 'infantil' : body.series_parent_video_id || body.series_text_parent ? 'serie' :
+        prompt.includes('7-year-old') ? 'menor' : 'padrao'
+      void import('@/lib/cinematic/registroMotor0201').then(m => m.semMuse0201({db:cinematicAdmin,userId:user.id,generationId},motivo))
+    }
+`+ponto)
+}
 const personagem=(main,faixa)=>({...cao,ator:{main,kind:'human',gender:'woman'},faixa,
   ideia:main+' looking for a rose',falas:cao.falas.map(t=>t.replace('The brown dog',main).replace('the dog','she').replace('The dog','She')),
   visuais:cao.visuais.map(t=>t.replace('The brown dog',main).replace('The same dog','The same woman').replace('The dog','The woman'))})
