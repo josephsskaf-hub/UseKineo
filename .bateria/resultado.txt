@@ -1,0 +1,25 @@
+execucao 53273864715 · tipos success · montagem success
+
+## RESUMO
+total 26 · verdes 19 · novos 0 · vermelhos nos dois 7 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-precos-limpeza-1510.mjs
+test-checkout-clareza-1610.mjs
+test-abandono-rapido-1610.mjs
+test-precos-cartao-valor-2026-10-09.mjs
+test-caminho-da-compra-0312.mjs
+test-credito-vitrine-2612.mjs
+test-watch-precos-1311.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
