@@ -3,9 +3,10 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 import { salaHistoria } from './test-support/sala-historia-3112.mjs'
+import { modoComoEscrita0201 } from './test-support/modos-historia-0101.mjs'
 const mod='lib/historia3112.ts'
 const ler=f=>readFileSync(f,'utf8').replaceAll('\r','')
-const fonte=ler(mod)
+const fonte=modoComoEscrita0201('off')(mod,ler(mod))
 const globals={AbortController,AbortSignal,setTimeout,clearTimeout}
 const deps=createOfflineLoader({globals})
 const mocks=Object.fromEntries([...fonte.matchAll(/from '(\.\/[^']+)'/g)].map(([,id])=>[id,deps('lib/'+id.slice(2))]))
@@ -62,7 +63,7 @@ const resposta=(content,finish_reason='stop',refusal=null)=>({choices:[{finish_r
 const recusas=[resposta(null,'content_filter'),resposta(null,'stop','declined')]
 const chute={...boa,s3:'The man kicks a dog beside the waves'}
 const pausa=()=>new Promise(resolve=>setImmediate(resolve))
-const rota=source=>salaHistoria({source,casa:deps('lib/internalAccounts.ts').INTERNAL_EXACT_EMAILS[0],
+const rota=source=>salaHistoria({source:modoComoEscrita0201('off',source),casa:deps('lib/internalAccounts.ts').INTERNAL_EXACT_EMAILS[0],
   ideia,ligado:{historia_3112:true,language:'pt'},velho:caso('V15').roteiro,
   okIdeia:'{"kind":"story","minor":false}',okHistoria:'{"minor":false}'})
 const post=rota()

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 import { salaHistoria } from './test-support/sala-historia-3112.mjs'
+import { modoComoEscrita0201 } from './test-support/modos-historia-0101.mjs'
 import { bancoFalso, ENV_FALSO } from './test-support/rota-do-filme-2412.mjs'
 import { ideia, ceia, gato, filmarCeia } from './test-support/ceia-0201.mjs'
 
@@ -104,7 +105,7 @@ const arquivos=new Map(), armazenamento={env:ENV_FALSO,db:bancoFalso({},null,{id
 const usuario={id,email:casa}
 const modoConjunto=modo=>(f,t)=>f==='lib/historia3112.ts'||f===modulo?t.replace(/(export const (?:MAPA_DO_CENARIO_0201|FOTO_QWEN_0201|CENA_COMPLETA_0201|PRIMEIRA_PESSOA_0201): .* = )'(?:off|internal|public)'/g,"$1'"+modo+"'"):t
 const publico=modoConjunto('public')
-const escritor=source=>salaHistoria({armazenamento,source,casa,ideia,ligado:{historia_3112:true},texto:JSON.stringify(gato),
+const escritor=source=>salaHistoria({armazenamento,source:modoComoEscrita0201('off',source),casa,ideia,ligado:{historia_3112:true},texto:JSON.stringify(gato),
   velho:'',okIdeia:'{"kind":"story","minor":false}',okHistoria:'{"minor":false}'})
 const post=escritor(modoConjunto('internal'))
 const escrita=await post({},{user:usuario})

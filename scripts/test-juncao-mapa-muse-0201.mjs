@@ -2,6 +2,7 @@
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 import { fonteGit } from './test-support/dupla-abre-3012.mjs'
 import { bancoFalso, ENV_FALSO } from './test-support/rota-do-filme-2412.mjs'
+import { modoComoEscrita0201 } from './test-support/modos-historia-0101.mjs'
 import { salaHistoria } from './test-support/sala-historia-3112.mjs'
 import { ideia, gato, ceia, filmarCeia } from './test-support/ceia-0201.mjs'
 
@@ -10,7 +11,7 @@ const casa = createOfflineLoader()('lib/internalAccounts.ts').INTERNAL_EXACT_EMA
 const cliente = 'writer@example.org'
 const arquivos = new Map()
 const armazenamento = { env: ENV_FALSO, db: bancoFalso({}, null, {id}, arquivos) }
-const escrever = salaHistoria({ armazenamento, casa, ideia, ligado:{historia_3112:true},
+const escrever = salaHistoria({ source:modoComoEscrita0201('off'), armazenamento, casa, ideia, ligado:{historia_3112:true},
   texto:JSON.stringify({...gato,l2:'We looked away for a moment and the whole ham was gone before we could eat.'}), velho:'', okIdeia:'{"kind":"story","minor":false}', okHistoria:'{"minor":false}' })
 const obra = await escrever({}, {user:{id,email:casa}})
 assert.equal(obra.prova.mapa_0201.motivo, 'ok')
