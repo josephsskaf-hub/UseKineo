@@ -124,15 +124,17 @@ export const escreverPedido0201 = [
   'coverage: for each entry of acontecimentos in order, give the line number voice and shot number shot that actually convey it, 1 to 3, using 0 for an absent medium. Empty array if no events supplied.',
 ].join('\n')
 
-export function cobertura0201(p: PedidoLongo0201, partes: unknown) {
+export function cobertura0201(p: PedidoLongo0201, partes: unknown, registrar?: (regra: string) => void) {
+  const falha = (regra: string) => { registrar?.(regra); return null }
   const pedidos = p.historia.acontecimentos.length
-  if (!Array.isArray(partes) || partes.length !== pedidos) return null
+  if (!Array.isArray(partes)) return falha('tipo')
+  if (partes.length !== pedidos) return falha(partes.length < pedidos ? 'curta' : 'longa')
   let narrados = 0, mostrados = 0, linha = 0, cena = 0
   for (const [i, item] of partes.entries()) {
     const { voice, shot } = item ?? {}
-    if (!parte.enum.includes(voice) || !parte.enum.includes(shot) ||
-        (!voice && (!shot || !i || i === pedidos - 1 || i + 1 === p.historia.virada)) ||
-        (voice && voice < linha) || (shot && shot < cena)) return null
+    if (!parte.enum.includes(voice) || !parte.enum.includes(shot)) return falha('indice')
+    if (!voice && (!shot || !i || i === pedidos - 1 || i + 1 === p.historia.virada)) return falha('zero')
+    if ((voice && voice < linha) || (shot && shot < cena)) return falha('ordem')
     if (voice) { narrados++; linha = voice }
     if (shot) { mostrados++; cena = shot }
   }

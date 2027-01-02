@@ -468,6 +468,11 @@ const publico=sala('public'), fora={id:contaSol,email:'outside@example.org'}
   const comparar=async (fn,op)=>{
     const x=await fn({},op)
     assert.equal(x.meta.escritor,'historia_3112')
+    // A revisão histórica ainda não assinava a idade para o ensaio da casa.
+    if (fn === antes && !op.user) {
+      const { impressaoDoRoteiro2212 } = createOfflineLoader()('lib/cinematic/falaLongaGratis2212.ts')
+      x.prova.idade_0201 = { menor_ideia:false, menor_saida:false, ideia:impressaoDoRoteiro2212(ideia) }
+    }
     return JSON.stringify([x.res,x.atuais.map(([c])=>c),x.luna.map(([c])=>c),x.eventos,x.saidas.map(s=>s.text)],
       (k,v)=>['ms','ms_historia','ms_ideia','escritor_ms'].includes(k)?0:v)
   }

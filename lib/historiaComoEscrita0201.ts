@@ -18,11 +18,36 @@ export function contarComoEscrita0201(texto: string, visual: boolean) {
     .replace(/^Two narrations in this voice.*$/m, '')
     : texto
       .replace('Then why is only the reason behind that ending, and you invent just what is missing between the events.', fatos)
-      .replace('why: the secret of the story', 'why: ONLY for a theme without events, the secret of the story')
+      .replace(/^why: the secret of the story.*$/m, 'why: copy the supplied outcome. Never leave it empty or write a dash. The secret is only for a theme without events.')
       .replace('Examples of the level we want', 'Examples ONLY for themes without events')
       .replace('A line may mention a habit ("every night")', 'Mention a habit only if supplied or for a theme')
   return base.replace('Leave thoughts and offscreen backstory in the narration.', 'Never add offscreen history to supplied events.') + (visual ? '\n' + fatos : '') + '\ncoverage: ' + enumerar +
     ' One entry per original event. Two actions or one action with an outcome are always events, never a theme. voice lists the line numbers that actually tell it and shot lists the shot numbers that show it, in order. Use [] for missing evidence. Cover all three lines and shots. With fewer than three events, split an action across consecutive beats. For a theme without events or kind other return coverage: [].'
+}
+
+// Uma referência vazia é uma omissão declarada. Um índice impossível exige nova leitura.
+export function defeitoCobertura0201(pedidos: number, cobertura: unknown) {
+  if (!Array.isArray(cobertura)) return 'tipo'
+  if (cobertura.length !== pedidos) return cobertura.length < pedidos ? 'curta' : 'longa'
+  for (const campo of ['voice','shot']) {
+    let anterior = 0
+    const usadas = new Set<number>()
+    for (const item of cobertura) {
+      const refs = item?.[campo]
+      if (!Array.isArray(refs)) return 'tipo'
+      for (const [j,n] of refs.entries()) {
+        if (!partes.items.enum.includes(n)) return n === 0 ? 'zero' : 'indice'
+        if (j && n === anterior) return 'repetida'
+        if (n < anterior || (j && n !== anterior + 1)) return 'ordem'
+        usadas.add(n)
+        anterior = n
+      }
+    }
+    // Várias ações na mesma linha são válidas. Confira a repetição ambígua
+    // quando ela deixa uma linha sem nenhuma referência.
+    if (usadas.size < 3 && cobertura.every(i => i[campo].length) &&
+        new Set(cobertura.map(i => i[campo].join(','))).size < pedidos) return 'repetida'
+  }
 }
 
 export function avaliarEventos0201(pedidos: number, cobertura: unknown) {

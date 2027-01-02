@@ -80,6 +80,11 @@ async function contar(api,c,primeira=c.boa,segunda=c.boa,op={}) {
       if(nome==='leitura_ideia_3112')return JSON.stringify({kind:c.boa.kind,minor:false,
         ...(b.response_format.json_schema.schema.properties.events&&{events:c.events})})
       if(nome==='leitura_historia_3112')return '{"minor":false}'
+      if(nome==='leitura_cobertura_0201') {
+        const itens=op.recontagem===undefined?escrita:op.recontagem
+        if(!itens)return null
+        return JSON.stringify(Object.fromEntries(itens.map((item,j)=>['e'+(j+1),item])))
+      }
       assert.equal(nome,'historia_3112')
       const d=b.messages.length>2?segunda:primeira
       return typeof d==='string'?d:JSON.stringify(d)
@@ -161,8 +166,72 @@ for(const [a,b] of [['voz.linhas === 3','true'],['cena.linhas === 3','true'],['n
   const mut=createOfflineLoader({globals,source:mutar(aux,a,b)})(aux)
   assert.throws(()=>provarRegras(mut),assert.AssertionError,a)
 }
+const tortas = [
+  ['curta',escrita.slice(1)], ['longa',[...escrita,escrita[2]]],
+  ['repetida',[escrita[0],escrita[0],escrita[2]]],
+  ['ordem',[escrita[1],escrita[0],escrita[2]]],
+  ['zero',[escrita[0],{voice:[0],shot:[2]},escrita[2]]],
+  ['tipo',undefined],
+]
+async function conferirFormulario(api, x, regra, coverage) {
+  const primeira={...x.boa,coverage,why:'-',object:''}
+  const resultado=await contar(api,x,primeira,'{')
+  saida(resultado,x)
+  assert.equal(resultado.historia.tentativas,1)
+  assert.equal(resultado.historia.cobertura,regra)
+  assert.equal(resultado.historia.formulario,'object.vazio')
+  assert.deepEqual({...resultado.historia.acontecimentos},{pedidos:3,narrados:3,mostrados:3})
+  const leitura=resultado.chamadas.filter(b=>b.response_format.json_schema.name==='leitura_cobertura_0201')
+  assert.equal(leitura.length,1)
+  const {parts,events}=JSON.parse(leitura[0].messages[1].content)
+  assert.deepEqual(Object.values(events),x.events)
+  assert.equal(parts.length,3)
+  for (const {voice,shot,part} of parts) {
+    assert.equal(voice,x.boa['l'+part])
+    assert.ok(shot.includes(x.boa['s'+part]))
+  }
+  assert.ok(!JSON.stringify(resultado.historia).includes(x.events[0]))
+}
+for(let i=0;i<6;i++)for(const n of [0,3]) {
+  const x=caso(i,n)
+  for(const [regra,coverage] of tortas)await conferirFormulario(h,x,regra,coverage)
+}
+const anteriorCampos=createOfflineLoader({globals,mocks,source:fonteGit('cbbf0aebf').fonte})(mod)
+for(const [k,v,regra] of [['why','-','why.traco'],['why','','why.vazio'],['object','-','object.traco']]){
+  const d={...c.boa,[k]:v}
+  const anterior=await contar(anteriorCampos,c,d,d)
+  assert.equal(anterior.historia.detalhe,'campos')
+  const atual=await contar(h,c,d,d)
+  saida(atual,c)
+  assert.equal(atual.historia.formulario,regra)
+  assert.equal(atual.chamadas.length,4)
+}
+for(const [k,v,regra] of [['l2','','l2.vazio'],['s3','-','s3.traco'],['pose','inválida','pose.enum'],['s1',null,'s1.tipo'],['dado privado','x','json.extra']]){
+  const d={...c.boa,[k]:v}
+  const r=await contar(h,c,d,d)
+  assert.equal(r.script,null)
+  assert.equal(r.historia.formulario,regra)
+  assert.ok(!JSON.stringify(r.historia).includes('dado privado'))
+}
+const torta={...c.boa,coverage:escrita.slice(1)}
+saida(await contar(h,c,torta,'{',{recontagem:null}),c)
+const omissa={...c.ruim,coverage:escrita.slice(1)}
+const refeita=await contar(h,c,omissa,c.boa,{recontagem:c.ruim.coverage})
+saida(refeita,c)
+assert.equal(refeita.historia.segunda.motivo,'cobertura')
+assert.equal((await contar(h,c,torta,torta,{conferir:async()=> 'moderacao'})).script,null)
+for(const [de,para] of [
+  ['interno && (cobrirEventos(p)', 'false && (cobrirEventos(p)'],
+  ['defeito && referencia.length','false && referencia.length'],
+  ['relato.cobertura = defeito','relato.cobertura = "outra"'],
+  ['relida ?? d.coverage','d.coverage'],
+]) {
+  const api=createOfflineLoader({globals,mocks,source:mutar(mod,de,para)})(mod)
+  await assert.rejects(()=>conferirFormulario(api,c,...tortas[0]),assert.AssertionError,de)
+}
+console.log('PASS 12 ideias x 6 formulários, releitura, falha, omissão real, registro, moderação e mutantes')
 async function desempate(api){
-  const fraca={...c.ruim,coverage:[escrita[0]]}
+  const fraca={...c.ruim,coverage:[escrita[0],{voice:[],shot:[]},{voice:[],shot:[]}]}
   const melhor={...c.boa,coverage:[escrita[0],{voice:[2],shot:[]},escrita[2]]}
   for(const [a,b] of [[fraca,melhor],[melhor,fraca],[melhor,'{']]){
     const r=await contar(api,c,a,b)
@@ -192,13 +261,14 @@ assert.equal(veto.historia.motivo,'moderacao')
 console.log('PASS cobertura por linha, ordem, tema, melhor das duas, moderação e mutantes')
 
 const pedidos=JSON.parse(readFileSync(new URL('./test-support/pedidos-longos-0201.json',import.meta.url))).filter(p=>p.acontecimentos)
-async function prazo(source,demora=9200,indice=27){
+async function prazo(source,demora=9200,indice=27,torta=false){
   const {texto:ideia,lingua,acontecimentos}=pedidos[indice]
   assert.ok(ideia.length>2000)
   const [fala,cenas,objetos]=modelos[indice]
   const [l1,l2,l3]=fala.split('|'),[place,s1,s2,s3]=cenas.split('|')
   const escritaLonga={kind:'story',given:acontecimentos.join(' '),why:s3,object:objetos.split('|')[0],
     arrival:'none',pose:'moving',place,s1,s2,s3,l1,l2,l3,coverage:[1,1,2,2,3].map(voice=>({voice,shot:voice}))}
+  if(torta)escritaLonga.coverage.pop()
   let agora=1800,resultado
   const fila=new Map()
   const tempo={AbortController,AbortSignal,Date:{now:()=>agora},
@@ -207,6 +277,8 @@ async function prazo(source,demora=9200,indice=27){
   const api=createOfflineLoader({globals:tempo,source,mocks})(mod)
   const chamar=async(b,ms,sinal)=>{
     if(b.response_format.json_schema.name==='leitura_historia_3112')return '{"minor":false}'
+    if(b.response_format.json_schema.name==='leitura_cobertura_0201')
+      return JSON.stringify(Object.fromEntries([1,1,2,2,3].map((n,i)=>['e'+(i+1),escrita[n-1]])))
     return new Promise(resolve=>{
       const id=tempo.setTimeout(()=>resolve(JSON.stringify(escritaLonga)),demora)
       sinal.addEventListener('abort',()=>{fila.delete(id);resolve(null)},{once:true})
@@ -225,9 +297,14 @@ async function prazo(source,demora=9200,indice=27){
     fn()
   }
   assert.equal(fila.size,0)
+  if(torta&&resultado.script){
+    assert.equal(resultado.historia.cobertura,'curta')
+    assert.equal(resultado.historia.acontecimentos.mostrados,5)
+  }
   return [resultado.historia.motivo,agora,!!resultado.script]
 }
 for(const i of [27,28,29])assert.deepEqual(await prazo(undefined,9200,i),['ok',11000,true],pedidos[i].nome)
+assert.deepEqual(await prazo(undefined,9200,27,true),['ok',11000,true])
 assert.deepEqual(await prazo(modoComoEscrita0201('off')),['atual_primeiro',4300,false])
 assert.deepEqual(await prazo(mutar(mod,'pedido.pedidoLongo && comoEscrita(pedido)','false')),['atual_primeiro',4300,false])
 const tarde=await prazo(undefined,17000)
@@ -239,6 +316,7 @@ const casa=load('lib/internalAccounts.ts').INTERNAL_EXACT_EMAILS[0]
 const data=Date.now(),relogio={Date:class extends Date {static now(){return data}},performance:{now:()=>0}}
 const sala=source=>salaHistoria({source,casa,ligado:{historia_3112:true},ideia:c.ideia,
   texto:'',velho:[c.boa.l1,c.boa.l2,c.boa.l3].join(' '),okIdeia:'{"kind":"story","minor":false}',okHistoria:'{"minor":false}',relogio})
+const publicado=sala(fonteGit('cbbf0aebf').fonte)
 const antes=sala(fonte),atual=sala(),off=sala(modoComoEscrita0201('off'))
 const recibo=r=>JSON.stringify([r.res,r.luna.map(([p])=>p),r.atuais.map(([p])=>p),r.saidas.map(s=>s.text),r.meta?.historia])
 for(const [b,op,post] of [[{},{user:{id:'u',email:'externo@example.org'}},atual],[{como_cliente:true},{},atual],[{historia_3112:false},{},atual],[{},{},off]]){
@@ -252,6 +330,7 @@ for(const [b,op,post] of [[{},{user:{id:'u',email:'externo@example.org'}},atual]
     const base=await antes(...args),agora=await post(...args)
     assert.equal(agora.meta?.historia?.motivo,'ok',JSON.stringify(agora.meta?.historia))
     assert.equal(recibo(agora),recibo(base))
+    if(post!==off)assert.equal(recibo(agora),recibo(await publicado(...args)))
   }
 }
 console.log('PASS pedidos, saídas e recibos iguais a 47c81e492 para cliente, como_cliente, sem ensaio e off')
@@ -273,7 +352,7 @@ console.log('PASS correção com moderação e entrega pela rota')
 
 // O relógio começa na entrada da rota. Cada promessa de fornecedor respeita o aborto.
 async function reserva(source,{atual=21000,correcao=2000,revisao=100,erro=false,recusa=false,
-    recusaNova=false,visual=false,marca=false,marcaSaida=false,inverter=false}={}){
+    recusaNova=false,visual=false,marca=false,marcaSaida=false,inverter=false,leitura,escritaMs=3000,conferencia=100}={}){
   let agora=900,resultado,falha
   const fila=new Map(),moderadas=[]
   const tempo={AbortController,AbortSignal,Date:{now:()=>agora},
@@ -293,8 +372,10 @@ async function reserva(source,{atual=21000,correcao=2000,revisao=100,erro=false,
       case 'leitura_ideia_3112':return JSON.stringify({kind:x.boa.kind,minor:false,events:x.events})
       case 'leitura_historia_3112':return '{"minor":false}'
       case 'leitura_dano_0101':return '{"harm":false,"exposure":false}'
+      case 'leitura_cobertura_0201':return depois(leitura,JSON.stringify({e1:escrita[0],e2:escrita[1],e3:escrita[2]}),sinal)
       case 'historia_3112':{
-        if(corpo.messages.length===2)return depois(3000,JSON.stringify(a),sinal)
+        if(corpo.messages.length===2)return depois(escritaMs,JSON.stringify(leitura===undefined?a:
+          {...x.boa,why:'-',coverage:leitura?escrita.slice(1):escrita}),sinal)
         if(recusaNova){escritas0201.recusou=true;return null}
         return depois(correcao,JSON.stringify(b),sinal)
       }
@@ -305,7 +386,7 @@ async function reserva(source,{atual=21000,correcao=2000,revisao=100,erro=false,
     faixa:{min:34,max:48},inicioDaRota:0,prazoMs:32000,lerVisual:true,somenteVisual:visual,
     violenciaCrua0201:marca,escritas0201,chamar,
     conferir:async(s,resta,menor,sinal)=>{
-      await depois(moderadas.length?revisao:100,null,sinal)
+      await depois(moderadas.length?revisao:conferencia,null,sinal)
       if(!sinal.aborted)moderadas.push(s)
       return marcaSaida?'violencia':null
     }}
@@ -329,6 +410,11 @@ async function reserva(source,{atual=21000,correcao=2000,revisao=100,erro=false,
   const {script,historia}=resultado
   if(script)assert.ok(moderadas.includes(script))
   return [agora,script?(script.includes(melhor.l2)?'melhor':'primeira'):'reserva',historia.acontecimentos?.mostrados]
+}
+for (const [leitura,ms] of [[0,10900],[600,10900],[1200,11100],[2600,11900]]) {
+  const r=await reserva(undefined,{atual:2000,escritaMs:9000,conferencia:1000,leitura})
+  assert.deepEqual(r,[ms,'melhor',leitura>2000?undefined:3])
+  console.log('Cobertura, ms de leitura e de entrega',leitura,ms)
 }
 const revisao=fonteGit('614167fc3').fonte
 await assert.rejects(()=>reserva(revisao,{atual:2000,erro:true}),/reserva indisponível/)
