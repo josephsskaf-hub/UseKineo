@@ -14,7 +14,7 @@ export function pedidoSom0101<T extends { prompt: string; duration: number }>(
   if (!semVoz && !/^15-second (vertical 9:16|widescreen 16:9) /.test(cabeca)) return entrada
   const antiga = cabeca.includes('ONE single continuous shot') || /film in (?:TWO|THREE) continuous shots,/.test(cabeca) ? AUDIO_TOMADA_3112 : OMNI_CLAUSULA_SEM_DIALOGO_CAIXA_0812
   if (!cabeca.includes(antiga)) return semVoz ? { ...entrada, prompt: (PEDIDO_SOM_0101 + '\n' + entrada.prompt).slice(0, 20_000) } : entrada
-  const som = cabeca.includes('THE CAST ALREADY PRESENT:') ? PEDIDO_SOM_0101.replace('mouths stay closed.', 'mouths stay closed except for scripted physical actions.') : PEDIDO_SOM_0101
+  const som = cabeca.includes('THE CAST ALREADY PRESENT:') || cabeca.includes('{{set:') ? PEDIDO_SOM_0101.replace('mouths stay closed.', 'mouths stay closed except for scripted physical actions.') : PEDIDO_SOM_0101
   const inicio = cabeca.replace(antiga, som)
     .replace(' Off-screen narration only. No lip sync or invented dialogue. Keep mouths relaxed and closed except during scripted actions.', '')
     .replace('Treat story beats as off-screen narration,', 'Treat story beats as visual context,')

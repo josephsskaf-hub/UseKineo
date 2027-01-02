@@ -59,11 +59,15 @@ export async function cabemPerdas3112(db: SupabaseClient, pais: string | null, d
     if (!perdas) return false
     if (!perdas.length && !corrida && !adicionais) return true
     const custos = new Map<string, number>(), inicio = new Map<string, number>(), queda = new Map<string, number>()
+    const paisDasFotos = new Map<string, string | null>()
     for (const p of perdas) {
       const valor = p.metadata?.fotos_milliusd
       if (valor != null) {
         if (!Number.isSafeInteger(valor) || valor < 0) return false
         const etapa = p.metadata.etapa === 'inicio' ? inicio : queda
+        if (p.metadata.pais_campanha !== false && (p.metadata.etapa === 'inicio' || p.metadata.etapa === 'queda')) {
+          paisDasFotos.set(p.session_id, p.metadata.pais_campanha ?? paisDasFotos.get(p.session_id) ?? null)
+        }
         etapa.set(p.session_id, Math.max(etapa.get(p.session_id) ?? 0, valor))
         continue
       }
@@ -82,6 +86,11 @@ export async function cabemPerdas3112(db: SupabaseClient, pais: string | null, d
     const fotos = (id: string) => (inicio.get(id) ?? 0) + (queda.get(id) ?? 0)
     const filmes = reservas.map(f => ({ ...f, released_at: null, settled_milliusd: fotos(f.job_id) + Math.max(custos.get(f.job_id) ?? 0,
       f.released_at ? 0 : f.settled_milliusd ?? (f.race_reserved ? 3584 : f.reserved_milliusd)) }))
+    // A foto pode ter sido paga antes de o teto impedir a criação da reserva.
+    for (const f of reservas) paisDasFotos.delete(f.job_id)
+    for (const [job_id, country] of paisDasFotos) {
+      filmes.push({ job_id, country, released_at: null, reserved_milliusd: 0, settled_milliusd: fotos(job_id), race_reserved: false })
+    }
     const livre = 60_000 - filmes.reduce((s, f) => s + f.settled_milliusd, 0)
     const fora = grupoDoFilme(pais) === 'outros'
     if (livre < 0) { avisarGeral?.(); return false }

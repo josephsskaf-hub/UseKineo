@@ -97,7 +97,8 @@ export async function dentroDoPrazo0201<T>(ms: number, fazer: (s: AbortSignal) =
 }
 
 const regra = 'No object or piece of furniture ever appears, vanishes, fades, doubles, changes size or slides by itself. When something comes into view it is only because the camera moved there, and it was already in the room.'
-const bloco = (l: Lugar) => 'THE SET: ' + [l.start, ...l.props].join('; ') + '. THE CAST ALREADY PRESENT: ' + (l.present || 'no others') + '.'
+const bloco = (l: Lugar) => 'THE SET: ' + [l.start, ...l.props].join('; ').replace(/\.$/, '') +
+  '. THE CAST ALREADY PRESENT: ' + (l.present || 'no others').replace(/\.$/, '') + '.'
 
 const estadoDaCena = (estado: string, i: number) =>
   'STATE from scene ' + (i + 1) + ' until the next change to each object: ' + estado.trim().replace(/\.$/, '') + '.'
@@ -107,25 +108,25 @@ export function trechosMapa0201(m: Mapa0201) {
   return [bloco(m), 'Total: ' + m.counts + ' in the whole film.', ...m.states.map((s,i) => s.trim() ? estadoDaCena(s,i) : ''), ...m.changes.map(bloco)]
 }
 
-export function montarMapa0201(prompt: string, m?: Mapa0201) {
+export function montarMapa0201(prompt: string, m?: Mapa0201 & { referencias?: string[]; expandir?: (texto: string) => string }) {
   if (!m) return prompt
   const [cabeca, ...linhas] = prompt.split('\n')
   if (linhas.length !== 3) return prompt
+  const [abertura, total, ...trechos] = m.referencias ?? trechosMapa0201(m)
   const partes = linhas.map((linha,i) => {
-    const novo = m.changes.find(l => l.part === i + 1)
-    const acao = novo ? linha.replace(/^(\d+-\d+ s: (?:hard cut: |still the same shot, )?)/, (_, tempo) => tempo + bloco(novo) + ' ') : linha
-    const estado = m.states[i].trim()
+    const novo = m.changes.findIndex(l => l.part === i + 1)
+    const acao = novo >= 0 ? linha.replace(/^(\d+-\d+ s: (?:hard cut: |still the same shot, )?)/, (_, tempo) => tempo + trechos[m.states.length + novo] + ' ') : linha
+    const estado = trechos[i]
     if (!estado) return acao
     // A ausência narrada pode ser só uma transferência. O estado explícito diz o que fica vazio.
     const limpa = acao.replace(' This shot shows the absence: the empty place and what was left behind; whoever or whatever this beat says is gone, missing or never found does not appear.', '')
     const pos = limpa.search(/ Story(?: beat)? \(| If someone arrives,/)
     const fim = pos < 0 ? limpa.length : pos
-    return limpa.slice(0, fim) + ' ' + estadoDaCena(estado, i) + limpa.slice(fim)
+    return limpa.slice(0, fim) + ' ' + estado + limpa.slice(fim)
   })
   const inicio = m.changes.length ? cabeca.replace('Keep its exact setting and light.', 'Keep its setting and light until the next set.')
     .replace('Keep the same setting and light throughout:', 'Opening setting and light:') : cabeca
-  const [abertura, total] = trechosMapa0201(m)
   const novo = [inicio + ' ' + abertura + ' ' + total + ' Within each setting, except explicit story events: ' + regra, ...partes].join('\n')
   // Reserva para estilo, som e referências. Nunca truncar uma ação ou um estado.
-  return Array.from(novo).length <= 4500 ? novo : prompt
+  return Array.from(m.expandir?.(novo) ?? novo).length <= 4500 ? novo : prompt
 }

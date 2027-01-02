@@ -8,7 +8,9 @@ import { salaHistoria } from './test-support/sala-historia-3112.mjs'
 
 const casos = JSON.parse(readFileSync(new URL('./test-support/relatos-0201.json', import.meta.url)))
 const mod = 'lib/historia3112.ts'
-const fonte = readFileSync(mod,'utf8').replaceAll('\r','')
+const publicada = readFileSync(mod,'utf8').replaceAll('\r','')
+const ensaio = modoPrimeiraPessoa0201('internal',modoCenaCompleta0201('internal'))
+const fonte = ensaio(mod,publicada)
 const globals = { AbortController, AbortSignal, setTimeout, clearTimeout }
 const deps = createOfflineLoader({globals})
 const mocks = Object.fromEntries([...fonte.matchAll(/from '(\.\/[^']+)'/g)].map(([,id])=>[id,deps('lib/'+id.slice(2))]))
@@ -36,7 +38,7 @@ const dados = ({falas:[l1,l2,l3],id}) => ({
 const pronta = '{"kind":"ready","minor":false}'
 const final = '{"minor":false}'
 const resposta = content=>({choices:[{finish_reason:'stop',message:{content}}]})
-const post = salaHistoria({casa:deps('lib/internalAccounts.ts').INTERNAL_EXACT_EMAILS[0],
+const post = salaHistoria({source:ensaio,casa:deps('lib/internalAccounts.ts').INTERNAL_EXACT_EMAILS[0],
   ligado:{...body,language:'pt'}, velho:JSON.parse(readFileSync('scripts/test-support/cenas-0201.json')).find(c=>c.id==='V15').roteiro,
   okIdeia:pronta, okHistoria:final})
 function conferirPedido(s) {
@@ -348,6 +350,16 @@ async function teto(api){
 await limites(h)
 await isolamento(h)
 await teto(h)
+async function abertura(api){
+  for(const casa of [false,true]){
+    const r=await simular(api,sofa.ideia,{casa,historia_3112:false})
+    assert.ok(r.historia.ok && r.escritor.includes('personal account is a story') && r.escritor.includes('self-contained picture'))
+    assert.equal(api.falaLiteral0201('Word for word: I rode a train.',{...body,como_cliente:casa},casa),'I rode a train.')
+  }
+}
+await abertura(abrir(publicada))
+for(const modo of [modoPrimeiraPessoa0201,modoCenaCompleta0201])
+  await assert.rejects(()=>abertura(abrir(modo('internal')(mod,publicada))),assert.AssertionError)
 for(const [cena,pessoa] of [['public','internal'],['off','public'],['public','off']]) {
   const api=abrir(modoPrimeiraPessoa0201(pessoa,modoCenaCompleta0201(cena))(mod,fonte))
   for(const casa of [false,true]) {
@@ -419,7 +431,8 @@ const recibo=source=>salaHistoria({source,casa:deps('lib/internalAccounts.ts').I
     s1:'A fisherman in blue spots a wet cat beside the boat',
     s2:'The fisherman in blue lifts the wet cat into the boat',
     s3:'The cat curls up in a towel beside the oars'})})
-const antes=recibo((f,t)=>base.get(f)??t), depois=recibo()
+const antes=recibo(ensaioBase), depois=recibo(ensaio)
+function ensaioBase(f,t){return ensaio(f,base.get(f)??t)}
 for(const args of [[{},{user:{id:'cliente',email:'cliente@example.test'}}],[{como_cliente:true},{}]]) {
   const bytes=r=>JSON.stringify([r.res,r.luna,r.atuais,r.saidas,r.eventos])
   const esperado=await antes(...args)

@@ -33,8 +33,8 @@ export const CHEGADA_VISIVEL_0101: 'off' | 'internal' | 'public' = 'public'
 export const LONGA_COM_CRIANCA_0101: 'off' | 'internal' | 'public' = 'public'
 export const PEDIDO_PRONTO_0101: 'off' | 'internal' | 'public' = 'public'
 export const MARCA_CRUA_0201: 'off' | 'internal' | 'public' = 'public'
-export const CENA_COMPLETA_0201: 'off' | 'internal' | 'public' = 'internal'
-export const PRIMEIRA_PESSOA_0201: 'off' | 'internal' | 'public' = 'internal'
+export const CENA_COMPLETA_0201: 'off' | 'internal' | 'public' = 'public'
+export const PRIMEIRA_PESSOA_0201: 'off' | 'internal' | 'public' = 'public'
 
 export const MAPA_DO_CENARIO_0201: 'off' | 'internal' | 'public' = 'internal'
 export function mapaAtivo0201(casa: boolean | undefined, ensaio: boolean, modo = MAPA_DO_CENARIO_0201) {

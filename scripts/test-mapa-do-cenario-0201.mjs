@@ -103,7 +103,7 @@ for(const [de,para] of [
   ['l.props.length <= 6','true'],['m.states.length !== 3','false'],
   ['Exclude newcomers','Include newcomers'],['the same [name]','a [name]'],
   ['...m.props, m.present, estilo','estilo'],['...l.props].join','...[]].join'],
-  ['THE CAST ALREADY PRESENT','CAST'],['No object','An object'],['m.states[i].trim()','""'],
+  ['THE CAST ALREADY PRESENT','CAST'],['No object','An object'],['const estado = trechos[i]','const estado = ""'],
   ['until the next change to each object','to the last frame'],['Each transfer replaces','Each transfer keeps'],
   ['<= 4500','<= 20000'],['m.counts +','"" +']
 ]){
@@ -152,7 +152,7 @@ assert.ok(pedidos(v).some(p=>p.response_format.json_schema.schema.properties.let
 console.log('PASS escritor, visual, prova por roteiro, moderação, casa e cliente')
 
 const cliente={id,email:'writer@example.org'}
-const aberta=await escritor(publico)({historia_3112:undefined},{user:cliente})
+const aberta=await escritor((f,t)=>publico(f,t).replace(/(export const PRIMEIRA_PESSOA_0201: .* = )'public'/,"$1'internal'"))({historia_3112:undefined},{user:cliente})
 semTexto(aberta)
 assert.ok(pedidos(aberta).every(p=>p.messages[0].content.includes('self-contained picture')&&!p.messages[0].content.includes('personal account is a story')))
 async function filmar(falhar=false,source,obra=escrita) {
@@ -191,6 +191,7 @@ async function filmar(falhar=false,source,obra=escrita) {
   for(const t of [...ceia.props,ceia.start,ceia.present])assert.ok(q[0].prompt.includes(t),q[0].prompt)
   const [custo]=r.evento('custo_fotos_3112')
   assert.equal(custo.qwen,1)
+  assert.equal(custo.pais_campanha,false)
   assert.equal(custo.fotos_milliusd,falhar?37:12)
   if(falhar==='sem-url') {assert.equal(custo.flux,1);return}
   const evento=r.evento('cinematic_still_critic').find(e=>e.path_kind==='classico' && e.cena===1)
@@ -331,14 +332,45 @@ const privado= createOfflineLoader({globals,env:ENV_FALSO,mocks:{'@supabase/supa
 const sha=escrita.prova.sha256
 const troca={...ceia,states:['the cup is on the table','the cook holds the cup','the cup is in the sink'],
   changes:[{part:2,start:'in a second room',props:['a single sink'],present:''}]}
-const texto=mapa.montarMapa0201('Film\n0-4 s: Set down.\n4-9 s: hard cut: Pick up.\n9-15 s: Put away.',troca)
-const destino={scene_fal_inputs:[{prompt:texto}]}
+const baseMapa='Film\n0-4 s: Set down.\n4-9 s: hard cut: Pick up.\n9-15 s: Put away.'
+const texto=mapa.montarMapa0201(baseMapa,troca)
 const temporario='a'.repeat(64)
 await privado.guardarMapa0201(id,temporario,troca)
-privado.reservarMapa0201(destino,troca,temporario)
+const destino={scene_fal_inputs:[{prompt:mapa.montarMapa0201(baseMapa,privado.reservarMapa0201(troca,temporario))}]}
 for (const trecho of mapa.trechosMapa0201(troca)) assert.ok(!JSON.stringify(destino).includes(trecho))
 assert.equal((await privado.reporMapa0201(id,destino.scene_fal_inputs[0])).prompt,texto)
 assert.ok(!(await privado.reporMapa0201('outra',destino.scene_fal_inputs[0])).prompt.includes(troca.start))
+async function letreiro(h){
+  const m={...troca,props:['a brass counter on the shelf.']}, ref='b'.repeat(64)
+  const legenda='The counter displays "42".', aplicar=t=>load('lib/pedidoVisual0101.ts').escritaVisual0101(t,[legenda],legenda,['42'])
+  const cenas=baseMapa.replace('Set down.',legenda)
+  await privado.guardarMapa0201(id,ref,m)
+  const reserva=privado.reservarMapa0201(m,ref)
+  const registro=aplicar(h.montarMapa0201(cenas,reserva))
+  assert.ok(registro.includes('Show only the requested digits "42"'))
+  assert.doesNotMatch(registro,/THE SET:|THE CAST ALREADY PRESENT:|brass counter|the cook holds the cup/)
+  const enviado=reserva.expandir(registro)
+  assert.match(enviado,/THE SET: .*brass counter/)
+  assert.equal(enviado,aplicar(h.montarMapa0201(cenas,m)))
+  assert.equal((await privado.reporMapa0201(id,{prompt:registro})).prompt,enviado)
+  async function vidu(source){
+    let motor
+    const api=createOfflineLoader({globals,source,mocks:{
+      './geminiNaEsteira2511':{submitKling4DaQueda:async(_,input)=>{motor=input.prompt;return 'video'}},
+      '@/lib/serverEvents':{},'./motorCaiu2812':{},'./recusaDoMotor2812':{},'@/lib/kling4Trial':{}
+    }})('lib/cinematic/envioVidu3112.ts')
+    const r=await api.enviarVidu3112({userId:id,generationId:'filme'},{
+      prompt:registro,duration:15,image_url:'https://fal.media/foto.jpg'
+    },'forcado',0,undefined,reserva.expandir)
+    assert.equal(motor,enviado)
+    assert.equal(r.input.prompt,registro)
+  }
+  await vidu()
+  await assert.rejects(()=>vidu((f,t)=>f.endsWith('/envioVidu3112.ts')?t.replace('model, envio.pedido.input,','model, input,'):t),assert.AssertionError)
+}
+await letreiro(mapa)
+await assert.rejects(()=>letreiro(createOfflineLoader({globals,source:(f,t)=>f===modulo?t.replace('m.referencias ?? ',''):t})(modulo)),assert.AssertionError)
+console.log('PASS letreiro 42, cenário privado, reenvio e Vidu direto com mutantes')
 const duplicado=createOfflineLoader({globals,env:ENV_FALSO,mocks:{'@supabase/supabase-js':{createClient:()=>({
   storage:{from:nome=>({...armazenamento.db.storage.from(nome),
     upload:async (p,d,op)=>({error:op.upsert?null:{message:'already exists'}})})}

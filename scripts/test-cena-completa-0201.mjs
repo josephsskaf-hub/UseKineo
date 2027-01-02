@@ -8,7 +8,8 @@ import { salaHistoria } from './test-support/sala-historia-3112.mjs'
 
 const casos = JSON.parse(readFileSync(new URL('./test-support/cenas-0201.json', import.meta.url)))
 const mod = 'lib/historia3112.ts'
-const fonte = readFileSync(mod,'utf8').replaceAll('\r','')
+const ensaio = modoPrimeiraPessoa0201('internal',modoCenaCompleta0201('internal'))
+const fonte = ensaio(mod,readFileSync(mod,'utf8').replaceAll('\r',''))
 const base = execFileSync('git',['show','58e837489:'+mod],{encoding:'utf8'}).replaceAll('\r','')
 const globals = { AbortController, AbortSignal, setTimeout, clearTimeout }
 const deps = createOfflineLoader({globals})
@@ -123,7 +124,7 @@ assert.match(motor,/ONE single continuous shot/)
 assert.ok(motor.includes(corrigida.s2) && motor.includes(corrigida.s3))
 for(const [i,parte] of segmentos.entries())assert.equal(parte.voiceover,rita.dados['l'+(i+1)])
 const casa=deps('lib/internalAccounts.ts').INTERNAL_EXACT_EMAILS[0]
-const post=salaHistoria({casa,ideia:rita.pedido,ligado:{language:'pt'},texto:JSON.stringify(corrigida),
+const post=salaHistoria({source:ensaio,casa,ideia:rita.pedido,ligado:{language:'pt'},texto:JSON.stringify(corrigida),
   velho:queda.roteiro,okIdeia:'{"kind":"story","minor":false}',okHistoria:'{"minor":false}'})
 for(const [body,op,ativa] of [[{historia_3112:true},{},true],[{},{},false],
   [{historia_3112:true,como_cliente:true},{},false],[{historia_3112:true},{user:{id:'externo',email:'user@example.org'}},false]]){

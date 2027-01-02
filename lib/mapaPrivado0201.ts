@@ -41,19 +41,20 @@ export async function buscarMapa0201(user: string, sha: string | null) {
   })
 }
 
-// Só o pedido de reenvio precisa recompor os trechos. O registro de envio
-// conserva o restante do prompt, inclusive a descrição sonora da reserva.
-export function reservarMapa0201(resposta: Record<string, unknown>, mapa: Mapa0201, sha: string, linhas?: number[][]) {
+// O registro nasce com referências. Só a cópia em trânsito recebe os trechos privados.
+export function reservarMapa0201(mapa: Mapa0201, sha: string | null, linhas?: number[][]) {
+  if (!sha || !/^[a-f0-9]{64}$/.test(sha)) return
   const partes = trechosMapa0201(mapa)
   // O quadro escolhido pode mudar de filme para filme. Só índices e contagens,
   // sem outra escrita no armazenamento e sem alterar o mapa do roteiro.
   const foto = linhas ? ':' + linhas.map(r=>r.join('.')).join('-') : ''
-  const tirar = (s: string) => partes.reduce((t, p, i) => p ? t.replace(p, () => '{{set:' + sha + ':' + i + (i ? '' : foto) + '}}') : t, s)
-  const entradas = resposta.scene_fal_inputs
-  if (Array.isArray(entradas)) resposta.scene_fal_inputs = entradas.map(e =>
-    typeof e?.prompt === 'string' && e.prompt.includes('THE SET:') ? { ...e, prompt: tirar(e.prompt) } : e)
-  const marca = resposta.kling4_trial as Record<string, unknown> | undefined
-  if (typeof marca?.prompt_vidu_0101 === 'string') marca.prompt_vidu_0101 = tirar(marca.prompt_vidu_0101)
+  const referencias = partes.map((p,i) => p ? '{{set:' + sha + ':' + i + (i ? '' : foto) + '}}' : '')
+  return { ...mapa, referencias, expandir: (texto: string) => expandir(texto, sha, partes) }
+}
+
+function expandir(prompt: string, chave: string, partes: string[]) {
+  return prompt.replace(/\{\{set:([a-f0-9]{64}):(\d)(?::[\d.-]{1,400})?\}\}/g,
+    (_, sha, i) => sha === chave ? partes[Number(i)] ?? '' : '')
 }
 
 export async function reporMapa0201<T>(user: string, entrada: T): Promise<T> {
@@ -68,6 +69,5 @@ export async function reporMapa0201<T>(user: string, entrada: T): Promise<T> {
         r.every(n=>Number.isInteger(n) && n>=0 && n<=900))) mapa = projetarFoto0201(mapa, linhas)
   }
   const partes = mapa ? trechosMapa0201(mapa) : []
-  return { ...entrada, prompt: prompt.replace(/\{\{set:([a-f0-9]{64}):(\d)(?::[\d.-]{1,400})?\}\}/g,
-    (_, sha, i) => sha === ref[1] ? partes[Number(i)] ?? '' : '') }
+  return { ...entrada, prompt: expandir(prompt, ref[1], partes) }
 }

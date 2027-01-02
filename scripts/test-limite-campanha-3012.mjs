@@ -96,7 +96,7 @@ function dispatch(s) {
   const codeForBranch = [
     slice(s, 'const confirmCinematicRefund =', 'const audioNoClique ='),
     slice(s, 'const releaseBirthClaim =', 'releaseActiveBirthClaim = releaseBirthClaim'),
-    'let kling4Trial = null',
+    'let kling4Trial = null, segundo0201 = false',
     slice(s, 'const inicioComAbertura0201 =', '// ═══ KINEO-BANCO-PROVA-2710'),
     slice(s, 'if (kling4TrialCandidate && scenes.length === 3', '// KINEO-ASSINANTE-SEM-H3-0712 [ASSINANTE-SEM-H3-TERCEIRO-DEGRAU-0712]'),
     'return kling4Trial',
@@ -179,7 +179,7 @@ async function fotosNoTeto(s) {
     for (const op of [{}, {pais:'US',code:'cap'}]) {
       const a = await run({fotos:true,nova,...op})
       assert.equal(a.result.status,422)
-      assert.deepEqual(a.custos,[])
+      assert.deepEqual(a.custos,[{session_id:'film-3012',metadata:{etapa:'inicio',fotos_milliusd:60},reserva:op.code?1:0}])
     }
     for (const local of [true,false]) for (const excesso of [-60,-59]) {
       const a = await run({nova,local,excesso,fotos:true,vidu:true,filled:false})
@@ -200,19 +200,51 @@ async function aberturaNoTeto(s) {
   // Quatro fotos comuns, uma com ficha, um Qwen e um FLUX de abertura.
   for(const excesso of [-247,-246]){
     const r=await run({fotos:true,vidu:true,filled:false,excesso,abertura:{qwen:1,flux:1}})
-    assert.deepEqual(r.custos,[{session_id:'film-3012',metadata:{etapa:'inicio',flux:5,nano:1,qwen:1,fotos_milliusd:247},reserva:0}])
+    assert.deepEqual(r.custos,[{session_id:'film-3012',metadata:{etapa:'inicio',flux:5,nano:1,qwen:1,fotos_milliusd:247,pais_campanha:'BR'},reserva:0}])
     assert.equal(r.posts,excesso===-247?1:0)
   }
 }
 await aberturaNoTeto(source)
 for(const [de,para] of [
   ['custoImagens3112?.flux ?? 0, custoImagens3112?.nano ?? 0, conta0201','0, 0, conta0201'],
-  ["!(typeof inicioComAbertura0201 !== 'undefined' && inicioComAbertura0201)",'true'],
+  ["let fotosRegistradas = typeof inicioComAbertura0201 !== 'undefined' && inicioComAbertura0201",'let fotosRegistradas = false'],
 ]) await assert.rejects(()=>aberturaNoTeto(change(source,de,para)),assert.AssertionError)
 for (const [de,para] of [
-  ["jaReservou && typeof registrarFotos3112","!jaReservou && typeof registrarFotos3112"],
+  ['if (jaReservou) await registrarInicio(false)','if (!jaReservou) await registrarInicio(false)'],
+  ['await registrarInicio(true)',''],
   ["tetoGeral3112 ? 'geral' : 'outros'","false ? 'geral' : 'outros'"],
 ]) await assert.rejects(()=>fotosNoTeto(change(source,de,para)),assert.AssertionError)
+
+async function semReserva({cabemPerdas3112}){
+  for(const pais of ['BR','US']){
+    const barrado=await dispatch(source)({pais,fotos:true,vidu:true,abertura:{qwen:1,flux:1},code:'cap'})
+    assert.equal(barrado.result.status,422)
+    assert.equal(barrado.posts,0)
+    assert.equal(barrado.custos.length,1)
+    const evento=barrado.custos[0]
+    assert.equal(evento.metadata.pais_campanha,pais)
+    assert.equal(evento.metadata.fotos_milliusd,247)
+    const fotos=[evento,evento,{session_id:'fora',metadata:{...evento.metadata,pais_campanha:false}}]
+    for(const excesso of [0,1]){
+      const filmes=[{job_id:'outro',...row(pais,(pais==='BR'?20000:60000)-247+excesso)}]
+      const db={from(t){
+        const data=t==='events'?fotos:filmes
+        return {select(){return this},in(){return this},eq(){return this},gte(){return this},gt(){return this},
+          then(ok){ok({data,count:data.length})}}
+      }}
+      assert.equal(await cabemPerdas3112(db,pais,'2027-01-02'),!excesso)
+      filmes.push({job_id:evento.session_id,...row(pais,2355,null,'liberada')})
+      assert.equal(await cabemPerdas3112(db,pais,'2027-01-02'),!excesso)
+    }
+  }
+}
+await semReserva(logic)
+for(const [de,para] of [
+  ['for (const [job_id, country] of paisDasFotos)','for (const [job_id, country] of [])'],
+  ['paisDasFotos.delete(f.job_id)','void f'],
+  ['p.metadata.pais_campanha !== false','true'],
+])await assert.rejects(()=>semReserva(createOfflineLoader({source:(f,t)=>f===policy?change(t,de,para):t})(policy)),assert.AssertionError)
+console.log('OK fotos sem reserva, teto geral e por grupo, sem duplicar após a reserva')
 
 async function suite(s) {
   const run = dispatch(s)

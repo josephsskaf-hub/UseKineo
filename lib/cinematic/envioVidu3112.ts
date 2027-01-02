@@ -53,15 +53,17 @@ export async function consultarReserva3112(id: string, idade: number, vidu: bool
   return { ...p, vivo, cancelado }
 }
 
-export async function enviarVidu3112(a: Id, entrada: unknown, caminho: MarcaVidu['caminho'], omni: number, onPost?: () => void) {
+export async function enviarVidu3112(a: Id, entrada: unknown, caminho: MarcaVidu['caminho'], omni: number, onPost?: () => void, expandir?: (texto: string) => string) {
   const inicio = a.now ?? Date.now()
   const base = { caminho, inicio, segundos: Number((entrada as { duration: number }).duration), omni, vidu: false, kling: false }
   const t = traduzirVidu3112(entrada)
   if (!t.ok) return { marca: custoVidu3112({ ...base, motivo: t.motivo, kling: true }) }
   const { model, input } = t.pedido
+  const envio = expandir ? traduzirVidu3112({ ...(entrada as object), prompt: expandir((entrada as {prompt:string}).prompt) }) : t
+  if (!envio.ok) return { marca: custoVidu3112({ ...base, motivo: envio.motivo, kling: true }) }
   try {
     onPost?.()
-    const id = await submitKling4DaQueda(model, input, { apiKey: process.env.FAL_KEY ?? '' })
+    const id = await submitKling4DaQueda(model, envio.pedido.input, { apiKey: process.env.FAL_KEY ?? '' })
     return { marca: custoVidu3112({ ...base, vidu: true, id }), input,
       job: { model, requestId: id, submittedAt: new Date(inicio).toISOString() } }
   } catch (e) {

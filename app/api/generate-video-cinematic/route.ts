@@ -11289,8 +11289,9 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
 
     // O teto deduplica por filme e etapa. Feche a abertura com as demais fotos após os possíveis retoques.
     const inicioComAbertura0201 = typeof conta0201 !== 'undefined' && (conta0201.qwen > 0 || conta0201.flux > 0)
+    const gratis3012 = segundo0201 || !porta0212 && !retomadaSemH3_1012 && !casaExata0212 && !isPaidUser
     if (inicioComAbertura0201) {
-      await registrarFotos3112({ generationId, userId: user.id }, 'inicio', custoImagens3112?.flux ?? 0, custoImagens3112?.nano ?? 0, conta0201)
+      await registrarFotos3112({ generationId, userId: user.id, paisCampanha: gratis3012 ? paisDoRequest(req.headers) : false }, 'inicio', custoImagens3112?.flux ?? 0, custoImagens3112?.nano ?? 0, conta0201)
     }
 
     // ═══ KINEO-BANCO-PROVA-2710 [TRAVA 8.2 — vai do fundador 27/10 "aprovo banco"] — O BANCO DE PEDIDOS-PROVA PARA AQUI ═══
@@ -11578,6 +11579,8 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
       })
       if (relatoRoteirista3112) relatoRoteirista3112.mapa_foto = ajusteFoto0201.relato
     }
+    const reservaMapa0201 = typeof mapa0201 !== 'undefined' && mapa0201
+      ? reservarMapa0201(mapa0201, impressaoDoRoteiro2212(ideiaNoEscritor.roteiro || prompt), ajusteFoto0201?.linhas) : undefined
     const comEscrita0101 = (texto: string) => typeof visual0101 !== 'undefined' && visual0101 &&
       direcao0101?.visual && pistasAutor3112 && pedidoDoCliente
       ? escritaVisual0101(texto, pistasAutor3112, pedidoDoCliente, direcao0101.lettering) : texto
@@ -11717,7 +11720,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
           typeof objetosEmCena0201 === 'function' && typeof body !== 'undefined'
             ? objetosEmCena0201(typeof casaExata0212 !== 'undefined' && casaExata0212 && body.como_cliente !== true,
               (body as Record<string, unknown>).historia_3112 === true && !(typeof contaDaCasaNoEnsaio2412 !== 'undefined' && contaDaCasaNoEnsaio2412)) : '',
-          typeof mapa0201 !== 'undefined' && mapa0201 && (typeof pistasConferidas0101 === 'undefined' || !pistasConferidas0101 || pistasConferidas0101.every(Boolean)) ? mapa0201 : undefined) : texto
+          typeof reservaMapa0201 !== 'undefined' && (typeof pistasConferidas0101 === 'undefined' || !pistasConferidas0101 || pistasConferidas0101.every(Boolean)) ? reservaMapa0201 : undefined) : texto
       let umaSo0101 = false
       const tomada3112 = (texto: string) => {
         const novo = usarTomada3112(texto)
@@ -11754,7 +11757,8 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
         const id = { userId: user.id, generationId }
         const texto = typeof comEscrita0101 === 'function' ? comEscrita0101(entrada.prompt) : entrada.prompt
         const envio = nascimentoVidu.envio = await enviarVidu3112(id, texto === entrada.prompt ? entrada : { ...entrada, prompt: texto }, caminho, 0,
-          () => { tempos2912.envio(); kling4Posts++; ctxDespacho().totalPosts++ })
+          () => { tempos2912.envio(); kling4Posts++; ctxDespacho().totalPosts++ },
+          typeof reservaMapa0201 !== 'undefined' ? reservaMapa0201?.expandir : undefined)
         if (!envio.job) {
           if (envio.marca.motivo === 'incerto' && envio.marca.fim !== 'conteudo') {
             // O Vidu pode ter cobrado. Só seguir se os dois envios couberem no teto.
@@ -11841,6 +11845,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
           }
           const entrada720 = g16x9.entrada
           if (typeof entrada0101 === 'function' && reservaK416x9_0612) g16x9.entrada = await entrada0101(entrada720) as typeof entrada720
+          if (typeof reservaMapa0201 !== 'undefined' && reservaMapa0201) g16x9.entrada = { ...g16x9.entrada, prompt: reservaMapa0201.expandir(g16x9.entrada.prompt) }
           const job = await submitGeminiTrialVideo(g16x9.entrada as unknown as EntradaGeminiSimples, { apiKey: process.env.FAL_KEY ?? '', onPost: () => { tempos2912.envio(); kling4Posts++; ctxDespacho().totalPosts++ }, ...(typeof anotarRecusa2512 === 'function' ? { onRecusa: anotarRecusa2512 } : {}) }, g16x9.model)
           g16x9.entrada = entrada720
           gemini2511.entrada = g16x9.entrada; gemini2511.kling4 = null // KINEO-FATIA-16S-SEM-H3-0612: 16:9 nunca guarda reserva 9:16 para /status
@@ -11882,6 +11887,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
           }
           const entrada720 = simples0212.entrada
           if (typeof entrada0101 === 'function') simples0212.entrada = await entrada0101(entrada720) as typeof entrada720
+          if (typeof reservaMapa0201 !== 'undefined' && reservaMapa0201) simples0212.entrada = { ...simples0212.entrada, prompt: reservaMapa0201.expandir(simples0212.entrada.prompt) }
           const job = await submitGeminiTrialVideo(simples0212.entrada, { apiKey: process.env.FAL_KEY ?? '', onPost: () => { tempos2912.envio(); kling4Posts++; ctxDespacho().totalPosts++ }, ...(typeof anotarRecusa2512 === 'function' ? { onRecusa: anotarRecusa2512 } : {}) }, simples0212.model)
           simples0212.entrada = entrada720
           gemini2511.entrada = simples0212.entrada; gemini2511.kling4 = { model: wire.model, input: wire.input }
@@ -11957,6 +11963,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
         }
         const entrada720 = entrada2511
         if (typeof entrada0101 === 'function' && !falado2511) entrada2511 = await entrada0101(entrada720) as typeof entrada720
+        if (typeof reservaMapa0201 !== 'undefined' && reservaMapa0201) entrada2511 = { ...entrada2511, prompt: reservaMapa0201.expandir(entrada2511.prompt) }
         const job = await submitGeminiTrialVideo(entrada2511, { apiKey: process.env.FAL_KEY ?? '', onPost: () => { tempos2912.envio(); kling4Posts++; ctxDespacho().totalPosts++ }, ...(typeof anotarRecusa2512 === 'function' ? { onRecusa: anotarRecusa2512 } : {}) })
         entrada2511 = entrada720
         gemini2511.entrada = entrada2511; gemini2511.kling4 = { model: wire.model, input: wire.input }
@@ -11979,8 +11986,16 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
     const reservaDaPorta0212 = async (): Promise<{ allowed: boolean; reason?: string; release?: () => Promise<unknown> }> => (await motorDoFilmeGratis2511(cinematicAdmin).catch(() => null)) === 'reserva' ? { allowed: false, reason: 'chave_reserva' } : { allowed: true, release: async () => true }
     if (kling4TrialCandidate && scenes.length === 3 && scenes.every(s => [6, 7, 8].includes(s.clipSeconds ?? 6)) && (kling4Fala?.cabe || (typeof semVoz0101 !== 'undefined' && semVoz0101))) { // KINEO-K4-NARRACAO-CABE-0111: + fala medida ≤ 15,5 s
       // Ambas as reservas do grátis (inclusive a nova tentativa de 14/12) passam por aqui.
-      const gratis3012 = segundo0201 || !porta0212 && !retomadaSemH3_1012 && !casaExata0212 && !isPaidUser
+      let fotosRegistradas = typeof inicioComAbertura0201 !== 'undefined' && inicioComAbertura0201
+      const registrarInicio = async (semReserva: boolean) => {
+        if (fotosRegistradas || typeof registrarFotos3112 !== 'function' || typeof custoImagens3112 === 'undefined' || !custoImagens3112 ||
+            typeof personagemRelatoFinal === 'undefined' || !personagemRelatoFinal) return
+        fotosRegistradas = true
+        await registrarFotos3112({ generationId, userId: user.id, ...(semReserva && { paisCampanha: paisDoRequest(req.headers) }) },
+          'inicio', custoImagens3112.flux, custoImagens3112.nano)
+      }
       const pararNoTeto = async (grupo: 'outros' | 'geral') => {
+        await registrarInicio(true)
         const script = body.prompt?.trim() ?? ''
         const idea = (typeof body.original_idea === 'string' && body.original_idea.trim()) || script
         const refunded = await releaseBirthClaim('free_films_full_today', { idea, script }).catch(() => false)
@@ -11994,9 +12009,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
       }
       let tetoGeral3112 = false
       const conferirGrupo = async (jaReservou: boolean): Promise<boolean | null> => {
-        if (jaReservou && typeof registrarFotos3112 === 'function' && !(typeof inicioComAbertura0201 !== 'undefined' && inicioComAbertura0201) && typeof custoImagens3112 !== 'undefined' && custoImagens3112 && typeof personagemRelatoFinal !== 'undefined' && personagemRelatoFinal) {
-          await registrarFotos3112({ generationId, userId: user.id }, 'inicio', custoImagens3112.flux, custoImagens3112.nano)
-        }
+        if (jaReservou) await registrarInicio(false)
         if (jaReservou && cheio === null) return null
         return grupoCheio(cinematicAdmin, paisDoRequest(req.headers), kling4Timing.clipSeconds, jaReservou, vidu3112.ativo, () => { tetoGeral3112 = true })
       }
@@ -12825,10 +12838,6 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
           gravar: (metadata) => writeServerEvent({ name: SOMBRA_DO_ELENCO_EVENTO_2512, userId: user.id, path: '/api/generate-video-cinematic', sessionId: generationId, metadata: { generation_id: generationId, ...metadata } }),
         }))
       } catch (erro) { console.warn('[cinematic] sombra do elenco não começou:', erro instanceof Error ? erro.name : 'erro') }
-    }
-    if (typeof mapa0201 !== 'undefined' && mapa0201) {
-      const sha = impressaoDoRoteiro2212(ideiaNoEscritor.roteiro || prompt)
-      if (sha) reservarMapa0201(response, mapa0201, sha, ajusteFoto0201?.linhas)
     }
     return publishCinematicResponse(response, falRequestIds, usedModels)
   } catch (error: unknown) {
