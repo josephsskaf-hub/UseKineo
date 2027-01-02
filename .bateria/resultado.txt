@@ -1,0 +1,67 @@
+execucao 53237931747 · tipos success · montagem success
+
+## RESUMO
+total 87 · verdes 57 · novos 1 · vermelhos nos dois 29 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-historia-longa-0101.mjs
+
+## NOS_DOIS
+test-fala-15s-gratis-0212.mjs
+test-kineo1-juiz-honesto-2026-09-21.mjs
+test-moderacao-2026-09-25.mjs
+test-duracoes-curtas-todos-motores-2026-09-29.mjs
+test-fluxo-leva1-3010.mts
+test-motor-15s-1510.mjs
+test-personagens-falam-tela-2511.mjs
+test-regua-35-60-90-1410.mjs
+test-seedance-15s-3x6-2026-09-29.mjs
+test-idiomas-15-2026-09-17.mjs
+test-escritor-teto-blocos-0912.mjs
+test-llm-fallback-2026-09-28.mjs
+test-narracao-41b-2912.mjs
+test-pontas-15s-idioma-2026-09-29.mjs
+test-k4-faixa-teto-0511.mjs
+test-revisao-e2b-entrada-2026-09-29.mjs
+test-k4-narracao-cabe-0111.mts
+test-primeiro-filme-1310.mjs
+test-ritmo-por-idioma-15s-2026-09-29.mjs
+test-k4-pago-cabe-0211.mts
+test-meta95-ideia-1910.mjs
+test-roteiro-15s-frase-inteira-2026-09-29.mjs
+test-k4-sujeito-final-0111.mts
+test-recusa-com-nome-2026-08-31.mjs
+test-modelos-openai-inventario-1410.mjs
+test-parser-voice-1510.mjs
+test-gemini-15s-publico-0212.mjs
+test-contagem-fala-15s-2026-09-29.mjs
+test-ano-inventado-0211.mts
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
+
+## test-historia-longa-0101.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: false == true
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-historia-longa-0101.mjs:62:10
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
