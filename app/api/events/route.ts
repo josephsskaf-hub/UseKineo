@@ -80,6 +80,7 @@ const SERVER_ONLY_EVENTS = new Set([
   // KINEO-EMAIL-FILME-NA-PAGINA-1111 — o clique no botão do e-mail "filme pronto" é contado pela rota /api/email/filme-pronto.
   'video_ready_email_clicked',
   'video_ready_email_watched', 'video_ready_email_sent', 'video_ready_email_claim_1012',
+  'entry_ai_private_0201',
   'film_ready_push_sent', 'film_ready_push_clicked', // AVISO-DE-PRONTO-2712
   // KINEO-CARTAO-RECUSADO-0111 — carimbos de dedupe do laço do cartão recusado (um carimbo forjado calaria o aviso de
   // cobrança daquela fatura), a medição dos envios e a recuperação: fatos do webhook/cron, nunca do navegador.

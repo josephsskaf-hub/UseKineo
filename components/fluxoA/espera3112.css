@@ -130,6 +130,48 @@
   .ew-room[data-middle] .ew-photo { transition:none; }
 }
 
+
+/* Reserve the same rows before the first picture, after an answer and on Skip. */
+.fa .ew-room[data-survey] .ew-copy { grid-template-rows:68px 130px 108px 154px }
+.fa .ew-room[data-survey] .ew-note { height:154px; width:100%; min-width:0 }
+.ew-room .ask0201 { width:100%; max-width:490px; text-align:start; font:500 14px/1.25 Manrope,Arial,sans-serif }
+.ask0201 :is(.ask-head,.ask-line) { display:flex; align-items:center; gap:8px }
+.ask0201 .ask-head { justify-content:space-between; min-height:36px }
+.ask0201 .ask-head strong { color:#fff; font-weight:700; font-size:16px }
+.ask0201 :is(.ask-choices,.ask-examples) { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px }
+.fa .ew-room .ask0201 button {
+  cursor:pointer; margin:0; min-width:0; min-height:44px; padding:3px 6px; white-space:normal;
+  color:#eee; border:1px solid #ffffff32; border-radius:14px; background:#ffffff08;
+  font:600 13px/1.2 Manrope,Arial,sans-serif; text-wrap:balance; overflow-wrap:anywhere
+}
+.fa .ew-room .ask0201 .ask-head button { background:none; border:0; min-height:36px; padding-inline:4px; color:#c9c2bc; flex:none }
+.fa .ew-room .ask0201 button:hover { border-color:#ffb579; color:#ffcead }
+.fa .ew-room .ask0201 .ask-line button { border-radius:14px; padding-inline:14px; color:#1c110c; background:#ffb77c }
+.fa .ew-room .ask0201 .ask-line button:disabled { opacity:.65 }
+.ask0201 .ask-line { margin-bottom:6px }
+.fa .ew-room .ask0201 input {
+  min-width:0; flex:1; height:44px; padding:0 12px; border-radius:14px; border:1px solid #ffffff50;
+  background:#181818; color:white; font:500 16px Manrope,Arial,sans-serif
+}
+.fa .ew-room .ask0201 input:focus { outline:2px solid #ffb77c; outline-offset:-2px }
+.ask0201 small { display:block; color:#ffbd92; font-size:12px }
+@media(max-width:760px) {
+  .fa .ew-room[data-survey] { grid-template-rows:38px min(145vw,max(102px,calc(100svh - 506px))) 44px 64px 154px }
+  .fa .ew-room[data-survey] .ew-note { padding-inline:14px }
+  .fa .ew-room .ask0201 button { font-size:12px }
+  .ask0201 .ask-head strong { font-size:14px }
+  .fa .ew-room[data-survey][data-typing] {
+    position:fixed; inset:var(--ask-top) 0 auto; height:var(--ask-height); z-index:90;
+    width:100%; background:#080909; padding-block:8px; gap:4px;
+    grid-template-rows:36px minmax(0,1fr) 0 0 154px
+  }
+  main[data-fluxo-a-filme=filming]:has(.ew-room[data-typing]) .fa-so-topo { visibility:hidden }
+  .fa .ew-room[data-typing] .ew-caption { font-size:clamp(12px,8cqw,17px) }
+  .fa .ew-room[data-typing] :is(h1,.ew-action,.ew-context) { visibility:hidden }
+  .fa .ew-room[data-typing] .ew-frame { min-height:0; max-height:100% }
+  html:has(.ew-room[data-typing]), body:has(.ew-room[data-typing]) { overflow:hidden }
+}
+
 .ew-room button.ew-sound {
   position:absolute; z-index:2; bottom:14px; inset-inline-start:14px; max-width:calc(100% - 86px);
   min-height:44px; padding:8px 15px; border:1px solid #ffffff70; border-radius:24px;

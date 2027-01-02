@@ -92,7 +92,11 @@ const films=[{id,title:'Beyond the blue', topic:'A journey beyond the moon',vide
   status:'completed',quality_mode:'cinematic_ai',duration:15,created_at:'2027-01-01T11:00:00Z',cartoon:null,shelfStyle:'Film'}]
 const library=renderToStaticMarkup(h(shell,{ownerId:actor,films,episode2:null,writtenEnabled:true}))
 assert.ok(library.includes('id="slot"'))
+const surveyTest=process.argv.includes('--pergunta')
 const files={
+  './Pergunta0201':'components/premiere/Pergunta0201.tsx',
+  '@/lib/growth/pergunta0201':'lib/growth/pergunta0201.ts','./checkoutSaida3011':'lib/growth/checkoutSaida3011.ts',
+  '@/lib/ui/pergunta0201':'lib/ui/pergunta0201.ts',report:'components/admin/painel/PerguntasIA0201.tsx',
   './scriptParser':'lib/scriptParser.ts','@/lib/storyboard3112':'lib/storyboard3112.ts','./renderWaitCopy':'lib/renderWaitCopy.ts',
   '@/lib/espera3112':'lib/espera3112.ts','@/lib/growth/filmeProntoAviso0912':'lib/growth/filmeProntoAviso0912.ts',
   '@/components/fluxoA/Espera3112':'components/fluxoA/Espera3112.tsx','@/lib/ui/esperaVolta0201':'lib/ui/esperaVolta0201.ts',
@@ -102,12 +106,12 @@ const files={
 }
 const bundle=Object.fromEntries(Object.entries(files).map(([key,fileName])=>[key,ts.transpileModule(read(fileName),{fileName,compilerOptions:{
   target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.React,module:ts.ModuleKind.CommonJS,esModuleInterop:true}}).outputText]))
-const css=['app/globals.css','app/appearance.css','app/recreate/recreate.css','components/create/create.css',
+const css=['components/admin/painel/perguntasIA0201.css','app/globals.css','app/appearance.css','app/recreate/recreate.css','components/create/create.css',
   'components/create/caixa-nova.css','components/create/estudio-cinema.css','components/fluxoA/fluxoA.css',
   'components/fluxoA/filmeReal.css','components/fluxoA/espera3112.css','components/library/libraryCinema0912.css','components/library/libraryA.css']
   .map(read).join('\n').replace(/@import[^;]+;/g,'')
 const react=['react','react-dom'].map(p=>read('node_modules/'+p+'/umd/'+p+'.production.min.js')).join('\n')
-function mount({bundle,actor,price,terms,mode,before,lang,permission,touched,mail}) {
+function mount({bundle,actor,price,terms,mode,before,lang,permission,touched,mail,survey,photo}) {
   const h=React.createElement
   window.events=[];window.calls=0;window.subs=0;window.chimes=0;window.system=0;window.now=0
   const base=Date.now()
@@ -138,10 +142,16 @@ function mount({bundle,actor,price,terms,mode,before,lang,permission,touched,mai
     return exports
   }
   const root=ReactDOM.createRoot(document.querySelector('#slot'))
+  if(mode==='admin'){
+    if(!before)root.render(h(get('report').default))
+    return
+  }
   if(mode==='library') {
     if(!before)root.render(h(get('card').default,{actor}))
     return
   }
+  if(survey && before)get('@/lib/growth/pergunta0201').PERGUNTA_DA_IA_0201='off'
+  window.language=value=>{lang=value;window.step(3)}
   const {PremiereStage,PremiereNotify}=get('stage')
   const {Espera3112,useReadyTitle3112}=get('@/components/fluxoA/Espera3112')
   const {TopoDoFilme,SalaDoFilme}=get('frame')
@@ -152,14 +162,14 @@ function mount({bundle,actor,price,terms,mode,before,lang,permission,touched,mai
     if(step===2)return h('div',null,'Ready')
     const wait={id:'test-film',start:base,script:'At midnight, the lighthouse went dark. Then the sea lit up.',
       duration:15,motor:'standard',pending:true,sent:false,normal:170,retry:false}
-    const earlyNotify=before?undefined:(id,start)=>h(PremiereNotify,{surface:'film',steady:true,timing:{id,start,email:mail}})
+    const earlyNotify=before && !survey?undefined:(id,start,photoSeen)=>h(PremiereNotify,{surface:'film',steady:true,timing:{id,start,email:mail,actor:survey && !before?actor:undefined,photoSeen}})
     const stage=step===0?h(Espera3112,{wait,surface:'film',photos:[],earlyNotify})
-      :h(PremiereStage,{surface:'film',items:[],layout:'fluxo',wait3112:wait,earlyNotify,notify:false})
+      :h(PremiereStage,{surface:'film',items:[],layout:'fluxo',wait3112:wait,earlyNotify,notify:false,fotos:survey && step===3?[{cena:1,url:photo}]:[]})
     return h('main',{className:'fluxo-filme render-workspace','data-fluxo-a-filme':'filming'},
       h(TopoDoFilme,{passo:'Filming'}),h(SalaDoFilme,null,stage))
   }
   window.step=n=>ReactDOM.flushSync(()=>root.render(h(App,{step:n})))
-  window.step(0)
+  window.step(survey?1:0)
 }
 const browser=await chromium.launch({channel:'msedge',args:['--disable-background-networking']})
 const out=process.env.FOTOS_0201
@@ -185,12 +195,16 @@ try {
     await page.addStyleTag({content:css+'\n@font-face{font-family:Manrope;font-weight:200 800;src:url(/font)}*{box-sizing:border-box}body{margin:0;background:#050607;color:white;font-family:Manrope,Arial}button,a{color:inherit}*{animation:none!important;transition:none!important}'})
     await page.evaluate(html=>document.body.innerHTML=html,mode==='library'?'<div data-dashboard-moldura><div data-create-moldura="topo"></div><main>'+library+'</main></div>':'<div id="slot"></div>')
     await page.addScriptTag({content:react})
-    await page.evaluate(mount,{bundle,actor,price,terms,mode,lang:'en',permission:'default',touched:true,mail:true,...options})
+    await page.evaluate(mount,{bundle,actor,price,terms,mode,survey:surveyTest,photo,lang:'en',permission:'default',touched:true,mail:true,...options})
     await page.evaluate(async()=>{await document.fonts.ready;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))})
     assert.deepEqual(errors,[])
   }
   const invite=page.locator('[data-notify-invite]')
   const card=page.locator('.la-written')
+  if(surveyTest) {
+    const {testBrowser}=await import('./test-support/pergunta0201.mjs')
+    await testBrowser({page,show,invite,errors,files,bundle,read})
+  } else {
   for(const width of [390,1920]) {
     await page.setViewportSize({width,height:width===390?844:1080})
     for(const mode of ['espera','library']) {
@@ -230,7 +244,7 @@ try {
   await page.setViewportSize({width:390,height:844})
   await page.evaluate(()=>sessionStorage.clear())
   for (const [module,from,to,symptom] of [
-    ['@/components/fluxoA/Espera3112','earlyNotify(id, memory.start)','wait.pending ? null : earlyNotify(id, memory.start)','hidden'],
+    ['@/components/fluxoA/Espera3112','earlyNotify(id, memory.start, photoSeen)','wait.pending ? null : earlyNotify(id, memory.start, photoSeen)','hidden'],
     ['stage',"trackEvent('premiere_notify_shown'", "trackEvent('ignored'",'unmeasured'],
     ['beacon',"!opcoes.pushOnly && 'Notification'", "'Notification'",'duplicate'],
     ['beacon','if (!document.hidden) return','if (false) return','foreground'],
@@ -285,4 +299,5 @@ try {
   assert.equal(await card.count(),0)
   assert.deepEqual(errors,[])
   console.log('Edge: invitation, permission, remount, title, chime, return, dismissal, owner, price, link OK')
+  }
 } finally {await browser.close()}

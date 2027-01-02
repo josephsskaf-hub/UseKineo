@@ -60,7 +60,7 @@ export const EVENTOS_SAIDA = {
 
 /** Texto livre de "Outro motivo": curto, uma linha, sem e-mail, link, telefone nem @usuário (não guardamos dado pessoal). */
 export const TEXTO_LIVRE_MAX = 140
-export function limpaTextoLivre(texto: unknown): string {
+export function limpaTextoLivre(texto: unknown, limit: 140 | 160 = TEXTO_LIVRE_MAX): string {
   if (typeof texto !== 'string') return ''
   return texto
     .replace(/[\u0000-\u001f\u007f]+/g, ' ')
@@ -70,7 +70,7 @@ export function limpaTextoLivre(texto: unknown): string {
     .replace(/(^|\s)@[\w.]{2,}/g, (_, antes: string) => antes + '[user]')
     .replace(/\s+/g, ' ')
     .trim()
-    .slice(0, TEXTO_LIVRE_MAX)
+    .slice(0, limit)
 }
 
 /** Uma vez por sessão de checkout. A tela de volta (cancel_url) não recebe o id da sessão e a rota de retomada devolve sempre o mesmo

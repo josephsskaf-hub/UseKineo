@@ -2287,8 +2287,8 @@ export default function GenerateClient({
     voiceMode === 'narrator' && !kidsCartoonId && !myVoiceUrl && !useClonedVoice
   const newWait = espera3112 && fluxoA && mode === 'cinematic_ai' && !avatarImageUrl
   const earlyNotice = newWait && esperaAtiva3112(internalWait3112, AVISO_DESDE_O_COMECO_0201)
-  const renderEarlyNotice = earlyNotice && initialUserId ? (id: string, start: number) =>
-    <PremiereNotify surface="film" steady timing={{ id, start, email: readyEmail && !id.startsWith('kids-') }} /> : undefined
+  const renderEarlyNotice = earlyNotice && initialUserId ? (id: string, start: number, photoSeen: boolean) =>
+    <PremiereNotify surface="film" steady timing={{ id, start, actor: initialUserId, photoSeen, internal: internalWait3112, email: readyEmail && !id.startsWith('kids-') }} /> : undefined
   // Phase 3 — B-roll Intelligence / Creator Mode
   const [brollPlan, setBrollPlan] = useState<BrollPlan | null>(null)
   const [brollPlanLoading, setBrollPlanLoading] = useState(false)

@@ -9,6 +9,8 @@ import { storyboard3112, middleCards3112, middleStep3112 } from '@/lib/storyboar
 import copy from '@/lib/ui/espera3112.json'
 import './espera3112.css'
 
+import { PERGUNTA_DA_IA_0201 } from '@/lib/growth/pergunta0201'
+
 const useNoticeEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect
 
 export type Wait = {
@@ -115,7 +117,7 @@ function Voice({ voice, line, touched, finish, release, next }: {
 }
 
 export function Espera3112({ wait, surface, photos, notify, earlyNotify }: {
-  earlyNotify?: (id: string, start: number) => ReactNode
+  earlyNotify?: (id: string, start: number, photoSeen: boolean) => ReactNode
   wait: Wait; surface: 'film' | 'cartoon'; photos: readonly FotoDaEspera[]; notify?: ReactNode
 }) {
   const t = useFluxoCopy(copy)
@@ -179,6 +181,10 @@ export function Espera3112({ wait, surface, photos, notify, earlyNotify }: {
   const photo = candidate?.url === expired ? undefined : candidate
   const loaded = useRef(new Set<string>())
   const displayed = photo && (photo.url === loadedPhoto || (enabled && loaded.current.has(photo.url)))
+  const [photoSeen, markPhoto] = useState(false)
+  useEffect(() => {
+    if (displayed && !hidden) markPhoto(true)
+  }, [displayed, hidden])
   const stills = enabled && seconds >= 75 && !motion && (step || (portrait && second))
     ? [portrait, second].filter((f): f is FotoDaEspera => !!f && f.url !== expired) : photo ? [photo] : []
   const index = Math.min(Math.floor(elapsed / 9), Math.max(0, cards.length - 1))
@@ -294,7 +300,7 @@ export function Espera3112({ wait, surface, photos, notify, earlyNotify }: {
     : explain && clock.notice === 'estimate' ? <p>{t('Updated for your camera.')}</p>
     : explain ? <p>{clock.attempts === 1 && <>{t('The first take failed.')}{earlyNotify ? ' ' : <br />}</>}{t("We're filming it again:")}{earlyNotify ? ' ' : <br />}{eta}</p>
     : stay ? <p>{t('Stay a few more seconds')}</p> : null
-  return <section className="ew-room" data-early={earlyNotify ? true : undefined} data-middle={step ? true : undefined} data-motion={motion ? true : undefined} data-premiere-layout="fluxo" aria-label={t('Your film is being made')}>
+  return <section className="ew-room" data-survey={earlyNotify && surface === 'film' && PERGUNTA_DA_IA_0201 !== 'off' || undefined} data-early={earlyNotify ? true : undefined} data-middle={step ? true : undefined} data-motion={motion ? true : undefined} data-premiere-layout="fluxo" aria-label={t('Your film is being made')}>
     <div className="ew-copy">
       <div className="ew-time" role="status">
         <span key={title}>{title}</span>
@@ -310,7 +316,7 @@ export function Espera3112({ wait, surface, photos, notify, earlyNotify }: {
           : null}
       </div>
       <div className="ew-note" role="status">
-        {earlyNotify ? <><div className="ew-context">{note}</div>{earlyNotify(id, memory.start)}</> : note ?? notify}
+        {earlyNotify ? <><div className="ew-context">{note}</div>{earlyNotify(id, memory.start, photoSeen)}</> : note ?? notify}
       </div>
     </div>
     <div className="ew-frame">

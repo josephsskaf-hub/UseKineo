@@ -32,6 +32,8 @@ import { CONVITE_AVISO_RECUSA, CONVITE_AVISO_RECUSADO_KEY, CONVITE_AVISO_TEXTO, 
 import s from './premiere.module.css'
 import { Espera3112, type Wait } from '@/components/fluxoA/Espera3112'
 import { EsperaNoFluxo } from '@/components/fluxoA/Espera'
+import Pergunta from './Pergunta0201'
+import { PERGUNTA_DA_IA_0201 } from '@/lib/growth/pergunta0201'
 import EsperaPerguntas0511 from './EsperaPerguntas0511' // KINEO-PERGUNTAS-NA-ESPERA-0511
 
 export type PremiereSurface =
@@ -96,7 +98,7 @@ function readDeclined(): boolean {
   try { return localStorage.getItem(CONVITE_AVISO_RECUSADO_KEY) === '1' } catch { return false }
 }
 
-type Timing = { id: string; start: number; email: boolean }
+type Timing = { actor?: string; photoSeen?: boolean; internal?: boolean; id: string; start: number; email: boolean }
 function supportsFilmPush() {
   try {
     if (!podeInscrever2712() || typeof Notification.requestPermission !== 'function') return false
@@ -159,9 +161,16 @@ export function PremiereNotify({ surface, steady, timing }: { surface: PremiereS
     return () => { observer?.disconnect(); document.removeEventListener('visibilitychange', record) }
   }, [visible, surface, timing?.id, timing?.start])
   if (timing) {
-    if (!checked || estado === 'nada') return null
-    if (estado === 'ligado') return <span className="ew-enabled" role="status">✓ {copy.on}</span>
-    if (!canPush || estado === 'aba') return <span className="ew-fallback">{copy.tab}{timing.email && <> {copy.mail}</>}</span>
+    if (!checked) return null
+    if (!canPush || estado !== 'convite') {
+      const fallback = estado === 'ligado' ? <span className="ew-enabled" role="status">✓ {copy.on}</span>
+        : estado === 'nada' ? null : <span className="ew-fallback">{copy.tab}{timing.email && <> {copy.mail}</>}</span>
+      if (timing.actor && timing.photoSeen && !asking && surface === 'film' &&
+          (PERGUNTA_DA_IA_0201 === 'public' || (PERGUNTA_DA_IA_0201 === 'internal' && timing.internal))) {
+        return <Pergunta key={timing.actor} actor={timing.actor} fallback={fallback} />
+      }
+      return fallback
+    }
   }
   if (estado === 'ligado') {
     return naLingua(<span className={`${s.btn} ${s.btnOn}`} role="status">✓ We&apos;ll ping you when your {noun} is ready</span>)
@@ -245,7 +254,7 @@ function ItemTile({ item, kind, failedLabel, mudo = false }: { item: PremiereIte
 }
 
 export function PremiereStage(props: {
-  earlyNotify?: (id: string, start: number) => ReactNode
+  earlyNotify?: (id: string, start: number, photoSeen: boolean) => ReactNode
   wait3112?: Wait
   firstLook?: ReactNode
   surface: PremiereSurface

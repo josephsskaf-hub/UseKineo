@@ -9,6 +9,7 @@ import CeoClient from '@/app/(dashboard)/admin/ceo/CeoClient'
 import { Suspense } from 'react'
 import EstadoOmni from '@/components/admin/painel/EstadoOmni'
 import ClienteFantasma from '@/components/admin/painel/ClienteFantasma'
+import PerguntasIA from '@/components/admin/painel/PerguntasIA0201'
 import Painel from '@/components/admin/painel/Painel'
 
 export const dynamic = 'force-dynamic'
@@ -28,5 +29,5 @@ export default async function AdminPage({ searchParams }: { searchParams?: Recor
     }
     redirect(`/admin/clientes${resto.size ? `?${resto}` : ''}`)
   }
-  return <Painel><Suspense fallback={null}><EstadoOmni /></Suspense><Suspense fallback={null}><ClienteFantasma /></Suspense></Painel>
+  return <Painel><Suspense fallback={null}><EstadoOmni /></Suspense><Suspense fallback={null}><ClienteFantasma /></Suspense><PerguntasIA /></Painel>
 }
