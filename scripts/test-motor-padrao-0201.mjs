@@ -216,7 +216,7 @@ console.log('OK concorrência, prazo, recusa e proteção')
 const negado=await gerar({motor:'muse2'})
 assert.equal(negado.status,403)
 assert.equal(negado.credito.length,0)
-const interno=await gerar({email:casa})
+const interno=await gerar({email:casa,source:ativo('gemini')})
 const ensaio=await gerar({email:casa,corpo:{como_cliente:true},perfil:{plan:'creator',has_paid:true,trial_status:null,video_credits:150}})
 assert.equal(ensaio.status,200)
 assert.equal(ensaio.fila[0]?.[0],novo+'/image-to-video','casa em ensaio pago')
@@ -309,7 +309,8 @@ async function caso(n,prova,mutante){
   await assert.rejects(()=>prova(true),mutante)
   console.log('OK revisão '+n+' e mutante')
 }
-function bancada(de,para,responder){
+const padraoBancada={w,inicio,claim,motor:'muse2'}
+function bancada(de,para,responder,{w,inicio,claim,motor}=padraoBancada){
   w.tabelas.events.splice(0,Infinity,...structuredClone(inicio))
   w.teto.length=1
   let envios=0
@@ -319,8 +320,9 @@ function bancada(de,para,responder){
       return Response.json({request_id:'segundo'})
     }
     return responder(String(url),op)
-  }},source:(f,s)=>f===moduloFila&&de?trocar(s,de,para):s})
+  }},source:(f,s)=>f===moduloFila&&de?trocar(s,de,para):ativo(motor)(f,s)})
   const api=load(moduloFila)
+  assert.equal(load(nomes).MOTOR_DO_FILME_0201.padrao,motor)
   const a={db:w.mundo.db,userId:claim.userId,generationId:claim.generationId,secret:ENV_FALSO.SUPABASE_SERVICE_ROLE_KEY}
   const desde=Date.parse(claim.response.kling4_trial.submitted_at)
   const d=claim.response.kling4_trial.motor_0201
@@ -570,3 +572,62 @@ await caso('3.3',async mut=>{
     }
   }
 },/ordem pública muse2/)
+
+const enderecoFila='https://queue.fal.run/meta/muse-video-2/requests/direto'
+const envelope={status:'COMPLETED',request_id:'direto',error_type:politica,
+  response_url:enderecoFila,status_url:enderecoFila+'/status',cancel_url:enderecoFila+'/cancel',
+  queue_position:0,logs:[],metrics:{inference_time:47.5}}
+const famoso={detail:[{...simples,msg:'celebrity'}]}
+const casaGemini={w:interno,inicio:structuredClone(interno.tabelas.events),claim:await interno.ler(),motor:'gemini'}
+for(const c of [casaGemini,padraoBancada]){
+  assert.equal(c.claim.response.kling4_trial.motor_0201.motor,'muse2')
+  async function conferir(extra,resultado,para,mutante=[]){
+    let consultas=0
+    const b=bancada(mutante[0],mutante[1],url=>{
+      if(url.endsWith('/status'))return Response.json({...envelope,...extra})
+      consultas++
+      return Response.json(resultado,{status:422})
+    },c)
+    const r=await b.passo(5000)
+    assert.equal(consultas,1)
+    assert.equal(b.envios(),para?0:1,'reserva com envelope '+c.motor)
+    assert.equal(r.motivo==='conteudo',para)
+    if(!para)assert.match((await c.w.ler()).falModels[0],/^google\/gemini/)
+  }
+  for(const [nome,extra,para,mutante] of [
+    ['famoso',{},false,["case 'response_url':","case 'response_url': conhecido = false; break"]],
+    ['idade',{age:16},true,ignoraCampo],
+    ['logs',{logs:[{message:'nudity'}]},true,['else motivos.push(normalizar(texto))','else continue']],
+    ['campo novo',{nova_regra:'celebrity'},true,ignoraCampo],
+  ]){
+    await caso('4.1 '+c.motor+' '+nome,mut=>conferir(extra,famoso,para,mut?mutante:[]),/reserva com envelope/)
+  }
+  await conferir({logs:['nudity']},famoso,true)
+  await conferir({error_type:undefined,logs:['nudity']},famoso,true)
+  await conferir({logs:[{message:'celebrity'}]},famoso,false)
+  await conferir({}, {...famoso,age:16},true)
+  for(const extra of [{response_url:'https://queue.fal.run.example.org/v1'},{status_url:'http://queue.fal.run/a'},
+    {cancel_url:12},{queue_position:'0'},{metrics:{age:16}},{logs:'nudity'},{detail:[{response_url:enderecoFila}]}]){
+    await conferir(extra,famoso,true)
+  }
+  await conferir({}, {...famoso,queue_position:1},true)
+}
+
+const faq='lib/seo/standardFilmFaq0212.ts', oferta='lib/cinematic/standardFilmOffer0212.ts'
+const anterior=new Map([faq,oferta].map(f=>[f,execFileSync('git',['show','77badaa16:'+f],{encoding:'utf8'})]))
+for(const motor of ['gemini','muse2']){
+  const base=createOfflineLoader({source:(f,s)=>anterior.get(f)??ativo(motor)(f,s)})
+  const atual=createOfflineLoader({source:ativo(motor)})
+  for(const idioma of ['en','pt','de','fr']){
+    assert.equal(atual(oferta).standardFilm15Offer(15,'9:16',undefined,idioma),base(oferta).standardFilm15Offer(15,'9:16',undefined,idioma))
+  }
+  await caso('4.2 '+motor,async mut=>{
+    const leve=createOfflineLoader({source:(f,s)=>{
+      assert.ok(!/(standardFilmOffer0212|filme15sSemH30212|motorPadrao0201)\.ts$/.test(f),'FAQ sem lógica do filme')
+      return mut&&f===faq?"import '@/lib/cinematic/standardFilmOffer0212'\n"+s:ativo(motor)(f,s)
+    }})(faq)
+    for(const idioma of ['en','fr','de'])assert.equal(leve.standardFilmFaq0212(idioma),base(faq).standardFilmFaq0212(idioma))
+    for(const idioma of ['en','pt'])assert.equal(leve.standardFilm15PricingSentence0212(idioma),base(faq).standardFilm15PricingSentence0212(idioma))
+    assert.match(leve.standardFilm15PricingSentence0212(),motor==='gemini'?/Gemini Omni Flash 1\.2 first/:/Muse Video 2 first/)
+  },/FAQ sem lógica do filme/)
+}

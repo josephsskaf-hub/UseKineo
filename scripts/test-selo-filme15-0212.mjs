@@ -68,7 +68,9 @@ assert.match(route, /const aposentado = engineRetired\(body\.engine\)/)
 assert.match(route, /reason: ENGINE_RETIRED_REASON, engine: body\.engine,[^\n]+charged: false[^\n]+status: 410/)
 assert.doesNotMatch(route, /standardFilmRetirementOffer|filmDispatchErrorMessage/)
 assert.doesNotMatch(clips, /standardFilmRetirementOffer|filmDispatchErrorMessage/)
-assert.match(client, /setError\(filmDispatchErrorMessage\(res\.status, data, cinematicPayload\.duration, cinematicPayload\.aspect \?\? '9:16', capacityLocale\) \?\? GENERIC_ERROR\)[\s\S]{0,220}cinematic_dispatch_not_ok/)
+const dispatch = client.match(/^( *)if \(!res\.ok\) \{\s+setError\(filmDispatchErrorMessage\([\s\S]*?\n\1\}/m)?.[0]
+assert.match(dispatch, /setError\(filmDispatchErrorMessage\(res\.status, data, cinematicPayload\.duration, cinematicPayload\.aspect \?\? '9:16', capacityLocale\) \?\? GENERIC_ERROR\)/)
+assert.match(dispatch, /trackGenerationFailure\('generating', 'cinematic_dispatch_not_ok'/)
 for (const mode of ['off', 'internal', 'public']) checkOffer(mode)
 for (const [before, after] of [
   ["mode !== 'public'", "mode === 'off'"],
@@ -77,7 +79,7 @@ for (const [before, after] of [
   ['status !== 410', 'status === 410'],
   ['result.reason !== ENGINE_RETIRED_REASON', 'false'],
   ['result.charged !== false', 'false'],
-  ['${FILME_15S_MOTOR_NOME_0212} first', 'Kling 4.0 first'],
+  ['ordemCurta0201(GEMINI_OMNI_NOME_PUBLICO_2511, language)', '"Kling 4.0 first, with Kling 4.0 as backup"'],
 ]) {
   assert.throws(() => checkOffer('internal', text => text.replace(before, after)) || checkOffer('public', text => text.replace(before, after)))
 }
@@ -122,7 +124,7 @@ console.log('M1: the mounted Film box suppresses the paid offer for a free entit
 const marketing = 'lib/marketingPrice.ts'
 const invite = client.match(/const shareRewardMixLabel = ([^\r\n]+)/)?.[1]
 assert.ok(invite, 'the visible referral description uses the generated film mix')
-assert.match(client, /They make their first video,[^\n]+\$\{shareRewardMixLabel\}/)
+assert.match(client, /When they buy a plan or credits, you each get 30 credits[^\n]+\$\{shareRewardMixLabel\}/)
 function renderInvite(mode, expression) {
   const load = createOfflineLoader({ source: (file, text) => file === flag
     ? text.replace(modeDeclaration, (_, assignment) => assignment + "'" + mode + "'")

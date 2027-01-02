@@ -28,7 +28,7 @@ async function teto(a: Conta, motor: Direto0201, acao: 'reservar' | 'soltar' | '
 }
 
 // O pedido ecoado não faz parte do diagnóstico. Qualquer extensão desconhecida impede a troca.
-function falhaDaFila(erro: unknown, concluido = false) {
+function falhaDaFila(erro: unknown, concluido = false, fila = false) {
   const motivos: string[] = []
   if (typeof erro === 'string') {
     try { erro = JSON.parse(erro) } catch { /* Texto simples. */ }
@@ -56,6 +56,7 @@ function falhaDaFila(erro: unknown, concluido = false) {
       conhecido = false
       continue
     }
+    const envelope = fila && x === erro
     for (const [k, v] of Object.entries(x)) {
       if (k === 'input') continue
       switch (k) {
@@ -78,13 +79,39 @@ function falhaDaFila(erro: unknown, concluido = false) {
           break
         }
         case 'status':
-          if (v !== 'FAILED' && v !== 'COMPLETED' && v !== 400 && v !== 403 && v !== 422) conhecido = false
+          if (!envelope || (v !== 'FAILED' && v !== 'COMPLETED')) conhecido = false
+          break
+        case 'request_id':
+          if (!envelope || typeof v !== 'string' || !v || v.length > 512) conhecido = false
+          break
+        case 'response_url':
+        case 'status_url':
+        case 'cancel_url':
+          if (!envelope || typeof v !== 'string' || !/^https:\/\/(?:queue\.)?fal\.run\/[^\s\\]+$/.test(v)) conhecido = false
+          break
+        case 'queue_position':
+          if (!envelope || typeof v !== 'number' || !Number.isSafeInteger(v) || v < 0) conhecido = false
+          break
+        case 'metrics':
+          if (!envelope || !v || typeof v !== 'object' || Array.isArray(v) ||
+              !Object.entries(v).every(([key, n]) => key === 'inference_time' && typeof n === 'number' && Number.isFinite(n) && n >= 0)) conhecido = false
+          break
+        case 'logs':
+          if (!envelope || !Array.isArray(v)) { conhecido = false; break }
+          for (const log of v) {
+            if (typeof log === 'string') motivos.push(normalizar(log))
+            else if (log && typeof log === 'object' && !Array.isArray(log)) {
+              for (const [key, texto] of Object.entries(log)) {
+                if (!['message', 'level', 'source', 'timestamp'].includes(key) || typeof texto !== 'string') conhecido = false
+                else motivos.push(normalizar(texto))
+              }
+            } else conhecido = false
+          }
           break
         case 'loc':
           if (!Array.isArray(v) || !v.every(p => typeof p === 'string' || Number.isSafeInteger(p))) conhecido = false
           break
         case 'url':
-        case 'request_id':
           if (typeof v !== 'string') conhecido = false
           break
         default: conhecido = false
@@ -152,8 +179,9 @@ async function consultar(d: Dados, now: number) {
   const base = enderecoDoPedido(d)
   const get = (s: string) => fetch(base + s, { headers: { Authorization: 'Key ' + process.env.FAL_KEY },
     signal: AbortSignal.timeout(d.prontoEm === undefined ? 8000 : Math.min(8000, d.prontoEm + JANELA_ARQUIVO - now)), cache: 'no-store', redirect: 'error' })
+  let envelope: unknown
   const falha = (x: unknown, concluido = false) => {
-    const f = falhaDaFila(x, concluido)
+    const f = falhaDaFila(x, concluido, x === envelope)
     if (f === 'sem_geracao') return 'falha'
     if (concluido && f === 'falha') return 'sem_arquivo'
     return f
@@ -167,11 +195,17 @@ async function consultar(d: Dados, now: number) {
     }
     const s = await status.json()
     if (s?.request_id !== d.id) return null
+    envelope = s
     if (s.status !== 'COMPLETED') return s.status === 'FAILED' || s.error || s.error_type ? falha(s) : null
     if (s.error || s.error_type || s.detail) aviso = falha(s, true)
   } else if (now >= d.prontoEm + JANELA_ARQUIVO) return 'sem_arquivo'
   const diagnostico = (corpo: unknown) => {
     const resultado = falha(corpo, true)
+    // A indicação de recusa pode vir somente na consulta do arquivo.
+    if (!aviso && envelope && resultado === 'recusa_conteudo') {
+      const estado = falha(envelope, true)
+      if (estado === 'bloqueado' || estado === 'bloqueado_pago') return estado
+    }
     return resultado === 'sem_arquivo' && aviso === 'recusa_conteudo' ? aviso : resultado
   }
   try {

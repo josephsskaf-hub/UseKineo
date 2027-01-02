@@ -14,10 +14,13 @@ export function nomePadrao0201(omni: string) {
   return k === 'gemini' ? omni : NOMES_0201[k]
 }
 
-export function ordemCurta0201(omni: string, idioma: 'en' | 'pt') {
+export function ordemCurta0201(omni: string, idioma: 'en' | 'pt' | 'fr' | 'de') {
   const primeiro = nomePadrao0201(omni)
   const reserva = primeiro === omni ? 'Kling 4.0' : omni
-  return idioma === 'pt'
-    ? `${primeiro} primeiro, com ${reserva} como reserva`
-    : `${primeiro} first, with ${reserva} as backup`
+  switch (idioma) {
+    case 'pt': return `${primeiro} primeiro, com ${reserva} como reserva`
+    case 'fr': return `${primeiro} en premier, puis ${reserva} en secours`
+    case 'de': return `zuerst ${primeiro}, bei Bedarf ${reserva}`
+    default: return `${primeiro} first, with ${reserva} as backup`
+  }
 }
