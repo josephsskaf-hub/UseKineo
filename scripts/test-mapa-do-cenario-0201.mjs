@@ -48,9 +48,9 @@ const historias = [gato,...provas.map(([onde,quem,o,de,para,fim])=>({
     present:'',counts:'exactly one '+quem+' and exactly one '+o,states:['','the '+de+' is empty and the '+o+' stays on the '+para,''],changes:[]}
 }))]
 function verificar(h) {
-  for(const chave of [h.MAPA_DO_CENARIO_0201,h.FOTO_QWEN_0201]){
-    assert.equal(chave,'internal')
-    for(const a of [false,true]) for(const b of [false,true]) assert.equal(h.mapaAtivo0201(a,b,chave),a&&b)
+  for(const chave of [h.MAPA_DO_CENARIO_0201,h.FOTO_QWEN_0201,'internal','public','off']){
+    assert.ok(['internal','public','off'].includes(chave))
+    for(const a of [false,true]) for(const b of [false,true]) assert.equal(h.mapaAtivo0201(a,b,chave),chave==='public'||(chave==='internal'&&a&&b))
   }
   assert.equal(h.mapaAtivo0201(true,true,'off'),false)
   assert.equal(h.lerMapa0201({...ceia,props:Array.from({length:7},(_,i)=>String(i))}),undefined)
@@ -116,10 +116,11 @@ console.log('PASS dez lugares, estados, limites, salto e mutantes')
 const id='11111111-1111-4111-8111-111111111111'
 const arquivos=new Map(), armazenamento={env:ENV_FALSO,db:bancoFalso({},null,{id},arquivos)}
 const usuario={id,email:casa}
-const publico=(f,t)=>f==='lib/historia3112.ts'||f===modulo?t.replace(/(export const (?:MAPA_DO_CENARIO_0201|FOTO_QWEN_0201|CENA_COMPLETA_0201): .* = )'internal'/g,"$1'public'"):t
+const modoConjunto=modo=>(f,t)=>f==='lib/historia3112.ts'||f===modulo?t.replace(/(export const (?:MAPA_DO_CENARIO_0201|FOTO_QWEN_0201|CENA_COMPLETA_0201|PRIMEIRA_PESSOA_0201): .* = )'(?:off|internal|public)'/g,"$1'"+modo+"'"):t
+const publico=modoConjunto('public')
 const escritor=source=>salaHistoria({armazenamento,source,casa,ideia,ligado:{historia_3112:true},texto:JSON.stringify(gato),
   velho:'',okIdeia:'{"kind":"story","minor":false}',okHistoria:'{"minor":false}'})
-const post=escritor()
+const post=escritor(modoConjunto('internal'))
 const escrita=await post({},{user:usuario})
 function semTexto(r){
   assert.deepEqual(Object.keys(r.prova.mapa_0201).sort(),['motivo','ms','objetos'])
@@ -155,6 +156,9 @@ const cliente={id,email:'writer@example.org'}
 const aberta=await escritor((f,t)=>publico(f,t).replace(/(export const PRIMEIRA_PESSOA_0201: .* = )'public'/,"$1'internal'"))({historia_3112:undefined},{user:cliente})
 semTexto(aberta)
 assert.ok(pedidos(aberta).every(p=>p.messages[0].content.includes('self-contained picture')&&!p.messages[0].content.includes('personal account is a story')))
+const conjunta=await escritor(publico)({historia_3112:undefined},{user:cliente})
+semTexto(conjunta)
+assert.ok(pedidos(conjunta).length && pedidos(conjunta).every(p=>p.messages[0].content.includes('self-contained picture')&&p.messages[0].content.includes('personal account is a story')))
 async function filmar(falhar=false,source,obra=escrita) {
   const fotos = new Map()
   const leitura = { set_read:[
@@ -381,7 +385,7 @@ console.log('PASS Qwen, 22 s, mutantes e invalidação por edição')
 
 await filmar()
 await filmar(true)
-await filmar(false,publico,aberta)
+await filmar(false,publico,conjunta)
 await filmar('sem-url')
 console.log('PASS filme, foto, custo e reserva')
 

@@ -149,12 +149,11 @@ function dispatch(s) {
       body: { prompt: 'My script', original_idea: 'My idea' }, ...logic, ...budget, ...retry, ...country, orchestrateKling4Trial, cinematicAdmin: db, cost: 1, billingReference: 'cinematic-test',
       vidu3112: { ativo: vidu }, generationId: 'film-3012', user: { id }, req: { headers: { get: () => pais } },
       conta0201: abertura ?? {flux:0,qwen:0},
-      custoImagens3112: fotos ? {flux:4,nano:abertura?1:0} : null, personagemRelatoFinal: fotos,
-      registrarFotos3112: abertura ? createOfflineLoader({mocks:{'@/lib/serverEvents':{writeServerEvent:async e=>{
+      custoImagens3112: fotos===true ? {flux:4,nano:abertura?1:0} : fotos || null,
+      personagemRelatoFinal: fotos===true ? {} : null,
+      ...(fotos ? createOfflineLoader({mocks:{'@/lib/serverEvents':{writeServerEvent:async e=>{
         custos.push({session_id:e.sessionId,metadata:{...e.metadata},reserva:requests.length})
-      }}}})('lib/cinematic/custoFotos3112.ts').registrarFotos3112 : async ({generationId}, etapa, flux, nano) => {
-        custos.push({ session_id:generationId, metadata:{ etapa, fotos_milliusd:15*flux+150*nano }, reserva:requests.length })
-      },
+      }}}}) : load)('lib/cinematic/custoFotos3112.ts'),
       activeBirthClaim: { debitConfirmed: true, billingReference: 'cinematic-test' },
       refundRenderCredits: async ref => { refunds.push(ref); return refund ? 1 : 0 },
       releaseCinematicClaim: async claim => { releases.push(claim); return { ok: true } },
@@ -179,11 +178,11 @@ async function fotosNoTeto(s) {
     for (const op of [{}, {pais:'US',code:'cap'}]) {
       const a = await run({fotos:true,nova,...op})
       assert.equal(a.result.status,422)
-      assert.deepEqual(a.custos,[{session_id:'film-3012',metadata:{etapa:'inicio',fotos_milliusd:60},reserva:op.code?1:0}])
+      assert.deepEqual(a.custos,[{session_id:'film-3012',metadata:{etapa:'inicio',flux:4,nano:0,fotos_milliusd:60,pais_campanha:op.pais??'BR'},reserva:op.code?1:0}])
     }
     for (const local of [true,false]) for (const excesso of [-60,-59]) {
       const a = await run({nova,local,excesso,fotos:true,vidu:true,filled:false})
-      assert.deepEqual(a.custos,[{session_id:'film-3012',metadata:{etapa:'inicio',fotos_milliusd:60},reserva:1}])
+      assert.deepEqual(a.custos,[{session_id:'film-3012',metadata:{etapa:'inicio',flux:4,nano:0,fotos_milliusd:60},reserva:1}])
       assert.equal(a.posts,excesso===-60?1:0)
       if (!a.posts) {
         assert.deepEqual(a.result.body,full)
@@ -195,6 +194,36 @@ async function fotosNoTeto(s) {
   }
 }
 await fotosNoTeto(source)
+async function semElenco(s){
+  const run=dispatch(s)
+  const fotosDaRota=slice(s,'const custoImagens3112 =','const textoDaCasa2612 =')+
+    '\nfor(const seed of [1,2,3]) await generateCinematicSceneStill({seed}); return custoImagens3112'
+  const simulacao={fotoComFichaLigada2612:()=>true,kling4TrialCandidate:true,isPaidUser:false,casaExata0212:false,
+    folhasCedo2712:null,fotosDeTexto3112:null,personagemRelatoFinal:null,
+    gerarStillOuRetrato2612:async ({seed})=>'https://example.org/foto-'+seed+'.jpg'}
+  const fotos=await compile(fotosDaRota,Object.keys(simulacao))(simulacao)
+  assert.deepEqual(fotos,{flux:3,nano:0})
+  for(const op of [{},{pais:'US',code:'cap'},{filled:false,excesso:-44},{filled:false,excesso:-45}]){
+    const r=await run({fotos,vidu:true,...op})
+    const liberado=op.excesso===-45
+    assert.equal(r.posts,liberado?1:0)
+    if(!liberado)assert.equal(r.result.status,422)
+    assert.deepEqual(r.custos,[{session_id:'film-3012',reserva:op.code||op.filled===false?1:0,
+      metadata:{etapa:'inicio',flux:3,nano:0,fotos_milliusd:45,...(op.filled!==false&&{pais_campanha:op.pais??'BR'})}}])
+  }
+  const linha=s.split('\n').find(t=>t.includes('ctxDespacho().fotosComFicha2712 ='))
+  const ctx={}, deps={ctxDespacho:()=>ctx,comFicha2712:['foto'],personagemRelatoFinal:null,
+    ...load('lib/cinematic/soAFotoQueVai2712.ts'),response:{scene_fal_inputs:['foto']},cedo2712:{},naQueda2712:{}}
+  await compile(linha,Object.keys(deps))(deps)
+  assert.equal(ctx.fotosComFicha2712?.no_motor,1)
+}
+await semElenco(source)
+for(const [de,para] of [
+  ['custoImagens3112 && !pedido.fluxAceito','personagemRelatoFinal && custoImagens3112 && !pedido.fluxAceito'],
+  ['custoImagens3112, inicioComAbertura0201','personagemRelatoFinal ? custoImagens3112 : null, inicioComAbertura0201'],
+  ['comFicha2712.length || personagemRelatoFinal','personagemRelatoFinal'],
+])await assert.rejects(()=>semElenco(change(source,de,para)),assert.AssertionError)
+console.log('OK três FLUX sem elenco, com e sem reserva, e resumo de fotos com ficha')
 async function aberturaNoTeto(s) {
   const run=dispatch(s)
   // Quatro fotos comuns, uma com ficha, um Qwen e um FLUX de abertura.
@@ -207,7 +236,7 @@ async function aberturaNoTeto(s) {
 await aberturaNoTeto(source)
 for(const [de,para] of [
   ['custoImagens3112?.flux ?? 0, custoImagens3112?.nano ?? 0, conta0201','0, 0, conta0201'],
-  ["let fotosRegistradas = typeof inicioComAbertura0201 !== 'undefined' && inicioComAbertura0201",'let fotosRegistradas = false'],
+  ['custoImagens3112, inicioComAbertura0201','custoImagens3112, false'],
 ]) await assert.rejects(()=>aberturaNoTeto(change(source,de,para)),assert.AssertionError)
 for (const [de,para] of [
   ['if (jaReservou) await registrarInicio(false)','if (!jaReservou) await registrarInicio(false)'],

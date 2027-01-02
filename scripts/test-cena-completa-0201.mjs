@@ -15,8 +15,10 @@ const globals = { AbortController, AbortSignal, setTimeout, clearTimeout }
 const deps = createOfflineLoader({globals})
 const mocks = Object.fromEntries([...fonte.matchAll(/from '(\.\/[^']+)'/g)].map(([,id])=>[id,deps('lib/'+id.slice(2))]))
 const abrir = codigo => createOfflineLoader({globals,mocks,source:(f,t)=>f===mod?codigo:t})(mod)
-const atual = abrir(modoCenaCompleta0201('internal')(mod,fonte)), antes = abrir(base), off = abrir(modoPrimeiraPessoa0201('off',modoCenaCompleta0201('off'))(mod,fonte))
-assert.equal(atual.CENA_COMPLETA_0201,'internal')
+const atual = abrir(fonte), antes = abrir(base), off = abrir(modoPrimeiraPessoa0201('off',modoCenaCompleta0201('off'))(mod,fonte))
+const modoAtual = deps(mod).CENA_COMPLETA_0201
+for(const casa of [false,true])for(const ensaio of [false,true])
+  assert.equal(!!deps(mod).objetosEmCena0201(casa,ensaio),modoAtual==='public'||(modoAtual==='internal'&&casa&&ensaio))
 assert.equal(new Set(casos.map(c=>c.id)).size,36)
 
 // Leitura manual por parte. Só o presente visível, sem hábitos, promessas ou som fora de quadro.

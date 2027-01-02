@@ -10,7 +10,7 @@ import { lerMapa0201, fotoMapa0201, conferirMapa0201, FOTO_QWEN_0201 } from '@/l
 import { reservarMapa0201 } from '@/lib/mapaPrivado0201'
 import { fotoQwen0201 } from '@/lib/hollywood/anchors'
 import { observarBase3112 } from '@/lib/cinematic/fotoBaseBasta3112'
-import { registrarFotos3112, valorFotos3112 } from '@/lib/cinematic/custoFotos3112'
+import { registrarFotos3112, registroInicialFotos3112, valorFotos3112 } from '@/lib/cinematic/custoFotos3112'
 import { acertarTeto2912 } from '@/lib/cinematic/motorCaiu2912'
 import { acessoVidu3112, custoVidu3112 } from '@/lib/cinematic/reservaVidu3112'
 import { forcarBloco3112 } from '@/lib/cinematic/forcarBloco3112'
@@ -11986,14 +11986,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
     const reservaDaPorta0212 = async (): Promise<{ allowed: boolean; reason?: string; release?: () => Promise<unknown> }> => (await motorDoFilmeGratis2511(cinematicAdmin).catch(() => null)) === 'reserva' ? { allowed: false, reason: 'chave_reserva' } : { allowed: true, release: async () => true }
     if (kling4TrialCandidate && scenes.length === 3 && scenes.every(s => [6, 7, 8].includes(s.clipSeconds ?? 6)) && (kling4Fala?.cabe || (typeof semVoz0101 !== 'undefined' && semVoz0101))) { // KINEO-K4-NARRACAO-CABE-0111: + fala medida ≤ 15,5 s
       // Ambas as reservas do grátis (inclusive a nova tentativa de 14/12) passam por aqui.
-      let fotosRegistradas = typeof inicioComAbertura0201 !== 'undefined' && inicioComAbertura0201
-      const registrarInicio = async (semReserva: boolean) => {
-        if (fotosRegistradas || typeof registrarFotos3112 !== 'function' || typeof custoImagens3112 === 'undefined' || !custoImagens3112 ||
-            typeof personagemRelatoFinal === 'undefined' || !personagemRelatoFinal) return
-        fotosRegistradas = true
-        await registrarFotos3112({ generationId, userId: user.id, ...(semReserva && { paisCampanha: paisDoRequest(req.headers) }) },
-          'inicio', custoImagens3112.flux, custoImagens3112.nano)
-      }
+      const registrarInicio = registroInicialFotos3112({ generationId, userId: user.id }, custoImagens3112, inicioComAbertura0201, paisDoRequest(req.headers))
       const pararNoTeto = async (grupo: 'outros' | 'geral') => {
         await registrarInicio(true)
         const script = body.prompt?.trim() ?? ''
@@ -12823,7 +12816,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
     // ainda pode devolver 402/409/503 e ainda pode terminar `settled`. O
     // desfecho real e lido pelo finalizador, depois da Response existir.
     { const c = ctxDespacho(); c.claimAction = 'published' }
-    if (typeof comFicha2712 !== 'undefined' && personagemRelatoFinal) ctxDespacho().fotosComFicha2712 = { ...contaDasFotos2712(comFicha2712, response.scene_fal_inputs), ...(cedo2712.pedidas ? { folhas_cedo: cedo2712 } : {}), ...(naQueda2712.r ? { na_queda: naQueda2712.r } : {}) } // SO-A-FOTO-QUE-VAI-2712 — em todas as contas: é o antes e o depois
+    if (typeof comFicha2712 !== 'undefined' && (comFicha2712.length || personagemRelatoFinal)) ctxDespacho().fotosComFicha2712 = { ...contaDasFotos2712(comFicha2712, response.scene_fal_inputs), ...(cedo2712.pedidas ? { folhas_cedo: cedo2712 } : {}), ...(naQueda2712.r ? { na_queda: naQueda2712.r } : {}) } // SO-A-FOTO-QUE-VAI-2712 — em todas as contas: é o antes e o depois
     if (typeof fotosDeTexto3112 !== 'undefined' && fotosDeTexto3112 && !herancaPersonagem0612) {
       const prova = provarAbertura3112(response, sceneStills[0], fotosDeTexto3112)
       if (prova) response.abertura_3112 = prova

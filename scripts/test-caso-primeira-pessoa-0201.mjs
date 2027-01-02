@@ -350,16 +350,21 @@ async function teto(api){
 await limites(h)
 await isolamento(h)
 await teto(h)
-async function abertura(api){
+async function abertura(api,cena,pessoa){
   for(const casa of [false,true]){
     const r=await simular(api,sofa.ideia,{casa,historia_3112:false})
-    assert.ok(r.historia.ok && r.escritor.includes('personal account is a story') && r.escritor.includes('self-contained picture'))
-    assert.equal(api.falaLiteral0201('Word for word: I rode a train.',{...body,como_cliente:casa},casa),'I rode a train.')
+    assert.equal(r.historia.ok,pessoa==='public')
+    assert.equal(r.escritor.includes('personal account is a story'),pessoa==='public')
+    assert.equal(r.escritor.includes('self-contained picture'),cena==='public')
+    assert.equal(api.falaLiteral0201('Word for word: I rode a train.',{...body,como_cliente:casa},casa),pessoa==='public'?'I rode a train.':null)
   }
 }
-await abertura(abrir(publicada))
+const chaves=deps(mod)
+const conjunta=modoPrimeiraPessoa0201('public',modoCenaCompleta0201('public'))(mod,publicada)
+await abertura(abrir(modoCenaCompleta0201(chaves.CENA_COMPLETA_0201)(mod,publicada)),chaves.CENA_COMPLETA_0201,chaves.PRIMEIRA_PESSOA_0201)
+await abertura(abrir(conjunta),'public','public')
 for(const modo of [modoPrimeiraPessoa0201,modoCenaCompleta0201])
-  await assert.rejects(()=>abertura(abrir(modo('internal')(mod,publicada))),assert.AssertionError)
+  await assert.rejects(()=>abertura(abrir(modo('internal')(mod,conjunta)),'public','public'),assert.AssertionError)
 for(const [cena,pessoa] of [['public','internal'],['off','public'],['public','off']]) {
   const api=abrir(modoPrimeiraPessoa0201(pessoa,modoCenaCompleta0201(cena))(mod,fonte))
   for(const casa of [false,true]) {
