@@ -26,7 +26,7 @@ export async function segundoNaVolta(db: SupabaseClient, conta: Conta, headers: 
     if (!await cabemPerdas3112(db, pais, dia, undefined, 2355)) return false
     // Na consulta, descarte contas e dias inelegíveis antes da leitura externa.
     // Na reserva, a prova vem obrigatoriamente antes da RPC que consome a vaga.
-    const comprovada = async () => casa || (await import('./voltaStripe0201')).voltouSemPagar(db, conta.id, headers)
+    const comprovada = async () => casa || (await import('./voltaStripe0201')).voltouSemPagar(db, conta.id)
     if (job !== null && !await comprovada()) return false
     const { data, error } = await db.rpc('second_free_reserve_0201', {
       p_user: conta.id, p_email: conta.email, p_person: pessoa, p_country: pais, p_internal: casa,

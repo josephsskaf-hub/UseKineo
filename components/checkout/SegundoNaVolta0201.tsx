@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { trackClosedEvent } from '@/lib/analytics'
-import { segundoAberto } from '@/lib/segundoNaVolta0201'
+import { aguardarVolta0201 } from '@/lib/growth/voltaPagamento0201'
+import { segundoAberto, SEGUNDO_NA_VOLTA_0201 } from '@/lib/segundoNaVolta0201'
 
 type Props = { surface: 'checkout' | 'cancelled' | 'ready' | 'pricing' }
 const dismissed = new Set<string>()
@@ -51,6 +52,10 @@ function Oferta({ surface }: Props) {
       request = new AbortController()
       const { signal } = request
       try {
+        if (SEGUNDO_NA_VOLTA_0201 === 'public') {
+          await aguardarVolta0201()
+          if (signal.aborted) return
+        }
         const r = await fetch('/api/second-free', { cache: 'no-store', signal })
         const id = r.ok && (await r.json()).actor
         if (signal.aborted) return

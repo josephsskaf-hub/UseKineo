@@ -79,11 +79,9 @@ const proofFile = 'lib/voltaStripe0201.ts'
 const proofSource = read(proofFile)
 async function checkReturn(src, policySource = read(server)) {
   const created = Date.now() - 3600000
-  const event = (name,path,dt) => ({name,path,user_id:user.id,session_id:'browser',created_at:new Date(created+dt).toISOString()})
-  const first = {...event('checkout_started','/api/stripe/checkout',0),metadata:{stripe_session_id:'cs_test_checkout'}}
-  const cancel = event('checkout_cancelled','/checkout/cancelled',30000)
-  const away = event('visit_tab_hidden','/pricing',1000)
-  const back = event('visit_page_seen','/studio/film-ready',30000)
+  const event = (name,path,dt) => ({name,path,user_id:user.id,session_id:'browser1',created_at:new Date(created+dt).toISOString()})
+  const id='cs_test_checkout', origin='https://kineo.test', from=origin+'/generate', click=crypto.randomUUID()
+  const first = {...event('checkout_started','/api/stripe/checkout',0),metadata:{stripe_session_id:id}}
   let reads=0, reservations=0, events=[], session
   const db = {
     from(table) {
@@ -92,91 +90,124 @@ async function checkReturn(src, policySource = read(server)) {
         select(){return this},
         eq(k,v){rows=rows.filter(x=>x[k]===v);return this},
         gt(k,v){rows=rows.filter(x=>x[k]>v);return this},
-        in(k,values){rows=rows.filter(x=>values.includes(x[k]));return this},
         order(k,{ascending}){rows.sort((a,b)=>a[k].localeCompare(b[k])*(ascending?1:-1));return this},
         limit(n){rows=rows.slice(0,n);return this},
         maybeSingle(){return {data:rows[0]}},
-        then(resolve){resolve({data:rows})},
+        insert(row){
+          if(events.some(x=>x.id===row.id)) return {error:{code:'23505'}}
+          events.push({...row,created_at:new Date().toISOString()})
+          return {error:null}
+        },
       }
     },
     rpc:async(name,params)=>{if(params.p_job) reservations++;return {data:true}},
   }
-  const stripe = { checkout:{ sessions:{retrieve:async(id,params,config)=>{
+  const stripe = {checkout:{sessions:{retrieve:async(sid,params,config)=>{
     reads++
-    assert.equal(id,first.metadata.stripe_session_id)
+    assert.equal(sid,id)
     assert.equal(config.maxNetworkRetries,0)
-    assert.ok(config.timeout>0 && config.timeout<=2000)
+    assert.equal(config.timeout,1800)
     if(session.offline) throw Error('stripe offline')
     if(session.stalled) return new Promise(()=>{})
     return session
   }}}}
-  const proof = load(proofFile,{'@/lib/stripe':{stripe}},src)
+  const proof = load(proofFile,{'@/lib/stripe':{stripe},'node:crypto':require('node:crypto')},
+    "const process = {env:{SUPABASE_SERVICE_ROLE_KEY:'local-fixture'}}\n"+src)
+  const cancel=proof.cancelamento0201(origin+'/checkout/cancelled?tier=basic',user.id,'unique-key')
+  const token=new URL(cancel).searchParams.get('volta0201')
+  assert.ok(token)
+  assert.equal(proof.cancelamento0201(origin+'/checkout/cancelled?tier=basic',user.id,'unique-key'),cancel)
+  const signed=proof.assinaturas0201(user.id,'browser1',id,cancel,from,click)
+  Object.assign(first.metadata,signed)
   const helper = load(server,{...mocks,'./voltaStripe0201':proof},policySource)
-  const get = load('app/api/second-free/route.ts',{
-    'next/server':{NextResponse:{json:body=>body}},
+  const {GET,POST} = load('app/api/second-free/route.ts',{
+    'next/server':{NextResponse:{json:(body,init)=>({status:init.status??200,body})}},
     '@/lib/supabase/server':{createClient:()=>({auth:{getUser:async()=>({data:{user}})}})},
     '@/lib/safety/accountSuspension':{accountSuspended:()=>false},
     '@/lib/filmComplete/server':{filmCompleteAdmin:()=>db},
-    '@/lib/segundoNaVolta0201':flag,'@/lib/segundoNaVolta0201Server':helper,
-  }).GET
+    '@/lib/segundoNaVolta0201':{...flag,SEGUNDO_NA_VOLTA_0201:'public'},'@/lib/segundoNaVolta0201Server':helper,
+    '@/lib/voltaStripe0201':proof,
+  })
+  const request=(referer=cancel,key=token,sid=id,tab='browser1')=>POST({
+    headers:new Headers({origin,referer,'x-kineo-volta':key}),nextUrl:new URL(origin),
+    cookies:{get:k=>({value:k==='kineo_checkout_session'?sid:tab})},
+  }).then(r=>r.status)
   async function attempt(rows,changes,eligible,count) {
     events=[first,...rows]
-    session={id:'cs_test_checkout',metadata:{supabase_user_id:user.id},created:Math.floor(created/1000),
+    session={id,metadata:{supabase_user_id:user.id},created:Math.floor(created/1000),
       status:'open',payment_status:'unpaid',...changes}
     reads=reservations=0
-    const request=headers('US')
-    assert.deepEqual(await get({headers:request}),eligible?{actor:user.id}:{})
+    assert.deepEqual((await GET({headers:headers('US')})).body,eligible?{actor:user.id}:{})
     assert.equal(reads,count)
     const post=headers('US')
     assert.equal(await helper.segundoNaVolta(db,user,post),eligible)
     assert.equal(await helper.segundoNaVolta(db,user,post,'second0201-job'),eligible)
-    assert.equal(reads,count*2,'single retrieve per request')
+    assert.equal(reads,count*3,'reservation must read Stripe again')
     assert.equal(reservations,Number(eligible))
   }
   await attempt([],{},false,0)
-  await attempt([back],{},false,0)
-  await attempt([away],{},false,0)
-  await attempt([event('checkout_cancelled',cancel.path,-1)],{},false,0)
-  await attempt([{...cancel,session_id:'other'}],{},false,0)
-  await attempt([{...cancel,user_id:'other'}],{},false,0)
-  await attempt([away,{...back,path:'/account'}],{},false,0)
-  await attempt([away,event('visit_page_seen','/account',20000),back],{},false,0)
-  await attempt([cancel],{payment_status:'paid'},false,1)
-  await attempt([cancel],{status:'complete'},false,1)
-  await attempt([cancel],{created:Math.floor(Date.now()/1000)-10},false,1)
-  await attempt([cancel],{metadata:{supabase_user_id:'other'}},false,1)
-  await attempt([cancel],{offline:true},false,1)
-  await attempt([cancel],{},true,1)
-  session.payment_status='paid'
-  assert.equal(await helper.segundoNaVolta(db,user,headers('US'),'direct'),false,'paid after display')
-  for (const path of ['/pricing','/studio','/studio/create','/studio/film-ready','/create/film','/generate']) {
-    assert.equal(load('lib/visitPage.ts').visitPage(path),path)
-    await attempt([away,{...back,path}],{status:'expired'},true,1)
+  await attempt([event('visit_tab_hidden','/generate',1000),event('visit_page_seen','/generate',30000)],{},false,0)
+  await attempt([event('checkout_cancelled','/checkout/cancelled',30000)],{},false,0)
+  assert.equal(await request(cancel,token,'cs_somebody_else'),403)
+  assert.equal(await request(cancel,token,id,'other-tab'),403)
+  assert.equal(await request(from,crypto.randomUUID()),403)
+  assert.equal(await request(origin+'/pricing',click),403)
+  assert.equal(await request(cancel.replace(token,'f'.repeat(64)),'f'.repeat(64)),403)
+  for (const [owner,sid] of [['B',id],[user.id,'cs_other']]) {
+    Object.assign(first.metadata,proof.assinaturas0201(owner,'browser1',sid,cancel,from,click))
+    assert.equal(await request(),403)
   }
+  Object.assign(first.metadata,signed)
+  assert.deepEqual((await Promise.all([request(),request()])).sort(),[200,403])
+  assert.equal(await request(from,click),403,'back cannot reuse a cancelled session')
+  const receipt=events.at(-1)
+  assert.equal(receipt.metadata.via,'cancel')
+  await attempt([{...receipt,created_at:first.created_at}],{},false,0)
+  await attempt([{...receipt,user_id:'B'}],{},false,0)
+  await attempt([receipt],{payment_status:'paid'},false,1)
+  await attempt([receipt],{status:'complete'},false,1)
+  await attempt([receipt],{created:Math.floor(Date.now()/1000)-10},false,1)
+  await attempt([receipt],{metadata:{supabase_user_id:'other'}},false,1)
+  await attempt([receipt],{offline:true},false,1)
+  await attempt([receipt],{},true,1)
+  for(const change of [{payment_status:'paid'},{offline:true}]){
+    session.payment_status='unpaid'
+    const sameRequest=headers('US')
+    assert.equal(await helper.segundoNaVolta(db,user,sameRequest),true)
+    Object.assign(session,change)
+    assert.equal(await helper.segundoNaVolta(db,user,sameRequest,'second0201-job'),false)
+    assert.equal(reservations,1,'no extra reservation after payment or outage')
+  }
+  events=[first]
+  assert.equal(await request(from,click),200)
+  await attempt([events.at(-1)],{status:'expired'},true,1)
   if(src===proofSource && policySource===read(server)) {
     session.stalled=true
     const start=Date.now()
-    assert.deepEqual(await get({headers:headers('US')}),{})
+    assert.equal(await helper.segundoNaVolta(db,user,headers('US'),'second0201-job'),false)
     assert.ok(Date.now()-start<3500)
+    assert.equal(reservations,1)
   }
 }
 await checkReturn(proofSource)
 for(const [from,to] of [
-  ['if (!await houveVolta()) {','if (false) {'],
-  ['quando > saida','true'],
-  ['        saida = Infinity',''],
+  ['if (error || !data) return false','if (error) return false'],
+  ["'cancelamento', user, aba, id, destino.pathname, token","'cancelamento', user, aba, id, destino.pathname, 'wrong'"],
+  ["req.cookies.get('kineo_checkout_session')?.value !== sessao.id","false"],
+  ["req.cookies.get('kineo_event_session_id')?.value !== sessao.inicio.session_id","false"],
+  ['!timingSafeEqual(Buffer.from(assinatura), Buffer.from(esperada))','false'],
+  ['return error ? null : Math.max','return false ? null : Math.max'],
   [".gt('created_at', inicio.created_at)",''],
   ["session.payment_status === 'unpaid'",'true'],
   ["session.status === 'open'","session.status !== 'expired'"],
   ["session.status === 'expired'",'false'],
   ['session.created * 1000 <= Date.now() - 20_000','true'],
-  ['.catch(() => false)','.catch(() => true)'],
-  ['if (anterior?.user === user)','if (false)'],
   ["session.metadata?.supabase_user_id === user",'true'],
 ]) await kill(checkReturn,proofSource,from,to)
 await kill(s=>checkReturn(proofSource,s),read(server),'!await comprovada()', 'false')
 await kill(s=>checkReturn(proofSource,s),read(server),'job !== null || await comprovada()', 'true')
-console.log('OK ida e volta, pagamento, tempo limite e falha fechada da Stripe')
+assert.match(read('app/api/events/route.ts'),/SERVER_ONLY_EVENTS = new Set\(\[[^\]]*'second_free_returned_0201'/)
+console.log('OK retorno firmado uma vez, troca de aba, recusa de reuso e nova consulta na reserva')
 
 const qualityUi = 'lib/cinematic/qualityFailureUi.ts'
 const panelFile = 'components/VideoQualityFailurePanel.tsx'
@@ -605,6 +636,59 @@ if(!chromium) console.warn('Edge não executado, configure PLAYWRIGHT_CORE para 
 else {
  const browser = await chromium.launch({channel:'msedge',headless:true,args:['--disable-background-networking','--renderer-process-limit=1']})
  try {
+  // Navegação real sem provedor. O formulário real leva a uma página de pagamento simulada.
+  const nav=await browser.newPage()
+  nav.on('pageerror', e=>console.error(e.message))
+  nav.setDefaultTimeout(5500)
+  const returns=[]
+  let departure
+  await nav.route('**/*',async route=>{
+    const request=route.request(), u=new URL(request.url())
+    if(u.pathname==='/api/second-free'){
+      returns.push({token:request.headers()['x-kineo-volta'],ref:request.headers().referer})
+      return route.fulfill({json:{waitMs:0}})
+    }
+    if(u.pathname==='/api/stripe/checkout'){
+      if(request.method()==='HEAD') return route.fulfill({status:204})
+      departure=u.searchParams.get('saida0201')
+      return route.fulfill({contentType:'text/html',body:'<script>location.replace("https://stripe.test/pay")</script>'})
+    }
+    return route.fulfill({contentType:'text/html',body:'<button id="buy">Plan</button>'})
+  })
+  const client='lib/growth/voltaPagamento0201.ts'
+  await nav.addInitScript(({js,submit})=>{
+    if(location.hostname!=='kineo.test') return
+    const mod={}, api={}
+    new Function('exports','require',js)(mod,()=>({SEGUNDO_NA_VOLTA_0201:'public'}))
+    new Function('exports','require',submit)(api,n=>n==='./voltaPagamento0201'?mod:{CHECKOUT_POST_IGUAL_1012:true})
+    mod.observarVolta0201()
+    document.addEventListener('click',()=>api.submitCheckout1012('/api/stripe/checkout?tier=basic'))
+  },{js:compile(read(client)),submit:compile(read('lib/growth/checkoutSubmit1012.ts'))})
+  await nav.goto('https://kineo.test/generate')
+  await nav.evaluate(()=>{
+    document.dispatchEvent(new Event('visibilitychange'))
+    window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}))
+  })
+  await nav.reload()
+  await nav.goto('https://kineo.test/pricing')
+  assert.equal(returns.length,0)
+  await nav.goto('https://kineo.test/generate')
+  await nav.click('#buy')
+  await nav.waitForURL('https://stripe.test/pay')
+  assert.ok(departure)
+  await nav.goBack()
+  await nav.waitForFunction(()=>!history.state?.saida0201)
+  await nav.waitForTimeout(150)
+  assert.deepEqual(returns,[{token:departure,ref:'https://kineo.test/generate'}])
+  await nav.reload()
+  assert.equal(returns.length,1)
+  await nav.goto('https://kineo.test/checkout/cancelled?volta0201='+'a'.repeat(64))
+  await nav.waitForFunction(()=>location.search==='')
+  assert.equal(returns[1].token,'a'.repeat(64))
+  await nav.reload()
+  assert.equal(returns.length,2)
+  await nav.close()
+  console.log('OK Edge saída do plano, Voltar, cancelamento, reload e troca de aba')
   const p = await browser.newPage({colorScheme:'dark'})
   p.on('pageerror', e=>console.error(e.message,e.stack?.slice(0,300)))
   p.setDefaultTimeout(3500)
