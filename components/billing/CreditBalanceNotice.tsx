@@ -132,7 +132,8 @@ export default function CreditBalanceNotice() {
   return (
     <>
       <aside ref={card} data-kineo="credit-balance-notice" className="credit-balance-notice" aria-labelledby="credit-notice-title"
-        style={{ ...(coordenada ? { position: 'static', margin: '8px auto', maxWidth: 'calc(100% - 24px)' } : {}), bottom: bottom ?? 16, visibility: bottom === null || open ? 'hidden' : 'visible' }}>
+        data-maestro-strip={coordenada ? 'credit' : undefined}
+        style={{ position: coordenada ? 'static' : undefined, bottom: bottom ?? 16, visibility: bottom === null || open ? 'hidden' : 'visible' }}>
         <span className="credit-balance-icon" aria-hidden="true"><KineoBolt style={{ color: 'currentColor' }} /></span>
         <div>
           <strong id="credit-notice-title">{title}</strong>

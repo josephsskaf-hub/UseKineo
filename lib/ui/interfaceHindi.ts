@@ -2,6 +2,7 @@
  * Unknown copy explicitly falls back to English; country never selects this locale.
  */
 export const INTERFACE_HI: Record<string, string> = {
+  'Your {plan} plan is saved': 'आपका {plan} प्लान सहेजा गया है',
   'Episode {n} is ready': 'एपिसोड {n} तैयार है',
   'Read or change the text': 'टेक्स्ट पढ़ें या बदलें',
   'In the box above': 'ऊपर वाले बॉक्स में',

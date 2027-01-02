@@ -1,6 +1,6 @@
 'use client'
 
-import { useMensagem } from '@/components/Maestro2912'
+import { useMensagem, useTelaCoordenada } from '@/components/Maestro2912'
 // KINEO-ATAQUE-CHECKOUT-3011 — a pergunta de 1 clique "O que faltou?" a quem volta da Stripe sem pagar.
 //   · origem 'volta': na tela de cancelamento (cancel_url), com o plano e o ciclo da própria URL.
 //   · origem 'retorno': em qualquer tela comercial (telaDeRetorno) quando GET /api/stripe/checkout/resume diz que há checkout
@@ -63,6 +63,7 @@ export default function PerguntaSaidaCheckout({ origem, tier = null, billing = n
   origem: 'volta' | 'retorno'; tier?: string | null; billing?: string | null; onMotivo?: (motivo: MotivoDeSaida) => void
 }) {
   const pathname = usePathname()
+  const coordenada = useTelaCoordenada() && origem === 'retorno'
   const lingua = linguaDaSaida(useInterfaceLanguage())
   const [sessao, setSessao] = useState<Sessao | null>(null)
   const [motivo, setMotivo] = useState<MotivoDeSaida | null>(null)
@@ -228,7 +229,8 @@ export default function PerguntaSaidaCheckout({ origem, tier = null, billing = n
 
   return (
     <section role="region" aria-label={c.titulo} lang={lingua} data-checkout-exit-question={origem}
-      style={{ ...caixa, background: 'var(--card, #fff)', color: 'var(--text, #111)', border: '1px solid var(--border, #d9dde5)', borderRadius: 14, padding: origem === 'retorno' ? '10px 12px' : '14px 16px', textAlign: 'left' }}>
+      data-maestro-strip={coordenada ? 'question' : undefined}
+      style={coordenada ? undefined : { ...caixa, background: 'var(--card, #fff)', color: 'var(--text, #111)', border: '1px solid var(--border, #d9dde5)', borderRadius: 14, padding: origem === 'retorno' ? '10px 12px' : '14px 16px', textAlign: 'left' }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
         <strong style={{ fontSize: 15 }}>{enviado ? c.obrigado : c.titulo}</strong>
         <button type="button" onClick={fecha} aria-label={c.fechar} data-checkout-exit-close=""
