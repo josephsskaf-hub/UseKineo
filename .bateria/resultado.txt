@@ -1,0 +1,75 @@
+execucao 53251817052 · tipos success · montagem success
+
+## RESUMO
+total 123 · verdes 66 · novos 0 · vermelhos nos dois 57 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-precos-limpeza-1510.mjs
+test-trafego-index-2310.mjs
+test-visibilidade-chatgpt-2026-10-06.mjs
+test-afiliados-40-2026-10-06.mjs
+test-exit-intent-diz-a-verdade-2026-09-27.mjs
+test-motores-16-linguas-2026-09-21.mjs
+test-paid-seedance-bridge-2026-09-28.mjs
+test-quadro-real-2026-09-02.mjs
+test-geo-rodada3-2026-10-08.mjs
+test-indice-video-ia-2026-10-06.mjs
+test-answer-engine-hook-workbench.mjs
+test-editorial-selo-15s-0312.mjs
+test-pacote2-precos-2026-10-05.mjs
+test-paginas-ugc-2010.mjs
+test-e4-saida-b-cota-seedance-2026-09-29.mjs
+test-aeo-trial-access.mjs
+test-avatar-fora-2026-09-28.mjs
+test-copy-filme-gratis-15s-2026-09-29.mjs
+test-llms-commercial-truth.mjs
+test-motores-geo-2026-10-06.mjs
+test-paginas-citadas-ponte-2026-09-23.mjs
+test-pricing-confianca-3011.mts
+test-trafego-pages-2310.mjs
+test-bebe-que-fala-2010.mjs
+test-b2b-bulk-page.mjs
+test-credito-vitrine-2612.mjs
+test-hero-conversao-6-paginas-0712.mjs
+test-llms-engine-availability.mjs
+test-motores-pausados-2026-09-15.mjs
+test-paginas-citaveis-1011.mjs
+test-s25-abre-2026-10-06.mjs
+test-trending-1310.mjs
+test-h3max-motor-2026-10-13.mjs
+test-demo-sob-medida-1510.mjs
+test-llms-filme-gratis-kling4-2910.mjs
+test-motores-saem-0511.mjs
+test-paginas-ia-claras-2110.mjs
+test-selo-editorial-residuos-0312.mjs
+test-tres-jogadas-servidor-2026-09-23.mjs
+test-vs-rivais-0311.mjs
+test-geo-rodada2-2026-10-08.mjs
+test-aeo-business-offer.mjs
+test-kids-sem-oferta-0411.mjs
+test-llms-paginas-citadas.mjs
+test-oferta-3h-0411.mjs
+test-paginas-lote1-1210.mjs
+test-projeto-1-google-2026-09-17.mjs
+test-trust-center.mjs
+test-watch-home-1311.mjs
+test-aeo-engine-destinations.mjs
+test-bing-seo-1510.mjs
+test-citacoes-compradores-2111.mjs
+test-marca-kineo-2026-10-06.mjs
+test-omni-fora-da-oferta-1210.mjs
+test-paginas-que-vendem-1210.mjs
+test-veo-card-honesto-2026-09-29.mjs
+test-caixa-nova-1511.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
