@@ -94,7 +94,7 @@ function carrega(arquivo: string, m: ReturnType<typeof motor>, c: Cenario, event
   const Convite = (p: { superficie: string; aoDecidir?: (ok: boolean) => void }) => { p.aoDecidir?.(c.conviteOk !== false); return realReact.createElement('aside', { 'data-convite-stub': p.superficie }) }
   const stubs = {
     react: m.React,
-    '@/components/Maestro2912': { useMensagem: (_type: string, active: boolean) => active },
+    '@/components/Maestro2912': { useMensagem: (_type: string, active: boolean) => active, useTelaCoordenada: () => false },
     '@/lib/supabase/client': { createClient: () => ({ auth: { getSession: async () => ({
       data: { session: c.cookie ? { user: { id: 'conta-ficticia' } } : null }, error: null,
     }) } }) },
