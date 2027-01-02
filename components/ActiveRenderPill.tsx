@@ -39,8 +39,6 @@ import WaitingFilm from '@/components/video/WaitingFilm3112'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
 import { trackEvent } from '@/lib/analytics'
-import { buildStudioSeriesReviewHref } from '@/lib/navigation/studioSeriesReview'
-import { useSeriesDoorSeen } from '@/lib/seriesDoorImpressions'
 // KINEO-SPRINT-V1V4-2026-08-31 (#15) — a fila da espera (#14) so existia numa
 // tela. O proprio "Watch" desta pilula manda a pessoa para /history, onde a
 // ideia guardada NAO aparece: a promessa "it'll be waiting" morria no primeiro
@@ -61,14 +59,12 @@ import {
 // na tela, que e literalmente o loop de 16 cliques que o #9 mediu, mudado de
 // lugar. `mesmaTela` e a trava.
 import { alvoDaPilula, FRASE_RENDER_NO_MOTOR, mesmaTela } from '@/lib/renderPillTarget'
-import { FIRST_FILM_READY_VIEWED, firstFilmReadyKey, readyFilmId } from '@/lib/growth/firstFilmReadyGate1012'
-
+import { readyFilmId } from '@/lib/growth/firstFilmReadyGate1012'
+import { filmesDoAviso } from '@/lib/create/avisoUnico0201'
 import { announceLibraryReady } from '@/lib/library/libraryReady1312'
 import { listenForFilmReady } from '@/lib/filmReadySignal1312'
 import { useAccountActor } from '@/components/AccountActorContext'
 import { parseVideoQualityFailure, type VideoQualityFailure } from '@/lib/cinematic/qualityFailureUi'
-import { jaViu2812 } from '@/lib/create/filmeEmAndamento2812' // FILME-EM-ANDAMENTO-2812
-
 const POLL_MS = 15000
 const MIN_PROBE_GAP_MS = 10000
 // Remembers the LAST video the user waved away, so a dismissed "ready" pill
@@ -77,7 +73,7 @@ const DISMISS_KEY = 'kineo_render_pill_dismissed'
 
 type Probe =
   | { state: 'rendering'; renderId: string | null; resumable: boolean; startedAtMs: number; segundos?: number; motor?: string }
-  | { state: 'completed'; videoId: string | null; title: string | null; seriesSeed: string | null } & { url?: string; capa?: string; esperando?: { actor: string; pronto: number } }
+  | { state: 'completed'; videoId: string | null; title: string | null; seriesSeed: string | null } & { url?: string; capa?: string; esperando?: { actor: string; pronto: number; filmes: ReturnType<typeof filmesDoAviso> } }
   // KINEO-RENDER-MORTO-2026-09-01: estado terminal e honesto — o render morreu antes de virar video.
   | { state: 'failed'; message: string; startedAtMs: number } & { failure: VideoQualityFailure | null }
   | null
@@ -103,9 +99,6 @@ export type FilmeNaCriacao = { filme: Extract<Probe, { state: 'rendering' | 'com
 
 /** `naCriacao`: em /create/film e /create/cartoon a mesma sonda desenha uma linha dentro da tela, no lugar da pílula flutuante. null = nada a dizer. */
 export default function ActiveRenderPill({ naCriacao }: { naCriacao?: (f: FilmeNaCriacao | null, failure?: VideoQualityFailure | null) => ReactNode }) {
-  // sprint-retencao #15 — a pilula somou 7 cliques de `render_pill` em 30d e
-  // zero impressao. So telemetria: a pilula continua identica.
-  const { registrarPorta } = useSeriesDoorSeen()
   const pathname = usePathname()
   const router = useRouter()
   const actor = useAccountActor(), naTelaDeCriar = naCriacao !== undefined // FILME-EM-ANDAMENTO-2812
@@ -124,28 +117,9 @@ export default function ActiveRenderPill({ naCriacao }: { naCriacao?: (f: FilmeN
 
   const coordenada = useTelaCoordenada()
   const [consultou, concluir] = useState(false)
-  const [visto, anotar] = useState<string | null>(null)
-  useEffect(() => {
-    anotar(null)
-    if (!actor || !coordenada) return
-    const chave = firstFilmReadyKey(actor)
-    const ler = (e: Event) => {
-      const d = (e as CustomEvent).detail
-      if (d?.actor === actor) anotar(d.film)
-      else if ((e as StorageEvent).key === chave) anotar((e as StorageEvent).newValue)
-    }
-    window.addEventListener(FIRST_FILM_READY_VIEWED, ler)
-    window.addEventListener('storage', ler)
-    return () => {
-      window.removeEventListener(FIRST_FILM_READY_VIEWED, ler)
-      window.removeEventListener('storage', ler)
-    }
-  }, [actor, coordenada])
   const [probe, setProbe] = useState<Probe>(null)
-  const acompanhando = useRef(false)
   // FILME-PRONTO-NA-FRENTE-3112 — a janela do filme está aberta: nenhuma releitura troca nem tira o cartão até a pessoa fechar.
   const assistindo = useRef(false)
-  const [aberta, abrir] = useState(false)
   const finishedId = probe?.state === 'completed' ? readyFilmId(probe.videoId) : null
   useEffect(() => {
     if (pathname === '/library' && finishedId) return announceLibraryReady(finishedId)
@@ -241,7 +215,7 @@ export default function ActiveRenderPill({ naCriacao }: { naCriacao?: (f: FilmeN
         } else if (data && data.state === 'completed' && (!entrega || (data.nao_visto === true && data.owner_id === entrega))) {
           next = {
             state: 'completed',
-            ...(entrega ? { esperando: { actor: entrega, pronto: Date.parse(String(data.completed_at)) } } : {}),
+            ...(entrega ? { esperando: { actor: entrega, pronto: Date.parse(String(data.completed_at)), filmes: filmesDoAviso(data) } } : {}),
             videoId: typeof data.video_id === 'string' && data.video_id ? data.video_id : null,
             title: typeof data.title === 'string' && data.title.trim() ? data.title.trim() : null,
             seriesSeed:
@@ -257,7 +231,6 @@ export default function ActiveRenderPill({ naCriacao }: { naCriacao?: (f: FilmeN
         // PAREDE-NASCENDO-2512 — o pedido entrou e o servidor ainda prepara o filme: para quem olha, ele já está sendo feito. Sem id: leva à Library, como todo filme no motor.
         const comecouEmMs = data && data.state !== 'rendering' && data.state !== 'failed' && typeof data.starting_at === 'string' ? Date.parse(data.starting_at) : NaN
         if (Number.isFinite(comecouEmMs) && !(data?.state === 'completed' && Date.parse(String(data.completed_at)) > comecouEmMs)) next = { state: 'rendering', renderId: null, resumable: false, startedAtMs: comecouEmMs }
-        if (next?.state !== 'completed') acompanhando.current = next?.state === 'rendering'
         setProbe(next)
         setTick(Date.now())
       } catch {
@@ -324,22 +297,13 @@ export default function ActiveRenderPill({ naCriacao }: { naCriacao?: (f: FilmeN
       pathname,
     )
   const espera = probe?.state === 'completed' ? probe.esperando : undefined
-  const cartao = !!espera && espera.actor === entrega && actor === entrega && !!finishedId &&
-    !!probe && probe.state === 'completed' && !!probe.url && Number.isFinite(espera.pronto) &&
-    (aberta || (visto !== finishedId && !jaViu2812(actor, finishedId)))
-  const oculto = home || !!espera || (!!entrega && probe?.state === 'completed') ||
-    // O retorno consulta também reproduções e downloads em outro aparelho.
-    // Na Library o aviso de pronto é dele. A sonda continua atualizando a coleção.
-    (coordenada && probe?.state === 'completed' && ((pathname === '/library' && !acompanhando.current) || pathname === '/studio/film-ready' ||
-      !!finishedId && visto === finishedId || jaViu2812(actor, probe.videoId))) ||
+  const oculto = home || probe?.state === 'completed' ||
     suppressed ||
     !probe ||
     renderNaPropriaTela ||
     (probe.state !== 'rendering' && dismissedId != null && dismissedId === identity) ||
-    // FILME-EM-ANDAMENTO-2812 — a linha só fala do filme que anda e do que ficou pronto sem a pessoa ver.
-    (naTelaDeCriar && (probe.state === 'failed' || (probe.state === 'completed' && (!probe.url || jaViu2812(actor, probe.videoId)))))
+    (naTelaDeCriar && probe.state === 'failed')
 
-  const entregar = useMensagem('entrega', cartao)
   const mostrar = useMensagem(probe?.state === 'failed' && probe.failure ? 'dinheiro' : probe?.state === 'rendering' ? 'render' : 'pilula',
     !suppressed && !consultou ? 'aguarde' : !oculto)
   const hidden = !mostrar
@@ -403,10 +367,10 @@ export default function ActiveRenderPill({ naCriacao }: { naCriacao?: (f: FilmeN
     setFila(null)
   }
 
-  if ((entregar || aberta) && espera && finishedId && probe?.state === 'completed' && probe.url) {
-    return <WaitingFilm key={espera.actor + finishedId} actor={espera.actor} id={finishedId}
-      src={probe.url} title={probe.title} poster={probe.capa} readyAt={espera.pronto} onde={pathname}
-      onOpen={sim => { assistindo.current = sim; abrir(sim) }} onSeen={() => anotar(finishedId)} />
+  if (!suppressed && espera && espera.actor === entrega && actor === entrega && finishedId &&
+    probe?.state === 'completed' && probe.url && Number.isFinite(espera.pronto)) {
+    return <WaitingFilm key={espera.actor + finishedId} actor={espera.actor} films={espera.filmes}
+      onde={pathname} onOpen={sim => { assistindo.current = sim }} />
   }
   if (hidden || !probe) {
     if (naCriacao) return <>{naCriacao(null, probe?.state === 'failed' ? probe.failure : null)}</>
@@ -436,7 +400,7 @@ export default function ActiveRenderPill({ naCriacao }: { naCriacao?: (f: FilmeN
   // vozes dizendo a mesma coisa na mesma tela, uma delas com um botao que
   // nao faz nada, e pior do que uma.
   const cliqueMudaDeTela = !mesmaTela(alvo.href, pathname)
-  if (naCriacao && probe.state !== 'failed') return <>{naCriacao({ filme: probe, agora: tick, tocar: handleAction, visto: naoRepete, episodio: !coordenada && probe.state === 'completed' && probe.title ? () => handleNextEpisode(probe.title!, 'returning_ready_banner') : undefined })}</>
+  if (naCriacao && probe.state === 'rendering') return <>{naCriacao({ filme: probe, agora: tick, tocar: handleAction, visto: naoRepete })}</>
   if (isRendering && !cliqueMudaDeTela) return null
 
   function handleAction() {
@@ -485,110 +449,7 @@ export default function ActiveRenderPill({ naCriacao }: { naCriacao?: (f: FilmeN
     setDismissedId(probeIdentity(probe))
   }
 
-  // KINEO-SPRINT-V1V4-2026-08-31 (#3) — a terceira saida. "Watch" leva ao que
-  // ja acabou; esta leva ao proximo, com o tema ja escrito. Mesmo helper do
-  // /history, do /studio e da Library: uma unica definicao de "episodio 2".
-  function handleNextEpisode(seed: string, source: 'render_pill' | 'returning_ready_banner' = 'render_pill') {
-    void trackEvent('series_continue_clicked', {
-      source,
-      seed_length: seed.length,
-      video_id: probe && probe.state === 'completed' ? probe.videoId : null,
-      path: pathname ?? null,
-    })
-    // Some junto com o "Watch": quem escolheu o proximo episodio nao precisa
-    // do aviso do anterior perseguindo ele pela proxima tela.
-    try {
-      localStorage.setItem(DISMISS_KEY, probeIdentity(probe))
-    } catch {
-      /* private mode */
-    }
-    setDismissedId(probeIdentity(probe))
-    router.push(buildStudioSeriesReviewHref(seed, source))
-  }
-
-  const filaVisivel = !coordenada && probe?.state !== 'rendering' && filaPillVisible
-  const nextSeed = !coordenada && probe.state === 'completed' ? probe.seriesSeed : null
-
-  // Vertical quando ha duas acoes: a pilula horizontal nao cabe em telefone
-  // com "Watch" + "Next episode" lado a lado sem truncar os dois.
-  // #15 — o cartao vertical passa a valer tambem quando NAO ha semente de serie
-  // mas HA ideia guardada: a fila e um motivo de cartao por si so.
-  if (probe.state === 'completed' && (nextSeed || (filaVisivel && fila))) {
-    return (
-      <div role="status" aria-live="polite" className="kineo-render-notice render-film render-card">
-        <div className="flex items-center gap-2">
-          <FilmStatus />
-          <div className="min-w-0 flex-1">
-            <div className="render-heading">
-              Your film is ready
-            </div>
-            <div
-              className="render-detail truncate"
-              title={filaVisivel && fila ? fila.seed : (nextSeed ?? undefined)}
-            >
-              {filaVisivel && fila ? `Next: ${fila.seed}` : nextSeed}
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={handleDismiss}
-            aria-label="Dismiss video ready notification"
-            className="render-close"
-          >
-            ×
-          </button>
-        </div>
-
-        <div className="render-actions">
-          <button
-            type="button"
-            onClick={handleAction}
-            className="render-option"
-          >
-            Watch
-          </button>
-          {/* #15 — quando ha ideia guardada ela e a acao PRIMARIA, na mesma
-              ordem da tela de video pronto: a ideia que ELA escreveu ganha do
-              "mesmo tema, novo gancho" que o produto sugeriu. */}
-          {nextSeed && !(filaVisivel && fila) ? (
-            <button
-              type="button"
-              ref={registrarPorta({
-                source: 'render_pill',
-                video_id: probe && probe.state === 'completed' ? probe.videoId : null,
-              })}
-              onClick={() => handleNextEpisode(nextSeed)}
-              className="render-primary flex-1"
-            >
-              Next episode →
-            </button>
-          ) : null}
-          {nextSeed && filaVisivel && fila ? (
-            <button
-              type="button"
-              ref={registrarPorta({
-                source: 'render_pill',
-                video_id: probe && probe.state === 'completed' ? probe.videoId : null,
-              })}
-              onClick={() => handleNextEpisode(nextSeed)}
-              className="render-option"
-            >
-              Series
-            </button>
-          ) : null}
-          {filaVisivel && fila ? (
-            <button
-              type="button"
-              onClick={() => handleFilaGo(fila)}
-              className="render-primary flex-1"
-            >
-              Make it now →
-            </button>
-          ) : null}
-        </div>
-      </div>
-    )
-  }
+  if (probe.state === 'completed') return null
 
   return (
     <div role="status" aria-live="polite" className="kineo-render-notice render-film" style={coordenada ? { position: 'static', margin: '8px auto' } : undefined}>
@@ -608,9 +469,7 @@ export default function ActiveRenderPill({ naCriacao }: { naCriacao?: (f: FilmeN
         <span className="render-heading">
           {probe.state === 'rendering'
             ? `Rendering… ${formatElapsedShort(tick - probe.startedAtMs)}`
-            : probe.state === 'failed'
-              ? "Render didn't finish"
-              : 'Your film is ready'}
+            : "Render didn't finish"}
         </span>
         <span className="render-primary">{alvo.badge}</span>
       </button>

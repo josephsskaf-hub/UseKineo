@@ -1,11 +1,15 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal, flushSync } from 'react-dom'
 import { useFluxoCopy } from '@/components/fluxoA/useFluxoCopy'
 import { trackClosedEvent } from '@/lib/analytics'
 import { parseConsentCookie } from '@/lib/consent'
-import { rememberReadyView } from '@/lib/growth/firstFilmReadyGate1012'
+import { useSearchParams } from 'next/navigation'
+import { useMensagem } from '@/components/Maestro2912'
+import { jaViu2812 } from '@/lib/create/filmeEmAndamento2812'
+import { dispensado, dispensarAvisos, mudouAviso, type FilmeDoAviso } from '@/lib/create/avisoUnico0201'
+import { FIRST_FILM_READY_VIEWED, firstFilmReadyKey, rememberReadyView } from '@/lib/growth/firstFilmReadyGate1012'
 import { useVoltarFecha } from '@/lib/ui/voltarFecha'
 import { comPrimeiroQuadro } from '@/lib/videoPrimeiroQuadro'
 import { buildStudioSeriesReviewHref } from '@/lib/navigation/studioSeriesReview'
@@ -13,7 +17,7 @@ import { FilmReadyNotice } from './FilmReadyNotice1112'
 import './waiting-film-3112.css'
 
 type Props = {
-  actor: string; id: string; src: string; poster?: string; title: string | null
+  actor: string; id: string; src: string; poster: string | null; title: string | null
   readyAt: number; onde: string; onSeen: () => void; onOpen: (aberta: boolean) => void
 }
 
@@ -56,33 +60,96 @@ function Delivery({ film, close }: { film: Props; close: () => void }) {
     }} />
 }
 
-export default function WaitingFilm(film: Props) {
-  const t = useFluxoCopy()
-  const key = 'kineo:waiting:3112:' + film.actor + ':' + film.id
-  const [small, collapse] = useState(() => {
-    try { return sessionStorage.getItem(key) === '1' } catch { return false }
-  })
+type WaitingProps = { actor: string; films: FilmeDoAviso[]; onde: string; onOpen?: (open: boolean) => void }
+
+// Um único lugar no fluxo mesmo durante a transição entre dois leitores do App Router.
+function useLugar(onde: string) {
+  const [lugar, colocar] = useState<HTMLElement | null>(null)
+  useEffect(() => {
+    const slot = document.createElement('div')
+    slot.className = 'waiting-slot'
+    const montar = () => {
+      if (document.querySelector('.waiting-slot')) return
+      const palco = document.querySelector('main.fa[data-fa-tela]')
+      const topo = document.querySelector('.klp > nav, [data-create-moldura="topo"], .la-topo, .rc-nav.ct-nav')
+      if (palco) palco.appendChild(slot)
+      else if (topo) topo.after(slot)
+      else document.body.prepend(slot)
+      colocar(slot)
+    }
+    montar()
+    window.addEventListener('waiting-slot-free', montar)
+    return () => {
+      window.removeEventListener('waiting-slot-free', montar)
+      slot.remove()
+      window.dispatchEvent(new Event('waiting-slot-free'))
+    }
+  }, [onde])
+  return lugar
+}
+
+export default function WaitingFilm(props: WaitingProps) {
+  const { actor, films, onde } = props
+  const query = useSearchParams()
+  const [revision, update] = useState(0)
   const [open, show] = useState(false)
+  const [seen, mark] = useState<Set<string>>(() => new Set())
+  useEffect(() => {
+    const sync = () => update(n => n + 1)
+    const watched = (e: Event) => {
+      const detail = (e as CustomEvent).detail
+      const id = detail?.actor === actor ? detail.film :
+        (e as StorageEvent).key === firstFilmReadyKey(actor) ? (e as StorageEvent).newValue : null
+      if (id) mark(old => new Set(old).add(id))
+      sync()
+    }
+    window.addEventListener(mudouAviso, sync)
+    window.addEventListener('storage', watched)
+    window.addEventListener('pageshow', sync)
+    window.addEventListener('hashchange', sync)
+    window.addEventListener(FIRST_FILM_READY_VIEWED, watched)
+    return () => {
+      window.removeEventListener(mudouAviso, sync)
+      window.removeEventListener('storage', watched)
+      window.removeEventListener('pageshow', sync)
+      window.removeEventListener('hashchange', sync)
+      window.removeEventListener(FIRST_FILM_READY_VIEWED, watched)
+    }
+  }, [actor])
+  const current = query.get('v') || query.get('video_id') || query.get('videoId') ||
+    (onde === '/library' && /^#v-(.+)$/.exec(window.location.hash)?.[1])
+  const pending = useMemo(() => films.filter(({ id }) => id !== current &&
+    !seen.has(id) && !jaViu2812(actor, id) && !dispensado(actor, id)), [films, actor, seen, current, revision])
+  const film = pending[0]
+  const eligible = !!film && onde !== '/studio/film-ready' && !onde.startsWith('/v/')
+  const vez = useMensagem('entrega', eligible)
+  if (!eligible || !vez) return null
+  return <Card key={film.id} {...props} films={pending} open={open}
+    onOpen={value => { show(value); props.onOpen?.(value) }} />
+}
+
+function Card({ actor, films, onde, open, onOpen }: WaitingProps & { open: boolean; onOpen: (value: boolean) => void }) {
+  const slot = useLugar(onde)
+  const t = useFluxoCopy()
+  const film = films[0]
   const [broken, fallback] = useState(false)
   const shown = useRef(false)
-  const aoAbrir = useRef(film.onOpen)
-  aoAbrir.current = film.onOpen
+  const aoAbrir = useRef(onOpen)
+  aoAbrir.current = onOpen
   useEffect(() => () => aoAbrir.current(false), [])
   function measure(action: 'shown' | 'opened' | 'closed') {
     record('film_waiting_card_' + action, {
-      onde: film.onde, horas_depois: Math.max(0, Math.floor((Date.now() - film.readyAt) / 3600000)),
-    }, film.onde)
+      onde, horas_depois: Math.max(0, Math.floor((Date.now() - film.readyAt) / 3600000)),
+    }, onde)
   }
   useEffect(() => {
-    if (shown.current || small) return
+    if (shown.current || !slot) return
     shown.current = true
     measure('shown')
-  }, [small])
+  }, [slot])
   function close() {
-    film.onOpen(false)
-    show(false)
-    collapse(true)
-    try { sessionStorage.setItem(key, '1') } catch { /* ainda vale nesta página */ }
+    onOpen(false)
+    dispensarAvisos(actor, films)
     measure('closed')
   }
   function play() {
@@ -90,21 +157,22 @@ export default function WaitingFilm(film: Props) {
     document.querySelectorAll<HTMLMediaElement>('video,audio').forEach(m => {
       if (!m.paused && !m.muted) m.pause()
     })
-    film.onOpen(true)
-    // O diálogo monta e pede play ainda no gesto, inclusive no Safari.
-    flushSync(() => show(true))
+    flushSync(() => onOpen(true))
   }
-
+  if (!slot) return null
+  if (open) return createPortal(<Delivery film={{ ...film, actor, onde, onOpen, onSeen: () => dispensarAvisos(actor, films) }} close={close} />, document.body)
   const ready = t('Your film is ready')
-  return createPortal(<>
-    <section className="waiting-film" data-small={small || undefined} aria-label={ready}>
-      {!small && (film.poster && !broken
-        ? <img src={film.poster} alt="" onError={() => fallback(true)} />
-        : <video src={comPrimeiroQuadro(film.src)} muted playsInline preload="metadata" aria-hidden="true" />)}
-      <div role="status"><strong>{ready}</strong>{!small && <bdi>{film.title || t('Untitled film')}</bdi>}</div>
-      <button type="button" onClick={play}><span aria-hidden="true">▶</span> {t(small ? 'Watch it' : 'Watch your film')}</button>
-      {!small && <button type="button" className="waiting-close" aria-label={t('Close')} onClick={close}>×</button>}
-    </section>
-    {open && <Delivery film={film} close={close} />}
-  </>, document.body)
+  return createPortal(<section className="waiting-film" aria-label={ready}>
+    {film.poster && !broken
+      ? <img src={film.poster} alt="" onError={() => fallback(true)} />
+      : <video src={comPrimeiroQuadro(film.src)} muted playsInline preload="metadata" aria-hidden="true" />}
+    <div role="status"><strong>{ready}</strong><div className="waiting-name">
+      <bdi>{film.title || t('Untitled film')}</bdi>
+      {films.length > 1 && <bdi dir="ltr">+{films.length - 1}</bdi>}
+    </div></div>
+    {films.length > 1
+      ? <a className="waiting-watch" href="/library" onClick={() => { measure('opened'); dispensarAvisos(actor, films) }}>{t('Library')}</a>
+      : <button className="waiting-watch" type="button" onClick={play}><span aria-hidden="true">▶</span> {t('Watch your film')}</button>}
+    <button type="button" className="waiting-close" aria-label={t('Close')} onClick={close}>×</button>
+  </section>, slot)
 }
