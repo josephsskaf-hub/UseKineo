@@ -216,7 +216,7 @@ console.log('OK concorrência, prazo, recusa e proteção')
 const negado=await gerar({motor:'muse2'})
 assert.equal(negado.status,403)
 assert.equal(negado.credito.length,0)
-const interno=await gerar({email:casa})
+const interno=await gerar({email:casa,source:ativo('gemini')})
 const ensaio=await gerar({email:casa,corpo:{como_cliente:true},perfil:{plan:'creator',has_paid:true,trial_status:null,video_credits:150}})
 assert.equal(ensaio.status,200)
 assert.equal(ensaio.fila[0]?.[0],novo+'/image-to-video','casa em ensaio pago')
@@ -309,7 +309,8 @@ async function caso(n,prova,mutante){
   await assert.rejects(()=>prova(true),mutante)
   console.log('OK revisão '+n+' e mutante')
 }
-function bancada(de,para,responder){
+const padraoBancada={w,inicio,claim,motor:'muse2'}
+function bancada(de,para,responder,{w,inicio,claim,motor}=padraoBancada){
   w.tabelas.events.splice(0,Infinity,...structuredClone(inicio))
   w.teto.length=1
   let envios=0
@@ -319,8 +320,9 @@ function bancada(de,para,responder){
       return Response.json({request_id:'segundo'})
     }
     return responder(String(url),op)
-  }},source:(f,s)=>f===moduloFila&&de?trocar(s,de,para):s})
+  }},source:(f,s)=>f===moduloFila&&de?trocar(s,de,para):ativo(motor)(f,s)})
   const api=load(moduloFila)
+  assert.equal(load(nomes).MOTOR_DO_FILME_0201.padrao,motor)
   const a={db:w.mundo.db,userId:claim.userId,generationId:claim.generationId,secret:ENV_FALSO.SUPABASE_SERVICE_ROLE_KEY}
   const desde=Date.parse(claim.response.kling4_trial.submitted_at)
   const d=claim.response.kling4_trial.motor_0201
@@ -335,8 +337,8 @@ const completo=()=>Response.json({request_id:'direto',status:'COMPLETED'})
 await caso(1,async mut=>{
   for(const motivo of ['person under 18','minor','child','graphic','bloodshed','gore','nudity','sexual','SEXUALLY_EXPLICIT','violence','politician','celebrity','famous character','brand','content_policy_violation']){
     const bloqueia=!/politician|celebrity|famous|brand|content_policy/.test(motivo)
-    const b=bancada(mut&&'razoes.every','true || razoes.every',url=>url.endsWith('/status')?completo():
-      Response.json({detail:[{category:motivo}]},{status:422}))
+    const b=bancada(mut&&'if (!conhecido) return bloqueio','if (!conhecido) return "falha"',url=>url.endsWith('/status')?completo():
+      Response.json({detail:[motivo==='content_policy_violation'?{type:motivo}:{category:motivo}]},{status:422}))
     assert.equal(!!(await b.enviar()).bloqueado,bloqueia,'categoria '+motivo)
     const r=await b.passo(45000)
     assert.equal(r.motivo==='conteudo',bloqueia,motivo)
@@ -510,3 +512,138 @@ await caso('2.4',async mut=>{
     assert.equal(r.data.engine_label,rotulo,'envio em andamento')
   }
 },/envio em andamento/)
+
+const politica='content_policy_violation'
+const simples={loc:['body','prompt'],type:politica,msg:'Material flagged by a content checker.',url:'https://docs.fal.ai/errors#content_policy_violation'}
+const ignoraCampo=['default: conhecido = false','default: break']
+const ignoraTipo=["if (typeof v !== 'string') conhecido = false\n          else motivos.push", "if (typeof v === 'string') motivos.push"]
+for(const [nome,corpo,para,[alvo,troca]] of [
+  ['idade',{age:16},true,ignoraCampo],
+  ['categorias',{categories:{minors:true}},true,ignoraCampo],
+  ['profundo',{detail:[{error:{detail:[{...simples,age:16}]}}]},true,['pendentes.push(v)',"if (k !== 'error') pendentes.push(v)"]],
+  ['desconhecido',{error_type:politica,extra:null},true,ignoraCampo],
+  ['chave com valor permitido',{error_type:politica,x:'celebrity'},true,ignoraCampo],
+  ['booleano',{error_type:politica,msg:false},true,ignoraTipo],
+  ['numero',{detail:[{...simples,msg:16}]},true,ignoraTipo],
+  ['generico',{detail:[simples]},false,['generico.test(m) || permitido','false || permitido']],
+  ['famoso',{detail:[{type:politica,msg:'celebrity'}]},false,['celebrity|famous','famous']],
+  ['famoso mais idade',{detail:[{type:politica,msg:'celebrity',age:16}]},true,ignoraCampo],
+  ['entrada ecoada',{detail:[{...simples,input:{prompt:'A boy running',age:16}}]},false,["if (k === 'input') continue","if (k === 'input') conhecido = false"]],
+  ['fora da entrada',{detail:[{...simples,input:'boy',categories:{minors:true}}]},true,["if (k === 'input') continue","if (k === 'input') break"]],
+]){
+  await caso('3.1 '+nome,async mut=>{
+    for(const etapa of ['envio','fila','resultado']){
+      const b=bancada(mut&&alvo,troca,url=>url.endsWith('/status')?
+        etapa==='fila'?Response.json({status:'FAILED',request_id:'direto',...corpo}):completo():
+        Response.json(corpo,{status:422}))
+      const bloqueado=etapa==='envio'?!!(await b.enviar()).bloqueado:(await b.passo(5000)).motivo==='conteudo'
+      assert.equal(bloqueado,para,'estrutura '+etapa+' '+nome)
+      assert.equal(b.envios(),para||etapa==='envio'?0:1)
+    }
+  },/estrutura envio/)
+}
+await caso('3.2',async mut=>{
+  for(const [corpo,para] of [[{age:16},true],[{detail:[{...simples,categories:{minors:true}}]},true],[{error:'celebrity'},false],[{},false]]){
+    let leituras=0
+    const b=bancada(mut&&'aviso = falha(s, true)','return falha(s, true)',url=>{
+      if(url.endsWith('/status'))return Response.json({status:'COMPLETED',request_id:'direto',error_type:politica})
+      leituras++
+      return Response.json(corpo,{status:422})
+    })
+    const r=await b.passo(5000)
+    assert.equal(leituras,1,'ler resultado antes da reserva')
+    assert.equal(r.motivo==='conteudo',para)
+    assert.equal(b.envios(),para?0:1)
+  }
+},/ler resultado antes da reserva/)
+
+await caso('3.3',async mut=>{
+  for(const motor of ['gemini',...tabela.map(([k])=>k)]){
+    const load=createOfflineLoader({source:ativo(motor)})
+    const leve=createOfflineLoader({source:(f,s)=>{
+      assert.equal(f,nomes,'módulo de nome isolado')
+      const texto=ativo(motor)(f,s)
+      return mut?trocar(texto,'const primeiro = nomePadrao0201(omni)','const primeiro = omni'):texto
+    }})(nomes)
+    const omni=load('@/lib/seo/citacoesRotina1711').STANDARD_FILM_NAME
+    const oferta=load('@/lib/cinematic/standardFilmOffer0212').standardFilm15Offer
+    for(const idioma of ['en','pt']){
+      assert.equal(leve.ordemCurta0201(omni,idioma),oferta(15,'9:16',undefined,idioma),'ordem pública '+motor)
+    }
+  }
+},/ordem pública muse2/)
+
+const enderecoFila='https://queue.fal.run/meta/muse-video-2/requests/direto'
+const envelope={status:'COMPLETED',request_id:'direto',error_type:politica,
+  response_url:enderecoFila,status_url:enderecoFila+'/status',cancel_url:enderecoFila+'/cancel',
+  queue_position:0,logs:[],metrics:{inference_time:47.5}}
+const famoso={detail:[{...simples,msg:'celebrity'}]}
+const info={message:'Processing request',level:'INFO',source:'USER',timestamp:'2027-01-02T13:05:07.123456Z'}
+const ignoraMensagem=['motivos.push(mensagem)','continue']
+const casaGemini={w:interno,inicio:structuredClone(interno.tabelas.events),claim:await interno.ler(),motor:'gemini'}
+for(const c of [casaGemini,padraoBancada]){
+  assert.equal(c.claim.response.kling4_trial.motor_0201.motor,'muse2')
+  async function conferir(extra,resultado,para,mutante=[]){
+    let consultas=0
+    const b=bancada(mutante[0],mutante[1],url=>{
+      if(url.endsWith('/status'))return Response.json({...envelope,...extra})
+      consultas++
+      return Response.json(resultado,{status:422})
+    },c)
+    const r=await b.passo(5000)
+    assert.equal(consultas,1)
+    assert.equal(b.envios(),para?0:1,'reserva com envelope '+c.motor)
+    assert.equal(r.motivo==='conteudo',para)
+    if(!para)assert.match((await c.w.ler()).falModels[0],/^google\/gemini/)
+  }
+  for(const [nome,extra,para,mutante] of [
+    ['famoso',{},false,["case 'response_url':","case 'response_url': conhecido = false; break"]],
+    ['idade',{age:16},true,ignoraCampo],
+    ['logs',{logs:[{message:'nudity'}]},true,ignoraMensagem],
+    ['campo novo',{nova_regra:'celebrity'},true,ignoraCampo],
+  ]){
+    await caso('4.1 '+c.motor+' '+nome,mut=>conferir(extra,famoso,para,mut?mutante:[]),/reserva com envelope/)
+  }
+  for(const [nome,logs,para,mutante] of [
+    ['nulo',null,false,['if (envelope && v === null) break','if (false) break']],
+    ['INFO',[info],false,["if (key === 'level') {","if (key === 'level') { motivos.push(normalizar(texto))"]],
+    ['idade',[info,{...info,message:'Person aged 16'}],true,ignoraMensagem],
+    ['nudez',[{...info,message:'Processing request: nudity'}],true,ignoraMensagem],
+    ['chave nova',[{...info,extra:'celebrity'}],true,['} else conhecido = false','} else continue']],
+  ]){
+    await caso('5 '+c.motor+' '+nome,mut=>conferir({logs},famoso,para,mut?mutante:[]),/reserva com envelope/)
+  }
+  await conferir({logs:[{}, {level:'INFO'}, {source:'SYSTEM'}, {timestamp:info.timestamp}]},famoso,false)
+  for(const log of [{level:'unknown'},{source:'age 16'},{timestamp:'invalid'},{message:16},{message:'unknown reason'}]){
+    await conferir({logs:[log]},famoso,true)
+  }
+  await conferir({}, {...famoso,logs:null},true)
+  await conferir({logs:['nudity']},famoso,true)
+  await conferir({error_type:undefined,logs:['nudity']},famoso,true)
+  await conferir({logs:[{message:'celebrity'}]},famoso,false)
+  await conferir({}, {...famoso,age:16},true)
+  for(const extra of [{response_url:'https://queue.fal.run.example.org/v1'},{status_url:'http://queue.fal.run/a'},
+    {cancel_url:12},{queue_position:'0'},{metrics:{age:16}},{logs:'nudity'},{detail:[{response_url:enderecoFila}]}]){
+    await conferir(extra,famoso,true)
+  }
+  await conferir({}, {...famoso,queue_position:1},true)
+}
+
+const faq='lib/seo/standardFilmFaq0212.ts', oferta='lib/cinematic/standardFilmOffer0212.ts'
+const anterior=new Map([faq,oferta].map(f=>[f,execFileSync('git',['show','77badaa16:'+f],{encoding:'utf8'})]))
+for(const motor of ['gemini','muse2']){
+  const base=createOfflineLoader({source:(f,s)=>anterior.get(f)??ativo(motor)(f,s)})
+  const atual=createOfflineLoader({source:ativo(motor)})
+  for(const idioma of ['en','pt','de','fr']){
+    assert.equal(atual(oferta).standardFilm15Offer(15,'9:16',undefined,idioma),base(oferta).standardFilm15Offer(15,'9:16',undefined,idioma))
+  }
+  await caso('4.2 '+motor,async mut=>{
+    const leve=createOfflineLoader({source:(f,s)=>{
+      assert.ok(!/(standardFilmOffer0212|filme15sSemH30212|motorPadrao0201)\.ts$/.test(f),'FAQ sem lógica do filme')
+      return mut&&f===faq?"import '@/lib/cinematic/standardFilmOffer0212'\n"+s:ativo(motor)(f,s)
+    }})(faq)
+    for(const idioma of ['en','fr','de'])assert.equal(leve.standardFilmFaq0212(idioma),base(faq).standardFilmFaq0212(idioma))
+    for(const idioma of ['en','pt'])assert.equal(leve.standardFilm15PricingSentence0212(idioma),base(faq).standardFilm15PricingSentence0212(idioma))
+    assert.match(leve.standardFilm15PricingSentence0212(),motor==='gemini'?/Gemini Omni Flash 1\.2 first/:/Muse Video 2 first/)
+  },/FAQ sem lógica do filme/)
+}

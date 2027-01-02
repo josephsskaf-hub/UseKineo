@@ -29,33 +29,113 @@ async function teto(a: Conta, motor: Direto0201, acao: 'reservar' | 'soltar' | '
   } catch { return false }
 }
 
-// Só os campos de diagnóstico do fornecedor. Um motivo adicional precisa ser permitido também.
-function falhaDaFila(erro: unknown) {
+// O pedido ecoado não faz parte do diagnóstico. Qualquer extensão desconhecida impede a troca.
+function falhaDaFila(erro: unknown, concluido = false, fila = false) {
   const motivos: string[] = []
-  function ler(x: unknown): void {
-    if (Array.isArray(x)) return x.forEach(ler)
-    if (x && typeof x === 'object') {
-      for (const [k, v] of Object.entries(x)) {
-        // Dados da fila e ecos da entrada não descrevem a recusa.
-        if (/^(?:request_id|status|status_code|logs|metrics|timings|queue_position|loc|input|prompt|url|.*_url|timestamp|created_at|updated_at)$/i.test(k)) continue
-        ler(v)
-      }
-    } else if (typeof x === 'string' && x.trim()) {
-      motivos.push(x.toLowerCase().replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim().replace(/[.!]+$/, ''))
-    }
-  }
   if (typeof erro === 'string') {
     try { erro = JSON.parse(erro) } catch { /* Texto simples. */ }
   }
-  ler(erro)
-  const generico = /^(?:content policy(?: violation)?|content (?:rejected|blocked|moderation|filter|violation)|policy violation|safety filter)$/
+  const normalizar = (s: string) => s.toLowerCase().replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim().replace(/[.!]+$/, '')
+  const generico = /^(?:content policy(?: violation)?|content (?:rejected|blocked|moderation|filter|violation)|policy violation|safety filter|(?:(?:the content could not be processed because it contained )?material )?flagged by a content checker)$/
   const permitido = /^(?:celebrity|famous (?:person|character)|public figure|politician|political figure|protected (?:character|brand|trademark)|copyright(?:ed character| infringement)?|brand|trademark)(?: violation)?$/
   const tecnico = /^(?:(?:http )?\d{3}[: ]*)?(?:failure|(?:unknown |internal |server )?error|bad request|invalid request|not found|unprocessable entity|(?:generation |request |gateway )?(?:failed|timeout|timed out)|(?:the )?queue (?:full|is full)|internal server error|service unavailable|rate limit(?: exceeded)?|too many requests)?(?:[.,] (?:please )?try again later)?$/
   const semGeracao = /^(?:no (?:video )?generation|(?:video )?generation (?:was )?(?:not started|refused|rejected)|no video (?:was )?generated|video (?:was )?not generated)$/
+  // Leia também os motivos seguintes: a ordem dos campos não decide se houve cobrança.
+  const pendentes = [erro]
+  let conhecido = true
+  while (pendentes.length) {
+    const x = pendentes.pop()
+    if (typeof x === 'string') {
+      motivos.push(normalizar(x))
+      continue
+    }
+    if (Array.isArray(x)) {
+      if (!x.length) conhecido = false
+      for (const item of x) pendentes.push(item)
+      continue
+    }
+    if (!x || typeof x !== 'object') {
+      conhecido = false
+      continue
+    }
+    const envelope = fila && x === erro
+    for (const [k, v] of Object.entries(x)) {
+      if (k === 'input') continue
+      switch (k) {
+        case 'detail':
+        case 'error':
+          pendentes.push(v)
+          break
+        case 'type':
+        case 'error_type':
+        case 'msg':
+          if (typeof v !== 'string') conhecido = false
+          else motivos.push(normalizar(v))
+          break
+        case 'reason':
+        case 'category':
+        case 'message': {
+          const texto = typeof v === 'string' ? normalizar(v) : ''
+          if (texto && (permitido.test(texto) || k === 'message' && (tecnico.test(texto) || semGeracao.test(texto)))) motivos.push(texto)
+          else conhecido = false
+          break
+        }
+        case 'status':
+          if (!envelope || (v !== 'FAILED' && v !== 'COMPLETED')) conhecido = false
+          break
+        case 'request_id':
+          if (!envelope || typeof v !== 'string' || !v || v.length > 512) conhecido = false
+          break
+        case 'response_url':
+        case 'status_url':
+        case 'cancel_url':
+          if (!envelope || typeof v !== 'string' || !/^https:\/\/(?:queue\.)?fal\.run\/[^\s\\]+$/.test(v)) conhecido = false
+          break
+        case 'queue_position':
+          if (!envelope || typeof v !== 'number' || !Number.isSafeInteger(v) || v < 0) conhecido = false
+          break
+        case 'metrics':
+          if (!envelope || !v || typeof v !== 'object' || Array.isArray(v) ||
+              !Object.entries(v).every(([key, n]) => key === 'inference_time' && typeof n === 'number' && Number.isFinite(n) && n >= 0)) conhecido = false
+          break
+        case 'logs':
+          if (envelope && v === null) break
+          if (!envelope || !Array.isArray(v)) { conhecido = false; break }
+          for (const log of v) {
+            const item = typeof log === 'string' ? { message: log } : log
+            if (!item || typeof item !== 'object' || Array.isArray(item)) { conhecido = false; continue }
+            for (const [key, texto] of Object.entries(item)) {
+              if (typeof texto !== 'string') { conhecido = false; continue }
+              if (key === 'message') {
+                // Só mensagens inteiras de andamento são neutras, mesmo no nível INFO.
+                const mensagem = normalizar(texto)
+                if (mensagem && !/^(?:ok|done|queued|processing(?: request)?|(?:request |job )?(?:started|completed|finished)|(?:starting|running) inference|inference (?:started|completed|finished)|model loaded|generating video)$/.test(mensagem)) motivos.push(mensagem)
+              } else if (key === 'level') {
+                if (!/^(?:DEBUG|INFO|WARN|WARNING|ERROR|STDOUT|STDERR)$/.test(texto)) conhecido = false
+              } else if (key === 'source') {
+                if (!/^(?:USER|SYSTEM|WORKER|RUNNER|FAL|STDOUT|STDERR)$/i.test(texto)) conhecido = false
+              } else if (key === 'timestamp') {
+                if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(texto) || !Number.isFinite(Date.parse(texto))) conhecido = false
+              } else conhecido = false
+            }
+          }
+          break
+        case 'loc':
+          if (!Array.isArray(v) || !v.every(p => typeof p === 'string' || Number.isSafeInteger(p))) conhecido = false
+          break
+        case 'url':
+          if (typeof v !== 'string') conhecido = false
+          break
+        default: conhecido = false
+      }
+    }
+  }
+  const bloqueio = concluido && !motivos.some(m => generico.test(m)) ? 'bloqueado_pago' : 'bloqueado'
+  if (!conhecido) return bloqueio
   const razoes = motivos.filter(m => !tecnico.test(m) && !semGeracao.test(m))
   if (!razoes.length) return motivos.some(m => semGeracao.test(m)) ? 'sem_geracao' : 'falha'
-  return razoes.every(m => generico.test(m) || permitido.test(m.replace(/^content policy violation[: ]+/, '')))
-    ? 'recusa_conteudo' : 'bloqueado'
+  return razoes.length === motivos.length && razoes.every(m => generico.test(m) || permitido.test(m.replace(/^content policy violation[: ]+/, '')))
+    ? 'recusa_conteudo' : bloqueio
 }
 export async function enviar0201(a: Conta, estado: Envio0201, motor: Direto0201, gemini: string, entrada: EntradaGeminiSimples,
   gratis: boolean, onPost: () => void, abertura: string | null, expandir?: (texto: string) => string, pais?: string | null) {
@@ -79,7 +159,7 @@ export async function enviar0201(a: Conta, estado: Envio0201, motor: Direto0201,
   if (!resp?.ok || !data?.request_id || typeof data.request_id !== 'string' || data.request_id.length > 512) {
     const recusado = !!resp && resp.status >= 400 && resp.status < 500 && resp.status !== 408
     if (recusado && gratis) await teto(a, motor, 'soltar')
-    const falha = resp && resp.status < 500 && resp.status !== 408 && resp.status !== 429 ? falhaDaFila(data) : 'falha'
+    const falha = resp && data != null && resp.status < 500 && resp.status !== 408 && resp.status !== 429 ? falhaDaFila(data) : 'falha'
     if (falha === 'bloqueado') estado.bloqueado = true
     const motivo = estado.bloqueado || falha === 'recusa_conteudo' ? 'recusa_conteudo' : 'falha'
     estado.origem = { motor, envio: submittedAt, motivo, ...(!recusado && { custo_usd: custo0201(motor) }) }
@@ -113,13 +193,14 @@ async function consultar(d: Dados, now: number) {
   const base = enderecoDoPedido(d)
   const get = (s: string) => fetch(base + s, { headers: { Authorization: 'Key ' + process.env.FAL_KEY },
     signal: AbortSignal.timeout(d.prontoEm === undefined ? 8000 : Math.min(8000, d.prontoEm + JANELA_ARQUIVO - now)), cache: 'no-store', redirect: 'error' })
+  let envelope: unknown
   const falha = (x: unknown, concluido = false) => {
-    const f = falhaDaFila(x)
+    const f = falhaDaFila(x, concluido, x === envelope)
     if (f === 'sem_geracao') return 'falha'
     if (concluido && f === 'falha') return 'sem_arquivo'
-    if (concluido && f === 'bloqueado' && motivo0201(x) !== 'recusa_conteudo') return 'bloqueado_pago'
     return f
   }
+  let aviso: ReturnType<typeof falha> | undefined
   if (d.prontoEm === undefined) {
     const status = await get('/status')
     if (!status.ok) {
@@ -128,24 +209,33 @@ async function consultar(d: Dados, now: number) {
     }
     const s = await status.json()
     if (s?.request_id !== d.id) return null
-    if (s.status !== 'COMPLETED') return s.status === 'FAILED' || s.error ? falha(s) : null
-    if (s.error || s.error_type || s.detail) {
-      const erro = falha(s, true)
-      if (erro !== 'sem_arquivo') return erro
-    }
+    envelope = s
+    if (s.status !== 'COMPLETED') return s.status === 'FAILED' || s.error || s.error_type ? falha(s) : null
+    if (s.error || s.error_type || s.detail) aviso = falha(s, true)
   } else if (now >= d.prontoEm + JANELA_ARQUIVO) return 'sem_arquivo'
+  const diagnostico = (corpo: unknown) => {
+    const resultado = falha(corpo, true)
+    // A indicação de recusa pode vir somente na consulta do arquivo.
+    if (!aviso && envelope && resultado === 'recusa_conteudo') {
+      const estado = falha(envelope, true)
+      if (estado === 'bloqueado' || estado === 'bloqueado_pago') return estado
+    }
+    return resultado === 'sem_arquivo' && aviso === 'recusa_conteudo' ? aviso : resultado
+  }
   try {
     const res = await get('')
+    // O status pode trazer só o código. O resultado pode acrescentar um motivo restritivo.
+    if (aviso === 'bloqueado' || aviso === 'bloqueado_pago') return aviso
     if (!res.ok) {
       const erro = await res.text()
-      if ([400, 403, 422].includes(res.status)) return falha(erro, true)
+      if ([400, 403, 422].includes(res.status)) return diagnostico(erro)
       return 'sem_arquivo'
     }
     const data = await res.json()
     if (!data?.error && !data?.error_type && !data?.detail && daFal(data?.video?.url)) return { url: data.video.url as string }
-    return falha(data, true)
+    return diagnostico(data)
   } catch { /* A consulta do arquivo pode falhar depois da conclusão. */ }
-  return 'sem_arquivo'
+  return aviso === 'bloqueado' || aviso === 'bloqueado_pago' ? aviso : 'sem_arquivo'
 }
 
 export async function avancar0201(a: Args & { now?: number }): Promise<Kling4TrialAdvance> {

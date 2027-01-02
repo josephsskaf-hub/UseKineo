@@ -1,4 +1,4 @@
-import { standardFilm15Offer } from '@/lib/cinematic/standardFilmOffer0212'
+import { ordemCurta0201 } from '@/lib/cinematic/nomeMotor0201'
 import { creditCostForDuration } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import { SHORT_FILM_NAME, STANDARD_FILM_NAME, STANDARD_FILM_ROUTE } from '@/lib/seo/citacoesRotina1711'
 
@@ -15,8 +15,7 @@ export function standardFilmFaq0212(language: 'en' | 'fr' | 'de' = 'en'): string
 
 /** Current paid Standard price and engine order for editorial surfaces. */
 export function standardFilm15PricingSentence0212(language: 'en' | 'pt' = 'en'): string | null {
-  const offer = standardFilm15Offer(15, '9:16', undefined, language)
-  if (!offer) return null
+  const offer = ordemCurta0201(STANDARD_FILM_NAME, language)
   const credits = creditCostForDuration('cinematic_ai', true, 15)
   return language === 'pt'
     ? `Um filme padrão pago de 15 s em 9:16 sem foto de estrela custa ${credits} créditos. A Kineo tenta ${offer}.`

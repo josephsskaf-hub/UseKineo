@@ -1,6 +1,7 @@
 import { ENGINE_RETIRED_REASON, engineRetired, type EngineRetirement } from '../engineLaunch'
-import { engineLabelFor } from '../engineLabel'
-import { FILME_15S_MOTOR_NOME_0212, FILME_15S_SEM_H3_0212, type ModoFilme15sSemH30212 } from './filme15sSemH30212'
+import { GEMINI_OMNI_NOME_PUBLICO_2511 } from './geminiNaEsteiraChave2511'
+import { ordemCurta0201 } from './nomeMotor0201'
+import { FILME_15S_SEM_H3_0212, type ModoFilme15sSemH30212 } from './filme15sSemH30212'
 
 /** Public offer for Standard. First-free and manually selected engines have their own copy. */
 export function standardFilm15Offer(
@@ -8,14 +9,7 @@ export function standardFilm15Offer(
   language: 'en' | 'pt' | 'fr' | 'de' = 'en',
 ): string | null {
   if (mode !== 'public' || duration !== 15 || aspect !== '9:16') return null
-  const omni = engineLabelFor(null, 'omni')
-  const backup = FILME_15S_MOTOR_NOME_0212 === omni ? engineLabelFor(null, 'kling4') : omni
-  switch (language) {
-    case 'pt': return `${FILME_15S_MOTOR_NOME_0212} primeiro, com ${backup} como reserva`
-    case 'fr': return `${FILME_15S_MOTOR_NOME_0212} en premier, puis ${backup} en secours`
-    case 'de': return `zuerst ${FILME_15S_MOTOR_NOME_0212}, bei Bedarf ${backup}`
-    default: return `${FILME_15S_MOTOR_NOME_0212} first, with ${backup} as backup`
-  }
+  return ordemCurta0201(GEMINI_OMNI_NOME_PUBLICO_2511, language)
 }
 
 /** Retired Film models retain their existing refusal and offer metadata outside the public short-film format. */
