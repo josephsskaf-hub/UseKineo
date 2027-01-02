@@ -432,6 +432,7 @@ import { CINEMATIC_ANCHOR_ENABLED } from '@/lib/flags'
 // isTrialActive() é sempre
 // false e debitVideoCredits é byte-idêntico ao rpc direto.
 import { isTrialActive, trialUiState, TRIAL_ENTITLEMENT_COLUMNS } from '@/lib/reverseTrial'
+import { takeGeneration } from '@/lib/freeRedo/take2'
 import { debitVideoCredits } from '@/lib/credits/debit'
 import { filmRequestHeaders } from '@/lib/mcp/pluginCountry'
 import { matchesPluginQuote, PLUGIN_QUOTE_HEADER } from '@/lib/mcp/pluginDispatch'
@@ -2166,9 +2167,10 @@ async function manipularPost(req: NextRequest): Promise<NextResponse> {
       }
     }
     const generationId = typeof body.generationId === 'string' ? body.generationId.trim() : ''
-    const take2 = generationId.startsWith('take2-')
+    const reservedTake = typeof takeGeneration === 'function' && takeGeneration(generationId)
+    const take2 = reservedTake
       ? (await import('@/lib/freeRedo/take2Dispatch')).consumeTake(req, user.id, generationId) : null
-    if (generationId.startsWith('take2-') && !take2) return NextResponse.json({ charged: false }, { status: 403 })
+    if (reservedTake && !take2) return NextResponse.json({ charged: false }, { status: 403 })
     vincularFila3112(user.id, generationId, user.email)
     if (!validCinematicGenerationId(generationId)) {
       return NextResponse.json(

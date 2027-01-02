@@ -1,10 +1,17 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import { TAKE2_ASSINANTE_0201, categories, changeText, FULL, limit, type TakeState } from '@/lib/freeRedo/take2'
 
+const House = createContext(false)
+export function Take2House({ internal, children }: { internal: boolean; children: React.ReactNode }) {
+  return <House.Provider value={internal}>{children}</House.Provider>
+}
+
 export default function Take2({ video }: { video: string }) {
-  return TAKE2_ASSINANTE_0201 === 'off' ? null : <TakeOffer key={video} video={video} />
+  const internal = useContext(House)
+  if (TAKE2_ASSINANTE_0201 === 'off' || (TAKE2_ASSINANTE_0201 === 'internal' && !internal)) return null
+  return <TakeOffer key={video} video={video} />
 }
 
 function TakeOffer({ video }: { video: string }) {
@@ -79,11 +86,12 @@ export function TakePanel({view,info,minutes,open,draft,category,sending,input,w
     {info.state === 'version' ? <strong style={{padding:'4px 10px', borderRadius:12, background:'#7958dd30'}}>Take 2</strong>
     : info.state === 'ready' ? <a style={{color:'inherit'}} href={'/studio/film-ready?v='+info.video}>Watch Take 2 →</a>
     : waiting ? <span role="status">Making your Take 2. Both films will be in your Library.</span>
+    : info.state === 'limit' && info.opens ? <span>Next Take 2 available <time dateTime={new Date(info.opens).toISOString()}>{new Date(info.opens).toLocaleString('en', { dateStyle:'medium', timeStyle:'short' })}</time></span>
     : info.state === 'full' ? <span role="status">{FULL}</span>
     : <>
       <button type="button" style={{...button,background:'transparent'}} aria-expanded={open} onClick={toggle}>Not right? Take 2</button>
       <div style={{marginTop:6}}>We remake it free, once, within 24 hours.</div>
-      <div style={{fontSize:13,opacity:.85}}>{Math.floor(minutes/60)}h {minutes%60}m left · {info.left} of {info.total} left this month</div>
+      <div style={{fontSize:13,opacity:.85}}>{Math.floor(minutes/60)}h {minutes%60}m left · {info.left} of {info.total} left</div>
       {info.state === 'failed' && <div role="status">We couldn’t make this version. Your Take 2 is still available.</div>}
       {open && <div style={{marginTop:14}}>
         <strong>What should change?</strong>

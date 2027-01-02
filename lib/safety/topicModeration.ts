@@ -37,6 +37,7 @@ export const TOPIC_MODERATION_TIMEOUT_MS = 8_000
 
 export async function moderateTopic(args: {
   entry: TopicEntry
+  privateInput?: boolean
   userId: string | null
   text: string | null | undefined
   language?: string | null
@@ -65,7 +66,7 @@ export async function moderateTopic(args: {
     if (args.probe && typeof result.flagged === 'boolean') args.probe.capture(result.category_scores, result.flagged)
   } catch (error) {
     if (args.probe) return { ok: true, mode, wouldBlock: [], unavailable: true }
-    const message = error instanceof Error ? error.message : String(error)
+    const message = args.privateInput ? 'unavailable' : error instanceof Error ? error.message : String(error)
     console.warn(`[moderation] topic unavailable entry=${args.entry} (fail open):`, message)
     await writeServerEvent({
       name: 'content_moderation_unavailable',
@@ -85,7 +86,7 @@ export async function moderateTopic(args: {
     }).catch(() => false)
   }
   if (decision.categories.length === 0) return { ok: true, mode, wouldBlock: [], unavailable: false, flagged: result.flagged === true }
-  const metadata = { ...base, surface: args.entry, stage: 'input', reasons: decision.categories, minors: decision.categories.includes('sexual_minors'), scores: decision.scores, text: written.slice(0, 500), ...(args.meta ?? {}) }
+  const metadata = { ...base, surface: args.entry, stage: 'input', reasons: decision.categories, minors: decision.categories.includes('sexual_minors'), scores: decision.scores, text: written.slice(0, 500), ...(args.meta ?? {}), ...(args.privateInput && { text: undefined }) }
   if (mode === 'log_only') {
     if (args.probe) return { ok: true, mode, wouldBlock: decision.categories, unavailable: false }
     console.warn(`[moderation] topic WOULD BLOCK entry=${args.entry} user=${(args.userId ?? 'anon').slice(0, 8)} reasons=${decision.categories.join(',')}`)

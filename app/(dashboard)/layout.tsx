@@ -2,6 +2,7 @@ import { Mensagem } from '@/components/Maestro2912'
 import { createClient } from '@/lib/supabase/server'
 import { PortaDaConta } from '@/components/growth/PortaDaConta2912'
 import { portaDoFilmeAtiva } from '@/lib/growth/portaDoFilme2912'
+import { Take2House } from '@/components/video/Take2'
 import { contaDaCasaExata } from '@/lib/internalAccounts'
 import { Suspense } from 'react'
 import { isDryRunAccount } from '@/lib/cinematic/classicDryRun'
@@ -239,7 +240,7 @@ export default async function DashboardLayout({
       {/* A linha de fim do teste fica no fluxo e usa a mesma chave por conta. */}
       {user && REVERSE_TRIAL_ENABLED && <TrialDowngradeModal key={user.id} userKey={user.id.slice(0, 8)} actor={user.id} />}
       {user && isDryRunAccount(user.email) && <Suspense fallback={null}><InternoNaAba3112 dono={user.id} /></Suspense>}
-      <PortaDaConta actor={user && portaDoFilmeAtiva(contaDaCasaExata(user.email)) ? user.id : null}>{children}</PortaDaConta>
+      <PortaDaConta actor={user && portaDoFilmeAtiva(contaDaCasaExata(user.email)) ? user.id : null}><Take2House internal={!!user && contaDaCasaExata(user.email)}>{children}</Take2House></PortaDaConta>
       <WorkspaceSecondaryNotice>
         {user && <ReferralPromoBanner />}
       </WorkspaceSecondaryNotice>

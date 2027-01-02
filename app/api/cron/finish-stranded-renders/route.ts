@@ -5,6 +5,7 @@ import { noDespacho3112, vincularFila3112 } from '@/lib/cinematic/aviso3112'
 import { pedeSegundaCutucada } from '@/lib/velocidade3011'
 import { sendReadyOnce } from '@/lib/lifecycle/sendReadyOnce1012'
 import { readAll } from '@/lib/supabase/readAll'
+import { TAKE2_ASSINANTE_0201, takeGeneration } from '@/lib/freeRedo/take2'
 import { retryPaidFilmCompleteIntents } from '@/lib/filmComplete/server'
 // KINEO-STRANDED-2026-08-18/19 — "o vídeo continua renderizando mesmo com a
 // aba fechada" (ordem do fundador, noite de 18/08). Duas gerações do mesmo
@@ -685,12 +686,6 @@ export async function GET(req: NextRequest) { // KINEO-FILME-RAPIDO-1710 — a t
     }
     // An acknowledged paid intent can predate its first cinematic claim. Retry it even when the buyer closed the tab.
     // Bounded to one leased launch; its frozen screenplay/generation id prevent another film or another scene charge.
-    const takes = await import('@/lib/freeRedo/take2')
-    if (takes.TAKE2_ASSINANTE_0201 !== 'off') {
-      const recover = () => import('@/lib/freeRedo/take2Server').then(m => m.reconcileTakes(trava)).catch(() => {})
-      const { depoisDaResposta } = await import('@/lib/posResposta')
-      if (!depoisDaResposta('take2', recover)) await recover()
-    }
     try { await retryPaidFilmCompleteIntents(trava, req.nextUrl.origin) }
     catch { console.warn('[stranded] complete-film retry deferred until the next run') }
     resposta3011 = await rodadaDoResgate(req, montadosAgora3011, inicioDaRodada3011) // KINEO-VELOCIDADE-3011 — era: return await rodadaDoResgate(req) // KINEO-FILME-RAPIDO-1710
@@ -708,6 +703,19 @@ export async function GET(req: NextRequest) { // KINEO-FILME-RAPIDO-1710 — a t
     const cauda = await cutucadaCedo({ inicioDaRodada: inicioDaRodada3011, maxDurationCronS: maxDuration, filmes: montadosAgora3011, agora: Date.now, dormir: (ms) => new Promise((r) => setTimeout(r, ms)), cutucar: async (f) => corpoDaCutucada(await composeStatusGet(new NextRequest(`${APP_URL}/api/compose/status/${f.renderId}`, { headers: serviceHeaders(f.userId) }), { params: { renderId: f.renderId } })) }) // KINEO-VELOCIDADE-3011
     console.log(`[stranded] KINEO-VELOCIDADE-3011 cauda: ${cauda.motivo} cutucados=${cauda.cutucados} cutucadas=${cauda.cutucadas} rodada=${cauda.fimMs}ms (teto ${maxDuration * 500}ms)`) // KINEO-VELOCIDADE-3011
   } // KINEO-VELOCIDADE-3011
+  if (TAKE2_ASSINANTE_0201 !== 'off') {
+    const recover = async () => {
+      const { data } = await trava.from('take2_runs').select('generation').in('state', ['writing','filming']).limit(1)
+      if (!data?.length) return
+      const { reconcileTakes } = await import('@/lib/freeRedo/take2Server')
+      await reconcileTakes(trava, async (owner, renderId) => {
+        const request = new NextRequest(APP_URL + '/api/compose/status/' + encodeURIComponent(renderId), { headers: serviceHeaders(owner) })
+        await composeStatusGet(request, { params: { renderId } })
+      })
+    }
+    const { depoisDaResposta } = await import('@/lib/posResposta')
+    if (!depoisDaResposta('take2', recover)) await recover().catch(() => {})
+  }
   return resposta3011 // KINEO-VELOCIDADE-3011
 } // KINEO-FILME-RAPIDO-1710
 async function rodadaDoResgate(req: NextRequest, montadosAgora3011: FilmeDoCron[] = [] /* KINEO-VELOCIDADE-3011 */, inicioDaRodada3011: number = Date.now() /* KINEO-VELOCIDADE-3011 — o relógio da rodada, para o teto da 2ª cutucada */): Promise<NextResponse> { // KINEO-FILME-RAPIDO-1710 — era: export async function GET(req: NextRequest) {
@@ -1194,7 +1202,7 @@ async function rodadaDoResgate(req: NextRequest, montadosAgora3011: FilmeDoCron[
       const billingReference = typeof md.resolution_reference === 'string' ? md.resolution_reference : ''
       const paidPromo = paidAdvance?.claim.creditCost === 0 && paidAdvance.claim.engine === 'kling4-promo-v1' &&
         kling4PaidMarker(paidAdvance.claim)?.promo === true
-      const remake = genId.startsWith('take2-') && (md.response as Record<string, unknown> | undefined)?.take2_0201 === true
+      const remake = takeGeneration(genId) && (md.response as Record<string, unknown> | undefined)?.take2_0201 === true
       const refunded = paidPromo || remake ? 0 : billingReference ? await refundRenderCredits(billingReference) : 0
       let refundConfirmed = paidPromo || remake || refunded > 0
       if (!refundConfirmed && billingReference) {
