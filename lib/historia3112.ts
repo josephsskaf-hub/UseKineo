@@ -5,7 +5,7 @@ import { maxWordsForShortFilm } from './durationByEngine'
 import { decidirRomanceAdulto } from './cinematic/romanceGuard'
 import { contarLetras3112 } from './roteiroPorLetras3112'
 import { LANGUAGE_NAMES, narrationWordCount, detectNarrationLanguage, type NarrationLanguage } from './textLanguage'
-import { lerLingua2612 } from './linguaDoTexto2612'
+import { lerLingua2612, linguaDoTexto2612 } from './linguaDoTexto2612'
 import { dominantScript, previaNarrationLanguage } from './scenePreviewLanguage'
 import { detectPastedScript, falaContemRubrica0512, rotuloDeProducao0512 } from './pastedScript'
 import { narracaoPronta2812 } from './narracaoPronta2812'
@@ -401,6 +401,11 @@ function ajustarTamanho({ palavras, letras }: Relato, { min, max }: Faixa) {
   return `You wrote ${palavras} words (${letras} characters). ${acao} the narration using short words. Aim for ${de} to ${ate} words total, at most ${tetoLetras} characters including spaces.`
 }
 
+// O motor e as conferências leem a cena em inglês. O escritor às vezes a deixa na língua da pessoa.
+const campoEmIngles = 'Write every other field in English.'
+const sempreEmIngles0101 = 'Every other field is ALWAYS in English, even when the idea is in another language: translate given, why, object, place, s1, s2 and s3.'
+const cenaEmOutraLingua0101 = (p: Pedido, d: Dados) => p.lingua !== 'en' && [d.s1, d.s2, d.s3].some(t => linguaDoTexto2612(t))
+
 const tetoDupla = (p: Pedido) => p.longa ? 16_000 : 13_000
 const fimDaLonga = (p: Pedido, inicio: number) => Math.min(inicio + p.prazoMs, (p.inicioDaRota ?? inicio) + tetoDupla(p))
 const reservaRapida = 4000
@@ -431,9 +436,10 @@ async function duplaFiel(p: Pedido, corpo: Record<string, unknown>, ms: number, 
       if (sinal.aborted) return
       if (Date.now() >= fim) return parar()
       const dados = ler(raw, p, true, comCara)
-      if (dados?.kind === 'story' || (dados?.kind === 'visual' && (!visualPronto || visualPronto(dados)))) return encerrar(raw, numero)
+      const outraLingua = dados?.kind === 'story' && cenaEmOutraLingua0101(p, dados)
+      if ((dados?.kind === 'story' && !outraLingua) || (dados?.kind === 'visual' && (!visualPronto || visualPronto(dados)))) return encerrar(raw, numero)
       // Falta um fato ou sobra fala: espera a outra escrita, que já está a caminho, antes de corrigir esta.
-      if (dados?.kind === 'visual') outra = raw
+      if (dados?.kind === 'visual' || outraLingua) outra = raw
       // Uma classificação válida não impede a outra chamada de trazer uma história.
       if (dados?.kind === 'other') outra ??= raw
       if (--pendentes === 0) parar()
@@ -568,7 +574,8 @@ export async function escreverHistoria3112(p: Pedido, relato: Relato = inicioDoR
       if (!p.visual && pedido !== original) relato.chegada_visivel = true
       const formato = comCara ? { ...campos, required: [...campos.required, 'arrival'],
         properties: { ...campos.properties, arrival: { type: 'string', enum: chegadas0101 } } } : campos
-      const mensagens = [{ role: 'system', content: faixa.min < 40 ? pedido : pedido.replace(tamanhoCurto, tamanhoCheio) }, { role: 'user', content: 'LANGUAGE: ' + LANGUAGE_NAMES[lingua] + '\nIDEA: ' + (fiel ? '<idea>' + dados + '</idea>' : ideia) }]
+      const sistema = faixa.min < 40 ? pedido : pedido.replace(tamanhoCurto, tamanhoCheio)
+      const mensagens = [{ role: 'system', content: lingua === 'en' ? sistema : sistema.replace(campoEmIngles, sempreEmIngles0101) }, { role: 'user', content: 'LANGUAGE: ' + LANGUAGE_NAMES[lingua] + '\nIDEA: ' + (fiel ? '<idea>' + dados + '</idea>' : ideia) }]
       return { comCara, formato, mensagens }
     }
     let plano = preparar(pedeAparencia0101(p) && (!p.longa || !(menorNoTexto() || semAparenciaPorIdade0101(ideia))))
