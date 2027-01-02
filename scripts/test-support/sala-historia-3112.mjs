@@ -5,7 +5,7 @@ const rota = 'app/api/generate-script/route.ts'
 const globals = { AbortController, AbortSignal, setTimeout, clearTimeout }
 const pausa = () => new Promise(r=>setImmediate(r))
 const devolver = content => ({choices:[{finish_reason:'stop',message:{content}}]})
-export function salaHistoria({ source, casa, ideia, ligado, texto, velho, okIdeia, okHistoria, relogio }) {
+export function salaHistoria({ source, casa, ideia, ligado, texto, velho, okIdeia, okHistoria, relogio, armazenamento }) {
   let a
   const cliente = {chat:{completions:{create:async (c,op)=>{
     if(c.model==='gpt-6-luna') {
@@ -32,8 +32,9 @@ export function salaHistoria({ source, casa, ideia, ligado, texto, velho, okIdei
   const q={maybeSingle:async()=>({data:{plan:a.pago?'creator':'free',has_paid:!!a.pago}}),then:ok=>ok({data:[],count:0})}
   for (const k of ['select','eq','neq','like','is','gte','order','limit']) q[k]=()=>q
   const load=createOfflineLoader({globals:{...globals,...relogio,console:{log(){},warn(){},error:console.error}},evaluationTimeoutMs:60000,
-    source,
+    source, env:armazenamento?.env,
     mocks:{
+      ...(armazenamento && {'@supabase/supabase-js':{createClient:()=>armazenamento.db}}),
       'next/server':{NextResponse:{json:(body,i)=>({body,status:i?.status??200})}},
       '@/lib/supabase/server':{createClient:async()=>({auth:{getUser:async()=>({data:{user:a.user}})},from:()=>q})},
       '@/app/api/admin/_shared/mrr':{isPayingPlan:()=>false},

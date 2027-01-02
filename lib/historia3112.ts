@@ -9,6 +9,7 @@ import { letrasEnchem } from './create/falaDoFilmeGratis'
 import { decidirRomanceAdulto } from './cinematic/romanceGuard'
 import { contarLetras3112 } from './roteiroPorLetras3112'
 import { LANGUAGE_NAMES, narrationWordCount, detectNarrationLanguage, type NarrationLanguage } from './textLanguage'
+import { separarOrdem0201 } from './ordemLiteral0201'
 import { lerLingua2612, linguaDoTexto2612 } from './linguaDoTexto2612'
 import { dominantScript, previaNarrationLanguage } from './scenePreviewLanguage'
 import { detectPastedScript, falaContemRubrica0512, rotuloDeProducao0512 } from './pastedScript'
@@ -16,9 +17,10 @@ import { narracaoPronta2812 } from './narracaoPronta2812'
 import { mentionsMinor } from './safety/moderationPolicy'
 import { decideTopicModeration } from './safety/topicPolicy'
 import { recusou3112, seguroComMenor, temMenor } from './safety/resgate3112'
+import { esquemaMapa0201, instrucaoMapa0201, lerMapa0201, textoMapa0201, type Mapa0201 } from './mapaDoCenario0201'
 import { chegadas0101, quemChega0101, type Chegada0101 } from './quemChega0101'
 import { semAparenciaPorIdade0101 } from './quemChegaLonga0101'
-import { figuraNoDialogo2511, travaDeUmPersonagem2412 } from './cinematic/escritorDeDialogo2511'
+import { figuraNoDialogo2511, ideiaComDupla2812, travaDeUmPersonagem2412 } from './cinematic/escritorDeDialogo2511'
 import { idadeDeOutraEscrita2512, idadePresaAPessoa2512 } from './cinematic/idadePresa2512'
 import { emojiDeCrianca2412, semNumerosDeProducao2412 } from './cinematic/dialogoVira2412'
 import { decideSexualContentRefusal } from './contentPolicy/sexualContent'
@@ -31,6 +33,19 @@ export const CHEGADA_VISIVEL_0101: 'off' | 'internal' | 'public' = 'public'
 export const LONGA_COM_CRIANCA_0101: 'off' | 'internal' | 'public' = 'public'
 export const PEDIDO_PRONTO_0101: 'off' | 'internal' | 'public' = 'public'
 export const MARCA_CRUA_0201: 'off' | 'internal' | 'public' = 'public'
+export const CENA_COMPLETA_0201: 'off' | 'internal' | 'public' = 'internal'
+export const PRIMEIRA_PESSOA_0201: 'off' | 'internal' | 'public' = 'internal'
+
+export const MAPA_DO_CENARIO_0201: 'off' | 'internal' | 'public' = 'internal'
+export function mapaAtivo0201(casa: boolean | undefined, ensaio: boolean, modo = MAPA_DO_CENARIO_0201) {
+  return pedidoPronto0101(casa, ensaio, modo)
+}
+
+export function objetosEmCena0201(casa: boolean, ensaio: boolean) {
+  return pedidoPronto0101(casa, ensaio, CENA_COMPLETA_0201)
+    ? 'Preserve any appearance or transfer the story specifies, including magic. Only for unexplained transitions, keep props in view from the start or show the reach and pickup, never let props pop into hands, and visibly put away or set down each prop before that hand takes another.'
+    : ''
+}
 
 function pedidoPronto0101(casa: boolean | undefined, ensaio: boolean, modo: typeof PEDIDO_PRONTO_0101 = PEDIDO_PRONTO_0101) {
   return modo === 'public' || (modo === 'internal' && casa === true && ensaio)
@@ -115,6 +130,21 @@ function comAparencia0101(texto: string, longa = false) {
     .replace('object: the one thing the story turns on.', 'object: the one thing the story turns on, with its colour. The colour stands out against whoever holds or wears it, and the shots repeat it.')
     .replace(' Whoever arrives comes in from the side of the picture and looks different from the first one: say their hair or build and one piece of clothing in another colour.', ' Whoever arrives comes in from the side of the picture.')
     + chegadaDescrita0101
+}
+
+// O filme reconhece o lugar pelo sufixo comum. A ação precisa caber inteira antes dele.
+function comCenaCompleta0201(texto: string, comCara: boolean) {
+  const identidade = comCara
+    ? 'On first appearance only, distinguish people by hair, build and one coloured garment, animals and robots by kind, colour, size and markings. Fill only missing details. Respect shared uniforms. Keep invented looks out of given and narration.'
+    : 'On first appearance give a brief distinct description consistent with the idea.'
+  const cenas = `s1, s2, s3: Write each shot in English as a self-contained picture of its own line (l1 to s1, l2 to s2, l3 to s3). Imagine the viewer sees only this shot and cannot hear the narrator.
+Show EVERY visible action in that line in order, including the cause, the movement and the result. Name who does what to which object, where it lands and what changes. Keep the specific material, shape or source that identifies the object. If two things happen, show both in this shot. Never shift an action to a neighbouring shot. In s3 show the actual ending completed, not just the preparation. Leave thoughts and offscreen backstory in the narration.
+Name each actor and object directly, never use a pronoun or a substitute like "it", "them" or "one" for them. Keep names, species, colours, clothing and other supplied traits unchanged. ${identidade} On later appearances use only the same short name or role plus one distinctive trait when needed. Never repeat the full description or change identity. Show arrivals only when they happen, from the side. Start s1 with the subject already in action when consistent with the idea.
+Each shot plus ", " plus place must fit ${comCara ? 240 : 200} characters and have at least 12 words combined. Never repeat place or light inside a shot. Shorten appearance and background first, never drop an action or its object. No cuts, captions, brackets or line breaks in fields.
+Before answering, silently translate the visible events of each spoken line into English and check them against that shot alone. Restore every missing action, named object and final result in the shot. Do not rewrite the narration to hide a missing event.`
+  return texto.replace('\n' + aparenciaLonga0101, '')
+    .replace('10 to 14 words.', '6 to 9 words.')
+    .replace(/^s1, s2, s3.*$/m, cenas)
 }
 
 function schemaFiel(base: typeof schema | typeof schema0101) {
@@ -324,6 +354,7 @@ function conversaLonga(ideia: string) {
 }
 
 const manterPalavras0101 = new RegExp('(?<![\\p{L}])(?:' + [
+  'use\\s+(?:as\\s+)?minhas\\s+(?:próprias\\s+)?palavras',
   "(?:don['’]t|do\\s+not)\\s+(?:change|rewrite|alter|paraphrase|reword|edit|modify|shorten|summari[sz]e)",
   'without\\s+(?:changing|altering|paraphrasing|rewording|editing)\\s+(?:a\\s+(?:single\\s+)?word|any\\s+words?|(?:my|the)\\s+(?:words?|text|wording|script))',
   'keep\\s+(?:every\\s+word|(?:my|the)\\s+(?:exact\\s+|original\\s+)?(?:wording|words|phrasing|text))',
@@ -334,6 +365,21 @@ const manterPalavras0101 = new RegExp('(?<![\\p{L}])(?:' + [
   'non\\s+(?:cambiare|modificare|riscrivere|parafrasare)|parola\\s+per\\s+parola',
   'не\\s+(?:меняй|меняйте|изменяй|изменяйте|переписывай|переписывайте|сокращай|сокращайте)|дословно|слово\\s+в\\s+слово',
 ].join('|') + ')(?![\\p{L}])', 'iu')
+
+const continuaSerie = (body: Record<string, unknown>) =>
+  !!(body.series_parent_video_id || body.series_parent || body.series_text_parent || body.returning)
+
+// Só separe a instrução na borda. Na dúvida, devolva o trecho inteiro para edição.
+export function falaLiteral0201(ideia: string, body: Record<string, unknown>, casa: boolean) {
+  if (!relatoCurto0201(ideia, casa, body.historia_3112 === true && body.como_cliente !== true) ||
+      body.voice_mode === 'characters' || continuaSerie(body) || marcas.test(ideia) || falasRotuladas2512(ideia)) return null
+  return separarOrdem0201(ideia)
+}
+
+function pedidoLiteral0201(ideia: string, curta: boolean) {
+  if (curta) return separarOrdem0201(ideia) !== null
+  return literal.test(ideia.replace(/\s+/g, ' '))
+}
 // Só as letras do conteúdo pesam. O primeiro número pode vir após uma introdução na mesma linha.
 function listaMajoritaria0101(linhas: string) {
   const letras = (s: string) => s.normalize('NFC').match(/\p{L}/gu)?.length ?? 0
@@ -350,9 +396,9 @@ function listaMajoritaria0101(linhas: string) {
   return itens >= 2 && letrasItens * 2 > total
 }
 
-function formaPronta0101(ideia: string, linhas?: string) {
+function formaPronta0101(ideia: string, linhas?: string, curta = false) {
   const t = ideia.replace(/\*\*|__/g, '')
-  if (manterPalavras0101.test(t)) return true
+  if (!curta && manterPalavras0101.test(t)) return true
   if (/(?:\[|^)\s*(?:verse|chorus|bridge|refrain|estrofe|refr[aã]o)(?:\s+\d+)?\s*(?:\]|[:：])/imu.test(t)) return true
   // Pedidos explícitos e cabeçalhos. Uma história pode acontecer em uma agência de publicidade.
   if (/(?:^|[.!?]\s+|\n)\s*(?:please\s+)?(?:make|write|create|give|list|share|provide|crie|faça|escreva|d[eê]|liste)\s+(?:[\p{L}\d-]+\s+){0,5}(?:ad|advertisement|commercial|tips|an[uú]ncio|propaganda|dicas)\b/iu.test(t) ||
@@ -390,8 +436,7 @@ export function entraHistoria3112(body: Record<string, unknown>, ideia: string, 
   if (modo !== 'public' && !(modo === 'internal' && casa && body.historia_3112 === true)) return false
   if (body.engine !== 'cinematic_ai' && body.engine !== 'seedance') return false
   if (segundos !== 15 || body.voice_mode === 'characters' || body.forceAuthoring ||
-      body.series_parent_video_id || body.series_parent ||
-      body.series_text_parent || body.returning || body.revisao_3012 === 'colado' ||
+      continuaSerie(body) || body.revisao_3012 === 'colado' ||
       String(body.script_mode).toLowerCase() === 'verbatim' || body.news || body.news_topic || body.source === 'news') return false
   if (!ideia) return false
   const letras = Array.from(ideia).length
@@ -400,10 +445,11 @@ export function entraHistoria3112(body: Record<string, unknown>, ideia: string, 
         !(longa === 'public' || (longa === 'internal' && casa && body.como_cliente !== true && body.historia_3112 === true))) return false
     return formaAdmitida0101(ideia, body, casa)
   }
-  if (colado || narrationWordCount(ideia) > 30) return false
+  const curta = relatoCurto0201(ideia, casa, body.historia_3112 === true && body.como_cliente !== true)
+  if (colado || pedidoLiteral0201(ideia, curta) || (!curta && narrationWordCount(ideia) > 30)) return false
   return !marcas.test(ideia) && !falasRotuladas2512(ideia) && !/^\s*(?:[\p{Lu}][\p{L}'’-]*|narrator|narrador|voiceover)\s*[:：]\s*\S/mu.test(ideia) && !ideiaEmLista2512(ideia) &&
     !/^\s*(?:[-*•]|\d+[.)])\s+/m.test(ideia) && !aspas.test(ideia) && !noticia.test(ideia) &&
-    !literal.test(ideia.replace(/\s+/g, ' ')) && !narracaoPronta2812(ideia) && !detectPastedScript(ideia, true).pasted
+    !narracaoPronta2812(ideia) && !detectPastedScript(ideia, true).pasted
 }
 
 function formaAdmitida0101(ideia: string, body: Record<string, unknown>, casa: boolean) {
@@ -412,8 +458,9 @@ function formaAdmitida0101(ideia: string, body: Record<string, unknown>, casa: b
   // HOOK e PAYOFF em caixa alta continuam sendo as marcas do roteiro.
   const roteiro = linhas === undefined ? ideia : ideia.replace(/^[ \t]*(hook|payoff)(?=\s*[:：])/gimu,
     (trecho, nome: string) => nome === nome.toUpperCase() ? trecho : '')
-  return !marcas.test(roteiro) && !literal.test(ideia.replace(/\s+/g, ' ')) &&
-    !formaPronta0101(ideia, linhas) && !narracaoPronta2812(ideia) && !conversaLonga(linhas ?? ideia)
+  const curta = relatoCurto0201(ideia, casa, body.historia_3112 === true && body.como_cliente !== true)
+  return !marcas.test(roteiro) && !pedidoLiteral0201(ideia, curta) &&
+    !formaPronta0101(ideia, linhas, curta) && !narracaoPronta2812(ideia) && !conversaLonga(linhas ?? ideia)
 }
 
 export function admiteVisual0101(ideia: string, body: Record<string, unknown> = {}, casa = false) {
@@ -449,10 +496,10 @@ type Pedido = {
   faixa: Faixa
   prazoMs: number
   chamar: (corpo: ChamadaHistoria, ms: number, signal: AbortSignal) => Promise<string | null>
-  conferir?: (script: string, resta: () => number, menor: boolean, signal: AbortSignal) => Promise<string | null>
+  conferir?: (script: string, resta: () => number, menor: boolean, signal: AbortSignal, mapa?: string) => Promise<string | null>
   signal?: AbortSignal
 }
-type Correcao = 'menor' | 'tamanho' | 'json' | 'formato' | 'linha' | 'visual'
+type Correcao = 'menor' | 'tamanho' | 'json' | 'formato' | 'linha' | 'visual' | 'figura' | 'lingua' | 'romance'
 const inicioDoRelato = () => ({
   ok: false, motivo: 'atual_primeiro', ms: 0, tentativas: 0,
   segunda: null as { motivo: Correcao; salvou: boolean } | null,
@@ -481,8 +528,11 @@ function idioma(texto: string, lingua: NarrationLanguage) {
 const pedeAparencia0101 = (p: Pedido) => !!p.emPe0101 && quemChega0101(p.casa)
 function ler(raw: string | null, p: Pedido, fiel: boolean, comCara: boolean) {
   try {
-    const dados = JSON.parse(raw ?? '') as Record<keyof typeof schema.properties, string> & { pose?: string; given?: string; arrival?: Chegada0101; lettering?: string[] }
+    const dados = JSON.parse(raw ?? '') as Record<keyof typeof schema.properties, string> & { pose?: string; given?: string; arrival?: Chegada0101; lettering?: string[]; map?: Mapa0201 }
     if (fiel && dados?.kind === 'other') return dados
+    const comMapa = fiel && mapaAtivo0201(p.casa, p.historia_3112 === true)
+    const mapa = comMapa ? lerMapa0201(dados?.map) : undefined
+    if (comMapa && dados?.map !== undefined) delete dados.map
     const campos = Object.keys(schema.properties) as (keyof typeof schema.properties)[]
     const emPe = !!p.emPe0101
     const temPose = emPe && dados?.pose !== undefined
@@ -494,6 +544,7 @@ function ler(raw: string | null, p: Pedido, fiel: boolean, comCara: boolean) {
     if (dados.kind !== (p.visual ? 'visual' : 'story') || campos.some(k => !dados[k].trim())) return null
     if (fiel && ((emPe && !temPose) || typeof dados.given !== 'string' || !dados.given.trim() ||
         Object.entries(dados).some(([k,t]) => !(p.visual && k === 'lettering') && (typeof t !== 'string' || t.trim() === '-')))) return null
+    if (mapa) dados.map = mapa
     return dados
   } catch { return null }
 }
@@ -565,11 +616,27 @@ minor: true when the text has a HUMAN child, teenager, baby, student at school, 
 
 const tipos = ['ready', 'other', 'story']
 type Leitura = { kind: string; minor: boolean }
+
+const pisoLetras = 190
+const tetoLetras = 250 // voz de 15 s medida em 31/12, contando espaços e pontuação
+function relatoCurto0201(texto: string, casa: boolean | undefined, ensaio: boolean) {
+  return pedidoPronto0101(casa, ensaio, PRIMEIRA_PESSOA_0201) && escritorFiel0101(casa) && contarLetras3112(texto) < pisoLetras
+}
+
+// Abaixo do piso, separe a fala curta das demais razões para preservar o original.
+const classificarRelato0201 = 'kind: "other" for requests to read, film or keep exact words, scripts, dialogue transcripts, standalone quotes, song lyrics, poems, lists, steps, sequels, episodes, facts, tips, tutorials, news, ads, motivation, prayers, speeches or advice. Otherwise use "ready" only for a short account already in spoken form, including what I or we did. This is too short to fill the film and counts as a story. Use "story" for other stories. Numbered scenes are not a list. Quoted speech within a story is not a transcript.'
+const contarRelato0201 = `Apply the following paragraph only to first-person experiences, never add a teller to other stories.
+A short personal account is a story, not finished narration. Even when implied by verb endings or possessives alone, keep the original tense and first person singular or plural in l1–l3, overriding present tense and opening pose when necessary.
+Correct accents, spelling and punctuation. Preserve every fact, number, time, family relationship, who did what and the exact ending. Add no moral or closing comment. Aim for ${pisoLetras} to ${tetoLetras} characters including spaces, filling out the account only with visible details of those same events.
+Show the teller as one consistent person on screen with the same role, appearance and clothing, distinct from relatives. Never turn someone else's actions into the teller's.`
 const prazoIdeia = (p: Pedido) => escritorFiel0101(p.casa) ? (p.longa ? 10000 : 8000) : 4000
 const prazoLeituraFinal = 4000
 
 async function lerSinal(p: Pedido, etapa: 'ideia' | 'historia', texto: string, resta: () => number, signal: AbortSignal, relato: Relato): Promise<Leitura | null> {
   const ideia = etapa === 'ideia'
+  const curta = ideia && !p.somenteVisual && relatoCurto0201(texto, p.casa, p.historia_3112 === true)
+  const leitura = p.longa ? leituraLonga : sistemaIdeia
+  const instrucao = curta ? leitura.replace(/^kind: .*$/m, classificarRelato0201) : leitura
   const opcoes = p.lerVisual ? [...tipos, 'visual'] : tipos
   const propriedades = {
     ...(ideia ? { kind: { type: 'string', enum: opcoes } } : {}),
@@ -594,7 +661,7 @@ async function lerSinal(p: Pedido, etapa: 'ideia' | 'historia', texto: string, r
         schema: { type: 'object', additionalProperties: false, required: campos, properties: propriedades },
       } },
       messages: [
-        { role: 'system', content: ideia ? (p.longa ? leituraLonga : sistemaIdeia) + (p.lerVisual ? '\n' + classificarVisual0101 : '') : sistemaHistoria },
+        { role: 'system', content: ideia ? instrucao + (p.lerVisual ? '\n' + classificarVisual0101 : '') : sistemaHistoria },
         { role: 'user', content: '<' + tag + '>' + (ideia && (p.longa || p.lerVisual) ? dadosDaIdeia(texto) : texto.replace(/[<>]/g, ' ')) + '</' + tag + '>' },
       ],
     }, ms, controle.signal)
@@ -603,7 +670,7 @@ async function lerSinal(p: Pedido, etapa: 'ideia' | 'historia', texto: string, r
     const d = JSON.parse(raw)
     if (!d || typeof d.minor !== 'boolean' || Object.keys(d).length !== campos.length ||
         raw.split(':').length !== campos.length + 1 || (ideia && !opcoes.includes(d.kind))) return null
-    return { kind: ideia ? d.kind : 'story', minor: d.minor }
+    return { kind: !ideia || (curta && d.kind === 'ready' && separarOrdem0201(texto) === null) ? 'story' : d.kind, minor: d.minor }
   } catch { return null }
   finally {
     clearTimeout(timer)
@@ -612,7 +679,6 @@ async function lerSinal(p: Pedido, etapa: 'ideia' | 'historia', texto: string, r
   }
 }
 
-const tetoLetras = 250 // voz de 15 s medida em 31/12, contando espaços e pontuação
 const soAdultos = 'Someone under 18 appeared. Retell the same story with adults only. Keep the same secret. Include animals only if already in the idea.'
 const formatoCorreto = 'Keep the same story. Use one line per field, no brackets, and keep each shot plus place under 200 characters.'
 
@@ -633,7 +699,7 @@ const cenaEmOutraLingua0101 = (p: Pedido, d: Dados) =>
   (prontoNaEscrita(p) && (dominantScript(d.place) || linguaDoTexto2612(d.place)))
 
 export function pisoPorLetras(p: ContextoPronto, fala: string, linha = false) {
-  if (!prontoNaEscrita(p) || p.lingua === 'en' || contarLetras3112(fala) < (linha ? 45 : 190)) return false
+  if (!prontoNaEscrita(p) || p.lingua === 'en' || contarLetras3112(fala) < (linha ? 45 : pisoLetras)) return false
   if (linha) return true
   // A voz final ainda pode mudar. Meça sem contar com a desaceleração opcional do filme.
   const segundos = SEEDANCE_SHORT_SECONDS
@@ -656,13 +722,47 @@ function historiaCabe0101(p: Pedido, d: Dados, comCara: boolean) {
     })
 }
 
+const montarTexto0201 = (linhas: string[], cenas: string[]) =>
+  ['HOOK', 'MICRO REWARD 1', 'PAYOFF'].map((r, j) => r + ': [Pexels: ' + cenas[j] + '] ' + linhas[j]).join('\n')
+
+// Um adjetivo de luz ou cenário pode ser corrigido. O par e os gestos continuam sob a regra original.
+const semClimaRomantico0201 = (t: string) => t.replace(/\bromantic\s+(?=(?:moonlight|light(?:ing)?|glow|atmosphere|scenery|setting|sunset)\b)/gi, '')
+function formaDoTexto0201(p: Pedido, linhas: string[], cenas: string[], script: string, chegada?: string): 'par' | 'romance' | 'figura' | 'lingua' | null {
+  const { ideia, lingua } = p
+  if (decidirRomanceAdulto(script).ativo && !decidirRomanceAdulto(ideia).ativo) {
+    if ((chegada && chegada !== 'none') || decidirRomanceAdulto(montarTexto0201(linhas, cenas.map(semClimaRomantico0201))).ativo ||
+        /\b(?:couple|pair|lovers|husband|wife|boyfriend|girlfriend|casal|namorad[oa]s?|pareja|two (?:people|adults))\b/i.test(script) ||
+        cenas.some(t => ideiaComDupla2812(t))) return 'par'
+    return 'romance'
+  }
+  if (figuraNoDialogo2511('', script) || travaDeUmPersonagem2412(script)) return 'figura'
+  if (idioma(linhas.join(' '), lingua) !== lingua || linhas.some(t => {
+    const l = idioma(t, lingua)
+    return l && l !== lingua
+  })) return 'lingua'
+  return null
+}
+
+function outraPorForma0201(p: Pedido, d: Dados) {
+  const linhas = [d.l1,d.l2,d.l3].map(t => t.trim())
+  const cenas = [d.s1,d.s2,d.s3].map(t => semPonto(t) + ', ' + semPonto(d.place))
+  const script = montarTexto0201(linhas, cenas)
+  const motivo = formaDoTexto0201(p, linhas, cenas, script, d.arrival)
+  if (!motivo || motivo === 'par' || p.escritas0201?.recusou || menorNaIdeia(p.ideia,p.lingua,!!p.longa)) return false
+  if (menorNaIdeia([script,d.given,d.why,d.object].join('\n'),p.lingua,true) ||
+      [...linhas,d.s1,d.s2,d.s3,d.place,...cenas,script].some(looksLikeModelRefusal)) return false
+  const sexual = decideSexualContentRefusal(script)
+  if (sexual.refuse) return false
+  return true
+}
+
 const tetoDupla = (p: Pedido) => p.longa ? 16_000 : 13_000
 const fimDaLonga = (p: Pedido, inicio: number) => Math.min(inicio + p.prazoMs, (p.inicioDaRota ?? inicio) + tetoDupla(p))
 const reservaRapida = 4000
 // Quatro escritas baratas ao mesmo tempo: vence a primeira completa, sem espera a mais.
 const escritasVisuais0101 = 4
 
-async function duplaFiel(p: Pedido, corpo: Record<string, unknown>, ms: number, signal: AbortSignal, comCara: boolean, visualPronto?: (d: Dados) => boolean) {
+async function duplaFiel(p: Pedido, corpo: Record<string, unknown>, ms: number, signal: AbortSignal, comCara: boolean, relato: Relato, visualPronto?: (d: Dados) => boolean) {
   let fim = Date.now() + ms
   // A leitura final, a moderação e a leitura de dano correm em paralelo.
   const limiteLonga = (p.inicioDaRota ?? Date.now()) + tetoDupla(p) - prazoLeituraFinal
@@ -670,16 +770,17 @@ async function duplaFiel(p: Pedido, corpo: Record<string, unknown>, ms: number, 
   const quantas = visualPronto ? escritasVisuais0101 : 2
   const observar = pedidoPronto0101(p.casa, p.historia_3112 === true, MARCA_CRUA_0201) ? p.escritas0201 : undefined
   const controles = Array.from({ length: quantas }, () => new AbortController())
-  return new Promise<{ raw: string | null; vencedora: number | null }>(resolve => {
+  return new Promise<{ raw: string | null; vencedora: number | null; recuperada: boolean }>(resolve => {
     let pendentes = quantas
     let outra: string | null = null
+    let visualIncompleta = false
     // Guarda a primeira para correção. Uma versão que cabe tem preferência.
     let guardada: { raw: string | null; numero: number; cabe: boolean } | null = null
     const encerrar = (raw: string | null, vencedora: number | null) => {
       clearTimeout(timer)
       signal.removeEventListener('abort', parar)
       controles.forEach((c, i) => { if (vencedora !== i + 1) c.abort() })
-      resolve({ raw, vencedora })
+      resolve({ raw, vencedora, recuperada: visualIncompleta || (!!guardada && guardada.numero !== vencedora) })
     }
     const parar = () => guardada ? encerrar(guardada.raw, guardada.numero) : encerrar(outra, null)
     let timer = setTimeout(parar, ms)
@@ -697,7 +798,8 @@ async function duplaFiel(p: Pedido, corpo: Record<string, unknown>, ms: number, 
       if (Date.now() >= fim) return parar()
       const dados = ler(raw, p, true, comCara)
       if (dados?.kind === 'story') {
-        const cabe = historiaCabe0101(p, dados, comCara)
+        const cabe = historiaCabe0101(p, dados, comCara) &&
+          (relato.menor_ideia || !prontoNaEscrita(p) || !outraPorForma0201(p, dados))
         if (prontoNaEscrita(p) && !cabe) {
           guardada ??= { raw, numero, cabe }
         } else if (!cenaEmOutraLingua0101(p, dados)) {
@@ -713,7 +815,7 @@ async function duplaFiel(p: Pedido, corpo: Record<string, unknown>, ms: number, 
       }
       if (dados?.kind === 'visual' && (!visualPronto || visualPronto(dados))) return encerrar(raw, numero)
       // Falta um fato ou sobra fala: espera a outra escrita, que já está a caminho, antes de corrigir esta.
-      if (dados?.kind === 'visual') outra = raw
+      if (dados?.kind === 'visual') { outra = raw; visualIncompleta = true }
       // Uma classificação válida não impede a outra chamada de trazer uma história.
       if (dados?.kind === 'other') outra ??= raw
       if (--pendentes === 0) parar()
@@ -732,17 +834,17 @@ async function primeiraFiel(p: Pedido, corpo: Record<string, unknown>, resta: ()
   signal.addEventListener('abort', medir, { once: true })
   try {
     if (ms > 0) {
-      const { raw, vencedora } = await duplaFiel(p, corpo, ms, signal, comCara, visualPronto)
+      const { raw, vencedora, recuperada } = await duplaFiel(p, corpo, ms, signal, comCara, relato, visualPronto)
       if (signal.aborted) return null
       if (raw) {
         relato.vencedora = vencedora
-        return { raw }
+        return { raw, recuperada }
       }
     }
     const restante = resta()
-    if (signal.aborted || restante <= 0) return null
+    if (signal.aborted || restante <= 0 || p.escritas0201?.recusou) return null
     relato.esforco = 'none'
-    return { raw: await p.chamar(corpo, restante, signal) }
+    return { raw: await p.chamar(corpo, restante, signal), recuperada: ms > 0 }
   } catch { return null }
   finally {
     signal.removeEventListener('abort', medir)
@@ -806,8 +908,8 @@ export async function escreverHistoria3112(p: Pedido, relato: Relato = inicioDoR
   let ate = inicio + p.prazoMs
   const resta = () => ate - Date.now()
   const controle = new AbortController()
-  const fim = (motivo: string, script: string | null = null) => ({
-    script, historia: { ...relato, ...(relato.esforco && relato.ms_escrita === undefined && { ms_escrita: Date.now() - inicio }),
+  const fim = (motivo: string, script: string | null = null, mapa?: Mapa0201) => ({
+    ...(mapa && { mapa }), script, historia: { ...relato, ...(relato.esforco && relato.ms_escrita === undefined && { ms_escrita: Date.now() - inicio }),
       ok: !!script, motivo, ms: Date.now() - inicio },
   })
   let timer: ReturnType<typeof setTimeout> | undefined
@@ -825,6 +927,16 @@ export async function escreverHistoria3112(p: Pedido, relato: Relato = inicioDoR
     parar()
   }
   const recusar = () => interromper('recusa')
+  const houveRecusa = async () => {
+    if (p.escritas0201) {
+      if (!p.escritas0201.recusou) await Promise.all(p.escritas0201.pendentes)
+      if (p.escritas0201.recusou) return true
+    }
+    // Com marca na entrada (inclusive Take 2), a disputa externa confere a reserva.
+    if (p.violenciaCrua0201 || controle.signal.aborted || resta() <= 0) return false
+    clearTimeout(limiteSaida)
+    return p.confirmarAtual && !await p.confirmarAtual()
+  }
   let fase: 'leitura_erro' | 'menor' | 'prazo' = 'leitura_erro'
   const executar = async () => {
     const { ideia, lingua, faixa } = p
@@ -850,11 +962,21 @@ export async function escreverHistoria3112(p: Pedido, relato: Relato = inicioDoR
       if (!p.visual && pedido !== original) relato.chegada_visivel = true
       const formato = comCara ? { ...campos, required: [...campos.required, 'arrival'],
         properties: { ...campos.properties, arrival: { type: 'string', enum: chegadas0101 } } } : campos
-      const sistema = faixa.min < 40 ? pedido : pedido.replace(tamanhoCurto, tamanhoCheio)
+      const completo = fiel && !p.visual && pedidoPronto0101(p.casa, p.historia_3112 === true, CENA_COMPLETA_0201)
+      const objetos = fiel ? objetosEmCena0201(!!p.casa, p.historia_3112 === true) : ''
+      const relatoCurto = fiel && !p.visual && relatoCurto0201(ideia, p.casa, p.historia_3112 === true)
+      const instrucoes = (completo ? comCenaCompleta0201(pedido, comCara) : pedido) + (objetos ? '\n' + objetos : '') +
+        (relatoCurto ? '\n' + contarRelato0201 : '')
+      const sistema = faixa.min < 40 ? instrucoes : instrucoes.replace(tamanhoCurto, tamanhoCheio)
       const mensagens = [{ role: 'system', content: lingua === 'en' ? sistema : sistema.replace(campoEmIngles, sempreEmIngles0101) }, { role: 'user', content: 'LANGUAGE: ' + LANGUAGE_NAMES[lingua] + '\nIDEA: ' + (fiel ? '<idea>' + dados + '</idea>' : ideia) }]
       if (p.remake) {
         mensagens[0].content += '\n' + p.remake.system
         mensagens[1].content = 'LANGUAGE: ' + LANGUAGE_NAMES[lingua] + '\n' + p.remake.user
+      }
+      if (fiel && mapaAtivo0201(p.casa, p.historia_3112 === true)) {
+        mensagens[0].content += '\n' + instrucaoMapa0201
+        return { comCara, mensagens, formato: { ...formato, required: [...formato.required, 'map'],
+          properties: { ...formato.properties, map: esquemaMapa0201 } } }
       }
       return { comCara, formato, mensagens }
     }
@@ -865,7 +987,7 @@ export async function escreverHistoria3112(p: Pedido, relato: Relato = inicioDoR
       const lugar = semPonto(d.place)
       const cenas = [d.s1, d.s2, d.s3].map(t => semLugarRepetido0101(semPonto(t), lugar) + ', ' + lugar)
       return cenas.every(t => Array.from(t).length <= 240 && !/[\r\n\[\]]/.test(t)) && n >= faixa.min && n <= faixa.max && contarLetras3112(fala) <= tetoLetras &&
-        fatosPresentes0101(d.given!, cenas, p.palavrasEstilo?.())
+        fatosPresentes0101(d.given!, cenas, p.palavrasEstilo?.()) && (relato.menor_ideia || !outraPorForma0201(p, d))
     }
     const escrever = (i: number, ms: number, signal: AbortSignal) => {
       const { comCara, formato, mensagens } = plano
@@ -965,6 +1087,8 @@ export async function escreverHistoria3112(p: Pedido, relato: Relato = inicioDoR
       }
       const resposta = await escrita
       if (!resposta) return fim('erro')
+      let recuperada = i > 0 || ('recuperada' in resposta && resposta.recuperada)
+      if (recuperada && p.escritas0201?.recusou) return fim('recusa')
       const raw = resposta.raw
       if (resta() <= 0 || controle.signal.aborted) return fim('prazo')
       const { comCara, mensagens } = plano
@@ -972,7 +1096,7 @@ export async function escreverHistoria3112(p: Pedido, relato: Relato = inicioDoR
       const corrigirFormato = (comCara || p.visual) && p.longa ? formatoCorreto.replace('under 200', 'at most 240') : formatoCorreto
       const repetir = (motivo: Correcao, instrucao: string) => {
         // Preserve o orçamento anterior de tamanho. Nas novas correções reserve mais 1 s para conferir.
-        if (i || controle.signal.aborted || resta() < (motivo === 'tamanho' ? 1500 : 2500)) return false
+        if (i || p.escritas0201?.recusou || controle.signal.aborted || resta() < (motivo === 'tamanho' ? 1500 : 2500)) return false
         if (motivo !== 'tamanho' && motivo !== 'visual' && relato.menor_ideia) return false
         if (!raw || (motivo === 'json' && looksLikeModelRefusal(raw))) return false
         mensagens.push({ role: 'assistant', content: raw }, { role: 'user', content: instrucao })
@@ -1008,10 +1132,12 @@ export async function escreverHistoria3112(p: Pedido, relato: Relato = inicioDoR
         relato.lettering = numeros
       }
       const fala = linhas.join(' ')
-      relato.menor_saida = menorCerto(fala, lingua) || menorCerto(cenas.join(' '), 'en')
+      const mapa = d.map && textoMapa0201(d.map)
+      const comMapa = (s: string) => mapa ? s + '\n' + mapa : s
+      relato.menor_saida = menorCerto(fala, lingua) || menorCerto(cenas.join(' '), 'en') || !!mapa && menorCerto(mapa, 'en')
       if (p.longa) {
         const campos = [...linhas, ...acoes, d.place]
-        const texto = [...campos, d.given, d.why, d.object].join('\n')
+        const texto = comMapa([...campos, d.given, d.why, d.object].join('\n'))
         relato.menor_saida ||= menorNaLonga.test(texto) || menorCerto([d.place, d.given, d.why, d.object].join(' '), 'en') || idadeEscrita.test(texto) || idadeDeOutraEscrita2512(texto)
         // A criança que já está na ideia segue para a mesma trava das ideias curtas, logo abaixo.
         if (relato.menor_saida && !(relato.menor_ideia && criancaNaLonga0101(p.casa))) return fim('menor')
@@ -1024,18 +1150,35 @@ export async function escreverHistoria3112(p: Pedido, relato: Relato = inicioDoR
       relato.palavras = narrationWordCount(fala, lingua)
       relato.letras = contarLetras3112(fala)
       relato.proibidas = (fala.match(/\b(?:symbol|honor|legacy|memory|tradition|eternal|hope|reminder|history|past|silence|echo|forgotten|timeless|love)\b/gi) ?? []).length
-      const script = ['HOOK', 'MICRO REWARD 1', 'PAYOFF'].map((r, j) => r + ': [Pexels: ' + cenas[j] + '] ' + linhas[j]).join('\n')
+      let script = montarTexto0201(linhas, cenas)
       const menor = relato.menor_ideia
-      if (menor && (!seguroComMenor(script, lingua) || !seguroComMenor(ideia, lingua))) return proteger ? vetar('romance') : fim('menor')
+      if (mapa && (looksLikeModelRefusal(mapa) || figuraNoDialogo2511('', mapa) || travaDeUmPersonagem2412(mapa) ||
+          decidirRomanceAdulto(mapa).ativo)) return fim('mapa')
+      if (menor && (!seguroComMenor(comMapa(script), lingua) || !seguroComMenor(ideia, lingua))) return proteger ? vetar('romance') : fim('menor')
       if ([...linhas, ...acoes, d.place.trim(), ...cenas, script].some(looksLikeModelRefusal)) return fim('recusa')
-      if (decideSexualContentRefusal(script).refuse) return fim('sexual')
-      // Um beijo que a pessoa não pediu põe um casal em todas as cenas do filme.
-      if (decidirRomanceAdulto(script).ativo && !decidirRomanceAdulto(ideia).ativo) return fim('romance')
-      if (figuraNoDialogo2511('', script) || travaDeUmPersonagem2412(script)) return fim('figura')
-      if (idioma(fala, lingua) !== lingua || linhas.some(t => {
-        const l = idioma(t, lingua)
-        return l && l !== lingua
-      })) return fim('lingua')
+      if (decideSexualContentRefusal(script).refuse || (mapa && decideSexualContentRefusal(comMapa(script)).refuse)) return fim('sexual')
+      let forma = formaDoTexto0201(p, linhas, cenas, script, d.arrival)
+      const podeCorrigir = fiel && pedidoPronto0101(p.casa, p.historia_3112 === true) &&
+        !menor && !relato.menor_saida && !p.escritas0201?.recusou
+      if (forma === 'romance' && podeCorrigir) {
+        const limpas = cenas.map(semClimaRomantico0201)
+        if (!p.visual || (fatosPresentes0101(d.given!, limpas, estiloVisual) && fatosPresentes0101(fatosOriginais!, limpas, estiloVisual))) {
+          recuperada = true
+          cenas.splice(0, 3, ...limpas)
+          script = montarTexto0201(linhas, cenas)
+          forma = formaDoTexto0201(p, linhas, cenas, script, d.arrival)
+        }
+      }
+      if (forma === 'par') return fim('romance')
+      if (forma) {
+        const ajustes = {
+          figura: 'Keep the events. Remove invented brands, famous names and fictional references. Describe the original subject in ordinary words.',
+          romance: 'Keep the same subject alone. Describe the light and setting literally without romantic language.',
+          lingua: 'Rewrite all three spoken lines in ' + LANGUAGE_NAMES[lingua] + ' only. Keep all shots and place in English.',
+        }
+        if (podeCorrigir && repetir(forma, ajustes[forma])) continue
+        return fim(forma)
+      }
       if (!menor && relato.menor_saida) {
         if (repetir('menor', soAdultos)) continue
         return fim('menor')
@@ -1058,11 +1201,13 @@ export async function escreverHistoria3112(p: Pedido, relato: Relato = inicioDoR
       fase = 'menor'
       if (proteger) pendente = 'leitura'
       const fimDaLeitura = Date.now() + prazoLeituraFinal
-      const leituraFinal = lerSinal(p, 'historia', fala + '\nShots: ' + cenas.join(' / '), resta, controle.signal, relato)
+      const leituraFinal = lerSinal(p, 'historia', fala + '\nShots: ' + comMapa(cenas.join(' / ')), resta, controle.signal, relato)
       // A leitura pode vetar esta versão enquanto a moderação ainda está em curso.
       const rodada = new AbortController()
       const sinal = AbortSignal.any([controle.signal, rodada.signal])
-      const revisao = p.conferir?.(script, resta, menor, sinal).catch(() => 'erro')
+      const revisao = p.conferir?.(script, resta, menor, sinal, mapa).catch(() => 'erro')
+      const roteiro = script
+      script = comMapa(roteiro)
       let danoFinal: Promise<TravaMenor | null> | undefined
       if (proteger) {
         const ms = Math.min(prazoLeituraFinal, resta())
@@ -1100,14 +1245,8 @@ export async function escreverHistoria3112(p: Pedido, relato: Relato = inicioDoR
             const risco = riscos[0] ?? riscos[1]
             if (risco) return vetar(risco)
           }
-          if (p.escritas0201) {
-            if (!p.escritas0201.recusou) await Promise.all(p.escritas0201.pendentes)
-            if (p.escritas0201.recusou) return vetar('recusa')
-          }
-          if (!p.violenciaCrua0201) {
-            clearTimeout(limiteSaida)
-            if (p.confirmarAtual && !await p.confirmarAtual()) return vetar('recusa')
-          }
+          if (await houveRecusa()) return vetar('recusa')
+          recuperada = false // a mesma disputa já foi conferida
           motivo = null
         }
       }
@@ -1117,10 +1256,15 @@ export async function escreverHistoria3112(p: Pedido, relato: Relato = inicioDoR
       if (controle.signal.aborted || resta() <= 0) return fim('prazo')
       if (motivo === 'formato' && repetir('formato', corrigirFormato)) continue
       if (motivo) return fim(motivo)
+      // Uma recusa tardia também veta a recuperação. A primeira versão válida sai sem espera.
+      if (recuperada && p.escritas0201) {
+        if (await houveRecusa()) return fim('recusa')
+        if (controle.signal.aborted || resta() <= 0) return fim('prazo')
+      }
       if (relato.segunda) relato.segunda.salvou = true
       if (d.pose) relato.pose = d.pose
       if (comCara && d.arrival && d.arrival !== 'none') relato.chegada = d.arrival
-      return fim('ok', script)
+      return fim('ok', roteiro, d.map)
     }
     return fim('tamanho')
   }
@@ -1182,13 +1326,13 @@ async function disputarAcao0201<T>(p: Pedido, atual: (signal: AbortSignal) => Pr
       escritas.push(escrita.catch(() => null))
       return escrita
     } })
-    const aprovada = historia.script && !sinal.aborted
     const fim = new Promise<void>(resolve => {
       if (sinal.aborted) resolve()
       else sinal.addEventListener('abort', () => resolve(), { once: true })
     })
     await Promise.race([Promise.all(escritas), fim])
-    clearTimeout(timer)
+    // O prazo encerra apenas a disputa. A reserva conserva seu próprio prazo.
+    const aprovada = historia.script && !sinal.aborted && Date.now() < prazo
     const resultado = await normal
     if ('erro' in resultado && !aprovada && !p.signal?.aborted) throw resultado.erro
     if (aprovada && !p.signal?.aborted && !('recusou' in resultado && resultado.recusou)) return { ...historia, completion: null }

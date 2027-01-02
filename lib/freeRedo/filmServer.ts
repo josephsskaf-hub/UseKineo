@@ -10,6 +10,7 @@
 //
 // CUSTO: uma cena na fal + uma montagem no Creatomate. Crédito: zero, sempre — nada aqui chama débito, intenção de
 // cobrança (render_jobs) ou claim do /api/compose.
+import { reporMapa0201 } from '@/lib/mapaPrivado0201'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { cinematicValueHash } from '@/lib/cinematic/claim'
 import {
@@ -340,7 +341,7 @@ export async function iniciarRefacaoFilme(d: FreeRedoFilmDeps, a: { userId: stri
 
   await evento(d, a.userId, videoId, FREE_REDO_EVENTS.requested, { engine: cena.model, quality, scene_index: sceneIndex, estimated_usd: base.estimated_usd, seconds: cena.seconds, attempt: tentativasGastas(meu) + 1, cap_slot: vaga.k })
 
-  const input = variarEntrada(cena.input, Math.floor(d.random() * 2_147_483_646) + 1)
+  const input = variarEntrada(await reporMapa0201(a.userId, cena.input), Math.floor(d.random() * 2_147_483_646) + 1)
   let requestId: string
   try {
     requestId = await d.submitScene(cena.model, input)

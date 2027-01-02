@@ -49,6 +49,7 @@ export async function submitFalQueueOnce(
   input: Record<string, unknown>,
   onPost?: () => void,
   singleAttemptSignal?: AbortSignal,
+  onAccepted?: (requestId: string) => void | Promise<void>,
 ): Promise<string> {
   // KINEO-VEO-DESLIGA-1711 — endereço do Veo depois de 17/11: recusa LOCAL e explícita (sem POST, nada enfileirado, nada cobrado).
   if (retiredVideoModel(model) && /video|recast|hailuo|\/h3/i.test(model)) {
@@ -150,6 +151,10 @@ export async function submitFalQueueOnce(
       status: response.status,
       providerBody: payload,
     })
+  }
+  // Uma cobrança por ID aceito, antes do primeiro poll. Não repetir o POST se o registro falhar.
+  if (onAccepted) {
+    try { await onAccepted(requestId) } catch { console.warn('[fal] receipt unavailable') }
   }
   return requestId
 }

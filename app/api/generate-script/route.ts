@@ -2,6 +2,7 @@ import { casalLigado0101 } from '@/lib/cinematic/estiloNoTexto0101'
 import { decidirRomanceAdulto } from '@/lib/cinematic/romanceGuard'
 import { iniciarEstilo0101, permitido0101, leiturasInternas0101 } from '@/lib/cinematic/estiloNoTextoServer0101'
 import { emPe0101 } from '@/lib/emPe0101'
+import { falaLiteral0201 } from '@/lib/historia3112'
 import { admiteVisual0101, disputar3112, entraHistoria3112, faixaHistoria3112, marcarCenas3112, pisoPorLetras, permiteMarcaCrua0201, violenciaNaSaida0201 } from '@/lib/historia3112'
 import { pedidoVisual0101 } from '@/lib/pedidoVisual0101'
 import { lerMenor3112 } from '@/lib/safety/resgate3112'
@@ -86,6 +87,7 @@ import { palavrasPorSecao, aparaGuardaARevelacao } from '@/lib/shortFilmScript' 
 import { FALA_15S_GRATIS_0212, FALA_15S_GRATIS_EVENTO_0212, FALA_15S_CANDIDATOS_POR_CHAMADA, reescritaSeAplica0212, reescritaPodeSeAplicar0212, admissaoComPrazo0212, leitorasDaAdmissao0212, prazoDaReescrita0212, gravarComTeto0212, tetoDoEvento0212, limiteDoEscrito0212, aguardarComLimite0212, reescreverFala0212 } from '@/lib/cinematic/fala15sGratis0212' // KINEO-FALA-15S-GRATIS-0212 [dono 02/12] — roteiro nosso do grátis de 15 s acima do que cabe: reescrito inteiro, mais curto · volta 2: admissão real, revelação fiel, orçamento até o retorno · volta 3: a admissão da rota do filme e um prazo absoluto
 import { resolveNarrationLanguage } from '@/lib/textLanguage' // VOZ-DE-VERDADE-2512
 import { linguaDoEscritor2612 } from '@/lib/linguaNaDuvida2612' // KINEO-LINGUA-DA-IDEIA-2612
+import { guardarMapa0201 } from '@/lib/mapaPrivado0201'
 import { ROTEIRO_NOSSO_EVENTO_2212, impressaoDoRoteiro2212, provaDoRoteiro2212, roteiroEscritoPorNos2212 } from '@/lib/cinematic/falaLongaGratis2212' // KINEO-FALA-LONGA-GRATIS-2212
 import { faixaDoKling4PagoParaOPedido } from '@/lib/kling4TrialScript' // KINEO-K4-PAGO-CABE-0211 [TRAVA 8.2 — aval permanente do fundador 01/11 (laço do revisor)] — e o do Kling 4 PAGO de 15 s também
 import { faixaDaPortaParaOPedido0212 } from '@/lib/cinematic/escritor15sPorta0212' // KINEO-GEMINI-15S-PUBLICO-0212
@@ -648,6 +650,7 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
     const forceAuthoring = body.forceAuthoring === true
     // KINEO-FALA-LONGA-GRATIS-2212 — a prova, só no servidor, de que o roteiro entregue é do NOSSO escritor (a impressão do texto inteiro, sem o texto): a rota do
     // filme só encurta o que casar com ela. Texto colado que ficou com as palavras da pessoa não ganha prova. O script_written fica como sempre. Nunca lança.
+    let mapa0201: import('@/lib/mapaDoCenario0201').Mapa0201 | undefined
     let pose0101: string | undefined
     let visual0101 = false
     let lettering0101: string[] = []
@@ -659,6 +662,7 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
         // Uma adaptação pode conservar todas as frases. Assinar a pose sem autorizar cortes nelas.
         const prova = provaDoRoteiro2212({ roteiro, pedido: pedidoAdaptado ?? topic, coladoInteiro, pedidoNosso }) ??
           (pedidoAdaptado && pose0101 ? { sha256: impressaoDoRoteiro2212(roteiro), nossas: [] } : null)
+        if (prova && mapa0201) Object.assign(prova, { mapa_0201: await guardarMapa0201(user.id, prova.sha256, mapa0201) })
         if (prova && pose0101) Object.assign(prova, { pose_0101: pose0101 })
         if (prova && visual0101) Object.assign(prova, { visual_0101: true, lettering_0101: lettering0101 })
         if (prova && chegada0101) Object.assign(prova, { chegada_0101: chegada0101 })
@@ -778,6 +782,12 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
         : reguaDoDialogo2511(user.email, body.dialogue_rule) === null ? 'account'
         : hasViralMarkers(topic) ? 'lines' : 'style'
       return NextResponse.json({ dialogueUnavailable: reason })
+    }
+    if (typeof falaLiteral0201 === 'function' && !forceAuthoring && alvoSegundos === 15 &&
+        (body.engine === 'cinematic_ai' || body.engine === 'seedance') && !avisoModeracao3112 && !temaModerado.flagged &&
+        !temaModerado.unavailable && temaModerado.mode !== 'off' && !temaModerado.wouldBlock?.length) {
+      const fala = falaLiteral0201(topicOriginal, body, casa2912)
+      if (fala) return NextResponse.json({ ...planoEstilo0101(), script: fala, alreadyStructured: true, pastedScript: true, targetSeconds: alvoSegundos })
     }
     if (!forceAuthoring && hasViralMarkers(topic)) {
       // Revisão da E2b (achado 7, trava 8.2 sob o "vai" do 15 s): com alvo curto, o texto pronto acima do teto NÃO volta
@@ -985,7 +995,7 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
             minorContext: true, omitEvidenceText: true, orcamentoMs, signal, onWarning: () => { aviso = true } })
           return m.ok && !aviso && !signal.aborted
         },
-        conferir: async (text, resta, menor, signal) => {
+        conferir: async (text, resta, menor, signal, mapa) => {
           if (descricaoDeCena && leuADescricaoEmVozAlta(text, topic, longa)) return 'descricao'
           if (payoffIsEmpty(text) || finalFracoDoRoteiro(text) || (tresPartes2512 && fimAberto2512(ultimaFraseDoRoteiro(text)))) return 'final'
           const palavras = falaNaReguaDaGuarda(text)
@@ -998,6 +1008,7 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
           let aviso: 'moderacao' | 'violencia' | null = null
           const orcamentoMs = Math.min(4000, resta())
           if (orcamentoMs <= 0 || signal.aborted) return 'prazo'
+          if (mapa) text += '\n' + mapa
           const m = await moderateContent({ surface: 'script', stage: 'output', text, userId: user.id,
             minorContext: true, omitEvidenceText: true, orcamentoMs, signal, onWarning: resultado => {
               aviso = !menor && typeof violenciaNaSaida0201 === 'function' && violenciaNaSaida0201(resultado, text) ? 'violencia' : 'moderacao'
@@ -1559,6 +1570,7 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
         pedidoAdaptado = topicOriginal
         colado.pasted = false
       }
+      if (disputa && 'mapa' in disputa) mapa0201 = disputa.mapa
       if (disputa && 'pose' in disputa.historia) pose0101 = disputa.historia.pose
       visual0101 = !!disputa && 'visual' in disputa.historia && disputa.historia.visual === true
       if (disputa && 'lettering' in disputa.historia) lettering0101 = disputa.historia.lettering ?? []

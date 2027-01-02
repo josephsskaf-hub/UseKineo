@@ -1,3 +1,4 @@
+import { reporMapa0201 } from '@/lib/mapaPrivado0201'
 import { noDespacho3112, vincularFila3112 } from '@/lib/cinematic/aviso3112'
 import { longo3112 } from '@/lib/cinematic/longoNaoCai3112'
 import { accountSuspended, confirmedSuspension, suspendedError } from '@/lib/safety/accountSuspension'
@@ -316,7 +317,7 @@ export async function POST(req: NextRequest) {
       return soltaNaDuvida ? await soltaClassica(reply, 'ambiguous', null) : await releaseSceneRetryMutex(args, mutex) ? reply() : support()
     }
     retryBudgetSlot = budget.slot
-    const sourcePrompt = classicScene ? classicScene.prompt : scene!.prompt
+    const { prompt: sourcePrompt } = await reporMapa0201(user.id, { prompt: classicScene ? classicScene.prompt : scene!.prompt })
     const prompt = body.sanitize === true ? await softenPromptForModeration(sourcePrompt) : sourcePrompt
     if (!await revalidate()) {
       if (soltaNaDuvida) { await returnClassicAttempt(args, slot); return await soltaClassica(refused, 'ambiguous', null) } // KINEO-RETENTAR-CENA-1410
