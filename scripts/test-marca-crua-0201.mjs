@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 import { salaHistoria } from './test-support/sala-historia-3112.mjs'
-import { modosPedido0201, semPedido0201 } from './test-support/modos-historia-0101.mjs'
+import { modoPedidoLongo0201, modosPedido0201, semPedido0201 } from './test-support/modos-historia-0101.mjs'
 import { pedirFilme } from './test-support/rota-do-filme-2412.mjs'
 
 const mod='lib/historia3112.ts', rota='app/api/generate-script/route.ts', tema='lib/safety/topicModeration.ts'
@@ -71,7 +71,7 @@ function abrir(source,modo='enforce'){
     '@/lib/openai':{openai:{moderations:{create:async()=>({results:[resposta]})}}},
     '@/lib/serverEvents':{writeServerEvent:async e=>eventos.push(e)},
   }})(tema).moderateTopic
-  const post=salaHistoria({source,casa,ideia:acoes[0],ligado:corpo,velho,texto:JSON.stringify(boa),
+  const post=salaHistoria({source:modoPedidoLongo0201('off',source),casa,ideia:acoes[0],ligado:corpo,velho,texto:JSON.stringify(boa),
     okIdeia:'{"kind":"story","minor":false}',okHistoria:'{"minor":false}',relogio})
   return async (raw={},body={},op={})=>{
     eventos.length=0

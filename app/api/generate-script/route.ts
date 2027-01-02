@@ -3,6 +3,8 @@ import { decidirRomanceAdulto } from '@/lib/cinematic/romanceGuard'
 import { iniciarEstilo0101, permitido0101, leiturasInternas0101 } from '@/lib/cinematic/estiloNoTextoServer0101'
 import { emPe0101 } from '@/lib/emPe0101'
 import { falaLiteral0201 } from '@/lib/historia3112'
+import { admitePedidoLongo0201, regraMenorPedido0201 } from '@/lib/historia3112'
+import { iniciarPedidoLongo0201 } from '@/lib/pedidoLongo0201'
 import { admiteVisual0101, disputar3112, entraHistoria3112, faixaHistoria3112, marcarCenas3112, pisoPorLetras, permiteMarcaCrua0201, violenciaNaSaida0201 } from '@/lib/historia3112'
 import { pedidoVisual0101 } from '@/lib/pedidoVisual0101'
 import { lerMenor3112 } from '@/lib/safety/resgate3112'
@@ -962,7 +964,16 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
     const lerVisual = permitido && !(typeof fechado0101 !== 'undefined' && fechado0101) && typeof pedidoVisual0101 === 'function' && typeof admiteVisual0101 === 'function' &&
       pedidoVisual0101(body, alvoSegundos, casa2912) && body.revisao_3012 !== 'colado' &&
       !/^verbatim$/i.test(String(body.script_mode)) && admiteVisual0101(topicOriginal, body, casa2912)
-    const disputar = historia || lerVisual
+    const leituraPedido = permitido && !rewrite && typeof admitePedidoLongo0201 === 'function' &&
+      !(typeof fechado0101 !== 'undefined' && fechado0101) && admitePedidoLongo0201(body, topicOriginal, alvoSegundos, casa2912)
+      ? await iniciarPedidoLongo0201(topicOriginal, regraMenorPedido0201, escreverAtual3112, async (corpo, timeout, signal) => {
+        const direto = openaiDireto2512()
+        const c = await direto.chat.completions.create(corpo as unknown as Parameters<typeof direto.chat.completions.create>[0], { timeout, maxRetries: 0, signal })
+        if (!('choices' in c) || c.choices[0]?.finish_reason !== 'stop' || recusou3112(c.choices[0])) return null
+        return c.choices[0].message.content
+      }) : null
+    const pedidoLongo = leituraPedido?.pedido
+    const disputar = historia || lerVisual || !!pedidoLongo
     const faixaHistoria = disputar && faixaHistoria3112(language, faixaK4Pago)
     const longa = disputar && (!!rewrite || Array.from(topicOriginal).length > 160)
     const recusaFiel0201 = rewrite || faixaHistoria && temaModerado.flagged ? new AbortController() : null
@@ -970,7 +981,8 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
     let pisoAceito0101: number | undefined
     const disputa = faixaHistoria ? await disputar3112({
         ideia: longa ? topicOriginal : topic, longa, inicioDaRota, lingua: language, prazoMs: Math.min(restante(), OPENAI_SCRIPT_TIMEOUT_MS, 57_000 - (Date.now() - inicioDaRota)),
-        faixa: faixaHistoria, lerVisual, somenteVisual: !historia,
+        faixa: faixaHistoria, lerVisual, somenteVisual: !historia && !pedidoLongo,
+        ...(pedidoLongo && { pedidoLongo, limiteEspera: !historia && !lerVisual ? leituraPedido?.limite : undefined }),
         palavrasEstilo: typeof leituraEstilo0101 !== 'undefined' ? leituraEstilo0101?.palavras : undefined,
         casa: casa2912,
         historia_3112: body.historia_3112 === true && body.como_cliente !== true,
@@ -1024,8 +1036,8 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
           }
           return null
         },
-      }, escreverAtual3112) : null
-    const completion = disputa ? disputa.completion : await escreverAtual3112()
+      }, leituraPedido?.atual ?? escreverAtual3112) : null
+    const completion = disputa ? disputa.completion : await (leituraPedido?.atual ?? escreverAtual3112)()
     if (rewrite && escritas0201.recusou) return refusalTake2()
     if (recusaFiel0201 && (recusaFiel0201.signal.aborted || completion?.choices.some(x => recusou3112(x) || looksLikeModelRefusal(x.message.content ?? '')))) {
       return await recusar(422, { reason: 'model_refused_topic', error: WRITER_MESSAGE_3112 }, user.id, { reason: 'model_refused_topic' })
@@ -1647,7 +1659,7 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
       // [TRAVA 8.2 — vai do fundador 19/10 "Vai pra meta do 95"] KINEO-META95-REGUA-1910 — só RASTRO (nada muda na resposta): a IDEIA
       // ORIGINAL que a pessoa digitou, antes da IA escrever o roteiro, e o começo do roteiro que saiu (para o juiz coherence_v2
       // casar este evento com o nascimento do filme e julgar a fidelidade à ideia, não ao roteiro que a própria IA escreveu).
-      metadata: { ...shortStats, original_idea: topic.slice(0, 4000), script_head: script.slice(0, 200), pessoa_inventada: pessoaInventadaNoRoteiro(topic, script), ...cartao2812(script), ...marcaEstilo0101(),
+      metadata: { ...shortStats, ...(!(pedidoLongo && disputa?.script) && { original_idea: topic.slice(0, 4000), script_head: script.slice(0, 200) }), pessoa_inventada: pessoaInventadaNoRoteiro(topic, script), ...cartao2812(script), ...marcaEstilo0101(),
         ...(ativa3112 && tentativaDaHistoria && { refused_by: 'gpt-4o', escritor: sol3112 === 'accepted' ? 'gpt-6-luna' : 'gpt-4o', sol: sol3112 ?? 'skipped' }),
         engine: typeof body.engine === 'string' ? body.engine : null, family: regua.family, voice: regua.voice, words_per_second: regua.wordsPerSecond, target_seconds: alvoSegundos, quota_seconds: cotaSegundos, requested_seconds: Number.isFinite(pedido) ? pedido : null, min_words: filmeCurto ? pisoFilmeCurto : alvoPalavras, min_words_long: alvoPalavras, words: palavrasFinais, ...(faixaNossa ? { max_words: faixaNossa.max } : {}), fits: faixaNossa ? cabe : filmeCurto ? palavrasDoFilmeCurto(script) >= pisoFilmeCurto : scriptWordCount(script) >= alvoPalavras, /* KINEO-FITS-DO-15S-0311 — o filme curto mede pelo piso DELE (teto 41/31): o piso do roteiro longo/colado (86, 132) marcava fits:false em filme de 15 s certo */ language, ...(faixaK4 ? { kling4_writer_band: { min: faixaK4.min, max: faixaK4.max, language: faixaK4.language } } : {}), /* KINEO-K4-NARRACAO-CABE-0111 */ ...(faixaK4 && colado.pasted ? { kling4_pasted_condensed: true } : {}), ...(aparaDoK4 ? { kling4_trim: aparaDoK4 } : {}), /* KINEO-K4-FAIXA-TETO-0511 */ ...(planoDoTamanho ? { length_plan: { version: ROTEIRO_NO_TAMANHO_VERSAO, floor_words: planoDoTamanho.piso }, length_retry: tentativaDeTamanho, length_retry_skipped: scriptWordCount(script) < alvoPalavras ? tamanhoSemNovaTentativa : null, still_short_after_retry: scriptWordCount(script) < alvoPalavras } : {}), ...(filmeCurto ? { short_film_ceiling: tetoFilmeCurto, short_film_words: palavrasDoFilmeCurto(script), short_film_sections_dropped: secoesCortadas, short_film_cut: corteDoFilmeCurto, short_film_floor: pisoFilmeCurto, short_film_below_floor: palavrasDoFilmeCurto(script) < pisoFilmeCurto, short_film_blocks_dropped: fimDoFilmeCurto?.droppedBlocks ?? [], short_film_cta_removed: fimDoFilmeCurto?.ctaRemoved.length ?? 0, short_film_truncated_sentences: truncatedSentences(script).length, short_film_versions: versoesDoFilmeCurto, short_film_cinematic_range: faixaDoCinematic } : {}), ...(rastroDoFinal ? { final_resposta: rastroDoFinal } : {}), /* KINEO-FINAL-RESPOSTA-0111 — detector estreito + juiz semântico do fim (auditoria) */ ...(tetoNoEscritor0912 ? { teto_em_blocos_0912: tetoNoEscritor0912 } : {}), /* KINEO-ESCRITOR-TETO-BLOCOS-0912 — a condensação ao teto (só em blocos) */ ...(descricaoDeCena ? { scene_description: true, scene_description_read_aloud: leuADescricaoEmVozAlta(script, topic), scene_description_version: notaDeDescricaoDeCena(topic).version } : {}) }, // KINEO-NARRADOR-DESCRICAO-0111 — rastro: descrição detectada e se o roteiro final ainda a lê
     })

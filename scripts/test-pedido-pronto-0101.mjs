@@ -15,7 +15,9 @@ const fonte = modosPedido0201('internal')(mod,publicada)
 const sinal = '        historia_3112: body.historia_3112 === true && body.como_cliente !== true,\n'
 const pedidoNaRota = codigo => codigo.slice(codigo.indexOf('const disputa = faixaHistoria ?'),codigo.indexOf('        chamar:',codigo.indexOf('const disputa = faixaHistoria ?')))
 assert.ok(pedidoNaRota(ler(rota)).includes(sinal))
-assert.equal(pedidoNaRota(ler(rota)).replace(sinal,''),pedidoNaRota(anterior(rota)))
+const longo = 'somenteVisual: !historia && !pedidoLongo,\n        ...(pedidoLongo && { pedidoLongo, limiteEspera: !historia && !lerVisual ? leituraPedido?.limite : undefined }),'
+assert.equal(pedidoNaRota(ler(rota)).split(longo).length,2)
+assert.equal(pedidoNaRota(ler(rota)).replace(longo,'somenteVisual: !historia,').replace(sinal,''),pedidoNaRota(anterior(rota)))
 const relogio = new Map()
 let agora = 0
 const globals = {AbortController,AbortSignal,Date:{now:()=>agora},

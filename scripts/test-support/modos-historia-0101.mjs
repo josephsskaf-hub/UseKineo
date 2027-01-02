@@ -22,8 +22,9 @@ const modoNaHistoria = chave => (modo, fonte) => {
 const modoPronto = modoNaHistoria('PEDIDO_PRONTO_0101')
 const modoMarca = modoNaHistoria('MARCA_CRUA_0201')
 const modoMapa0201 = modoNaHistoria('MAPA_DO_CENARIO_0201')
+export const modoPedidoLongo0201 = modoNaHistoria('PEDIDO_LONGO_0201')
 export const modoPrimeiraPessoa0201 = modoNaHistoria('PRIMEIRA_PESSOA_0201')
-export const modoCenaCompleta0201 = (modo, fonte) => modoMapa0201('off',modoNaHistoria('CENA_COMPLETA_0201')(modo,fonte))
+export const modoCenaCompleta0201 = (modo, fonte) => modoPedidoLongo0201('off',modoMapa0201('off',modoNaHistoria('CENA_COMPLETA_0201')(modo,fonte)))
 export const modosPedido0201 = (modo, fonte) => modoCenaCompleta0201('off', modoPrimeiraPessoa0201('off', modoPronto(modo, modoMarca(modo, fonte))))
 export const semPedido0201 = fonte => modosPedido0201('off', fonte)
 

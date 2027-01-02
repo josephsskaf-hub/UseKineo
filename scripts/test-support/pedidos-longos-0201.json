@@ -1,0 +1,422 @@
+[
+  {
+    "nome": "The last kite",
+    "lingua": "en",
+    "texto": "Create a fifteen-second vertical film. “The last kite”\nStory: Scene 1 [0:00–0:05]: I took the red kite out of its box, a gust snatched the string.\nScene 2 [0:05–0:10]: the kite hooked a weather vane, I climbed to the roof.\nScene 3 [0:10–0:15]: I freed the kite and flew it from the chimney.\n\nStyle: Use warm watercolor washes and natural window light. Keep the same clothes and colors throughout. No titles or logos. Give the film an English voiceover.",
+    "acontecimentos": [
+      "I took the red kite out of its box",
+      "a gust snatched the string",
+      "the kite hooked a weather vane",
+      "I climbed to the roof",
+      "I freed the kite and flew it from the chimney"
+    ]
+  },
+  {
+    "nome": "A carta",
+    "lingua": "pt",
+    "texto": "Faça um filme vertical de quinze segundos. “A carta”\nHistória: Cena 1 [0:00–0:05]: Abri a caixa azul, o vento levou a carta.\nCena 2 [0:05–0:10]: o envelope caiu no rio, corri pela margem.\nCena 3 [0:10–0:15]: recuperei a carta numa rede de pesca.\n\nEstilo: Aquarela de tons quentes e luz natural. Mantenha as cores e a roupa do começo ao fim. Não use letreiros nem logotipos. Inclua uma narração em português.",
+    "acontecimentos": [
+      "Abri a caixa azul",
+      "o vento levou a carta",
+      "o envelope caiu no rio",
+      "corri pela margem",
+      "recuperei a carta numa rede de pesca"
+    ]
+  },
+  {
+    "nome": "La vasija",
+    "lingua": "es",
+    "texto": "Crea una película vertical de quince segundos. “La vasija”\nHistoria: Escena 1 [0:00–0:05]: Saqué la vasija del horno, vi una grieta.\nEscena 2 [0:05–0:10]: la grieta dibujaba un río, pinté un puente de oro.\nEscena 3 [0:10–0:15]: coloqué la vasija en mi ventana.\n\nEstilo: Acuarela de tonos cálidos con luz natural. Conserva la ropa y los colores de principio a fin. Evita títulos y logotipos. Añade una narración en español.",
+    "acontecimentos": [
+      "Saqué la vasija del horno",
+      "vi una grieta",
+      "la grieta dibujaba un río",
+      "pinté un puente de oro",
+      "coloqué la vasija en mi ventana"
+    ]
+  },
+  {
+    "nome": "Le ruban",
+    "lingua": "fr",
+    "texto": "Crée un film vertical de quinze secondes. “Le ruban”\nHistoire: Scène 1 [0:00–0:05]: Je pose le paquet sur le banc, une pie tire le ruban.\nScène 2 [0:05–0:10]: le paquet s’ouvre, je découvre des graines.\nScène 3 [0:10–0:15]: je partage les graines avec la pie.\n\nConsignes:\n- Style: Aquarelle aux tons chauds et lumière naturelle.\n- Garde les mêmes vêtements et les mêmes couleurs tout au long du film.\n- Aucun titre ni logo.\n- Ajoute une voix off en français.",
+    "acontecimentos": [
+      "Je pose le paquet sur le banc",
+      "une pie tire le ruban",
+      "le paquet s’ouvre",
+      "je découvre des graines",
+      "je partage les graines avec la pie"
+    ]
+  },
+  {
+    "nome": "Der Fund",
+    "lingua": "de",
+    "texto": "Erstelle einen Hochkantfilm von fünfzehn Sekunden. “Der Fund”\nHandlung: Szene 1 0:00–0:05: Ich öffne die alte Truhe, ein Schlüssel fällt heraus.\nSzene 2 0:05–0:10: der Schlüssel passt ins Gartentor, ich drehe den Schlüssel.\nSzene 3 0:10–0:15: hinter dem Tor entdecke ich meinen alten Wagen.\n\nStil: Warme Aquarellfarben und natürliches Licht. Kleidung und Farben bleiben im ganzen Film gleich. Keine Titel oder Logos einblenden. Eine deutsche Erzählstimme begleitet die Bilder.",
+    "acontecimentos": [
+      "Ich öffne die alte Truhe",
+      "ein Schlüssel fällt heraus",
+      "der Schlüssel passt ins Gartentor",
+      "ich drehe den Schlüssel",
+      "hinter dem Tor entdecke ich meinen alten Wagen"
+    ]
+  },
+  {
+    "nome": "Сапог",
+    "lingua": "ru",
+    "texto": "Сними вертикальный фильм на пятнадцать секунд. “Сапог”\nИстория: Сцена 1 0:00–0:05: Я снял левый сапог, из сапога выпала шишка.\nСцена 2 0:05–0:10: белка схватила шишку, я протянул ладонь.\nСцена 3 0:10–0:15: белка положила мне в руку орех.\n\nСтиль: Тёплая акварель и естественный свет. Сохрани одежду и цвета во всех кадрах от начала до конца. Без надписей и логотипов. Добавь закадровый голос на русском языке.",
+    "acontecimentos": [
+      "Я снял левый сапог",
+      "из сапога выпала шишка",
+      "белка схватила шишку",
+      "я протянул ладонь",
+      "белка положила мне в руку орех"
+    ]
+  },
+  {
+    "nome": "Supper",
+    "lingua": "en",
+    "texto": "Create a fifteen-second vertical film. “Supper”\nStory: 0:00–0:05: A fox noses a closed basket, the lid flips up.\n0:05–0:10: the fox leaps back in fright, she flees beneath the gate.\n0:10–0:15: she returns for the pear that rolled out.\n\nStyle: Use warm watercolor washes and natural window light. Keep the same clothes and colors throughout. No titles or logos. Give the film an English voiceover.",
+    "acontecimentos": [
+      "A fox noses a closed basket",
+      "the lid flips up",
+      "the fox leaps back in fright",
+      "she flees beneath the gate",
+      "she returns for the pear that rolled out"
+    ]
+  },
+  {
+    "nome": "O assobio",
+    "lingua": "pt",
+    "texto": "Faça um filme vertical de quinze segundos. “O assobio”\nHistória: 0:00–0:05: Um carteiro apita na varanda, um papagaio responde.\n0:05–0:10: a chave cai do bico da ave, o carteiro recolhe a chave.\n0:10–0:15: ele abre a gaiola e o papagaio sai.\n\nEstilo: Aquarela de tons quentes e luz natural. Mantenha as cores e a roupa do começo ao fim. Não use letreiros nem logotipos. Inclua uma narração em português.",
+    "acontecimentos": [
+      "Um carteiro apita na varanda",
+      "um papagaio responde",
+      "a chave cai do bico da ave",
+      "o carteiro recolhe a chave",
+      "ele abre a gaiola e o papagaio sai"
+    ]
+  },
+  {
+    "nome": "El timbre",
+    "lingua": "es",
+    "texto": "Crea una película vertical de quince segundos. “El timbre”\nHistoria: 0:00–0:05: Una ciclista toca el timbre, una oveja cruza el camino.\n0:05–0:10: la bici pierde la cadena, la ciclista empuja la bici.\n0:10–0:15: la oveja la guía hasta el taller.\n\nEstilo: Acuarela de tonos cálidos con luz natural. Conserva la ropa y los colores de principio a fin. Evita títulos y logotipos. Añade una narración en español.",
+    "acontecimentos": [
+      "Una ciclista toca el timbre",
+      "una oveja cruza el camino",
+      "la bici pierde la cadena",
+      "la ciclista empuja la bici",
+      "la oveja la guía hasta el taller"
+    ]
+  },
+  {
+    "nome": "La cloche",
+    "lingua": "fr",
+    "texto": "Crée un film vertical de quinze secondes. “La cloche”\nHistoire: 0:00–0:05: Un berger traverse la prairie, une cloche résonne.\n0:05–0:10: un mouton sort du brouillard, le berger tend la main.\n0:10–0:15: tout le troupeau le rejoint.\n\nStyle: Aquarelle aux tons chauds et lumière naturelle. Garde les mêmes vêtements et les mêmes couleurs tout au long du film. Aucun titre ni logo. Ajoute une voix off en français.",
+    "acontecimentos": [
+      "Un berger traverse la prairie",
+      "une cloche résonne",
+      "un mouton sort du brouillard",
+      "le berger tend la main",
+      "tout le troupeau le rejoint"
+    ]
+  },
+  {
+    "nome": "Der Tanz",
+    "lingua": "de",
+    "texto": "Erstelle einen Hochkantfilm von fünfzehn Sekunden. “Der Tanz”\nHandlung: 0:00–0:05: Eine Geigerin spielt am Brunnen, ein Hund hebt die Pfote.\n0:05–0:10: die Musik verstummt, der Hund dreht sich weiter.\n0:10–0:15: die Geigerin spielt wieder.\n\nAnforderungen:\n- Stil: Warme Aquarellfarben und natürliches Licht.\n- Kleidung und Farben bleiben im ganzen Film gleich.\n- Keine Titel oder Logos einblenden.",
+    "acontecimentos": [
+      "Eine Geigerin spielt am Brunnen",
+      "ein Hund hebt die Pfote",
+      "die Musik verstummt",
+      "der Hund dreht sich weiter",
+      "die Geigerin spielt wieder"
+    ]
+  },
+  {
+    "nome": "Маяк",
+    "lingua": "ru",
+    "texto": "Сними вертикальный фильм на пятнадцать секунд. “Маяк”\nИстория: 0:00–0:05: Смотритель зажигает фонарь, налетает ветер.\n0:05–0:10: дверь захлопывается, смотритель открывает окно.\n0:10–0:15: луч света падает на лодку.\n\nСтиль: Тёплая акварель и естественный свет. Сохрани одежду и цвета во всех кадрах от начала до конца. Без надписей и логотипов.",
+    "acontecimentos": [
+      "Смотритель зажигает фонарь",
+      "налетает ветер",
+      "дверь захлопывается",
+      "смотритель открывает окно",
+      "луч света падает на лодку"
+    ]
+  },
+  {
+    "nome": "The lost tune",
+    "lingua": "en",
+    "texto": "Create a fifteen-second vertical film. “The lost tune”\nStory: 0:00–0:05: A fiddler opens an empty case, a sparrow whistles.\n0:05–0:10: he recognizes his lost tune, he whistles the next bar.\n0:10–0:15: the whole flock answers.\n\nStyle: Use warm watercolor washes and natural window light. Keep the same clothes and colors throughout. No titles or logos.",
+    "acontecimentos": [
+      "A fiddler opens an empty case",
+      "a sparrow whistles",
+      "he recognizes his lost tune",
+      "he whistles the next bar",
+      "the whole flock answers"
+    ]
+  },
+  {
+    "nome": "O remendo",
+    "lingua": "pt",
+    "texto": "Faça um filme vertical de quinze segundos. “O remendo”\nHistória: 0:00–0:05: Uma costureira corta uma manga, a tesoura quebra.\n0:05–0:10: ela encontra um alfinete, prende a manga no vestido.\n0:10–0:15: a cliente desfila na varanda.\n\nEstilo: Aquarela de tons quentes e luz natural. Mantenha as cores e a roupa do começo ao fim. Não use letreiros nem logotipos.",
+    "acontecimentos": [
+      "Uma costureira corta uma manga",
+      "a tesoura quebra",
+      "ela encontra um alfinete",
+      "prende a manga no vestido",
+      "a cliente desfila na varanda"
+    ]
+  },
+  {
+    "nome": "La semilla",
+    "lingua": "es",
+    "texto": "Crea una película vertical de quince segundos. “La semilla”\nHistoria: Un jardinero abre una bolsa, una semilla cae al suelo. una hormiga se lleva la semilla, el jardinero sigue a la hormiga. riega la tierra junto al hormiguero.\n\nEstilo: Acuarela de tonos cálidos con luz natural. Conserva la ropa y los colores de principio a fin. Evita títulos y logotipos. Cuenta los hechos en este orden sin cambiar el final. Prefiero la cámara a la altura de los ojos. Muestra en el primer plano todo lo que ya está en el lugar. Mantén el último gesto hasta el final de la escena. Deja el sonido ambiente muy bajo. No añadas una moraleja. El fondo debe seguir siendo reconocible cuando se acerca la cámara, con sombras suaves y un primer plano muy claro. Crea una película vertical de quince segundos.",
+    "acontecimentos": [
+      "Un jardinero abre una bolsa",
+      "una semilla cae al suelo",
+      "una hormiga se lleva la semilla",
+      "el jardinero sigue a la hormiga",
+      "riega la tierra junto al hormiguero"
+    ]
+  },
+  {
+    "nome": "Le portrait",
+    "lingua": "fr",
+    "texto": "Crée un film vertical de quinze secondes. Le portrait\nHistoire: Une artiste peint le port, une goutte tombe. la peinture coule, elle tourne la toile. le port devient une forêt.\n\nStyle: Aquarelle aux tons chauds et lumière naturelle. Garde les mêmes vêtements et les mêmes couleurs tout au long du film. Aucun titre ni logo. Respecte cet ordre et surtout la fin. La caméra suit le mouvement à hauteur des yeux. Montre dans la première image les objets déjà présents sur place. Laisse le dernier geste se terminer dans le cadre. Garde une ambiance sonore discrète. Ne rajoute pas de morale. Le décor doit rester reconnaissable même lorsque la caméra se rapproche, avec des ombres douces au loin et un premier plan bien net. Crée un film vertical de quinze secondes.",
+    "acontecimentos": [
+      "Une artiste peint le port",
+      "une goutte tombe",
+      "la peinture coule",
+      "elle tourne la toile",
+      "le port devient une forêt"
+    ]
+  },
+  {
+    "nome": "Der Hut",
+    "lingua": "de",
+    "texto": "Erstelle einen Hochkantfilm von fünfzehn Sekunden. Der Hut\nHandlung: Ein Fischer wirft das Netz aus, der Wind packt seinen Hut. der Hut fällt ins Wasser, der Fischer zieht das Netz ein. im Netz liegt sein Hut.\n\nStil: Warme Aquarellfarben und natürliches Licht. Kleidung und Farben bleiben im ganzen Film gleich. Keine Titel oder Logos einblenden. Erzähle alles in dieser Reihenfolge und behalte den Schluss bei. Die Kamera folgt der Bewegung auf Augenhöhe. Alles, was schon da ist, soll gleich am Anfang sichtbar sein. Zeige die letzte Bewegung bis zum Ende. Die Hintergrundgeräusche bleiben leise. Keine Moral am Schluss. Der Ort bleibt auch bei näherer Kamerafahrt erkennbar, mit weichen Schatten im Hintergrund und einem klaren Vordergrund. Erstelle einen Hochkantfilm von fünfzehn Sekunden.",
+    "acontecimentos": [
+      "Ein Fischer wirft das Netz aus",
+      "der Wind packt seinen Hut",
+      "der Hut fällt ins Wasser",
+      "der Fischer zieht das Netz ein",
+      "im Netz liegt sein Hut"
+    ]
+  },
+  {
+    "nome": "Гончар",
+    "lingua": "ru",
+    "texto": "Сними вертикальный фильм на пятнадцать секунд. Гончар\nИстория: Гончар ставит чашку на стол, кошка толкает чашку. чашка падает, гончар ловит её. кошка засыпает у него на коленях.\n\nСтиль: Тёплая акварель и естественный свет. Сохрани одежду и цвета во всех кадрах от начала до конца. Без надписей и логотипов. Сохрани порядок событий и развязку. Камера следует за движением на уровне глаз. Сразу покажи все предметы, которые уже находятся на месте. Дай последнему движению закончиться в кадре. Оставь тихий естественный звук. Не добавляй мораль в конце. Пусть место действия остаётся узнаваемым даже при приближении камеры, с мягкими тенями вдали и чёткими деталями на переднем плане. Сними вертикальный фильм на пятнадцать секунд.",
+    "acontecimentos": [
+      "Гончар ставит чашку на стол",
+      "кошка толкает чашку",
+      "чашка падает",
+      "гончар ловит её",
+      "кошка засыпает у него на коленях"
+    ]
+  },
+  {
+    "nome": "The shortcut",
+    "lingua": "en",
+    "texto": "Create a fifteen-second vertical film. The shortcut\nStory: A baker wheels a cart downhill, a wheel breaks loose. the wheel races ahead, the baker chases it. the wheel rolls straight into his bakery.\n\nStyle: Use warm watercolor washes and natural window light. Keep the same clothes and colors throughout. No titles or logos. Follow the events in this order without changing the ending. Use a continuous camera move at eye level. Keep everything needed for the first action visible in the opening frame. Carry the final movement into the last image. Use quiet location sound under the voice. Do not add an epilogue. The location stays recognizable as the camera moves, with a clear foreground and soft shadows in the distance. Create a fifteen-second vertical film.",
+    "acontecimentos": [
+      "A baker wheels a cart downhill",
+      "a wheel breaks loose",
+      "the wheel races ahead",
+      "the baker chases it",
+      "the wheel rolls straight into his bakery"
+    ]
+  },
+  {
+    "nome": "O salto",
+    "lingua": "pt",
+    "texto": "Faça um filme vertical de quinze segundos. O salto\nHistória: Uma capivara se aproxima da ponte, um galho estala. a capivara mergulha, nada contra a corrente. sai na margem ao lado da ponte.\n\nEstilo: Aquarela de tons quentes e luz natural. Mantenha as cores e a roupa do começo ao fim. Não use letreiros nem logotipos. Conte os fatos nesta ordem sem mudar o desfecho. Prefiro uma câmera na altura dos olhos acompanhando o movimento. Mostre desde o primeiro quadro tudo que já está no lugar. Preserve o último gesto até o fim da cena. Use o som ambiente bem baixinho. Nada de lição de moral. Deixe o fundo reconhecível mesmo quando a câmera se aproxima, com sombras suaves e o primeiro plano bem definido. Faça um filme vertical de quinze segundos.",
+    "acontecimentos": [
+      "Uma capivara se aproxima da ponte",
+      "um galho estala",
+      "a capivara mergulha",
+      "nada contra a corrente",
+      "sai na margem ao lado da ponte"
+    ]
+  },
+  {
+    "nome": "La bufanda",
+    "lingua": "es",
+    "texto": "Crea una película vertical de quince segundos. La bufanda\nHistoria: Una abuela teje en el patio, la lana cae al suelo. un gato atrapa el ovillo, la abuela recoge el hilo. el gato se duerme sobre la bufanda.\n\nEstilo: Acuarela de tonos cálidos con luz natural. Conserva la ropa y los colores de principio a fin. Evita títulos y logotipos. Cuenta los hechos en este orden sin cambiar el final. Prefiero la cámara a la altura de los ojos. Muestra en el primer plano todo lo que ya está en el lugar. Mantén el último gesto hasta el final de la escena. Deja el sonido ambiente muy bajo. No añadas una moraleja. El fondo debe seguir siendo reconocible cuando se acerca la cámara, con sombras suaves y un primer plano muy claro. Crea una película vertical de quince segundos.",
+    "acontecimentos": [
+      "Una abuela teje en el patio",
+      "la lana cae al suelo",
+      "un gato atrapa el ovillo",
+      "la abuela recoge el hilo",
+      "el gato se duerme sobre la bufanda"
+    ]
+  },
+  {
+    "nome": "Le chapeau",
+    "lingua": "fr",
+    "texto": "Crée un film vertical de quinze secondes. Le chapeau\nHistoire: Un facteur descend du train, son chapeau s’envole. le chapeau tombe sur une valise, une voyageuse saisit le chapeau. elle le rend au facteur.\n\nConsignes:\n- Style: Aquarelle aux tons chauds et lumière naturelle.\n- Garde les mêmes vêtements et les mêmes couleurs tout au long du film.\n- Aucun titre ni logo. Respecte cet ordre et surtout la fin. La caméra suit le mouvement à hauteur des yeux. Montre dans la première image les objets déjà présents sur place. Laisse le dernier geste se terminer dans le cadre. Garde une ambiance sonore discrète. Ne rajoute pas de morale. Le décor doit rester reconnaissable même lorsque la caméra se rapproche, avec des ombres douces au loin et un premier plan bien net. Crée un film vertical de quinze secondes.",
+    "acontecimentos": [
+      "Un facteur descend du train",
+      "son chapeau s’envole",
+      "le chapeau tombe sur une valise",
+      "une voyageuse saisit le chapeau",
+      "elle le rend au facteur"
+    ]
+  },
+  {
+    "nome": "Der Brief",
+    "lingua": "de",
+    "texto": "Erstelle einen Hochkantfilm von fünfzehn Sekunden. Der Brief\nHandlung: Eine Gärtnerin hebt einen Stein, ein Brief kommt zum Vorschein. der Regen beginnt, sie schützt den Brief mit der Hand. sie liest den Brief unter dem Dach.\n\nStil: Warme Aquarellfarben und natürliches Licht. Kleidung und Farben bleiben im ganzen Film gleich. Keine Titel oder Logos einblenden. Erzähle alles in dieser Reihenfolge und behalte den Schluss bei. Die Kamera folgt der Bewegung auf Augenhöhe. Alles, was schon da ist, soll gleich am Anfang sichtbar sein. Zeige die letzte Bewegung bis zum Ende. Die Hintergrundgeräusche bleiben leise. Keine Moral am Schluss. Der Ort bleibt auch bei näherer Kamerafahrt erkennbar, mit weichen Schatten im Hintergrund und einem klaren Vordergrund. Erstelle einen Hochkantfilm von fünfzehn Sekunden.",
+    "acontecimentos": [
+      "Eine Gärtnerin hebt einen Stein",
+      "ein Brief kommt zum Vorschein",
+      "der Regen beginnt",
+      "sie schützt den Brief mit der Hand",
+      "sie liest den Brief unter dem Dach"
+    ]
+  },
+  {
+    "nome": "Письмо",
+    "lingua": "ru",
+    "texto": "Сними вертикальный фильм на пятнадцать секунд. Письмо\nИстория: Почтальон достаёт конверт, конверт падает в лужу. пёс хватает конверт, почтальон зовёт пса. пёс отдаёт письмо хозяйке.\n\nСтиль: Тёплая акварель и естественный свет. Сохрани одежду и цвета во всех кадрах от начала до конца. Без надписей и логотипов. Сохрани порядок событий и развязку. Камера следует за движением на уровне глаз. Сразу покажи все предметы, которые уже находятся на месте. Дай последнему движению закончиться в кадре. Оставь тихий естественный звук. Не добавляй мораль в конце. Пусть место действия остаётся узнаваемым даже при приближении камеры, с мягкими тенями вдали и чёткими деталями на переднем плане. Сними вертикальный фильм на пятнадцать секунд.",
+    "acontecimentos": [
+      "Почтальон достаёт конверт",
+      "конверт падает в лужу",
+      "пёс хватает конверт",
+      "почтальон зовёт пса",
+      "пёс отдаёт письмо хозяйке"
+    ]
+  },
+  {
+    "nome": "A safe berth",
+    "lingua": "en",
+    "texto": "Create a fifteen-second vertical film. A safe berth\nStory: A small tug tows a raft, the rope snaps. a wave turns the raft, the captain catches the loose rope. he ties the raft to a red buoy.\n\nStyle: Use warm watercolor washes and natural window light. Keep the same clothes and colors throughout. No titles or logos. Follow the events in this order without changing the ending. Use a continuous camera move at eye level. Keep everything needed for the first action visible in the opening frame. Carry the final movement into the last image. Use quiet location sound under the voice. Do not add an epilogue. The location stays recognizable as the camera moves, with a clear foreground and soft shadows in the distance. Create a fifteen-second vertical film.",
+    "acontecimentos": [
+      "A small tug tows a raft",
+      "the rope snaps",
+      "a wave turns the raft",
+      "the captain catches the loose rope",
+      "he ties the raft to a red buoy"
+    ]
+  },
+  {
+    "nome": "A encomenda",
+    "lingua": "pt",
+    "texto": "Faça um filme vertical de quinze segundos. A encomenda\nHistória: Um padeiro fecha a caixa de bolo, a fita arrebenta. o bolo desliza, o padeiro segura a bandeja. ele entrega o bolo inteiro à vizinha.\n\nEstilo: Aquarela de tons quentes e luz natural. Mantenha as cores e a roupa do começo ao fim. Não use letreiros nem logotipos. Conte os fatos nesta ordem sem mudar o desfecho. Prefiro uma câmera na altura dos olhos acompanhando o movimento. Mostre desde o primeiro quadro tudo que já está no lugar. Preserve o último gesto até o fim da cena. Use o som ambiente bem baixinho. Nada de lição de moral. Deixe o fundo reconhecível mesmo quando a câmera se aproxima, com sombras suaves e o primeiro plano bem definido. Faça um filme vertical de quinze segundos.",
+    "acontecimentos": [
+      "Um padeiro fecha a caixa de bolo",
+      "a fita arrebenta",
+      "o bolo desliza",
+      "o padeiro segura a bandeja",
+      "ele entrega o bolo inteiro à vizinha"
+    ]
+  },
+  {
+    "nome": "El farol",
+    "lingua": "es",
+    "texto": "Crea una película vertical de quince segundos. El farol\nHistoria: Un marino cuelga un farol, una ola apaga la llama. la barca pierde el rumbo, el marino enciende una cerilla. la luz descubre el muelle.\n\nEstilo: Acuarela de tonos cálidos con luz natural. Conserva la ropa y los colores de principio a fin. Evita títulos y logotipos. Cuenta los hechos en este orden sin cambiar el final. Prefiero la cámara a la altura de los ojos. Muestra en el primer plano todo lo que ya está en el lugar. Mantén el último gesto hasta el final de la escena. Deja el sonido ambiente muy bajo. No añadas una moraleja. El fondo debe seguir siendo reconocible cuando se acerca la cámara, con sombras suaves y un primer plano muy claro. Crea una película vertical de quince segundos.",
+    "acontecimentos": [
+      "Un marino cuelga un farol",
+      "una ola apaga la llama",
+      "la barca pierde el rumbo",
+      "el marino enciende una cerilla",
+      "la luz descubre el muelle"
+    ]
+  },
+  {
+    "nome": "Le pain",
+    "lingua": "fr",
+    "texto": "Crée un film vertical de quinze secondes. Le pain\nHistoire: Le boulanger coupe une miche, une noisette roule. un écureuil bondit, le boulanger ouvre la fenêtre. l’écureuil emporte la noisette.\n\nStyle: Aquarelle aux tons chauds et lumière naturelle. Garde les mêmes vêtements et les mêmes couleurs tout au long du film. Aucun titre ni logo. Respecte cet ordre et surtout la fin. La caméra suit le mouvement à hauteur des yeux. Montre dans la première image les objets déjà présents sur place. Laisse le dernier geste se terminer dans le cadre. Garde une ambiance sonore discrète. Ne rajoute pas de morale. Le décor doit rester reconnaissable même lorsque la caméra se rapproche, avec des ombres douces au loin et un premier plan bien net. Le mouvement doit commencer dès la première image, sans transition ni générique. La couleur du ciel se reflète doucement sur les surfaces brillantes.\n\nStyle: Aquarelle aux tons chauds et lumière naturelle. Garde les mêmes vêtements et les mêmes couleurs tout au long du film. Aucun titre ni logo. Respecte cet ordre et surtout la fin. La caméra suit le mouvement à hauteur des yeux. Montre dans la première image les objets déjà présents sur place. Laisse le dernier geste se terminer dans le cadre. Garde une ambiance sonore discrète. Ne rajoute pas de morale. Le décor doit rester reconnaissable même lorsque la caméra se rapproche, avec des ombres douces au loin et un premier plan bien net. Le mouvement doit commencer dès la première image, sans transition ni générique. La couleur du ciel se reflète doucement sur les surfaces brillantes.\n\nStyle: Aquarelle aux tons chauds et lumière naturelle. Garde les mêmes vêtements et les mêmes couleurs tout au long du film. Aucun titre ni logo. Respecte cet ordre et surtout la fin. La caméra suit le mouvement à hauteur des yeux. Montre dans la première image les objets déjà présents sur place. Laisse le dernier geste se terminer dans le cadre. Garde une ambiance sonore discrète. Ne rajoute pas de morale. Le décor doit rester reconnaissable même lorsque la caméra se rapproche, avec des ombres douces au loin et un premier plan bien net. Le mouvement doit commencer dès la première image, sans transition ni générique. La couleur du ciel se reflète doucement sur les surfaces brillantes.",
+    "acontecimentos": [
+      "Le boulanger coupe une miche",
+      "une noisette roule",
+      "un écureuil bondit",
+      "le boulanger ouvre la fenêtre",
+      "l’écureuil emporte la noisette"
+    ]
+  },
+  {
+    "nome": "Die Uhr",
+    "lingua": "de",
+    "texto": "Erstelle einen Hochkantfilm von fünfzehn Sekunden. Die Uhr\nHandlung: Ein Uhrmacher zieht eine Uhr auf, das Pendel bleibt stehen. eine Feder springt heraus, er setzt die Feder wieder ein. die Uhr schlägt zwölf.\n\nStil: Warme Aquarellfarben und natürliches Licht. Kleidung und Farben bleiben im ganzen Film gleich. Keine Titel oder Logos einblenden. Erzähle alles in dieser Reihenfolge und behalte den Schluss bei. Die Kamera folgt der Bewegung auf Augenhöhe. Alles, was schon da ist, soll gleich am Anfang sichtbar sein. Zeige die letzte Bewegung bis zum Ende. Die Hintergrundgeräusche bleiben leise. Keine Moral am Schluss. Der Ort bleibt auch bei näherer Kamerafahrt erkennbar, mit weichen Schatten im Hintergrund und einem klaren Vordergrund. Die Bewegung beginnt im ersten Bild, ganz ohne Vorspann. Helle Flächen spiegeln die Farbe des Himmels.\n\nStil: Warme Aquarellfarben und natürliches Licht. Kleidung und Farben bleiben im ganzen Film gleich. Keine Titel oder Logos einblenden. Erzähle alles in dieser Reihenfolge und behalte den Schluss bei. Die Kamera folgt der Bewegung auf Augenhöhe. Alles, was schon da ist, soll gleich am Anfang sichtbar sein. Zeige die letzte Bewegung bis zum Ende. Die Hintergrundgeräusche bleiben leise. Keine Moral am Schluss. Der Ort bleibt auch bei näherer Kamerafahrt erkennbar, mit weichen Schatten im Hintergrund und einem klaren Vordergrund. Die Bewegung beginnt im ersten Bild, ganz ohne Vorspann. Helle Flächen spiegeln die Farbe des Himmels.\n\nStil: Warme Aquarellfarben und natürliches Licht. Kleidung und Farben bleiben im ganzen Film gleich. Keine Titel oder Logos einblenden. Erzähle alles in dieser Reihenfolge und behalte den Schluss bei. Die Kamera folgt der Bewegung auf Augenhöhe. Alles, was schon da ist, soll gleich am Anfang sichtbar sein. Zeige die letzte Bewegung bis zum Ende. Die Hintergrundgeräusche bleiben leise. Keine Moral am Schluss. Der Ort bleibt auch bei näherer Kamerafahrt erkennbar, mit weichen Schatten im Hintergrund und einem klaren Vordergrund. Die Bewegung beginnt im ersten Bild, ganz ohne Vorspann. Helle Flächen spiegeln die Farbe des Himmels.",
+    "acontecimentos": [
+      "Ein Uhrmacher zieht eine Uhr auf",
+      "das Pendel bleibt stehen",
+      "eine Feder springt heraus",
+      "er setzt die Feder wieder ein",
+      "die Uhr schlägt zwölf"
+    ]
+  },
+  {
+    "nome": "Следы",
+    "lingua": "ru",
+    "texto": "Сними вертикальный фильм на пятнадцать секунд. Следы\nИстория: Лыжник замечает следы, он идёт за ними. из сугроба выскакивает заяц, лыжник останавливается. заяц садится на лыжу.\n\nСтиль: Тёплая акварель и естественный свет. Сохрани одежду и цвета во всех кадрах от начала до конца. Без надписей и логотипов. Сохрани порядок событий и развязку. Камера следует за движением на уровне глаз. Сразу покажи все предметы, которые уже находятся на месте. Дай последнему движению закончиться в кадре. Оставь тихий естественный звук. Не добавляй мораль в конце. Пусть место действия остаётся узнаваемым даже при приближении камеры, с мягкими тенями вдали и чёткими деталями на переднем плане. Начни сразу с движения, без заставки. На светлых поверхностях видны отражения неба. Снимай с одного ракурса, без резких склеек и неожиданных поворотов камеры. Движение должно оставаться плавным. Сохрани мягкую фактуру бумаги и плавные переходы между цветами. В начале оставь немного свободного места по краям. Самое важное движение должно быть хорошо заметно даже на маленьком экране. Зрителю нужно успеть разглядеть последний кадр.\n\nСтиль: Тёплая акварель и естественный свет. Сохрани одежду и цвета во всех кадрах от начала до конца. Без надписей и логотипов. Сохрани порядок событий и развязку. Камера следует за движением на уровне глаз. Сразу покажи все предметы, которые уже находятся на месте. Дай последнему движению закончиться в кадре. Оставь тихий естественный звук. Не добавляй мораль в конце. Пусть место действия остаётся узнаваемым даже при приближении камеры, с мягкими тенями вдали и чёткими деталями на переднем плане. Начни сразу с движения, без заставки. На светлых поверхностях видны отражения неба. Снимай с одного ракурса, без резких склеек и неожиданных поворотов камеры. Движение должно оставаться плавным. Сохрани мягкую фактуру бумаги и плавные переходы между цветами. В начале оставь немного свободного места по краям. Самое важное движение должно быть хорошо заметно даже на маленьком экране. Зрителю нужно успеть разглядеть последний кадр.\n\nСтиль: Тёплая акварель и естественный свет. Сохрани одежду и цвета во всех кадрах от начала до конца. Без надписей и логотипов. Сохрани порядок событий и развязку. Камера следует за движением на уровне глаз. Сразу покажи все предметы, которые уже находятся на месте. Дай последнему движению закончиться в кадре. Оставь тихий естественный звук. Не добавляй мораль в конце. Пусть место действия остаётся узнаваемым даже при приближении камеры, с мягкими тенями вдали и чёткими деталями на переднем плане. Начни сразу с движения, без заставки. На светлых поверхностях видны отражения неба. Снимай с одного ракурса, без резких склеек и неожиданных поворотов камеры. Движение должно оставаться плавным. Сохрани мягкую фактуру бумаги и плавные переходы между цветами. В начале оставь немного свободного места по краям. Самое важное движение должно быть хорошо заметно даже на маленьком экране. Зрителю нужно успеть разглядеть последний кадр.",
+    "acontecimentos": [
+      "Лыжник замечает следы",
+      "он идёт за ними",
+      "из сугроба выскакивает заяц",
+      "лыжник останавливается",
+      "заяц садится на лыжу"
+    ]
+  },
+  {
+    "lingua": "pt",
+    "tipo": "texto_para_ler_igual",
+    "texto": "Narração pronta para ler sem mudar o texto. Eu caminhei pela praia até a água tocar meus pés. Minha avó esperava no banco de madeira. Sentei ao seu lado e juntas vimos o barco sumir atrás da ilha."
+  },
+  {
+    "lingua": "en",
+    "tipo": "texto_para_ler_igual",
+    "texto": "Narration: I packed my suitcase on a quiet Sunday morning and walked down the narrow street. My old friend was already waiting by the last bus. We waved at the rooftops and left the village together."
+  },
+  {
+    "lingua": "fr",
+    "tipo": "texto_para_ler_igual",
+    "texto": "Lis ce texte mot pour mot. Je me souviens de la petite fenêtre au-dessus du jardin. Mon père y posait un bol de lait chaque soir et le chat du voisin y trempait les moustaches."
+  },
+  {
+    "lingua": "de",
+    "tipo": "texto_para_ler_igual",
+    "texto": "Liedtext für das Video\n[Strophe]\nEine kleine rote Mühle dreht sich noch im Abendwind,\nleise rauscht das dunkle Wasser, bis der nächste Tag beginnt.\n[Refrain]\nDreh dich weiter, altes Rad, bis der Morgen Farbe hat."
+  },
+  {
+    "lingua": "es",
+    "tipo": "texto_para_ler_igual",
+    "texto": "Letra de canción para cantar en el vídeo\n[Verso]\nLlevo un faro en el bolsillo y otro faro en la mirada,\nuno alumbra mi camino y otro guarda la mañana.\n[Estribillo]\nGira, gira, luz dorada, hasta ver mi casa blanca."
+  },
+  {
+    "lingua": "en",
+    "tipo": "anuncio_ou_dicas",
+    "texto": "A cyclist races down the hill, turns at the bridge and stops beside a glowing pair of new shoes. Show the shoes in close up, advertise the discount and urge viewers to buy a pair before the sale ends tonight."
+  },
+  {
+    "lingua": "ru",
+    "tipo": "anuncio_ou_dicas",
+    "texto": "Покажи красивую чашку чая у окна с видом на горы. Сделай рекламный ролик для нашей чайной лавки. Расскажи о скидке на набор чашек и пригласи покупателей оформить заказ прямо сейчас."
+  },
+  {
+    "lingua": "pt",
+    "tipo": "anuncio_ou_dicas",
+    "texto": "Como organizar a bancada da oficina em três passos simples para começar o dia com tudo à mão. 1. Separe as chaves por tamanho. 2. Limpe a bancada. 3. Pendure cada ferramenta em seu gancho."
+  },
+  {
+    "lingua": "fr",
+    "tipo": "anuncio_ou_dicas",
+    "texto": "Trois conseils pour photographier un jardin en automne. Commence par choisir un jour sans vent. Place la caméra près du sol. Attends que les premiers rayons du soleil éclairent les feuilles."
+  },
+  {
+    "lingua": "es",
+    "tipo": "conversa_com_falas",
+    "texto": "Título: El remo perdido\nAna: ¿Dónde has dejado el remo que encontramos ayer en la orilla?\nPablo: Lo puse detrás de la puerta verde de la cabaña.\nAna: Entonces podemos salir antes de la tormenta."
+  },
+  {
+    "lingua": "de",
+    "tipo": "conversa_com_falas",
+    "texto": "Mara: Hast du heute Morgen meinen Hut auf der Bank vor dem Haus gesehen?\nOtto: Ich habe ihn neben die Lampe auf den Tisch gelegt.\nMara: Danke, dann kann ich endlich zum Bahnhof gehen."
+  },
+  {
+    "lingua": "ru",
+    "tipo": "conversa_com_falas",
+    "texto": "Ирина: Ты видел мой синий шарф на скамейке возле остановки?\nИван: Я положил его в большую сумку рядом с книгами.\nИрина: Спасибо, теперь можно спокойно идти на прогулку."
+  }
+]
