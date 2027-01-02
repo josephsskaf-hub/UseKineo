@@ -1,0 +1,523 @@
+execucao 53280501070 · tipos success · montagem success
+
+## RESUMO
+total 695 · verdes 450 · novos 12 · vermelhos nos dois 233 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-credito-em-minutos-2026-09-25.mjs
+test-sharing-safety.mjs
+test-money-truth-contract.mjs
+test-plan-fit.mjs
+test-remix-gemini-omni-0412.mjs
+test-admin-film-monitor-2611.mjs
+test-som-de-cena-0101.mjs
+test-ficha-do-bicho-0101.mjs
+test-painel-notas-0712.mjs
+test-cena-do-roteirista-3112.mjs
+test-signup-product-destination.mjs
+test-nova-tentativa-gratis-1412.mjs
+
+## NOS_DOIS
+test-citacoes-compradores-2111.mjs
+test-formulario-antigo-fora-2912.mjs
+test-h3-turbo-localized-0811.mjs
+test-juiz-ficha-2710.mjs
+test-kids-venda-2010.mjs
+test-legenda-rtl-2710.mjs
+test-llms-paginas-citadas.mjs
+test-marca-kineo-2026-10-06.mjs
+test-meta95-personagem-2010.mjs
+test-paginas-lote1-1210.mjs
+test-parede-v1-2026-09-23.mjs
+test-pricing-confianca-3011.mts
+test-remix-paginas-3110.mjs
+test-saida-regiao-2026-10-07.mjs
+test-selo-citacoes-0212.mjs
+test-sujeito-cadeia-2411.mjs
+test-veo-desligado-1711.mjs
+test-video-ready-studio-ads-2026-09-27.mjs
+test-vs-rivais-0311.mjs
+test-estorno-narracao-1310.mjs
+test-ancora-legenda-1410.mjs
+test-h3-verbatim-corte-2026-09-23.mjs
+test-desenho-leo-0111.mts
+test-clique-perdido.mjs
+test-ads-mao-ajuste-3-1610.mjs
+test-billing-drift.mjs
+test-citacoes-paginas-2311.mjs
+test-creditos-restantes-e-resgate-2026-09-28.mjs
+test-k4-pago-silencio-0211.mts
+test-paginas-que-vendem-1210.mjs
+test-qualidade-classicos-2026-09-12.mjs
+test-reserva-com-imagem-2011.mjs
+test-rodape-saldo-desconhecido-2026-09-05.mjs
+test-runway-alternative-1011.mjs
+test-selo-omni-pausado-2026-09-30.mjs
+test-silencio-na-cena-2026-09-11.mjs
+test-varredura-limites-2026-09-23.mjs
+test-veo-planos-2026-09-29.mjs
+test-vigia-descritor-e-era-2026-09-11.mjs
+test-caixa-nova-1511.mjs
+test-desenho-som-2110.mjs
+test-cinematic-speech-2026-09-11.mjs
+test-contrato-classicos-1410.mjs
+test-folha-pagante-0311.mjs
+test-ads-mao-juiz-1610.mjs
+test-admin-painel-2312.mjs
+test-citacoes-elegibilidade-2411.mjs
+test-compra-sem-seedance-1111.mjs
+test-filme-recibo-motor-1811.mjs
+test-h3-turbo-public-page-0711.mjs
+test-meta95-personagem-ajuste-2010.mjs
+test-motores-d1-2026-09-01.mjs
+test-omni-fora-da-oferta-1210.mjs
+test-paginas-motor-1610.mjs
+test-ph-kit-2026-09-09.mjs
+test-portas-16-linguas-2026-09-20.mjs
+test-repeticao-free15-1011.mjs
+test-revisor-d-1411.mjs
+test-rotulo-porta-15s-0212.mjs
+test-script-preflight.mjs
+test-selo-editorial-residuos-0312.mjs
+test-showcase-2026-10-02.mjs
+test-sujeito-fala-seguinte-1711.mjs
+test-veo-marcado-2026-09-29.mjs
+test-voz-conferida-2212.mts
+test-zero-cenas-fallback-2026-09-04.mjs
+test-botao-35s-0411.mjs
+test-cinematic-timeline-2026-09-11.mjs
+test-h3-palavras-2026-09-15.mjs
+test-geo-rodada2-2026-10-08.mjs
+test-estrela-do-filme-2026-09-29.mjs
+test-espiral-recusa-2026-09-01.mjs
+test-filmes-f1f3-publico-2010.mjs
+test-cartoon-semente-2811.mjs
+test-citation-cost-current-engine-0811.mjs
+test-juiz-still-2026-10-06.mjs
+test-kling25-60s-ancora-2026-09-28.mjs
+test-leitor-seguro-1411.mjs
+test-mcp-studio-ajuste-2010.mjs
+test-monumento-real-1310.mjs
+test-motores-pausados-2026-09-15.mjs
+test-painel-banidos-0712.mjs
+test-precos-clipes-kling25-1610.mjs
+test-restauracao-2026-09-09.mjs
+test-rodape-segmentos-2026-09-27.mjs
+test-studio-film-more-consent-2711.mjs
+test-versao-60s-1310.mjs
+test-visual-contract-2026-09-11.mjs
+test-cena-recovery-3010.mjs
+test-contador-voz-2026-09-28.mjs
+test-fala-no-ensaio-2611.mjs
+test-data-cache-no-store.mjs
+test-bebe-que-fala-2010.mjs
+test-gemini-ref-natural-3011.mjs
+test-h3-turbo-0511.mjs
+test-cena-com-acao-1112.mjs
+test-achados-trem2-0712.mjs
+test-avatar-estorno-2010.mjs
+test-citation-engine-metadata.mjs
+test-five-improvements.mjs
+test-kling25-60s-teto-2026-09-28.mjs
+test-legenda-e-retomada-1012.mjs
+test-motores-r2-r6-2026-09-09.mjs
+test-paginas-citadas-0511.mjs
+test-plugin-motor-honesto-0312.mjs
+test-precos-dois-produtos-2026-10-05.mjs
+test-regua-unica-e-entrega-medida-2026-09-14.mjs
+test-retentar-cena-1410.mjs
+test-romance-adulto-1310.mjs
+test-s25-clipes-2026-10-06.mjs
+test-seedance-sai-1111.mjs
+test-studio-na-moldura-1011.mjs
+test-velocidade-3011.mjs
+test-vitrine-filmes-2610.mjs
+test-voz-nativa-hollywood-0211.mjs
+test-cena-negacao-1510.mjs
+test-e4-saida-b-cota-seedance-2026-09-29.mjs
+test-filme-rapido-1710.mjs
+test-coerencia-historia-2026-09-02.mjs
+test-clipes-2026-09-29.mjs
+test-despacho-vazio-2026-09-04.mjs
+test-citacoes-client-boundary-2411.mjs
+test-coerencia-kineo1-2026-09-16.mjs
+test-juiz-estados-3010.mjs
+test-kids-sem-oferta-0411.mjs
+test-kling25-variedade-2026-09-28.mjs
+test-leva-rebase-2610.mjs
+test-llms-filme-gratis-kling4-2910.mjs
+test-meta95-escrita-2010.mjs
+test-paginas-ia-claras-2110.mjs
+test-parceiro-eyebible-2-1410.mjs
+test-reserva-vidu-3112.mjs
+test-retomada-sem-rajada-2511.mts
+test-veo-card-honesto-2026-09-29.mjs
+test-video-ready-footer.mjs
+test-fim-inteiro-1112.mjs
+test-cena-classica-retentativa-2026-09-28.mjs
+test-banco-prova-2710.mjs
+test-filme15-elenco-2610.mjs
+test-gancho-1q-2026-10-03.mjs
+test-duracao-que-nao-existe-2026-08-31.mjs
+test-citacoes-c5-shorts-0612.mjs
+test-editorial-selo-15s-0312.mjs
+test-k4-despacho-0211.mts
+test-k4-teto-filme-longo-1711.mjs
+test-kling25-planos-5s-2026-09-28.mjs
+test-legenda-grafia-do-roteiro-2026-09-28.mjs
+test-leva-confiabilidade-2026-08-28.mjs
+test-llms-engine-availability.mjs
+test-meta95-assunto-1910.mjs
+test-multiformato-2026-09-02.mjs
+test-olho-do-conferente-2712.mjs
+test-paginas-ia-0111.mts
+test-parceiro-eyebible-1410.mjs
+test-protagonista-seedance-0111.mts
+test-retomada-sem-cobranca-dupla-0111.mts
+test-serie-auto-etapa1-0111.mts
+test-trilha-15s-1610.mjs
+test-veo-ancora-916-2026-09-29.mjs
+test-fala-para-cliente-2611.mjs
+test-ficha-sem-nome-2511.mjs
+test-filme15-rosto-2610.mjs
+test-dryrun-classico-2026-09-12.mjs
+test-cobertura-15s-2026-09-30.mjs
+test-filme15-fiel-2610.mjs
+test-h3-turbo-abre-0511.mjs
+test-h3-letreiro-0611.mjs
+test-abrir-35s-gemini-pagante-0612.mjs
+test-avatar-fora-2026-09-28.mjs
+test-copy-filme-gratis-15s-2026-09-29.mjs
+test-kling25-descricoes-2026-09-28.mjs
+test-llms-commercial-truth.mjs
+test-motores-saem-0511.mjs
+test-paginas-citadas-ponte-2026-09-23.mjs
+test-recusa-botao-3110.mjs
+test-reserva-h3-0611.mjs
+test-s25-nota95-2026-10-06.mjs
+test-segunda-leitura-da-gente-1911.mjs
+test-trial-watermark.mjs
+test-filmes-f1-virgula-1910.mjs
+test-geo-rodada3-2026-10-08.mjs
+test-escritor-monumento-1310.mjs
+test-avatar-preso-2010.mjs
+test-alvo-fantasma-2026-08-31.mjs
+test-first-film-free-offer.mjs
+test-escrita-em-objeto-1112.mjs
+test-ads-v2-servidor-2026-09-28.mjs
+test-citacoes-filme-2411.mjs
+test-credito-vitrine-2612.mjs
+test-juiz-plano-0111.mts
+test-k4-gratis-20s-1711.mjs
+test-kineo1-fora-vitrine-2026-09-29.mjs
+test-logo-da-marca-2026-10-01.mjs
+test-meta95-refazer-1910.mjs
+test-motores-geo-2026-10-06.mjs
+test-ph-landing-2026-09-08.mjs
+test-qualidade-camadas-2910.mjs
+test-ritmo-por-voz-2026-09-15.mjs
+test-seedance-15s-2026-09-29.mjs
+test-selo-filme15-0212.mjs
+test-trafego-index-2310.mjs
+test-veo-modo-ia-2026-09-29.mjs
+test-desenho-nota9-2110.mjs
+test-estrela-sobretaxa-assinada-2026-10-01.mjs
+test-enche-silencio-2026-09-13.mjs
+test-decisoes-preco-3110.mjs
+test-filmes-f1f3-ajuste-1910.mjs
+test-bing-seo-1510.mjs
+test-citacoes-rotina-1711.mjs
+test-interface-language.mjs
+test-juiz-still-1410.mjs
+test-k4-personagem-fixo-1811.mjs
+test-kling-duracao-2026-09-15.mjs
+test-legenda-bengali-2010.mjs
+test-mcp-studio-2010.mjs
+test-motores-limpos-0212.mjs
+test-narracao-degrau.mjs
+test-paid-seedance-bridge-2026-09-28.mjs
+test-primeiro-filme-video-2026-09-17.mjs
+test-qualidade-comprovada-2026-09-15.mjs
+test-reconexao-mesmo-filme-2026-10-13.mjs
+test-rodape-seedance-0212.mts
+test-s25-abre-2026-10-06.mjs
+test-seedance-blocos-e-voz-2026-09-29.mjs
+test-sem-legenda-2026-10-06.mjs
+test-sistema-de-compra-2026-09-08.mjs
+test-trending-1310.mjs
+test-verbatim-scene-plan.mjs
+test-vigia-ledger-hollywood-2026-09-11.mjs
+test-fal-saldo-alerta-2026-09-28.mjs
+test-filmes-f1f4-1910.mjs
+test-h3max-motor-2026-10-13.mjs
+test-estorno-explicado-2026-09-02.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+test-parede-v1-2026-09-23.mjs
+   Error: unexpected import: ./cinematic/motorPadrao#
+test-remix-paginas-3110.mjs
+   FAIL A# o botão abre o cadastro com a ideia e, depois dele, o Studio preenchido (ideia + motor + duração)
+   FAIL A# o filme de origem viaja como utm_content (UUID) + campanha do remix, no cadastro e no Studio
+   FAIL A# id inválido não vira atribuição; motor desconhecido não chuta motor
+   FAIL A# duração: # só no Seedance; #/#/# nos outros; sem duração conhecida, sem ?duration
+   FAIL A# motores: kling# → hollywood (Kling #), seedance#_fallback → seedance (Seedance #)
+   FAIL A# o título é cortado em # caracteres (o teto do prefill)
+   FAIL A# remix_signup só nasce com a campanha do remix E um UUID
+   FAIL A# o destino do Studio atravessa intacto a régua pós-cadastro (destinoDaIdeia) e o redirect do logado
+   FAIL A# rota remix_signup: sessão obrigatória, conta NOVA (janela), filme PUBLICADO, uma vez por conta, antes de gravar
+test-painel-banidos-0712.mjs
+   Error: Unmocked import in lib/engineLabel.ts: ./cinematic/motorPadrao#
+test-cena-negacao-1510.mjs
+   Error: desfaz-repeticao-free#-#: trecho ausente ou repetido em app/api/generate-video-cinematic/route.ts
+test-k4-despacho-0211.mts
+   FALHA # caminho grátis (status, transporte, portão da voz do #aba#a#) sem nenhuma mudança
+test-h3-turbo-abre-0511.mjs
+   cause: TypeError: Invalid URL
+test-reserva-h3-0611.mjs
+   cause: TypeError: Invalid URL
+
+## AUSENTES
+nenhum
+
+## test-credito-em-minutos-2026-09-25.mjs
+file:///home/runner/work/UseKineo/UseKineo/scripts/test-credito-em-minutos-2026-09-25.mjs:22
+  throw Error(n)
+        ^
+
+Error: ../cinematic/motorPadrao0201
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-credito-em-minutos-2026-09-25.mjs:22:9
+    at eval (eval at load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-credito-em-minutos-2026-09-25.mjs:15:30), <anonymous>:8:27)
+    at load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-credito-em-minutos-2026-09-25.mjs:15:78)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-credito-em-minutos-2026-09-25.mjs:20:16
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
+
+Node.js v24.24.0
+
+## test-sharing-safety.mjs
+file:///home/runner/work/UseKineo/UseKineo/scripts/test-sharing-safety.mjs:14
+ vm.runInNewContext(code,{exports,require:id=>{if(id in imports)return imports[id];throw Error('Unapproved import '+id)},process:{env:environment},URL,URLSearchParams,Headers,Buffer,console:{log(){},error(){}},Date},{timeout:5000})
+                                                                                   ^
+
+Error: Unapproved import ./cinematic/motorPadrao0201
+    at require (file:///home/runner/work/UseKineo/UseKineo/scripts/test-sharing-safety.mjs:14:90)
+    at evalmachine.<anonymous>:15:27
+    at Script.runInContext (node:vm:150:12)
+    at Script.runInNewContext (node:vm:155:17)
+    at Object.runInNewContext (node:vm:311:38)
+    at load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-sharing-safety.mjs:14:5)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-sharing-safety.mjs:39:22
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
+
+Node.js v24.24.0
+
+## test-money-truth-contract.mjs
+file:///home/runner/work/UseKineo/UseKineo/scripts/test-money-truth-contract.mjs:36
+    throw new Error(`${rel} tentou importar módulo não permitido no teste: ${id}`)
+          ^
+
+Error: lib/freeFilmEngine.ts tentou importar módulo não permitido no teste: ./cinematic/motorPadrao0201
+    at localRequire (file:///home/runner/work/UseKineo/UseKineo/scripts/test-money-truth-contract.mjs:36:11)
+    at eval (/home/runner/work/UseKineo/UseKineo/lib/freeFilmEngine.ts:17:27)
+    at loadTs (file:///home/runner/work/UseKineo/UseKineo/scripts/test-money-truth-contract.mjs:39:3)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-money-truth-contract.mjs:64:18
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
+
+Node.js v24.24.0
+
+## test-plan-fit.mjs
+       55,  49,  49,  46, 116, 115,  40,  52,  44,  51,  50,  41,
+       58,  32, 101, 114, 114, 111, 114,  32,  84,  83,  50,  51,
+       48,  55,  58,  32,  67,  97, 110, 110, 111, 116,  32, 102,
+      105, 110, 100,  32,
+      ... 78 more items
+    ],
+    Buffer(0) [Uint8Array] []
+  ],
+  pid: 192844,
+  stdout: Buffer(178) [Uint8Array] [
+     46,  46,  47,  46,  46,  47,  46,  46,  47,  46,  46,  47,
+     46,  46,  47, 116, 109, 112,  47, 107, 105, 110, 101, 111,
+     45, 112, 108,  97, 110,  45, 102, 105, 116,  45, 106,  65,
+     73, 101,  49,  90,  47, 115, 114,  99,  47,  99, 105, 116,
+     97,  99, 111, 101, 115,  82, 111, 116, 105, 110,  97,  49,
+     55,  49,  49,  46, 116, 115,  40,  52,  44,  51,  50,  41,
+     58,  32, 101, 114, 114, 111, 114,  32,  84,  83,  50,  51,
+     48,  55,  58,  32,  67,  97, 110, 110, 111, 116,  32, 102,
+    105, 110, 100,  32,
+    ... 78 more items
+  ],
+  stderr: Buffer(0) [Uint8Array] []
+}
+
+Node.js v24.24.0
+
+## test-remix-gemini-omni-0412.mjs
+file:///home/runner/work/UseKineo/UseKineo/scripts/test-remix-gemini-omni-0412.mjs:24
+      throw new Error(`import inesperado: ${id}`)
+      ^
+
+Error: import inesperado: ./cinematic/motorPadrao0201
+    at req (file:///home/runner/work/UseKineo/UseKineo/scripts/test-remix-gemini-omni-0412.mjs:24:13)
+    at evalmachine.<anonymous>:58:27
+    at Script.runInContext (node:vm:150:12)
+    at Script.runInNewContext (node:vm:155:17)
+    at Object.runInNewContext (node:vm:311:38)
+    at compile (file:///home/runner/work/UseKineo/UseKineo/scripts/test-remix-gemini-omni-0412.mjs:26:8)
+    at req (file:///home/runner/work/UseKineo/UseKineo/scripts/test-remix-gemini-omni-0412.mjs:22:42)
+    at evalmachine.<anonymous>:126:23
+    at Script.runInContext (node:vm:150:12)
+    at Script.runInNewContext (node:vm:155:17)
+
+Node.js v24.24.0
+
+## test-admin-film-monitor-2611.mjs
+file:///home/runner/work/UseKineo/UseKineo/scripts/test-admin-film-monitor-2611.mjs:15
+    throw Error('Unmocked import: '+key)
+          ^
+
+Error: Unmocked import: ./cinematic/motorPadrao0201
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-admin-film-monitor-2611.mjs:15:11
+    at eval (eval at load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-admin-film-monitor-2611.mjs:12:3), <anonymous>:60:27)
+    at load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-admin-film-monitor-2611.mjs:12:43)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-admin-film-monitor-2611.mjs:20:16
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
+
+Node.js v24.24.0
+
+## test-som-de-cena-0101.mjs
+): "The old boxer picks up a red rose from the basket every morning."\n' +
+-   '5-9 s: still the same shot, The same boxer carries a red rose to the door. Story beat (off-screen narrator voice-over added later; nobody on screen says these words and every mouth stays closed; never shown as text): "Then the boxer takes it to the door and waits for the bell."\n' +
+-   '9-15 s: still the same shot, Final shot, in continuous motion: the camera moves through the scene while the light visibly changes, and the action completes on screen. The boxer puts the rose on the step. Story beat (off-screen narrator voice-over added later; nobody on screen says these words and every mouth stays closed; never shown as text): "The bell rings and the boxer finally puts the rose on the step." If someone arrives, have them walk in from the edge of the frame; everyone stays in frame until the end.'
+
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-som-de-cena-0101.mjs:125:12 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: undefined,
+  expected: '15-second vertical 9:16 photoreal film in ONE single continuous shot, with no cuts at all. REFERENCES: [@reference_image_1] is The old boxer. Keep the same setting and light throughout: a narrow flower shop with a bare brick wall behind the counter, under warm ceiling bulbs. There is only ONE boxer in the film. Keep the same appearance, proportions, outfit and style. No dialogue, on-screen text or subtitles. Off-screen narration only, mouths stay closed. Follow the story literally. Keep absent characters off screen until they arrive. Anything that falls or is put down stays exactly where it lands until somebody moves it; nothing appears twice. The camera never cuts and never jumps: it drifts slowly sideways, moves closer to the action, then eases back.\n' +
+    '0-5 s: The old boxer in a green apron picks up a rose from the basket. Story beat (off-screen narrator voice-over added later; nobody on screen says these words and every mouth stays closed; never shown as text): "The old boxer picks up a red rose from the basket every morning."\n' +
+    '5-9 s: still the same shot, The same boxer carries a red rose to the door. Story beat (off-screen narrator voice-over added later; nobody on screen says these words and every mouth stays closed; never shown as text): "Then the boxer takes it to the door and waits for the bell."\n' +
+    '9-15 s: still the same shot, Final shot, in continuous motion: the camera moves through the scene while the light visibly changes, and the action completes on screen. The boxer puts the rose on the step. Story beat (off-screen narrator voice-over added later; nobody on screen says these words and every mouth stays closed; never shown as text): "The bell rings and the boxer finally puts the rose on the step." If someone arrives, have them walk in from the edge of the frame; everyone stays in frame until the end.',
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-ficha-do-bicho-0101.mjs
+}
+
+Node.js v24.24.0
+node:internal/errors:986
+  const err = new Error(message);
+              ^
+
+Error: Command failed: /opt/hostedtoolcache/node/24.24.0/x64/bin/node /home/runner/work/UseKineo/UseKineo/scripts/test-ficha-do-bicho-0101.mjs adultoKids
+    at genericNodeError (node:internal/errors:986:15)
+    at wrappedFn (node:internal/errors:540:14)
+    at checkExecSyncError (node:child_process:1010:11)
+    at execFileSync (node:child_process:1046:15)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-ficha-do-bicho-0101.mjs:16:25
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+  status: 1,
+  signal: null,
+  output: [ null, null, null ],
+  pid: 43806,
+  stdout: null,
+  stderr: null
+}
+
+Node.js v24.24.0
+
+## test-painel-notas-0712.mjs
+file:///home/runner/work/UseKineo/UseKineo/scripts/test-painel-notas-0712.mjs:50
+      throw new Error(`Unmocked import in ${file}: ${id}`)
+      ^
+
+Error: Unmocked import in lib/engineLabel.ts: ./cinematic/motorPadrao0201
+    at require (file:///home/runner/work/UseKineo/UseKineo/scripts/test-painel-notas-0712.mjs:50:13)
+    at evalmachine.<anonymous>:58:27
+    at Script.runInContext (node:vm:150:12)
+    at Script.runInNewContext (node:vm:155:17)
+    at Object.runInNewContext (node:vm:311:38)
+    at load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-painel-notas-0712.mjs:25:6)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-painel-notas-0712.mjs:59:21
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
+
+Node.js v24.24.0
+
+## test-cena-do-roteirista-3112.mjs
+}
+
+Node.js v24.24.0
+node:internal/errors:986
+  const err = new Error(message);
+              ^
+
+Error: Command failed: /opt/hostedtoolcache/node/24.24.0/x64/bin/node /home/runner/work/UseKineo/UseKineo/scripts/test-cena-do-roteirista-3112.mjs --lote=casa
+    at genericNodeError (node:internal/errors:986:15)
+    at wrappedFn (node:internal/errors:540:14)
+    at checkExecSyncError (node:child_process:1010:11)
+    at execFileSync (node:child_process:1046:15)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-cena-do-roteirista-3112.mjs:18:5
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+  status: 1,
+  signal: null,
+  output: [ null, null, null ],
+  pid: 23452,
+  stdout: null,
+  stderr: null
+}
+
+Node.js v24.24.0
+
+## test-signup-product-destination.mjs
+file:///home/runner/work/UseKineo/UseKineo/scripts/test-signup-product-destination.mjs:25
+      throw new Error(`${rel} imported unexpected module: ${id}`)
+            ^
+
+Error: lib/seo/citacoesRotina1711.ts imported unexpected module: ../cinematic/motorPadrao0201
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-signup-product-destination.mjs:25:13
+    at eval (eval at executeTs (file:///home/runner/work/UseKineo/UseKineo/scripts/test-signup-product-destination.mjs:22:3), <anonymous>:8:27)
+    at executeTs (file:///home/runner/work/UseKineo/UseKineo/scripts/test-signup-product-destination.mjs:22:55)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-signup-product-destination.mjs:40:18
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
+
+Node.js v24.24.0
+
+## test-nova-tentativa-gratis-1412.mjs
+file:///home/runner/work/UseKineo/UseKineo/scripts/test-nova-tentativa-gratis-1412.mjs:34
+  vm.runInNewContext(js, { module: m, exports: m.exports, require: (id) => { if (id in req) return req[id]; throw new Error('import inesperado ' + id) }, console })
+                                                                                                            ^
+
+Error: import inesperado ./cinematic/motorPadrao0201
+    at require (file:///home/runner/work/UseKineo/UseKineo/scripts/test-nova-tentativa-gratis-1412.mjs:34:115)
+    at evalmachine.<anonymous>:136:27
+    at Script.runInContext (node:vm:150:12)
+    at Script.runInNewContext (node:vm:155:17)
+    at Object.runInNewContext (node:vm:311:38)
+    at modulo (file:///home/runner/work/UseKineo/UseKineo/scripts/test-nova-tentativa-gratis-1412.mjs:34:6)
+    at build (file:///home/runner/work/UseKineo/UseKineo/scripts/test-nova-tentativa-gratis-1412.mjs:113:18)
+    at reservar (file:///home/runner/work/UseKineo/UseKineo/scripts/test-nova-tentativa-gratis-1412.mjs:212:15)
+    at suite (file:///home/runner/work/UseKineo/UseKineo/scripts/test-nova-tentativa-gratis-1412.mjs:220:17)
+    at async file:///home/runner/work/UseKineo/UseKineo/scripts/test-nova-tentativa-gratis-1412.mjs:406:14
+
+Node.js v24.24.0
