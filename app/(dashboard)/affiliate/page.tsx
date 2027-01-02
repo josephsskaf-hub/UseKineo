@@ -42,6 +42,7 @@ import { resolveAffiliateNextMission } from '@/lib/growth/affiliateNextMission'
 // KINEO-AFILIADOS-FABLE-0912 — a entrada do programa (quem ainda não é afiliado) virou uma página de verdade.
 import AffiliateProgramLanding from '@/components/affiliate/AffiliateProgramLanding'
 import PartnerOverview, { PaidViewsCard } from '@/components/affiliate/PartnerOverview'
+import AffiliateKit0201 from '@/components/affiliate/AffiliateKit0201'
 import type { PaidView } from '@/lib/affiliatePaidViews'
 import type { CommissionDay } from '@/lib/partnerStatement'
 
@@ -474,6 +475,10 @@ export default function AffiliatePage() {
         setData(json)
         setAuthRequired(false)
       } else if (res.status === 401) {
+        if (new URLSearchParams(window.location.search).get('kit') === '1') {
+          window.location.replace('/login?redirect=' + encodeURIComponent('/affiliate?kit=1'))
+          return
+        }
         // KINEO-AFILIADOS-FABLE-0912 — o 401 traz só a oferta pública (desconto do 1º mês) para a entrada deslogada.
         const json = (await res.json().catch(() => null)) as Pick<AffiliateMe, 'offer'> | null
         if (json?.offer) setData({ isAffiliate: false, offer: json.offer })
@@ -657,6 +662,10 @@ export default function AffiliatePage() {
   const stats = data.stats
   const recent = data.recent ?? []
   const ratePct = `${Math.round((a.commission_rate ?? 0) * 100)}%`
+  const firstPost = stats?.signups === 0 && stats.paid === 0
+  const filmKit = status === 'active' && data.link && (
+    <AffiliateKit0201 baseLink={data.link} rate={ratePct} collapsed={!firstPost} />
+  )
   const needsFirstClick = stats?.clicks === 0
 
   // PUSH #101 — one-tap first share. Copy-to-clipboard alone still leaves the
@@ -739,10 +748,12 @@ export default function AffiliatePage() {
   return (
     <div className={wrap}>
         <style dangerouslySetInnerHTML={{ __html: AFFILIATE_PRESENTATION_CSS }} />
+      {firstPost && filmKit}
       <PartnerOverview rate={ratePct} days={data.commission_days} balance={data.earnings}
         paid={stats?.paid} copy={copyLink} copied={copied} link={link} destination={selectedDestination.label} />
       <FunnelStrip links={data.links} />
       <PaidViewsCard posts={data.paidViews} />
+      {!firstPost && filmKit}
 
       {/* Growth funnel mission. The same lifetime counters already loaded by
           /api/affiliate/me now choose exactly one next move: distribution,
