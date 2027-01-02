@@ -228,7 +228,7 @@ async function atender(videoIdRaw: unknown, confirmar: boolean): Promise<NextRes
 
   let renderId: string
   try {
-    renderId = await submitCreatomateRender(valida.fonte)
+    renderId = await submitCreatomateRender(valida.fonte, undefined, { userId: user.id, email: user.email })
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err)
     const ambiguo = err instanceof CreatomateSubmitError && err.ambiguous

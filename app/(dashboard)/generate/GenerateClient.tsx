@@ -226,7 +226,7 @@ import { decideCleanDownloadTwin, cleanDownloadTwinLabel } from '@/lib/growth/cl
 // KINEO-DOWNLOAD-OFERTA-2810 — "Remove watermark + HD" no instante do download; "Make it HD" para filme limpo pago.
 import { decideDownloadUpsell, decideMakeItHd, downloadUpsellCopy, rememberRebuildInputs, type DownloadUpsellOption } from '@/lib/growth/downloadUpsell'
 import { DownloadUpsellCard, MakeItHdButton } from '@/components/growth/DownloadUpsell'
-import { SameFilmDownloadOffer } from '@/components/growth/SameFilmDownloadOffer'
+import { SameFilmDownloadOffer, useCanOfferCleanCopy } from '@/components/growth/SameFilmDownloadOffer'
 import { READY_CARD_2312, readyEpisodeTitle } from '@/lib/growth/telaPronta2212'
 import { SAME_FILM_EVENTS, SAME_FILM_VERSION, sameFilmCopy, sameFilmPriceMetadata, type SameFilmImpression } from '@/lib/growth/ofertaMesmoFilme0712'
 import { monthlyFirstMonthMinor } from '@/lib/billing/monthlyFirstMonthOffer'
@@ -6290,8 +6290,13 @@ export default function GenerateClient({
   })
   const useUnifiedDeliveryOffer = deliveryOfferSlot === 'full_version' || deliveryOfferSlot === 'next_film'
   const fullVersionOfferEligible = deliveryOfferSlot === 'legacy' ? legacyFullVersionOfferEligible : deliveryOfferSlot === 'full_version'
+  const useLegacyCleanCopy = typeof useCanOfferCleanCopy !== 'undefined' ? useCanOfferCleanCopy : () => false
+  const legacyCleanReady = useLegacyCleanCopy(offerOwner && typeof initialUserId !== 'undefined' ? initialUserId : null,
+    phase === 'done' && finalVideoUrl && typeof currentResultHasWatermark !== 'undefined' && currentResultHasWatermark &&
+    !hasPaid && !wmUnlocking &&
+    !useUnifiedDeliveryOffer && lastFastRenderRef.current ? publicVideoId : null)
   const showPostVideoExportChoice =
-    !useUnifiedDeliveryOffer && phase === 'done' && Boolean(finalVideoUrl) && currentResultHasWatermark &&
+    legacyCleanReady && !useUnifiedDeliveryOffer && phase === 'done' && Boolean(finalVideoUrl) && currentResultHasWatermark &&
     !trialActive && !wmUnlocking && trialPostVideoPhase === null && !fullVersionOfferEligible
   // KINEO-VENDER-NO-DOWNLOAD-2026-09-18 (jogada 7, fundador: "pode ir") — ver
   // lib/growth/cleanDownloadTwin.ts. Diferente da caixa acima, NÃO exclui o
@@ -6303,7 +6308,7 @@ export default function GenerateClient({
     hasWatermark: currentResultHasWatermark,
     hasPaid,
     unlocking: wmUnlocking,
-    rebuildReady: Boolean(lastFastRenderRef.current),
+    rebuildReady: legacyCleanReady,
   })
   // KINEO-DOWNLOAD-OFERTA-2810 — ver lib/growth/downloadUpsell.ts. O gatilho é o CLIQUE no download deste filme; o
   // download não espera por nada daqui. Vale para trial e para a coorte do Filme15 (o bloco da versão completa segue
@@ -14806,7 +14811,7 @@ export default function GenerateClient({
   // ganhar o slot prometendo um limpo que ela nao sabe entregar.
   const postDeliverySlotOwner = decidePostDeliverySlot({
     askEligible: showTrialPostVideoOffer,
-    deliveredFilmWatermarked: currentResultHasWatermark,
+    deliveredFilmWatermarked: currentResultHasWatermark && legacyCleanReady,
     bridgeEligible: trialBalanceBridge.eligible,
     repeatEligible: trialRepeatDecision.action === 'episode',
   })
@@ -15054,7 +15059,7 @@ export default function GenerateClient({
     : null
   // END COMPRA-CLAREZA-2610 capacity
   const trialPrimaryUnlocksCurrentFilm =
-    trialPostVideoPhase !== null && currentResultHasWatermark
+    trialPostVideoPhase !== null && currentResultHasWatermark && legacyCleanReady
   const prepareTrialCleanCheckout = (surface: 'monthly' | 'one_time'): boolean => {
     const checkout = surface === 'monthly' ? trialPostVideoCheckout : wmCheckout
     checkout.setError(null)
@@ -15152,7 +15157,7 @@ export default function GenerateClient({
   // (Eu declarei este buraco no PEDIDOS ao montar a porta de $1 ao lado dele e
   // deixei para o dono; ninguém pegou, e prometer arquivo que não volta é a
   // definição de copy que mente.)
-  const cleanExportRebuildReady = Boolean(lastFastRenderRef.current)
+  const cleanExportRebuildReady = legacyCleanReady
   // KINEO-VENDER-NO-DOWNLOAD-2026-09-18 — o botão gêmeo. Um só nó, montado logo
   // abaixo do download nos DOIS ramos irmãos (caixa de export limpo e download
   // simples do trial) — eles nunca renderizam juntos, então o ref é um só.
@@ -15207,7 +15212,7 @@ export default function GenerateClient({
         onDismiss={() => setDownloadUpsellDismissedKey(downloadUpsellKey)}
         extra={{ quality_mode: planFitNormalizedQuality, films: cleanUpsell.films, ...(intentCampaign ? { intent_campaign: intentCampaign } : {}), ...(postVideoGeoConfirmed && postVideoCurrency ? { display_currency: postVideoCurrency } : {}) }}
       />
-    ) : !useUnifiedDeliveryOffer && downloadUpsell.visible && downloadUpsellClick?.anchor === anchor ? (
+    ) : !useUnifiedDeliveryOffer && (legacyCleanReady || !lastFastRenderRef.current) && downloadUpsell.visible && downloadUpsellClick?.anchor === anchor ? (
       <DownloadUpsellCard
         copy={downloadUpsellCopyNow}
         surface={anchor === 'top' ? 'done_screen_top' : 'done_screen_main'}
@@ -20071,7 +20076,7 @@ export default function GenerateClient({
                 )}
                 {(umQuadro || !showPostVideoExportChoice) && currentResultHasWatermark && (/* KINEO-PRONTO-NO-AR-0112 [revisor] — no quadro único o aviso da marca fica (o download do topo baixa o arquivo marcado) */
                   <p className="text-center" style={{ color: 'var(--muted2)', fontSize: '0.7rem', lineHeight: 1.45, marginTop: -4 }}>
-                    {trialPostVideoPhase !== null && !useUnifiedDeliveryOffer
+                    {trialPostVideoPhase !== null && legacyCleanReady && !useUnifiedDeliveryOffer
                       ? 'Trial copy — includes a small Kineo watermark. The clean version is available below.'
                       : 'Free copy — carries a small Kineo watermark. Yours to post anywhere.'}
                   </p>

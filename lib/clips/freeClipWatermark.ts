@@ -440,7 +440,7 @@ export interface FreeClipBrandDeps {
   /** a URL pública do original limpo (determinística, sem rede). */
   cleanUrl(): string
   /** pede o render ao Creatomate e devolve o id (lança se recusar). */
-  submit(source: Record<string, unknown>): Promise<string>
+  submit(source: Record<string, unknown>, seconds?: number | null): Promise<string>
   poll(renderId: string): Promise<BrandRenderState>
   /** copia o MP4 com marca para o nosso bucket (a URL do Creatomate expira) e devolve a URL pública NOSSA. */
   copyBranded(url: string, reason?: FreeClipMarkReason): Promise<string> // KINEO-RECREATE-SEU-VIDEO-1311 — + reason ('audio' = outro caminho)
@@ -491,7 +491,7 @@ export async function brandFreeClip(
     if (!info) return deliverClean(clean, 'probe', null, { reason })
     let renderId: string
     try {
-      renderId = await deps.submit(args.audio || reason === 'audio' ? buildFreeClipWatermarkSource(clean, info, { text: reason !== 'audio', audio: args.audio ?? null }) : buildFreeClipWatermarkSource(clean, info)) // KINEO-RECREATE-SEU-VIDEO-1311 — era: buildFreeClipWatermarkSource(clean, info)
+      renderId = await deps.submit(args.audio || reason === 'audio' ? buildFreeClipWatermarkSource(clean, info, { text: reason !== 'audio', audio: args.audio ?? null }) : buildFreeClipWatermarkSource(clean, info), info.durationSeconds) // KINEO-RECREATE-SEU-VIDEO-1311 — era: buildFreeClipWatermarkSource(clean, info)
     } catch (error) {
       return deliverClean(clean, 'submit', error, { reason })
     }

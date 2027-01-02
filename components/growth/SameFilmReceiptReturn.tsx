@@ -14,6 +14,7 @@ const text = {
     checking: 'Checking your receipt…',
     payment: 'Waiting for payment confirmation.',
     preparing: 'Your clean copy is being prepared.',
+    minute: 'Preparing your film without the watermark, about a minute',
     saving: 'Downloading your MP4…',
     sent: 'Download started.',
     failed: 'We couldn’t retrieve the file. You can check again.',
@@ -32,6 +33,7 @@ const text = {
     checking: 'Dein Beleg wird geprüft…',
     payment: 'Wir warten auf die Zahlungsbestätigung.',
     preparing: 'Deine Kopie ohne Wasserzeichen wird vorbereitet.',
+    minute: 'Wir bereiten deinen Film ohne Wasserzeichen vor. Das dauert etwa eine Minute.',
     saving: 'Dein MP4 wird heruntergeladen…',
     sent: 'Download gestartet.',
     failed: 'Die Datei konnte nicht abgerufen werden. Versuche es erneut.',
@@ -50,6 +52,7 @@ const text = {
     checking: 'Vérification du reçu…',
     payment: 'En attente de la confirmation du paiement.',
     preparing: 'Votre copie sans filigrane est en préparation.',
+    minute: 'Nous préparons votre film sans filigrane. Comptez environ une minute.',
     saving: 'Téléchargement de votre MP4…',
     sent: 'Téléchargement lancé.',
     failed: 'Impossible de récupérer le fichier. Vous pouvez réessayer.',
@@ -68,6 +71,7 @@ const text = {
     checking: 'Comprobando tu recibo…',
     payment: 'Esperando la confirmación del pago.',
     preparing: 'Estamos preparando tu copia sin marca de agua.',
+    minute: 'Estamos preparando tu película sin marca de agua. Tardará alrededor de un minuto.',
     saving: 'Descargando tu MP4…',
     sent: 'Descarga iniciada.',
     failed: 'No pudimos recuperar el archivo. Puedes volver a comprobarlo.',
@@ -86,6 +90,7 @@ const text = {
     checking: 'Controllo della ricevuta…',
     payment: 'In attesa della conferma del pagamento.',
     preparing: 'Stiamo preparando la tua copia senza filigrana.',
+    minute: 'Stiamo preparando il tuo film senza filigrana. Ci vorrà circa un minuto.',
     saving: 'Download del tuo MP4…',
     sent: 'Download avviato.',
     failed: 'Non siamo riusciti a recuperare il file. Puoi controllare di nuovo.',
@@ -104,6 +109,7 @@ const text = {
     checking: 'Проверяем чек…',
     payment: 'Ждём подтверждения оплаты.',
     preparing: 'Готовим вашу копию без водяного знака.',
+    minute: 'Готовим ваш фильм без водяного знака. Это займёт около минуты.',
     saving: 'Скачиваем ваш MP4…',
     sent: 'Скачивание началось.',
     failed: 'Не удалось получить файл. Можно проверить ещё раз.',
@@ -122,6 +128,7 @@ const text = {
     checking: 'בודקים את הקבלה…',
     payment: 'ממתינים לאישור התשלום.',
     preparing: 'העותק הנקי שלכם בהכנה.',
+    minute: 'מכינים את הסרט שלכם ללא סימן מים. זה ייקח כדקה.',
     saving: 'מורידים את ה-MP4 שלכם…',
     sent: 'ההורדה התחילה.',
     failed: 'לא הצלחנו להביא את הקובץ. אפשר לבדוק שוב.',
@@ -140,6 +147,7 @@ const text = {
     checking: 'Je bon wordt gecontroleerd…',
     payment: 'Wachten op bevestiging van de betaling.',
     preparing: 'Je kopie zonder watermerk wordt voorbereid.',
+    minute: 'We maken je film zonder watermerk klaar. Dit duurt ongeveer een minuut.',
     saving: 'Je MP4 wordt gedownload…',
     sent: 'Download gestart.',
     failed: 'We konden het bestand niet ophalen. Je kunt het opnieuw controleren.',
@@ -158,6 +166,7 @@ const text = {
     checking: 'Sprawdzamy potwierdzenie płatności…',
     payment: 'Czekamy na potwierdzenie płatności.',
     preparing: 'Przygotowujemy Twoją kopię bez znaku wodnego.',
+    minute: 'Przygotowujemy Twój film bez znaku wodnego. Zajmie to około minuty.',
     saving: 'Pobieramy Twój MP4…',
     sent: 'Pobieranie rozpoczęte.',
     failed: 'Nie udało się pobrać pliku. Możesz sprawdzić ponownie.',
@@ -176,6 +185,7 @@ const text = {
     checking: 'Conferindo seu recibo…',
     payment: 'Aguardando a confirmação do pagamento.',
     preparing: 'Estamos preparando sua cópia sem marca d’água.',
+    minute: 'Preparando seu filme sem marca d’água. Leva cerca de um minuto.',
     saving: 'Baixando seu MP4…',
     sent: 'Download iniciado.',
     failed: 'Não conseguimos buscar o arquivo. Você pode conferir de novo.',
@@ -213,6 +223,8 @@ export default function SameFilmReceiptReturn({ owner, video, session, enabled }
   const valid = enabled && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(video) && /^cs_(test|live)_[A-Za-z0-9]{10,200}$/.test(session)
   const [state, setState] = useState<ReceiptState>(valid ? 'checking' : 'unavailable')
   const [attempt, setAttempt] = useState(0)
+  const [delayed, setDelayed] = useState(false)
+  const [onDemand, setOnDemand] = useState(false)
   const [refused, setRefused] = useState(false)
   const [saved, setSaved] = useState<PaidEpisode | null>(null)
   // Only after the clean copy of this film, for this account, reached the person.
@@ -254,10 +266,18 @@ export default function SameFilmReceiptReturn({ owner, video, session, enabled }
         })
         const receipt = await response.json()
         if (signal.aborted) return
+        if (response.status >= 500 && receipt?.retry_after_ms) {
+          next = setTimeout(() => { void receive() }, 3000)
+          return
+        }
         if (response.status === 202 && (receipt?.status === 'awaiting_payment' || receipt?.status === 'pending')) {
+          if (receipt.delayed) {
+            setDelayed(true)
+          }
+          setOnDemand(receipt.on_demand === true)
           setState(receipt.status === 'awaiting_payment' ? 'payment' : 'preparing')
           const delay = Number.isFinite(receipt.retry_after_ms) ? Math.min(15000, Math.max(1000, receipt.retry_after_ms)) : 5000
-          next = setTimeout(() => { void receive() }, delay)
+          next = setTimeout(() => { void receive() }, receipt.delayed ? 60000 : delay)
           return
         }
         if (response.status !== 200 || receipt?.video_id !== video) {
@@ -280,10 +300,11 @@ export default function SameFilmReceiptReturn({ owner, video, session, enabled }
         document.body.appendChild(link)
         try { link.click() } finally { link.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000) }
         stop('sent')
-      } catch { if (!signal.aborted) stop('failed') }
+      } catch { if (!signal.aborted) next = setTimeout(() => { void receive() }, 3000) }
     }
+    setDelayed(false)
     setState('checking')
-    limit = setTimeout(() => stop('failed'), 120000)
+    limit = setTimeout(() => { setDelayed(true); stop('failed') }, 120000)
     void receive()
     return () => { controller.abort(); clearTimeout(next); clearTimeout(limit); subscription.unsubscribe() }
   }, [valid, owner, video, session, attempt])
@@ -291,7 +312,7 @@ export default function SameFilmReceiptReturn({ owner, video, session, enabled }
   return <main className="mx-auto my-10 w-full max-w-lg p-4" data-same-film-return="">
     <section className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-6 text-[var(--text)]">
       <h1 className="text-xl font-bold">{t.title}</h1>
-      <p className="my-4 text-sm" role="status" aria-live="polite">{t[valid ? state : 'unavailable']}</p>
+      <p className="my-4 text-sm" role="status" aria-live="polite">{delayed && (state === 'preparing' || state === 'failed') ? "Your film without the watermark is taking longer than usual. We'll email you as soon as it's ready." : t[!valid ? 'unavailable' : onDemand && state === 'preparing' ? 'minute' : state]}</p>
       {valid && (state === 'failed' || state === 'sent') && <button type="button" className={episode ? 'mb-4 block min-h-11 rounded-xl border border-[var(--border)] px-4 py-3 font-semibold' : 'mb-4 block rounded-xl bg-[var(--accent)] px-4 py-3 font-semibold text-[var(--bg)]'} onClick={() => setAttempt(n => n + 1)}>{state === 'sent' ? t.again : t.check}</button>}
       {episode && <div className="mb-4 border-t border-[var(--border)] pt-4" data-paid-episode="">
         <p className="text-sm">{t.episode}</p>

@@ -203,7 +203,7 @@ export async function advanceCenaOrder(admin: SupabaseClient, order: AdsV2OrderR
     const stamp = await admin.from('ads_v2_orders').update({ status: 'assembling', assembly_submit_at: new Date().toISOString() }).eq('id', order.id).eq('status', 'generating').eq('assembly_lease_at', token).is('assembly_submit_at', null).select('id').maybeSingle()
     if (stamp.error || !stamp.data) return
     try {
-      const id = await submitCreatomateRender(adsV2ScriptSafeFonts(source)) // KINEO-ADS-FONTE-LINK-2810
+      const id = await submitCreatomateRender(adsV2ScriptSafeFonts(source), undefined, { userId: order.user_id }) // KINEO-ADS-FONTE-LINK-2810
       const write = () => admin.from('ads_v2_orders').update({ creatomate_render_id: id }).eq('id', order.id).eq('status', 'assembling').is('creatomate_render_id', null)
       let r = await write(); if (r.error) r = await write()
       await writeServerEvent({ name: 'ads_cena_assembling', userId: order.user_id, path: '/lib/ads/cena', metadata: { order_id: order.id, route: state.route, video_attempt: state.videoAttempt, image_round: state.imageRound, creatomate_render_id: id, seconds: ajusteLive ? Number(source.duration) : 15 } }) // KINEO-ADS-CENA-SEGUE-2110

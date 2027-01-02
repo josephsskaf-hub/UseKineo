@@ -923,7 +923,7 @@ function invasorIoFor(admin: SupabaseClient, userId: string): InvasorIo {
       const decisao = freeClipWatermarkDecision({ live: FREE_CLIP_WATERMARK_LIVE, profile: perfil.error ? null : ((perfil.data ?? null) as ClipOwnerProfile | null) })
       const texto = decisao.brand ? (buildFreeClipWatermarkSource('about:blank', { width: molde.saida.largura, height: molde.saida.altura, fps: molde.saida.fps, durationSeconds: segundosDoFilme(molde) }) as { elements: Array<Record<string, unknown>> }).elements.find((e) => e.type === 'text') ?? null : null
       const { submitCreatomateRender } = await import('@/lib/compose')
-      return { ok: true, renderId: await submitCreatomateRender(fonteDaMontagem({ molde, trechos, som, marca: texto })) }
+      return { ok: true, renderId: await submitCreatomateRender(fonteDaMontagem({ molde, trechos, som, marca: texto }), undefined, { userId: row.user_id }) }
     },
     consultarMontagem: async (renderId) => {
       const { pollCreatomateRender } = await import('@/lib/compose')

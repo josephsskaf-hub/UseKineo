@@ -91,7 +91,7 @@ export async function advanceCena95Order(admin: SupabaseClient, order: AdsV2Orde
     const stamp = await admin.from('ads_v2_orders').update({ status: 'assembling', assembly_submit_at: new Date().toISOString() }).eq('id', order.id).eq('status', 'generating').eq('assembly_lease_at', token).is('assembly_submit_at', null).select('id').maybeSingle()
     if (stamp.error || !stamp.data) return
     try {
-      const id = await submitCreatomateRender(adsV2ScriptSafeFonts(source)) // KINEO-ADS-FONTE-LINK-2810
+      const id = await submitCreatomateRender(adsV2ScriptSafeFonts(source), undefined, { userId: order.user_id }) // KINEO-ADS-FONTE-LINK-2810
       const write = () => admin.from('ads_v2_orders').update({ creatomate_render_id: id }).eq('id', order.id).eq('status', 'assembling').is('creatomate_render_id', null)
       let r = await write(); if (r.error) r = await write()
       await event('ads_cena95_assembling', { creatomate_render_id: id, seconds: 15, reservedUsd: s.reservedUsd, budgetMaxUsd: s.budgetMaxUsd, actualTotalUsd: null, captionTimingSource: s.captionTimingSource })

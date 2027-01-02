@@ -42,6 +42,7 @@ export function depoisDoBotaoDeHoje(htmlDeHoje: string, linhaDoArquivo: string):
 
 /** null = sem filme para abrir: quem chama manda o e-mail de hoje. */
 export function emailFilme2412(input: {
+  cleanRender?: string
   appUrl: string
   videoId: string | null | undefined
   title: string | null | undefined
@@ -62,7 +63,9 @@ export function emailFilme2412(input: {
   if (!videoIdValido(input.videoId) || (input.depois === null && !input.curto && !input.chave)) return null
   // O mesmo nome que a pessoa vê na Library. Vazio = o filme não tem nome de verdade, e nada é inventado.
   const nome = nomeDoFilme({ title: input.title ?? '', topic: input.topic }).replace(/\s+/g, ' ').trim()
-  const href = emailFilmeHref(input.appUrl, input.videoId, null, EMAIL_FILME_2412_DESTINO)
+  const href = input.cleanRender
+    ? input.appUrl + '/api/compose/copia-limpa?download=1&render_id=' + encodeURIComponent(input.cleanRender)
+    : emailFilmeHref(input.appUrl, input.videoId, null, EMAIL_FILME_2412_DESTINO)
   const quadro = endereco(input.frameUrl)
   const arquivo = endereco(input.rawUrl)
   const titulo = nome || 'Your film'

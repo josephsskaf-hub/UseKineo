@@ -69,7 +69,7 @@ export async function POST(req: NextRequest) {
       return fail(e instanceof Error ? e.message : 'bad_montage', 400)
     }
     if (await overDailyCap(user.id, 'spaces_montage_requested', '/api/spaces/montage')) return fail('daily_limit', 429) // LIMITES-2812
-    const renderId = await submitCreatomateRender(source)
+    const renderId = await submitCreatomateRender(source, undefined, { userId: user.id, email: user.email })
     await writeServerEvent({
       name: 'spaces_montage_submitted',
       userId: user.id,

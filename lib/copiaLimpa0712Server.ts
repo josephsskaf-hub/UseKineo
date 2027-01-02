@@ -1,12 +1,10 @@
 // KINEO-COPIA-LIMPA-0712 — a parte com rede e banco da cópia limpa (a parte pura está em lib/copiaLimpa0712.ts).
 //
-// Momentos, todos atrás da chave COPIA_LIMPA_NO_RENDER_0712 (entregue em 'off' = nenhuma linha daqui roda):
-//   1. /api/compose, filme COM marca aceito: o MESMO RenderScript sem a plaqueta vai ao Creatomate como 2º render,
-//      DEPOIS da resposta (waitUntil). O vínculo marcado → limpo fica num evento assinado.
+//   1. O compose guarda a fonte assinada. Na reversão, antecipa também a montagem limpa.
 //   2. /api/compose/status, filme marcado pronto: depois da resposta, copia o MP4 limpo para o bucket PRIVADO.
 //   3. /api/compose/clean-copy (contrato da tela, por video_id): estado stored | reexport | unavailable e checkout_ready.
 //   4. /api/stripe/checkout?return=wm&video_id=: revalida dono/filme e grava o par assinado na sessão Stripe.
-//   5. Webhook da Stripe (pagamento liquidado): recibo assinado dono + filme + sessão.
+//   5. O recibo assinado vincula dono, filme e sessão e libera a montagem.
 //   6. A volta do pagamento (POST /api/compose/clean-copy {session_id}): entrega SÓ o filme do recibo daquela sessão,
 //      por URL assinada de 5 min.
 // Nenhum crédito sai daqui (nenhuma chamada a débito), nenhum preço é lido ou escrito, nenhum plano muda.
@@ -20,6 +18,7 @@ import { FILM_SOURCE_EVENT, verifyFilmSource, mediaUrlsOf } from '@/lib/freeRedo
 import {
   BUCKET_COPIA_LIMPA_0712,
   COPIA_LIMPA_NO_RENDER_0712,
+  COPIA_LIMPA_NA_HORA_0101,
   EVENTO_GUARDADA_0712,
   EVENTO_PEDIDO_0712,
   EVENTO_RECIBO_0712,
@@ -67,7 +66,7 @@ export function chaveValePara(email: string | null | undefined, modo: ModoCopiaL
 /** Manda o RenderScript sem a plaqueta ao Creatomate e grava o vínculo assinado. Lança se o envio falhar. */
 async function enviarRenderLimpo(a: { userId: string; renderMarcado: string; fonte: Record<string, unknown>; removidos: number; modo: ModoCopiaLimpa0712; path: string }): Promise<string> {
   const t0 = Date.now()
-  const renderLimpo = await submitCreatomateRender(a.fonte)
+  const renderLimpo = await submitCreatomateRender(a.fonte, undefined, { userId: a.userId })
   const metadata = metadadosDoRenderLimpo({ secret: segredo(), userId: a.userId, renderMarcado: a.renderMarcado, renderLimpo, modo: a.modo, envioMs: Date.now() - t0, removidos: a.removidos })
   if (metadata) await writeServerEvent({ name: EVENTO_RENDER_LIMPO_0712, userId: a.userId, sessionId: a.renderMarcado, path: a.path, metadata })
   return renderLimpo
@@ -88,9 +87,21 @@ export async function pedirCopiaLimpaNoCompose(a: {
   const modo = a.modo ?? COPIA_LIMPA_NO_RENDER_0712
   if (!chaveValePara(a.email, modo)) return 'desligada'
   if (!a.watermark) return 'sem_marca'
-  const limpa = fonteSemMarca(a.source)
-  if (!limpa) return 'sem_marca'
   const tarefa = async (): Promise<void> => {
+    if (COPIA_LIMPA_NA_HORA_0101 === 'on') {
+      const admin = adminCopiaLimpa0712()
+      if (admin) {
+        const { archiveFilm, reportCopy } = await import('@/lib/fonteLimpa0101')
+        try {
+          await archiveFilm(admin, a.userId, a.renderMarcado, a.source)
+          return
+        } catch {
+          await reportCopy(admin, a.userId, a.renderMarcado, 'archive').catch(() => {})
+        }
+      }
+    }
+    const limpa = fonteSemMarca(a.source)
+    if (!limpa) return
     const t0 = Date.now()
     try {
       await enviarRenderLimpo({ userId: a.userId, renderMarcado: a.renderMarcado, fonte: limpa.source, removidos: limpa.removidos, modo, path: '/api/compose' })
@@ -99,16 +110,17 @@ export async function pedirCopiaLimpaNoCompose(a: {
     }
   }
   if (depoisDaResposta('copia-limpa-0712', tarefa)) return 'agendada'
-  await tarefa()
+  if (COPIA_LIMPA_NA_HORA_0101 === 'on') void tarefa().catch(() => console.warn('[clean-copy] archive unavailable'))
+  else await tarefa()
   return 'inline'
 }
 
 /** O render limpo deste filme, se a conta é a dona (linha assinada). null = não há; erro de leitura LANÇA. */
-export async function vinculoDoFilme(admin: SupabaseClient, userId: string, renderMarcado: string): Promise<{ renderLimpo: string } | null> {
+export async function vinculoDoFilme(admin: SupabaseClient, userId: string, renderMarcado: string): Promise<{ renderLimpo: string; acceptedAt?: number } | null> {
   if (!renderIdValido(renderMarcado)) return null
   const { data, error } = await admin
     .from('events')
-    .select('metadata')
+    .select('metadata,created_at')
     .eq('name', EVENTO_RENDER_LIMPO_0712)
     .eq('user_id', userId)
     .eq('session_id', renderMarcado)
@@ -117,7 +129,7 @@ export async function vinculoDoFilme(admin: SupabaseClient, userId: string, rend
   if (error || !Array.isArray(data)) throw new ErroDeLeitura0712('vinculo')
   for (const row of data) {
     const v = lerVinculo0712(segredo(), userId, renderMarcado, (row as { metadata?: unknown }).metadata)
-    if (v) return v
+    if (v) return { ...v, acceptedAt: Date.parse(row.created_at) || undefined }
   }
   return null
 }
@@ -128,6 +140,11 @@ export async function existeNoBucket(admin: SupabaseClient, caminho: string): Pr
   const pasta = caminho.slice(0, barra)
   const nome = caminho.slice(barra + 1)
   const { data, error } = await admin.storage.from(BUCKET_COPIA_LIMPA_0712).list(pasta, { search: nome, limit: 5 })
+  if (error && /bucket not found|bucket does not exist/i.test(error.message)) {
+    bucketPronto = false
+    await garantirBucketPrivado(admin)
+    return false
+  }
   if (error || !Array.isArray(data)) throw new ErroDeLeitura0712('bucket')
   return data.some((o) => o?.name === nome)
 }
@@ -142,36 +159,44 @@ async function garantirBucketPrivado(admin: SupabaseClient): Promise<void> {
 
 export type GuardaDaCopia0712 =
   | { status: 'guardada'; caminho: string; bytes: number | null }
-  | { status: 'sem_vinculo' | 'pendente' | 'falhou' }
+  | { status: 'sem_vinculo' | 'pendente' | 'falhou'; retry?: boolean }
 
 /** Momento 2: copia o MP4 limpo para o bucket privado. Idempotente (já guardado = não baixa de novo). Nunca lança. */
-export async function guardarCopiaLimpa0712(admin: SupabaseClient, userId: string, renderMarcado: string, esperarMs: number): Promise<GuardaDaCopia0712> {
+export async function guardarCopiaLimpa0712(admin: SupabaseClient, userId: string, renderMarcado: string, esperarMs: number, accepted?: string): Promise<GuardaDaCopia0712> {
   try {
     const caminho = caminhoPrivado0712(segredo(), userId, renderMarcado)
     if (!caminho) return { status: 'sem_vinculo' }
-    const vinculo = await vinculoDoFilme(admin, userId, renderMarcado)
+    const vinculo = accepted ? { renderLimpo: accepted } : await vinculoDoFilme(admin, userId, renderMarcado)
     if (!vinculo) return { status: 'sem_vinculo' }
     if (await existeNoBucket(admin, caminho)) return { status: 'guardada', caminho, bytes: null }
     const fim = Date.now() + Math.max(0, esperarMs)
-    let estado = await pollCreatomateRender(vinculo.renderLimpo)
+    const poll = async () => {
+      try { return await pollCreatomateRender(vinculo.renderLimpo) }
+      catch (e) {
+        if ([404,410].includes((e as { status: number }).status)) return { status: 'failed' } as const
+        throw e
+      }
+    }
+    let estado = await poll()
     while (estado.status !== 'succeeded' && estado.status !== 'failed' && estado.status !== 'cancelled' && Date.now() + 4000 <= fim) {
       await new Promise((r) => setTimeout(r, 4000))
-      estado = await pollCreatomateRender(vinculo.renderLimpo)
+      estado = await poll()
     }
     if (estado.status === 'failed' || estado.status === 'cancelled') return { status: 'falhou' }
-    if (estado.status !== 'succeeded' || !estado.url) return { status: 'pendente' }
+    if (estado.status !== 'succeeded') return { status: 'pendente' }
+    if (!estado.url) return { status: 'pendente', retry: true }
     const t0 = Date.now()
     const res = await fetch(estado.url, { cache: 'no-store' })
-    if (!res.ok) return { status: 'pendente' }
+    if (!res.ok) return { status: 'pendente', retry: true }
     const buf = Buffer.from(await res.arrayBuffer())
     await garantirBucketPrivado(admin)
     const { error } = await admin.storage.from(BUCKET_COPIA_LIMPA_0712).upload(caminho, buf, { contentType: 'video/mp4', upsert: false })
-    if (error && !/already exists|duplicate/i.test(error.message)) return { status: 'pendente' }
+    if (error && !/already exists|duplicate/i.test(error.message)) return { status: 'pendente', retry: true }
     await writeServerEvent({ name: EVENTO_GUARDADA_0712, userId, sessionId: renderMarcado, path: '/api/compose/status', metadata: { render_marcado: renderMarcado, render_limpo: vinculo.renderLimpo, bytes: buf.length, copia_ms: Date.now() - t0 } })
     return { status: 'guardada', caminho, bytes: buf.length }
   } catch (e) {
     console.warn('[copia-limpa-0712] guarda falhou:', e instanceof Error ? e.message : String(e))
-    return { status: 'pendente' }
+    return { status: 'pendente', retry: true }
   }
 }
 
@@ -192,6 +217,7 @@ export function agendarGuardaDaCopiaLimpa0712(a: { userId: string; email: string
 export async function contaPagaPeloWebhook(admin: SupabaseClient, userId: string): Promise<boolean> {
   const { data, error } = await admin.from('profiles').select('plan, has_paid').eq('id', userId).maybeSingle()
   if (error) throw new ErroDeLeitura0712('perfil')
+  if (data?.has_paid !== true && /_trial$/i.test(String(data?.plan ?? '').trim())) return false
   return isPayingProfile(data as { plan?: unknown; has_paid?: unknown } | null)
 }
 
@@ -241,7 +267,9 @@ export async function resolverVideo0712(admin: SupabaseClient, userId: string, v
  * Filme antigo sem cópia guardada: o RenderScript ASSINADO do filme (lib/freeRedo) sem a plaqueta, só se TODA mídia dele
  * ainda vive (nosso storage ou nosso site). Qualquer clipe na fal = não reexportável. Erro de leitura LANÇA.
  */
-export async function fonteReexportavel0712(admin: SupabaseClient, userId: string, renderId: string): Promise<{ source: Record<string, unknown>; removidos: number } | null> {
+export async function fonteReexportavel0712(admin: SupabaseClient, userId: string, renderId: string, live = false, timing?: { remaining?: number }): Promise<{ source: Record<string, unknown>; removidos: number } | null> {
+  const archived = await import('@/lib/fonteLimpa0101').then(m => m.archivedSource(admin, userId, renderId, live, timing ?? {})).catch(() => null)
+  if (archived) return archived
   const { data, error } = await admin
     .from('events')
     .select('metadata')
@@ -256,26 +284,23 @@ export async function fonteReexportavel0712(admin: SupabaseClient, userId: strin
     const v = verifyFilmSource(segredo(), userId, renderId, (row as { metadata?: unknown }).metadata)
     if (!v.ok) continue
     const midias = mediaUrlsOf(v.source)
+    if (live && midias.length && midias.every(u => midiaDuravel0712(u, origens) || /^https:\/\/([a-z0-9-]+\.)*fal\.(media|run|ai)\//i.test(u))) return fonteSemMarca(v.source)
     if (midias.length === 0 || !midias.every((u) => midiaDuravel0712(u, origens))) return null
     return fonteSemMarca(v.source)
   }
   return null
 }
 
-/** Estado do render limpo no Creatomate: vivo (pronto ou a caminho), falhou ou sem. Falha do fornecedor LANÇA. */
-async function situacaoDoRenderLimpo(renderLimpo: string): Promise<'vivo' | 'falhou'> {
-  try {
-    const s = await pollCreatomateRender(renderLimpo)
-    return s.status === 'failed' || s.status === 'cancelled' ? 'falhou' : 'vivo'
-  } catch {
-    throw new ErroDeLeitura0712('creatomate')
-  }
-}
-
-export type EstadoDoFilme0712 = { video_id: string; status: EstadoDaCopia0712; checkout_ready: boolean }
+export type EstadoDoFilme0712 = { video_id: string; status: EstadoDaCopia0712; checkout_ready: boolean; recheck_ms?: number }
 
 /** GET da tela. Chave desligada = unavailable sem I/O. Filme de outra conta = unavailable. Erro de leitura LANÇA. */
-export async function estadoDoFilme0712(a: { admin: SupabaseClient | null; userId: string; email: string | null | undefined; videoId: string; modo?: ModoCopiaLimpa0712 }): Promise<EstadoDoFilme0712> {
+type Consulta = { admin: SupabaseClient | null; userId: string; email: string | null | undefined; videoId: string; modo?: ModoCopiaLimpa0712 }
+export async function estadoDoFilme0712(a: Consulta): Promise<EstadoDoFilme0712> {
+  const { video_id, status, checkout_ready, recheck_ms } = await conferirFilme(a)
+  return { video_id, status, checkout_ready, ...(recheck_ms ? { recheck_ms } : {}) }
+}
+
+async function conferirFilme(a: Consulta): Promise<EstadoDoFilme0712 & { renderId?: string }> {
   const ativa = chaveValePara(a.email, a.modo ?? COPIA_LIMPA_NO_RENDER_0712)
   const fechado: EstadoDoFilme0712 = { video_id: a.videoId, status: 'unavailable', checkout_ready: false }
   if (!ativa || !renderIdValido(a.videoId)) return fechado
@@ -285,11 +310,17 @@ export async function estadoDoFilme0712(a: { admin: SupabaseClient | null; userI
   const vinculo = await vinculoDoFilme(a.admin, a.userId, video.renderId)
   const caminho = vinculo ? caminhoPrivado0712(segredo(), a.userId, video.renderId) : null
   const guardada = caminho ? await existeNoBucket(a.admin, caminho) : false
-  const renderLimpo = vinculo && !guardada ? await situacaoDoRenderLimpo(vinculo.renderLimpo) : 'sem'
-  const precisaReexport = !vinculo || (!guardada && renderLimpo === 'falhou')
-  const reexportavel = precisaReexport ? (await fonteReexportavel0712(a.admin, a.userId, video.renderId)) !== null : false
+  let renderLimpo: 'vivo' | 'falhou' | 'sem' = 'sem'
+  if (vinculo && !guardada) {
+    try {
+      const s = await pollCreatomateRender(vinculo.renderLimpo)
+      renderLimpo = s.status === 'failed' || s.status === 'cancelled' ? 'falhou' : 'vivo'
+    } catch { throw new ErroDeLeitura0712('creatomate') }
+  }
+  const timing: { remaining?: number } = {}
+  const reexportavel = !guardada && renderLimpo !== 'vivo' && !!await fonteReexportavel0712(a.admin, a.userId, video.renderId, false, timing)
   const status = estadoDaCopia0712({ ativa, guardada, vinculo: !!vinculo, renderLimpo, reexportavel })
-  return { video_id: a.videoId, status, checkout_ready: checkoutPronto0712(ativa, status) }
+  return { video_id: a.videoId, renderId: video.renderId, status, checkout_ready: checkoutPronto0712(ativa, status), recheck_ms: timing.remaining }
 }
 
 /**
@@ -301,10 +332,9 @@ export async function vincularCheckout0712(a: { userId: string; email: string | 
   if (!a.videoId || !chaveValePara(a.email, a.modo ?? COPIA_LIMPA_NO_RENDER_0712)) return null
   try {
     const admin = adminCopiaLimpa0712()
-    const estado = await estadoDoFilme0712({ admin, userId: a.userId, email: a.email, videoId: a.videoId, modo: a.modo })
+    const estado = await conferirFilme({ admin, userId: a.userId, email: a.email, videoId: a.videoId, modo: a.modo })
     if (!estado.checkout_ready || !admin) return { ok: false }
-    const video = await resolverVideo0712(admin, a.userId, a.videoId)
-    const metadata = video ? metadadosDoCheckout0712(segredo(), a.userId, a.videoId, video.renderId) : null
+    const metadata = estado.renderId ? metadadosDoCheckout0712(segredo(), a.userId, a.videoId, estado.renderId) : null
     return metadata ? { ok: true, videoId: a.videoId, metadata } : { ok: false }
   } catch {
     return { ok: false }
@@ -315,14 +345,22 @@ export async function vincularCheckout0712(a: { userId: string; email: string | 
  * Webhook, pagamento liquidado: recibo assinado dono + filme + sessão. Chave 'off' ou sessão sem o par assinado = volta
  * sem I/O. Nunca lança: o recibo nunca atrapalha a entrega do plano.
  */
-export async function registrarReciboPago0712(session: { id?: unknown; metadata?: unknown }, modo: ModoCopiaLimpa0712 = COPIA_LIMPA_NO_RENDER_0712): Promise<boolean> {
+export async function registrarReciboPago0712(session: { id?: unknown; metadata?: unknown }, modo: ModoCopiaLimpa0712 = COPIA_LIMPA_NO_RENDER_0712, schedule = true): Promise<boolean> {
   if (modo === 'off') return false
   try {
     const par = lerCheckout0712(segredo(), session.metadata)
     if (!par || typeof session.id !== 'string' || !session.id) return false
     const metadata = metadadosDoRecibo0712(segredo(), { ...par, stripeSessionId: session.id })
     if (!metadata) return false
-    return await writeServerEvent({ name: EVENTO_RECIBO_0712, userId: par.userId, sessionId: par.videoId, path: '/api/stripe/webhook', metadata })
+    const saved = await writeServerEvent({ name: EVENTO_RECIBO_0712, userId: par.userId, sessionId: par.videoId, path: '/api/stripe/webhook', metadata })
+    if (saved && schedule) {
+      const sessionId = session.id
+      depoisDaResposta('clean-copy', async () => {
+        const admin = adminCopiaLimpa0712()
+        if (admin) await import('@/lib/filaLimpa0101').then(m => m.afterGrant(admin, sessionId, par))
+      })
+    }
+    return saved
   } catch {
     return false
   }
@@ -347,7 +385,7 @@ export async function reciboDaSessao0712(admin: SupabaseClient, userId: string, 
 }
 
 /** Reexportação paga de filme antigo: UMA por filme (trava com id determinístico em `events`). */
-async function reexportar0712(admin: SupabaseClient, userId: string, renderId: string, modo: ModoCopiaLimpa0712): Promise<'enviada' | 'em_andamento' | 'impossivel'> {
+export async function reexportar0712(admin: SupabaseClient, userId: string, renderId: string, modo: ModoCopiaLimpa0712): Promise<'enviada' | 'em_andamento' | 'impossivel'> {
   const fonte = await fonteReexportavel0712(admin, userId, renderId)
   if (!fonte) return 'impossivel'
   const id = idDaTrava0712(segredo(), userId, renderId)
@@ -362,7 +400,7 @@ async function reexportar0712(admin: SupabaseClient, userId: string, renderId: s
 }
 
 export type EntregaDaSessao0712 =
-  | { resultado: 'desligada' | 'aguardando_pagamento' | 'pendente' | 'indisponivel' }
+  | { resultado: 'desligada' | 'aguardando_pagamento' | 'pendente' | 'indisponivel' | 'atrasada' }
   | { resultado: 'pronta'; videoId: string; url: string }
 
 /**
@@ -375,20 +413,10 @@ export async function entregarPorSessao0712(a: { admin: SupabaseClient | null; u
   if (!a.admin) throw new ErroDeLeitura0712('servidor')
   const recibo = await reciboDaSessao0712(a.admin, a.userId, a.stripeSessionId)
   if (!recibo) return { resultado: 'aguardando_pagamento' }
-  let vinculo = await vinculoDoFilme(a.admin, a.userId, recibo.renderId)
-  if (!vinculo) {
-    const r = await reexportar0712(a.admin, a.userId, recibo.renderId, modo)
-    if (r === 'impossivel') return { resultado: 'indisponivel' }
-    vinculo = await vinculoDoFilme(a.admin, a.userId, recibo.renderId)
-    if (!vinculo) return { resultado: 'pendente' }
-  }
-  const guarda = await guardarCopiaLimpa0712(a.admin, a.userId, recibo.renderId, 20_000)
-  if (guarda.status === 'falhou') {
-    // o render limpo do compose falhou no Creatomate: reexporta do RenderScript guardado, se a mídia ainda vive
-    const r = await reexportar0712(a.admin, a.userId, recibo.renderId, modo)
-    return { resultado: r === 'impossivel' ? 'indisponivel' : 'pendente' }
-  }
-  if (guarda.status !== 'guardada') return { resultado: 'pendente' }
-  const url = await urlAssinada0712(a.admin, guarda.caminho, recibo.renderId)
+  const { prepareCopy } = await import('@/lib/filaLimpa0101')
+  const copy = await prepareCopy(a.admin, a.userId, recibo.renderId, false, 0, recibo.videoId)
+  if (copy.status === 'atrasada') return { resultado: 'atrasada' }
+  if (copy.status !== 'guardada') return { resultado: 'pendente' }
+  const url = await urlAssinada0712(a.admin, copy.caminho, recibo.renderId)
   return url ? { resultado: 'pronta', videoId: recibo.videoId, url } : { resultado: 'pendente' }
 }

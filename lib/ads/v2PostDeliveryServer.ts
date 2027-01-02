@@ -197,7 +197,7 @@ export async function submitAdsV2Version(
   if (!row) throw new Error('version_insert_failed:conflict')
   let renderId: string
   try {
-    renderId = await submitCreatomateRender(adsV2ScriptSafeFonts(args.source)) // KINEO-ADS-FONTE-LINK-2810
+    renderId = await submitCreatomateRender(adsV2ScriptSafeFonts(args.source), undefined, { userId: args.userId }) // KINEO-ADS-FONTE-LINK-2810
   } catch (e) {
     if (e instanceof CreatomateSubmitError && e.ambiguous) return row // sem reenvio: o prazo decide (advanceAdsV2Versions)
     const msg = `creatomate_rejected:${posErr(e).slice(0, 160)}`

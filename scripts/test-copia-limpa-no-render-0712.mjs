@@ -10,8 +10,8 @@
 //   E  /api/compose/copia-limpa executada (por render_id): 401, desligada sem banco, outra conta 404, 402 SÓ com o pedido
 //      gravado (ponto 3), leitura que falha = 503, paga = bucket privado e URL de 300 s.
 //   G  /api/compose/clean-copy (contrato da tela, pontos 1, 2 e 5): eco do video_id; filme de outra conta unavailable;
-//      stored (guardada ou render limpo a caminho); reexport só com RenderScript assinado e TODA mídia durável; clipe na
-//      fal = unavailable; leitura que falha (vídeo, eventos, bucket, Creatomate) = 503, nunca unavailable.
+//      stored (guardada); reexport só com RenderScript assinado e TODA mídia durável; clipe na
+//      fal = unavailable; leitura que falha (vídeo, eventos, bucket) = 503, nunca unavailable.
 //   H  checkout, webhook e volta (pontos 4 e 5): o checkout revalida dono/filme e assina o par; webhook grava o recibo
 //      só com o par assinado; DUAS ABAS com retorno INVERTIDO: cada sessão destrava só o filme do próprio recibo; sem
 //      recibo = aguardando; reexportação paga uma vez só (trava); checkout_ready só com a chave e filme entregável.
@@ -75,7 +75,7 @@ function carregar(codigo, imports, extras = {}) {
 function bancoFalso({ profiles = {}, videos = [], falhar = [] } = {}) {
   const quebra = new Set(falhar)
   const log = { chamadas: 0, eventos: [], buckets: [], uploads: [], assinadas: [] }
-  const tabelas = { events: [], profiles: Object.entries(profiles).map(([id, p]) => ({ id, ...p })), videos: videos.map((v) => ({ ...v })) }
+  const tabelas = { events: [], stripe_events: [], profiles: Object.entries(profiles).map(([id, p]) => ({ id, ...p })), videos: videos.map((v) => ({ ...v })) }
   let t = 0
   const valor = (r, c) => { if (c.includes('->>')) { const [col, k] = c.split('->>'); const o = r[col]; return o && typeof o === 'object' ? (o[k] == null ? null : String(o[k])) : null } return r[c] }
   const consulta = (tabela) => {
@@ -84,6 +84,7 @@ function bancoFalso({ profiles = {}, videos = [], falhar = [] } = {}) {
     let desc = false
     const q = {
       select() { return q },
+      update(patch) { q.patch=patch; return q },
       eq(c, v) { filtros.push([c, v]); return q },
       order(_c, o) { desc = o?.ascending === false; return q },
       limit(n) { lim = n; return q },
@@ -92,7 +93,8 @@ function bancoFalso({ profiles = {}, videos = [], falhar = [] } = {}) {
         if (quebra.has(tabela)) return { data: null, error: { message: 'falha de leitura' } }
         let rows = tabelas[tabela].filter((r) => filtros.every(([c, v]) => valor(r, c) === v))
         rows = rows.slice().sort((a, b) => (desc ? (b._t ?? 0) - (a._t ?? 0) : (a._t ?? 0) - (b._t ?? 0))).slice(0, lim)
-        return { data: rows, error: null }
+        if(q.patch) for(const row of rows) Object.assign(row,q.patch)
+        return { data: structuredClone(rows), error: null }
       },
       maybeSingle() { const r = q._rodar(); return Promise.resolve(r.error ? { data: null, error: r.error } : { data: r.data[0] ?? null, error: null }) },
       then(res, rej) { return Promise.resolve(q._rodar()).then(res, rej) },
@@ -125,12 +127,13 @@ function bancoFalso({ profiles = {}, videos = [], falhar = [] } = {}) {
 }
 
 function montarServidor(srcPuro, srcServ, { banco, modo = null, waitUntil = true, statusDoLimpo = {}, pollLanca = false, eventoFalha = [] } = {}) {
-  const base = carregar(srcPuro, {})
+  // The original eager path remains the rollback contract.
+  const base = { ...carregar(srcPuro, {}), COPIA_LIMPA_NA_HORA_0101: 'off' }
   const puro = modo ? { ...base, COPIA_LIMPA_NO_RENDER_0712: modo } : base
   const cre = { submetidos: [], polls: 0 }
   let n = 0
   const adiados = []
-  const serv = carregar(srcServ, {
+  const imports = {
     '@supabase/supabase-js': { createClient: () => { banco.log.chamadas++; return banco.admin } },
     '@/lib/compose': {
       submitCreatomateRender: async (source) => { cre.submetidos.push(source); n++; return n === 1 ? LIMPO : `d${String(n).padStart(7, '0')}-0000-4000-8000-000000000000` },
@@ -146,7 +149,13 @@ function montarServidor(srcPuro, srcServ, { banco, modo = null, waitUntil = true
       mediaUrlsOf: (src) => { const out = []; const walk = (l) => { for (const e of l ?? []) { if (e && ['video', 'audio', 'image'].includes(e.type) && typeof e.source === 'string') out.push(e.source); if (Array.isArray(e?.elements)) walk(e.elements) } }; walk(src?.elements); return out },
     },
     '@/lib/copiaLimpa0712': puro,
-  }, { fetch: async () => ({ ok: true, arrayBuffer: async () => new Uint8Array(1234).buffer }) })
+  }
+  const serv = carregar(srcServ, imports, { fetch: async () => ({ ok: true, arrayBuffer: async () => new Uint8Array(1234).buffer }) })
+  let queue
+  Object.defineProperty(imports,'@/lib/filaLimpa0101',{get:()=>queue ??= carregar(rd('lib/filaLimpa0101.ts'),{
+    ...imports, '@/lib/copiaLimpa0712Server':serv, '@/lib/fonteLimpa0101':{},
+  },{setTimeout:fn=>fn()})})
+  serv.queue = () => imports['@/lib/filaLimpa0101']
   return { puro, serv, cre, adiados }
 }
 
@@ -157,6 +166,7 @@ function carregarRota(src, { puro, serv, banco, logado = DONO, email = 'x@gmail.
     '@/lib/serverEvents': { writeServerEvent: async (e) => { banco.inserirEvento(e); return true } },
     '@/lib/copiaLimpa0712': puro,
     '@/lib/copiaLimpa0712Server': serv,
+    get '@/lib/filaLimpa0101'(){ return serv.queue() },
   })
   return { GET: (q) => r.GET({ nextUrl: { searchParams: new URLSearchParams(q) } }), POST: (body) => r.POST({ json: async () => body }) }
 }
@@ -308,8 +318,8 @@ async function verificar(fontes) {
   await tenta('G2 sem login = 401', async () => { const x = rotaTela({ logado: null }); return (await x.GET('video_id=' + VID_A)).status === 401 })
   await tenta('G3 ponto 1: vídeo de outra conta = unavailable com eco do vídeo', async () => { const x = rotaTela({ antes: [vA], videos: VIDEOS, guardados: [[DONO, REN_A]], logado: OUTRO }); const g = await x.GET('video_id=' + VID_A); const direto = await x.serv.resolverVideo0712(x.banco.admin, OUTRO, VID_A); const dono = await x.serv.resolverVideo0712(x.banco.admin, DONO, VID_A); return g.status === 200 && g.body.video_id === VID_A && g.body.status === 'unavailable' && g.body.checkout_ready === false && direto === null && dono?.renderId === REN_A })
   await tenta('G4 ponto 1: video_id resolve para o render do dono; guardada = stored', async () => { const x = rotaTela({ antes: [vA], videos: VIDEOS, guardados: [[DONO, REN_A]] }); const g = await x.GET('video_id=' + VID_A); return g.body.video_id === VID_A && g.body.status === 'stored' && g.body.checkout_ready === true })
-  await tenta('G5 ponto 2: render limpo a caminho = stored (cópia pendente não vira "não existe")', async () => { const x = rotaTela({ antes: [vB], videos: VIDEOS, statusDoLimpo: { [LIM_B]: 'rendering' } }); const g = await x.GET('video_id=' + VID_B); return g.body.status === 'stored' && g.body.checkout_ready === true })
-  await tenta('G6 ponto 2: leitura que falha (vídeo, eventos, bucket, Creatomate) = 503, nunca unavailable', async () => {
+  await tenta('G5 chave off mantém a montagem viva', async () => { const x = rotaTela({ antes: [vB], videos: VIDEOS, statusDoLimpo: { [LIM_B]: 'rendering' } }); const g = await x.GET('video_id=' + VID_B); return g.body.status === 'stored' && g.body.checkout_ready === true })
+  await tenta('G6 ponto 2: leitura que falha (vídeo, eventos, bucket) = 503, nunca unavailable', async () => {
     const a = await rotaTela({ videos: VIDEOS, falhar: ['videos'] }).GET('video_id=' + VID_A)
     const b = await rotaTela({ antes: [vA], videos: VIDEOS, falhar: ['events'] }).GET('video_id=' + VID_A)
     const c = await rotaTela({ antes: [vA], videos: VIDEOS, falhar: ['storage'] }).GET('video_id=' + VID_A)
@@ -384,7 +394,7 @@ async function verificar(fontes) {
   const mc = linhasMarcadas(srcCompose), ms = linhasMarcadas(srcStatus), mk = linhasMarcadas(srcCheckout), mw = linhasMarcadas(srcWebhook)
   checa('F1 compose: 1 import + 1 chamada, nada mais', mc.length === 2 && /^import \{ pedirCopiaLimpaNoCompose \} from '@\/lib\/copiaLimpa0712Server'/.test(mc[0]) && /^\s+await pedirCopiaLimpaNoCompose\(\{ userId: authenticatedUserId, email: emailDaConta, renderMarcado: renderId, watermark: watermarkApplied, source \}\)/.test(mc[1]))
   const iChamada = srcCompose.indexOf('await pedirCopiaLimpaNoCompose(')
-  checa('F2 compose: chamada depois do 503 de recuperação e antes do medidor de cota', iChamada > srcCompose.indexOf("{ error: 'Your render was accepted and is being recovered safely.'") && iChamada > srcCompose.indexOf('await guardarFonteDoFilme(') && iChamada < srcCompose.indexOf('await checkCreatomateQuota(composeAdmin)'))
+  checa('F2 compose: chamada depois do 503 de recuperação sem esperar o medidor', iChamada > srcCompose.indexOf("{ error: 'Your render was accepted and is being recovered safely.'") && iChamada > srcCompose.indexOf('await guardarFonteDoFilme(') && !srcCompose.includes('await checkCreatomateQuota(composeAdmin)'))
   checa('F3 status: 1 import + 1 gancho fora do modo serviço, depois da cópia ao bucket público', ms.length === 2 && /^\s+if \(!isServiceFinish\) agendarGuardaDaCopiaLimpa0712\(\{ userId: user\.id, email: user\.email, renderMarcado: renderId \}\)/.test(ms[1]) && srcStatus.indexOf(ms[1]) > srcStatus.indexOf('if (!adiarEntrega) await copiarParaOBucket()'))
   const novos = srcPuro + srcServ + srcRota + srcTela
   const semComentario = novos.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '')
@@ -401,7 +411,7 @@ async function verificar(fontes) {
   const iSettled = srcWebhook.indexOf("console.log('[stripe webhook] checkout payment pending; entitlement deferred:'")
   const iRecibo = srcWebhook.indexOf("        if (session.metadata?.clean_copy_video_id) await import('@/lib/copiaLimpa0712Server').then((m) => m.registrarReciboPago0712(session)).catch(() => false) // KINEO-COPIA-LIMPA-0712")
   const iGuard = srcWebhook.indexOf('checkoutFulfillmentGuard = `checkout_fulfilled:${session.id}`')
-  checa('F9 webhook: recibo só depois do pagamento liquidado e antes da entrega do plano; módulo só carrega com o par; import que falha não derruba o webhook', mw.length === 1 && !/^import .*copiaLimpa0712/m.test(srcWebhook) && iSettled > 0 && iRecibo > iSettled && iGuard > iRecibo)
+  checa('F9 webhook: recibo só depois do pagamento liquidado e antes da entrega do plano; módulo só carrega com o par; a falha do recibo não impede o plano', mw.length === 1 && !/^import .*copiaLimpa0712/m.test(srcWebhook) && iSettled > 0 && iRecibo > iSettled && iGuard > iRecibo)
   return r
 }
 
@@ -423,20 +433,20 @@ const MUTANTES = [
   ['M8 POST entrega sem a conta paga', 'puro', "  if (!f.pago) return 'pagar'\n", '', 'C9 ordem das travas do POST'],
   ['M9 bucket público', 'serv', '{ public: false, fileSizeLimit', '{ public: true, fileSizeLimit', 'F5 bucket da cópia limpa nunca público nem URL pública'],
   ['M10 tira também a legenda com o mesmo texto', 'puro', "el.type === 'text' && Number(el.track) === TRILHA_DA_MARCA_0712 && el.text === TEXTO_DA_MARCA_0712", "el.type === 'text' && el.text === TEXTO_DA_MARCA_0712", 'B2 legenda com o mesmo texto em outra trilha fica'],
-  ['M12 gancho do compose antes do 503 de recuperação', 'compose', null, null, 'F2 compose: chamada depois do 503 de recuperação e antes do medidor de cota'],
+  ['M12 gancho do compose antes do 503 de recuperação', 'compose', null, null, 'F2 compose: chamada depois do 503 de recuperação sem esperar o medidor'],
   ['M13 URL assinada de 1 hora', 'serv', 'createSignedUrl(caminho, URL_ASSINADA_SEGUNDOS_0712,', 'createSignedUrl(caminho, 3600,', 'E6 conta paga pelo webhook = bucket privado e URL assinada de 300 s'],
   ['P1a vídeo resolvido sem conferir o dono', 'serv', ".eq('id', videoId).eq('user_id', userId).maybeSingle()", ".eq('id', videoId).maybeSingle()", 'G3 ponto 1: vídeo de outra conta = unavailable com eco do vídeo'],
   ['P1b resposta sem eco do vídeo', 'serv', 'const fechado: EstadoDoFilme0712 = { video_id: a.videoId,', "const fechado: EstadoDoFilme0712 = { video_id: '',", 'G3 ponto 1: vídeo de outra conta = unavailable com eco do vídeo'],
   ['P2a erro de leitura vira "não existe"', 'serv', "  if (error || !Array.isArray(data)) throw new ErroDeLeitura0712('vinculo')", '  if (error || !Array.isArray(data)) return null', 'G6b ponto 2: cada leitura que falha LANÇA erro de leitura (vínculo, bucket, vídeo, perfil, recibo, pedido)'],
   ['P2b reexport sem exigir mídia durável', 'serv', '    if (midias.length === 0 || !midias.every((u) => midiaDuravel0712(u, origens))) return null\n', '', 'G8 ponto 2: filme antigo com clipe na fal = unavailable (falha fechada)'],
-  ['P2c render limpo a caminho vira unavailable', 'puro', "f.vinculo && (f.guardada || f.renderLimpo === 'vivo')", 'f.vinculo && f.guardada', 'G5 ponto 2: render limpo a caminho = stored (cópia pendente não vira "não existe")'],
+  ["P2c montagem viva ignorada", 'puro', "f.guardada || f.renderLimpo === 'vivo'", 'f.guardada', 'G5 chave off mantém a montagem viva'],
   ['P3 402 sem conferir que o pedido foi gravado', 'rota', "    if (!gravado) return NextResponse.json({ erro: 'pedido_nao_gravado' }, { status: 500, headers: semCache })\n", '', 'E9 ponto 3: pedido NÃO gravado = 500, nunca 402'],
   ['P4a volta destrava pelo último recibo, não pela sessão', 'serv', [["    .eq('metadata->>stripe_session_id', stripeSessionId)\n", ''], ['const r = lerRecibo0712(segredo(), userId, stripeSessionId, (row as { metadata?: unknown }).metadata)', 'const m = (row as { metadata?: { stripe_session_id?: string } }).metadata; const r = lerRecibo0712(segredo(), userId, m?.stripe_session_id ?? stripeSessionId, m)']], null, 'H3 ponto 4: DUAS ABAS, retorno INVERTIDO: cada sessão destrava só o filme do próprio recibo'],
   ['P4b webhook aceita par sem assinatura', 'puro', "  return conferirAssinatura0712(secret, ['checkout', userId, videoId, renderId], m.clean_copy_sig) ? { userId, videoId, renderId } : null", '  return { userId, videoId, renderId }', 'H2 ponto 4: webhook grava recibo só com o par assinado'],
   ['P4c filme fora da success_url (duas abas, mesma chave de idempotência)', 'checkout', '; sessionParams.success_url += `&clean_copy_video=${copiaLimpa0712.videoId}`', '', 'F8 checkout: 3 linhas depois da volta wm e antes de criar a sessão, import só com video_id e sem lançar (falha = não abre); não abre sem o par; o filme entra na success_url (idempotência)'],
   ['P4d reexportação sem trava (id aleatório)', 'puro', "const h = assinar0712(secret, ['trava', userId, renderId])", "const h = assinar0712(secret, ['trava', userId, renderId, String(Math.random())])", 'H5 ponto 4: reexportação paga uma vez só, mesmo com duas voltas juntas'],
-  ['P4e recibo gravado antes do pagamento liquidado', 'webhook', null, null, 'F9 webhook: recibo só depois do pagamento liquidado e antes da entrega do plano; módulo só carrega com o par; import que falha não derruba o webhook'],
-  ['P4f import do webhook sem o catch (módulo quebrado derruba a entrega do plano)', 'webhook', '.then((m) => m.registrarReciboPago0712(session)).catch(() => false)', '.then((m) => m.registrarReciboPago0712(session))', 'F9 webhook: recibo só depois do pagamento liquidado e antes da entrega do plano; módulo só carrega com o par; import que falha não derruba o webhook'],
+  ['P4e recibo gravado antes do pagamento liquidado', 'webhook', null, null, 'F9 webhook: recibo só depois do pagamento liquidado e antes da entrega do plano; módulo só carrega com o par; a falha do recibo não impede o plano'],
+  ['P4f erro na cópia interrompe o pagamento', 'webhook', '.then((m) => m.registrarReciboPago0712(session)).catch(() => false)', '.then((m) => m.registrarReciboPago0712(session))', 'F9 webhook: recibo só depois do pagamento liquidado e antes da entrega do plano; módulo só carrega com o par; a falha do recibo não impede o plano'],
   ['P5d checkout com import que lança (500 em vez de não abrir)', 'checkout', ".catch(() => ({ ok: false as const })) : null", ' : null', 'F8 checkout: 3 linhas depois da volta wm e antes de criar a sessão, import só com video_id e sem lançar (falha = não abre); não abre sem o par; o filme entra na success_url (idempotência)'],
   ['P5a checkout_ready para filme indisponível', 'puro', "  return ativa && estado !== 'unavailable'", '  return ativa', 'G10 ponto 5: checkout_ready só com a chave e filme entregável'],
   ['P5b checkout abre mesmo sem o par', 'checkout', "  if (copiaLimpa0712 && !copiaLimpa0712.ok) return isGet ? redirectError('This film is not available without the watermark.') : jsonError('This film is not available without the watermark.', 409)", '  if (false) return null', 'F8 checkout: 3 linhas depois da volta wm e antes de criar a sessão, import só com video_id e sem lançar (falha = não abre); não abre sem o par; o filme entra na success_url (idempotência)'],

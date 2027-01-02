@@ -230,6 +230,21 @@ function flagEmoji(cc: string | null): string {
 
 // ── page ────────────────────────────────────────────────────────────────────
 
+async function DelayedCopies() {
+  const db = serviceClient()
+  if (!db) return null
+  const { data } = await db.from('events').select('id,user_id,session_id,metadata')
+    .eq('name','copia_limpa_fila_0101').neq('metadata->>phase','stored')
+    .not('metadata->>delayed','is',null).order('created_at').limit(100)
+  if (!data?.length) return null
+  return <section className="mb-6 rounded-xl border border-amber-500 p-4">
+    <h2 className="font-bold">Delayed watermark-free films</h2>
+    {data.map(r => <p key={r.id} className="mt-2 break-all text-sm">
+      Account {r.user_id} · Film {r.metadata.video || r.session_id} · {r.metadata.phase} · {r.metadata.attempts} attempts
+    </p>)}
+  </section>
+}
+
 async function PayPalReviews() {
   const db = serviceClient()
   if (!db) return null
@@ -281,6 +296,7 @@ export default async function AdminPayingPage() {
 
   return (
     <Shell>
+      <DelayedCopies />
       <PayPalReviews />
       <header className="mb-6">
         <div className="font-black uppercase tracking-widest mb-1" style={{ fontSize: '0.62rem', color: '#5FD4A4' }}>

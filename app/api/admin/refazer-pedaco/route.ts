@@ -87,7 +87,7 @@ async function monta(db: Banco, segredo: string, conta: string, a: { chave: stri
   // o filme de antes de 27/12 começava na introdução quase muda da trilha: refeito, entra onde ela já está inteira
   const trilha = (Array.isArray(a.source.elements) ? a.source.elements : []).find((e) => e?.type === 'audio' && Number(e.track) === 8 && !e.trim_start)?.source
   const source = typeof trilha === 'string' ? entrarNaMusica2712(a.source, trilha, await medirPonto2712(trilha, Number(a.source.duration) || 0)) : a.source
-  const montagem = await submitCreatomateRender(source)
+  const montagem = await submitCreatomateRender(source, undefined, { userId: conta, verifiedHouse: true })
   const { error: naoAnotou } = await db.from('events').update({ metadata: { fase: 'montagem', video_id: a.video, bloco: a.bloco, montagem, generation_id: a.x.geracao, clipes: a.x.clipes.map((u, i) => (i === a.bloco ? a.clipe : u)), source } }).eq('id', id).eq('user_id', conta)
   if (naoAnotou) console.error('[refazer-pedaco] montagem sem anotação', montagem)
   return segue(montagem)

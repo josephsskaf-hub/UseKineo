@@ -24,7 +24,7 @@ import {
   chaveValePara,
   contaPagaPeloWebhook,
   existeNoBucket,
-  guardarCopiaLimpa0712,
+  fonteReexportavel0712,
   registrarPedido0712,
   ultimoPedido0712,
   urlAssinada0712,
@@ -45,9 +45,15 @@ async function usuario() {
 
 export async function GET(req: NextRequest) {
   const user = await usuario()
+  const pedidoNaUrl = req.nextUrl.searchParams.get('render_id')
+  const download = req.nextUrl.searchParams.get('download') === '1'
+  if (download && !renderIdValido(pedidoNaUrl)) return NextResponse.json({ erro: 'sem_copia' }, { status: 404 })
+  if (download && !user) {
+    const back = '/api/compose/copia-limpa?download=1&render_id=' + pedidoNaUrl
+    return NextResponse.redirect(req.nextUrl.origin + '/login?redirect=' + encodeURIComponent(back), 302)
+  }
   if (!user) return NextResponse.json({ erro: 'login' }, { status: 401, headers: semCache })
   const modo = COPIA_LIMPA_NO_RENDER_0712
-  const pedidoNaUrl = req.nextUrl.searchParams.get('render_id')
   if (!chaveValePara(user.email, modo)) {
     return NextResponse.json({ chave: modo, ativa: false, render_id: renderIdValido(pedidoNaUrl) ? pedidoNaUrl : null, pedida: false, existe: false, pago: false }, { headers: semCache })
   }
@@ -55,12 +61,20 @@ export async function GET(req: NextRequest) {
   if (!admin) return NextResponse.json({ erro: 'servidor' }, { status: 503, headers: semCache })
   try {
     const renderId = renderIdValido(pedidoNaUrl) ? pedidoNaUrl : await ultimoPedido0712(admin, user.id)
+    if (renderId && download) {
+      const { canDownload } = await import('@/lib/filaLimpa0101')
+      const key = caminhoPrivado0712(process.env.SUPABASE_SERVICE_ROLE_KEY, user.id, renderId)
+      if (!key || !await canDownload(admin, user.id, renderId)) return NextResponse.json({ erro: 'sem_copia' }, { status: 404 })
+      const link = await urlAssinada0712(admin, key, renderId)
+      return link ? NextResponse.redirect(link, { headers: semCache }) : leituraFalhou()
+    }
     const pago = await contaPagaPeloWebhook(admin, user.id)
     if (!renderId) return NextResponse.json({ chave: modo, ativa: true, render_id: null, pedida: false, existe: false, pago }, { headers: semCache })
     const vinculo = await vinculoDoFilme(admin, user.id, renderId)
     const caminho = vinculo ? caminhoPrivado0712(process.env.SUPABASE_SERVICE_ROLE_KEY, user.id, renderId) : null
     const existe = caminho ? await existeNoBucket(admin, caminho) : false
-    return NextResponse.json({ chave: modo, ativa: true, render_id: renderId, pedida: !!vinculo, existe, pago }, { headers: semCache })
+    const pedida = !!vinculo || !!await fonteReexportavel0712(admin, user.id, renderId)
+    return NextResponse.json({ chave: modo, ativa: true, render_id: renderId, pedida, existe, pago }, { headers: semCache })
   } catch {
     return leituraFalhou()
   }
@@ -78,17 +92,19 @@ export async function POST(req: NextRequest) {
   const admin = adminCopiaLimpa0712()
   if (!admin) return NextResponse.json({ erro: 'servidor' }, { status: 503, headers: semCache })
 
-  let vinculo: { renderLimpo: string } | null
+  let vinculo: boolean
   let pago: boolean
   try {
-    vinculo = await vinculoDoFilme(admin, user.id, renderId)
+    vinculo = !!await vinculoDoFilme(admin, user.id, renderId) ||
+      !!await fonteReexportavel0712(admin, user.id, renderId)
     pago = vinculo ? await contaPagaPeloWebhook(admin, user.id) : false
   } catch {
     return leituraFalhou()
   }
   let caminho: string | null = null
   if (vinculo && pago) {
-    const guarda = await guardarCopiaLimpa0712(admin, user.id, renderId, 20_000)
+    const guarda = await (await import('@/lib/filaLimpa0101')).prepareCopy(admin, user.id, renderId).catch(() => null)
+    if (!guarda) return leituraFalhou()
     if (guarda.status === 'guardada') caminho = guarda.caminho
   }
   const decisao = decidirPost0712({ ativa, vinculo: !!vinculo, pago, guardada: !!caminho })
