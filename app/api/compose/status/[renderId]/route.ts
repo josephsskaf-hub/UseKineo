@@ -234,6 +234,17 @@ async function persistCompletedVideo(args: {
 
   if (args.takeGeneration) {
     const { data, error } = await admin.rpc('deliver_take2_0201', { p_generation: args.takeGeneration, p_video: row })
+    if (data?.late) {
+      // A withheld film stays outside public renders and the Library.
+      const key = args.userId + '/take2/' + args.takeGeneration + '.mp4'
+      const file = await fetch(args.videoUrl, { signal: AbortSignal.timeout(25000), cache: 'no-store' })
+      if (!file.ok || !file.body) return { ok: false, error: 'take2_delivery' }
+      const saved = await admin.storage.from('fontes-limpas').upload(key, file.body, { contentType: 'video/mp4', duplex: 'half', upsert: false })
+      if (saved.error && !/already exists|duplicate/i.test(saved.error.message)) return { ok: false, error: 'take2_delivery' }
+      const archived = await admin.from('take2_runs').update({ late_video: 'private:' + key })
+        .eq('generation', args.takeGeneration).eq('owner_id', args.userId).eq('state','failed')
+      return { ok: false, error: archived.error ? 'take2_delivery' : 'take2_unavailable' }
+    }
     if (error || !data?.id) return { ok: false, error: error ? 'take2_delivery' : 'take2_unavailable' }
     return { ok: true, id: data.id, duplicate: data.duplicate, topic: temaDoFilme, title: tituloGravado }
   }
@@ -1153,7 +1164,7 @@ export async function GET(
         const naBiblioteca3112 = isServiceFinish && !!prepaidCinematicClaim &&
           req.headers.get('x-kineo-fim-3112') === '1' &&
           (await import('@/lib/cinematic/terminaSemAba3112')).habilitado3112(user.email)
-        const adiarEntrega = naBiblioteca3112 || (!isServiceFinish && req.nextUrl.searchParams.get('rapido') === '1' && podeAdiarParaDepoisDaResposta())
+        const adiarEntrega = !!takeGeneration || naBiblioteca3112 || (!isServiceFinish && req.nextUrl.searchParams.get('rapido') === '1' && podeAdiarParaDepoisDaResposta())
         let copiaMs: number | null = null
         const copiarParaOBucket = async (): Promise<void> => {
           const t0 = Date.now()

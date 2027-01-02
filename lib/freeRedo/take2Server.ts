@@ -35,6 +35,10 @@ type Deliver = (owner: string, render: string) => Promise<void>
 async function reconcile(db: SupabaseClient, run: Run, deliver?: Deliver): Promise<boolean> {
   const { generation, owner_id: owner } = run
   const age = Date.now() - Date.parse(run.started)
+  if (age >= 21 * 60 * 60_000) {
+    const { data, error } = await db.rpc('expire_take2_0201', { p_generation: generation })
+    return !error && data === true
+  }
   const fail = async () => {
     if (!await finish(db, run, 'failed')) return false
     if (age > 3 * 60 * 60_000) await record(db, owner, run.original, 'stuck', { generation_id: generation, state: run.state })
@@ -47,10 +51,6 @@ async function reconcile(db: SupabaseClient, run: Run, deliver?: Deliver): Promi
     .eq('user_id', owner).eq('id', composeClaimId(owner, generation)).maybeSingle()
   if (error) return false
   const render = compose?.metadata?.render_id
-  if (!render && age >= 21 * 60 * 60_000) {
-    const { data, error } = await db.rpc('expire_take2_0201', { p_generation: generation })
-    return !error && data === true
-  }
   const birth = await loadVerifiedCinematicClaim(identity)
   if (!birth.ok) return false
   const claim = birth.claim

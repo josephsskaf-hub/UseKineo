@@ -125,14 +125,27 @@ async function deliveryTransactions() {
   const send=async (id,video=row(id))=>(await one('select deliver_take2_0201($1,$2) as result',['take2-'+id,JSON.stringify(video)])).result
   const status=read('app/api/compose/status/[renderId]/route.ts')
   const persistCode=status.slice(status.indexOf('async function persistCompletedVideo('),status.indexOf('async function findCompletedVideoId('))
-  const persist=new Function('process','createAdminClient','escolherTemaDoFilme','tituloDoTema','safeUrlHost','console',
+  const archived=[]
+  const persist=new Function('process','createAdminClient','escolherTemaDoFilme','tituloDoTema','safeUrlHost','console','fetch',
     ts.transpileModule(persistCode,{compilerOptions:{target:ts.ScriptTarget.ES2020}}).outputText+';return persistCompletedVideo')(
       {env:{NEXT_PUBLIC_SUPABASE_URL:'local',SUPABASE_SERVICE_ROLE_KEY:'local'}},
       ()=>({rpc:async (name,args)=>{
         assert.equal(name,'deliver_take2_0201')
         const {result}=await one('select deliver_take2_0201($1,$2) as result',[args.p_generation,JSON.stringify(args.p_video)])
         return {data:result}
-      }}),()=>({tema:'film'}),()=> 'film',()=>'',{log(){}})
+      },storage:{from:bucket=>({upload:async(key,body)=>{
+        assert.equal(bucket,'fontes-limpas')
+        assert.equal(body,'mp4')
+        archived.push(key)
+        return {}
+      }})},from:table=>({update:({late_video})=>{
+        assert.equal(table,'take2_runs')
+        const filters={}
+        return {eq(k,v){filters[k]=v;return this},then(resolve,reject){
+          db.query("update take2_runs set late_video=$1 where generation=$2 and owner_id=$3 and state=$4",
+            [late_video,filters.generation,filters.owner_id,filters.state]).then(resolve,reject)
+        }}
+      }})}),()=>({tema:'film'}),()=> 'film',()=>'',{log(){}},async()=>({ok:true,body:'mp4'}))
   const publish=id=>persist({userId:owner,takeGeneration:'take2-'+id,renderId:id,videoUrl:'private',quality:'cinematic_ai',duration:15,topic:'film',creditsUsed:0})
   const reserve=async (id,film=original)=>(await one("select reserve_take2_0201($1,$2,$3,'paid',326,1200) as state",[owner,film,'take2-'+id])).state
   async function reset() {
@@ -197,12 +210,54 @@ async function deliveryTransactions() {
       assert.equal((await one("select count(*)::int as n from videos where credits_used=0")).n,1)
       await reset()
       await db.exec(`update take2_runs set started='${started}',state='filming',finished=null`)
-      assert.equal(await expire('take2-old'),false)
-      await db.exec("update events set metadata='{}' where session_id='take2-old'")
-      await at(midnight+21*3600000)
-      await db.exec(`update take2_runs set started='2027-01-02T03:00:00Z'`)
+      await db.exec(`insert into videos(user_id,status,video_url,render_id) values ('${owner}','completed','saved','old')`)
       assert.equal(await expire('take2-old'),true)
-      assert.equal((await current()).cents,326)
+      assert.equal((await current()).state,'ready')
+      await reset()
+      await at(midnight+21*3600000)
+      await db.exec(`update take2_runs set started='2027-01-02T03:00:00Z',state='filming',finished=null`)
+      assert.equal(await expire('take2-old'),true)
+      assert.equal((await current()).cents,0)
+    } finally {Date.now=clock}
+  }
+  async function lateStarter(src=server,phase='writing') {
+    const clock=Date.now
+    try {
+      await reset()
+      await at(midnight-1)
+      const started=new Date(midnight-21*3600000).toISOString()
+      await db.exec(`
+        update profiles set plan='starter';
+        update videos set created_at='${started}';
+        update take2_runs set started='${started}',state='filming',finished=null,cents=1173;`)
+      const q=fixture('stripe','starter',src)
+      q.runs.push({original,owner_id:owner,generation:'take2-old',state:'filming',started})
+      q.http=503
+      q.expire=expire
+      await q.cron()
+      assert.equal(q.polls,1)
+      assert.equal((await one("select state from take2_runs")).state,'filming')
+      await at(midnight)
+      await Promise.all([q.cron(),q.cron()])
+      assert.equal(q.polls,1)
+      assert.equal((await one("select count(*)::int as n from events where name='take2_stuck'")).n,1)
+      assert.deepEqual(await one('select state,cents from take2_runs'),{state:'failed',cents:0})
+      assert.equal(await reserve('retry',other),'writing')
+      if(phase!=='writing')await db.exec("update take2_runs set state='filming' where generation='take2-retry'")
+      if(phase==='ready')assert((await publish('retry')).ok)
+      await at(midnight+3600000)
+      const copies=archived.length
+      assert.equal((await publish('old')).error,'take2_unavailable')
+      assert.equal((await publish('old')).error,'take2_unavailable')
+      assert.equal(archived.length,copies+1)
+      assert.equal((await one("select late_video from take2_runs where generation='take2-old'")).late_video,
+        'private:'+owner+'/take2/take2-old.mp4')
+      assert.equal((await one("select state from take2_runs where generation='take2-retry'")).state,phase)
+      assert.equal((await one("select count(*)::int as n from videos where render_id='old'")).n,0)
+      assert.deepEqual((await db.query("select metadata from events where name='take2_late'")).rows,
+        [{metadata:{video_id:original,generation_id:'take2-old'}}])
+      await db.exec("update profiles set plan='creator'")
+      assert.equal(await send('old'),null)
     } finally {Date.now=clock}
   }
   async function race(first) {
@@ -221,6 +276,7 @@ async function deliveryTransactions() {
     assert.equal(await reserve('another',other),'refused')
   }
   try {
+    databaseLimits(deliverSql)
     assert(deliverSql.includes(sql.match(/perform pg_advisory_xact_lock\(\d+\)/)[0]))
     await db.exec(`
       create role anon; create role authenticated; create role service_role;
@@ -253,13 +309,21 @@ async function deliveryTransactions() {
     }
     await db.exec(functions(deliverSql))
     await rollover()
-    for(const [from,to] of [['age >= 21','age > 21'],['age >= 21','age >= 20'],['!render && age >= 21','false']])
+    for(const phase of ['writing','filming','ready'])await lateStarter(server,phase)
+    for(const [from,to] of [['age >= 21','age > 21'],['age >= 21','age >= 20'],['age >= 21','false']])
       await assert.rejects(rollover(server.replace(from,to)),assert.AssertionError)
-    for(const [from,to] of [["interval '21 hours'","interval '20 hours'"],['then 0 else cents','then cents else cents'],
-        ['coalesce(expired_cents,cents)','cents'],["nullif(metadata->>'render_id','') is not null",'false']]){
+    for(const [from,to] of [["interval '21 hours'","interval '20 hours'"],['expired_cents=cents, cents=0','expired_cents=cents, cents=cents'],
+        ['coalesce(expired_cents,cents)','cents'],["and v.status='completed'","and false"]]){
       assert(deliverSql.includes(from))
       await db.exec(functions(deliverSql.replace(from,to)))
       await assert.rejects(rollover(),assert.AssertionError)
+    }
+    for(const [from,to] of [["if run.started >","if exists(select from events where session_id=p_generation and metadata->>'render_id' is not null) or run.started >"],
+        ['>= coalesce(allowance,0)','> coalesce(allowance,0)'],["'writing','filming','ready'","'filming','ready'"],
+        ['original<>run.original','original=run.original'],["'take2_late'","'other'"]]){
+      assert(deliverSql.includes(from))
+      await db.exec(functions(deliverSql.replace(from,to)))
+      await assert.rejects(lateStarter(),assert.AssertionError)
     }
   } finally { await db.close() }
 }
@@ -369,6 +433,7 @@ for (const [file,contract] of [
   ['app/api/generate-video-cinematic/route.ts', "reservedTake && !take2"],
   ['app/api/generate-video-cinematic/route.ts', 'diferenca > 0 && !episodioPago2612 && !take2'],
   ['app/api/generate-video-cinematic/route.ts', 'take2 && duration !== take2.seconds'],
+  ['app/api/compose/status/[renderId]/route.ts', 'const adiarEntrega = !!takeGeneration ||'],
   ['app/api/compose/status/[renderId]/route.ts', '...(takeGeneration && { takeGeneration })'],
   ['app/api/compose/status/[renderId]/route.ts', 'if (takeGeneration && !persistedVideoId) return NextResponse.json'],
   ['app/api/compose/status/[renderId]/route.ts', 'creditsUsed: free15GateFailure || prepaidCinematicClaim?.response?.take2_0201 === true ? 0 : cost'],
@@ -474,7 +539,7 @@ async function deadlines(src) {
       }
       const q=fixture('stripe','starter',src)
       q.render='rendering'
-      q.runs.push({original:'v',owner_id:'a',generation:'take2-abc',state,started:new Date(instant-21*3600000).toISOString()})
+      q.runs.push({original:'v',owner_id:'a',generation:'take2-abc',state,started:new Date(instant-21*3600000+1).toISOString()})
       await q.cron()
       assert.equal(q.runs[0].state,state)
       assert.equal(q.polls,1)
@@ -491,9 +556,9 @@ async function deadlines(src) {
 }
 await deadlines(server)
 for(const [from,to] of [['[404, 410]','[404]'],['[404, 410]','[410]'],['if (render) {','if (age > 3 * 3600000) return fail(); if (render) {'],
-  ['!render && age >= 21','age >= 21'],['if (v?.status ===','if (false && v?.status ==='],["'stuck'","'other'"]])
+  ['if (v?.status ===','if (false && v?.status ==='],["'stuck'","'other'"]])
   await assert.rejects(deadlines(server.replace(from,to)),assert.AssertionError)
-assert(read('app/api/events/route.ts').includes("'take2_stuck'"))
+assert(read('app/api/events/route.ts').includes("'take2_stuck', 'take2_late'"))
 const monthly=fixture('stripe','starter')
 await Promise.all([monthly.ask('one'),monthly.ask('two')])
 assert.equal(monthly.films.length,1)

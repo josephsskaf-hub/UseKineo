@@ -1,26 +1,35 @@
 -- Keep the original provision for late deliveries without charging it to the expiry day.
-alter table public.take2_runs add column expired_cents integer check (expired_cents >= 0);
+alter table public.take2_runs
+  add column expired_cents integer check (expired_cents >= 0),
+  add column late_video text;
 
 create function public.expire_take2_0201(p_generation text)
 returns boolean language plpgsql set search_path = public, pg_temp as $$
 declare
   run take2_runs%rowtype;
   stamp timestamptz;
-  midnight timestamptz;
+  delivered uuid;
 begin
   perform pg_advisory_xact_lock(202701020018);
   select * into run from take2_runs where generation=p_generation for update;
   if not found or run.state not in ('writing','filming') then return false; end if;
   stamp := clock_timestamp();
-  if run.started > stamp - interval '21 hours' or exists (
-    select from events where user_id=run.owner_id and session_id=p_generation
-      and name='compose_submission_claim' and path='/api/compose'
-      and nullif(metadata->>'render_id','') is not null
-  ) then return false; end if;
+  if run.started > stamp - interval '21 hours' then return false; end if;
 
-  midnight := date_trunc('day',stamp at time zone 'America/Sao_Paulo') at time zone 'America/Sao_Paulo';
-  update take2_runs set state='failed', finished=stamp, expired_cents=cents,
-    cents=case when started<midnight then 0 else cents end where generation=p_generation;
+  -- Only a stored film proves delivery. A submission alone may never complete.
+  select v.id into delivered from events e join videos v
+    on v.user_id=e.user_id and v.render_id::text=e.metadata->>'render_id'
+    where e.user_id=run.owner_id and e.session_id=p_generation and e.name='compose_submission_claim'
+      and e.path='/api/compose' and e.metadata->>'status'='done'
+      and v.status='completed' and v.video_url is not null and v.published_via is distinct from 'quarantine';
+  if found then
+    update take2_runs set state='ready',finished=stamp,result=delivered where generation=p_generation;
+    insert into events(name,user_id,path,metadata) values ('take2_ready',run.owner_id,'/api/take2',
+      jsonb_build_object('video_id',run.original,'generation_id',p_generation,'result',delivered));
+    return true;
+  end if;
+
+  update take2_runs set state='failed', finished=stamp, expired_cents=cents, cents=0 where generation=p_generation;
   insert into events(name,user_id,path,metadata) values
     ('take2_failed',run.owner_id,'/api/take2',jsonb_build_object('video_id',run.original,'generation_id',p_generation)),
     ('take2_stuck',run.owner_id,'/api/take2',jsonb_build_object('video_id',run.original,'generation_id',p_generation,'state',run.state));
@@ -37,6 +46,8 @@ declare
   run take2_runs%rowtype;
   saved uuid;
   repeated boolean;
+  allowance integer;
+  stamp timestamptz;
 begin
   perform pg_advisory_xact_lock(202701020018);
   item := jsonb_populate_record(null::videos, p_video);
@@ -48,6 +59,13 @@ begin
         and metadata->>'render_id'=item.render_id::text
     ) then return null; end if;
 
+  -- A poll can beat the expiry cron. Apply the same cutoff under the reservation lock.
+  if run.state='filming' and expire_take2_0201(p_generation) then
+    select * into run from take2_runs where generation=p_generation;
+  end if;
+  if run.late_video like 'private:%' then return null; end if;
+  if run.late_video is not null then return jsonb_build_object('late',true); end if;
+
   select id into saved from videos where user_id=run.owner_id and render_id=item.render_id
     and status='completed' and video_url is not null and published_via is distinct from 'quarantine';
   repeated := found;
@@ -56,6 +74,27 @@ begin
     return null;
   end if;
   if exists(select from take2_runs where original=run.original and state='ready') then return null; end if;
+
+  if run.state='failed' then
+    select case lower(trim(plan))
+      when 'starter' then 1
+      when 'basic' then 3
+      when 'creator' then 3
+      when 'pro' then 5
+      when 'studio' then 5
+      when 'business' then 10
+      else 0 end into allowance
+      from profiles where id=run.owner_id and is_pro and has_paid for update;
+    stamp := clock_timestamp();
+    -- A pending retry of this original shares its slot. Every other original counts.
+    if (select count(*) from take2_runs where owner_id=run.owner_id and original<>run.original
+        and started > stamp - interval '720 hours' and state in ('writing','filming','ready')) >= coalesce(allowance,0) then
+      update take2_runs set late_video=item.video_url where generation=p_generation;
+      insert into events(name,user_id,path,metadata) values ('take2_late',run.owner_id,'/api/take2',
+        jsonb_build_object('video_id',run.original,'generation_id',p_generation));
+      return jsonb_build_object('late',true);
+    end if;
+  end if;
 
   -- The first delivery wins even if a replacement has already started.
   update take2_runs set state='failed', finished=clock_timestamp()
@@ -68,7 +107,7 @@ begin
       returning id into saved;
   end if;
   update take2_runs set state='ready',result=saved,finished=clock_timestamp(),
-    cents=coalesce(expired_cents,cents),expired_cents=null where generation=p_generation;
+    started=coalesce(stamp,started),cents=coalesce(expired_cents,cents),expired_cents=null where generation=p_generation;
   insert into events(name,user_id,path,metadata) values('take2_ready',run.owner_id,'/api/take2',
     jsonb_build_object('video_id',run.original,'generation_id',p_generation,'result',saved));
   return jsonb_build_object('id',saved,'duplicate',repeated);
