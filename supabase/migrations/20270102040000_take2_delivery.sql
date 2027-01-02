@@ -1,3 +1,34 @@
+-- Keep the original provision for late deliveries without charging it to the expiry day.
+alter table public.take2_runs add column expired_cents integer check (expired_cents >= 0);
+
+create function public.expire_take2_0201(p_generation text)
+returns boolean language plpgsql set search_path = public, pg_temp as $$
+declare
+  run take2_runs%rowtype;
+  stamp timestamptz;
+  midnight timestamptz;
+begin
+  perform pg_advisory_xact_lock(202701020018);
+  select * into run from take2_runs where generation=p_generation for update;
+  if not found or run.state not in ('writing','filming') then return false; end if;
+  stamp := clock_timestamp();
+  if run.started > stamp - interval '21 hours' or exists (
+    select from events where user_id=run.owner_id and session_id=p_generation
+      and name='compose_submission_claim' and path='/api/compose'
+      and nullif(metadata->>'render_id','') is not null
+  ) then return false; end if;
+
+  midnight := date_trunc('day',stamp at time zone 'America/Sao_Paulo') at time zone 'America/Sao_Paulo';
+  update take2_runs set state='failed', finished=stamp, expired_cents=cents,
+    cents=case when started<midnight then 0 else cents end where generation=p_generation;
+  insert into events(name,user_id,path,metadata) values
+    ('take2_failed',run.owner_id,'/api/take2',jsonb_build_object('video_id',run.original,'generation_id',p_generation)),
+    ('take2_stuck',run.owner_id,'/api/take2',jsonb_build_object('video_id',run.original,'generation_id',p_generation,'state',run.state));
+  return true;
+end $$;
+revoke all on function public.expire_take2_0201(text) from public, anon, authenticated;
+grant execute on function public.expire_take2_0201(text) to service_role;
+
 -- Serialize late delivery with reservations for the same original.
 create function public.deliver_take2_0201(p_generation text, p_video jsonb)
 returns jsonb language plpgsql set search_path = public, pg_temp as $$
@@ -36,7 +67,8 @@ begin
              item.platform,item.duration,item.quality_mode,0,item.engine_used,item.youtube_description,item.script)
       returning id into saved;
   end if;
-  update take2_runs set state='ready',result=saved,finished=clock_timestamp() where generation=p_generation;
+  update take2_runs set state='ready',result=saved,finished=clock_timestamp(),
+    cents=coalesce(expired_cents,cents),expired_cents=null where generation=p_generation;
   insert into events(name,user_id,path,metadata) values('take2_ready',run.owner_id,'/api/take2',
     jsonb_build_object('video_id',run.original,'generation_id',p_generation,'result',saved));
   return jsonb_build_object('id',saved,'duplicate',repeated);

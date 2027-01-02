@@ -146,6 +146,65 @@ async function deliveryTransactions() {
       insert into take2_runs(generation,owner_id,original,started,state,finished,cents)
         values('take2-old','${owner}','${original}',now()-interval '19 hours','failed',now(),326);`)
   }
+  // Reserve before midnight in Brasilia and replay the cron against the SQL clock.
+  const midnight=Date.parse('2027-01-02T03:00:00Z')
+  const withClock=source=>source.replaceAll('clock_timestamp()', "coalesce(current_setting('test.clock',true)::timestamptz,clock_timestamp())")
+  const functions=source=>withClock(source.slice(source.indexOf('create function')).replaceAll('create function','create or replace function'))
+  const expire=async generation=>(await one('select expire_take2_0201($1) as expired',[generation])).expired
+  const at=async now=>{
+    Date.now=()=>now
+    await one("select set_config('test.clock',$1,false)",[new Date(now).toISOString()])
+  }
+  async function rollover(src=server) {
+    const clock=Date.now
+    try {
+      await reset()
+      await at(midnight-1)
+      const started=new Date(midnight-21*3600000).toISOString()
+      await db.exec(`
+        update profiles set plan='business';
+        update videos set created_at='${started}';
+        update take2_runs set started='${started}',state='filming',finished=null,cents=${policy.reserveCents(60)};
+        update events set metadata='{"status":"failed","attempts":2}' where session_id='take2-old';`)
+      const q=fixture('stripe','business',src)
+      q.scenes=q.noCompose=q.authorized=true
+      q.runs.push({original,owner_id:owner,generation:'take2-old',state:'filming',started})
+      let calls=0
+      q.expire=async generation=>{calls++;return expire(generation)}
+      await q.cron()
+      assert.equal(calls,0)
+      assert.equal(await expire('take2-old'),false)
+      await at(midnight)
+      await Promise.all([q.cron(),q.cron()])
+      assert.equal(calls,2)
+      assert(!q.closed)
+      const current=()=>one("select state,cents,expired_cents from take2_runs where generation='take2-old'")
+      assert.deepEqual(await current(),{state:'failed',cents:0,expired_cents:1173})
+      assert.equal((await one("select count(*)::int as n from events where name='take2_stuck'")).n,1)
+      assert.equal((await one("select count(*)::int as n from events where name='take2_failed'")).n,1)
+      // The full daily allowance fits again. Roll back this probe before the late delivery.
+      await db.exec('begin')
+      try {
+        assert.equal((await one("select reserve_take2_0201($1,$2,'take2-probe','paid',1200,1200) as state",[owner,original])).state,'writing')
+      } finally { await db.exec('rollback') }
+      await db.exec(`update events set metadata='{"status":"done","render_id":"old"}' where session_id='take2-old'`)
+      const [first,replay]=await Promise.all([publish('old'),publish('old')])
+      assert(first.ok && first.id && replay.duplicate && first.id===replay.id)
+      assert.deepEqual(await current(),{state:'ready',cents:1173,expired_cents:null})
+      assert.equal(await reserve('another',other),'full')
+      assert.equal(await reserve('retry'),'refused')
+      assert.equal((await one("select count(*)::int as n from events where name='take2_ready'")).n,1)
+      assert.equal((await one("select count(*)::int as n from videos where credits_used=0")).n,1)
+      await reset()
+      await db.exec(`update take2_runs set started='${started}',state='filming',finished=null`)
+      assert.equal(await expire('take2-old'),false)
+      await db.exec("update events set metadata='{}' where session_id='take2-old'")
+      await at(midnight+21*3600000)
+      await db.exec(`update take2_runs set started='2027-01-02T03:00:00Z'`)
+      assert.equal(await expire('take2-old'),true)
+      assert.equal((await current()).cents,326)
+    } finally {Date.now=clock}
+  }
   async function race(first) {
     await reset()
     assert.equal(await reserve('retry'),'writing')
@@ -173,7 +232,7 @@ async function deliveryTransactions() {
       create table credit_debits(user_id uuid,render_id text,kind text,amount int,refunded_at timestamptz);
       insert into profiles values('${owner}','starter',true,true);
       insert into credit_debits values('${owner}','paid','video',1,null);
-    `+sql+deliverSql)
+    `+withClock(sql+deliverSql))
     await reset()
     assert.equal(await send('old',row('retry')),null)
     assert.equal(await send('old',{...row('old'),user_id:other}),null)
@@ -189,13 +248,21 @@ async function deliveryTransactions() {
     await db.exec("alter table events drop constraint simulate_failure")
     for(const [from,to] of [["'filming','failed','ready'","'filming','ready'"],["state='ready',result=saved","state='failed',result=null"],["generation<>p_generation","false"]]){
       assert(deliverSql.includes(from))
-      await db.exec(deliverSql.replace('create function','create or replace function').replace(from,to))
+      await db.exec(functions(deliverSql.replace(from,to)))
       await assert.rejects(race('old'),e=>e.code==='ERR_ASSERTION'||e.code==='23505')
+    }
+    await db.exec(functions(deliverSql))
+    await rollover()
+    for(const [from,to] of [['age >= 21','age > 21'],['age >= 21','age >= 20'],['!render && age >= 21','false']])
+      await assert.rejects(rollover(server.replace(from,to)),assert.AssertionError)
+    for(const [from,to] of [["interval '21 hours'","interval '20 hours'"],['then 0 else cents','then cents else cents'],
+        ['coalesce(expired_cents,cents)','cents'],["nullif(metadata->>'render_id','') is not null",'false']]){
+      assert(deliverSql.includes(from))
+      await db.exec(functions(deliverSql.replace(from,to)))
+      await assert.rejects(rollover(),assert.AssertionError)
     }
   } finally { await db.close() }
 }
-await deliveryTransactions()
-console.log('OK PostgreSQL: late delivery, both orders, rollback, quota and mutations')
 const grant = load(read('lib/freeRedo/take2Dispatch.ts'))
 const req = {}
 grant.authorizeTake(req,{ owner:'a', generation:'g' })
@@ -250,6 +317,7 @@ function fixture(rail='stripe',plan='starter',src=server) {
       return chain
     },
     async rpc(name,p) {
+      if(name==='expire_take2_0201')return {data:await test.expire(p.p_generation)}
       assert.equal(name,'reserve_take2_0201')
       assert.equal(p.p_daily,1200)
       assert(!('p_limit' in p || 'p_month' in p))
@@ -265,7 +333,6 @@ function fixture(rail='stripe',plan='starter',src=server) {
   }
   const mod=load(src,{
     '@/lib/payments/paypal':{fetchPaypalResource:async path=>({id:'sub',status:test.paypal})},
-    '@fal-ai/client':{fal:{queue:{status:async()=>({request_id:'job',status:test.sceneStatus})}}},
     '@/lib/compose':{pollCreatomateRender:async()=>{
       test.polls=(test.polls??0)+1
       if(test.http) throw Object.assign(new Error(changes),{status:test.http})
@@ -274,7 +341,7 @@ function fixture(rail='stripe',plan='starter',src=server) {
     'next/server':{NextRequest:Request}, './take2':policy,'./take2Dispatch':grant,
     '@/app/api/admin/_shared/mrr':{planBase:p=>p}, './core':{verifyFilmSource:()=>({ok:true,source:{width:9,height:16}})},
     '@/lib/cinematic/ideiaDoEscritor1311':{recuperarIdeiaDoEscritor:async()=>null},
-    '@/lib/cinematic/claim':{cinematicClaimId:()=> 'birth',releaseCinematicClaim:async()=>{test.closed=true;return {ok:true}},loadVerifiedCinematicClaim:async()=>test.broken ? Promise.reject(new Error(changes)) : ({ok:true,claim:test.missing?null:{falRequestIds:test.scenes?['job']:[],falModels:['model'],authorizedCompletedUrls:[],response:{take2_0201:true},status:test.released?'released':test.unsettled?'done':'settled'}}),
+    '@/lib/cinematic/claim':{cinematicClaimId:()=> 'birth',releaseCinematicClaim:async()=>{test.closed=true;return {ok:true}},loadVerifiedCinematicClaim:async()=>test.broken ? Promise.reject(new Error(changes)) : ({ok:true,claim:test.missing?null:{falRequestIds:test.scenes?['job']:[],falModels:['model'],authorizedCompletedUrls:test.authorized?['private']:[],response:{take2_0201:true},status:test.released?'released':test.unsettled?'done':'settled'}}),
       loadSettledCinematicClaimForRender:async({renderId})=>({ok:true, claim:{status:'settled',creditCost:5,generationId:renderId==='new'?'take2-abc':'original',engine:'seedance',quality:'cinematic_ai',
        response:{prompt:'A blue sky',scene_prompts:['The moon rises'],voiceover_script:'It is night.',duration:test.seconds,hd_1080_sobretaxa_cr:test.hd?1:undefined,language:'en',narration_voice:'same'}}})},
     '@/lib/composeClaim':{COMPOSE_CLAIM_EVENT:'compose',composeClaimId:()=> 'compose'},
@@ -290,6 +357,8 @@ function fixture(rail='stripe',plan='starter',src=server) {
   })
   return Object.assign(test,{ask:(video='v')=>mod.take(db,'a',video,edit), read:(v='v')=>mod.take(db,'a',v), cron:()=>mod.reconcileTakes(db,async()=>{test.delivered=true})})
 }
+await deliveryTransactions()
+console.log('OK PostgreSQL: 21h expiry, Brasilia midnight, late delivery, both orders, rollback, quota and mutations')
 for(const rail of ['stripe','paypal','dodo','apple']){
   const x=fixture(rail)
   assert.equal((await x.read()).state,'available')
@@ -394,7 +463,6 @@ async function deadlines(src) {
         assert(!saved.polls)
         const scenes=fixture('stripe','starter',src)
         scenes.noCompose=scenes.scenes=true
-        scenes.sceneStatus='FAILED'
         scenes.runs.push({original:'v',owner_id:'a',generation:'take2-abc',state,started:start})
         await scenes.cron()
         assert.equal(scenes.runs[0].state,state)
@@ -405,12 +473,12 @@ async function deadlines(src) {
         assert.equal(scenes.runs[0].state,'ready')
       }
       const q=fixture('stripe','starter',src)
-      q.noCompose=q.scenes=true
+      q.render='rendering'
       q.runs.push({original:'v',owner_id:'a',generation:'take2-abc',state,started:new Date(instant-21*3600000).toISOString()})
-      q.sceneStatus='IN_PROGRESS'
       await q.cron()
       assert.equal(q.runs[0].state,state)
-      q.sceneStatus='FAILED'
+      assert.equal(q.polls,1)
+      q.render='failed'
       await Promise.all([q.cron(),q.cron()])
       await q.cron()
       assert.equal(q.runs[0].state,'failed')
@@ -423,7 +491,7 @@ async function deadlines(src) {
 }
 await deadlines(server)
 for(const [from,to] of [['[404, 410]','[404]'],['[404, 410]','[410]'],['if (render) {','if (age > 3 * 3600000) return fail(); if (render) {'],
-  ['if (Date.now() - since < 20','if (Date.now() - since < 3'],['if (alive.some(Boolean))','if (false)'],['if (v?.status ===','if (false && v?.status ==='],["'stuck'","'other'"]])
+  ['!render && age >= 21','age >= 21'],['if (v?.status ===','if (false && v?.status ==='],["'stuck'","'other'"]])
   await assert.rejects(deadlines(server.replace(from,to)),assert.AssertionError)
 assert(read('app/api/events/route.ts').includes("'take2_stuck'"))
 const monthly=fixture('stripe','starter')

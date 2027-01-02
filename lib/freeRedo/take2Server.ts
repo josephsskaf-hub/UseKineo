@@ -43,12 +43,16 @@ async function reconcile(db: SupabaseClient, run: Run, deliver?: Deliver): Promi
   const stale = age > 60 * 60_000
   if (!stale && run.state === 'writing') return false
   const identity = { db, secret: process.env.SUPABASE_SERVICE_ROLE_KEY!, userId: owner, generationId: generation }
-  const birth = await loadVerifiedCinematicClaim(identity)
-  if (!birth.ok) return false
   const { data: compose, error } = await db.from('events').select('metadata').eq('name', COMPOSE_CLAIM_EVENT)
     .eq('user_id', owner).eq('id', composeClaimId(owner, generation)).maybeSingle()
   if (error) return false
   const render = compose?.metadata?.render_id
+  if (!render && age >= 21 * 60 * 60_000) {
+    const { data, error } = await db.rpc('expire_take2_0201', { p_generation: generation })
+    return !error && data === true
+  }
+  const birth = await loadVerifiedCinematicClaim(identity)
+  if (!birth.ok) return false
   const claim = birth.claim
   if (render) {
     const { data: v, error: unavailable } = await db.from('videos').select('id,status,video_url,published_via')
@@ -72,24 +76,9 @@ async function reconcile(db: SupabaseClient, run: Run, deliver?: Deliver): Promi
   }
   if (claim?.status === 'released') return fail()
   if (!stale) return false
-  if (!render && claim) {
-    // A submitted scene can still be assembled by finish-stranded-renders.
-    const since = Date.parse(claim.startedAt) || Date.parse(run.started)
-    if (compose?.metadata?.status === 'pending' || claim.status === 'settled' || claim.falRequestIds.some(Boolean) || claim.response?.submission_uncertain) {
-      if (Date.now() - since < 20 * 60 * 60_000) return false
-      if (claim.authorizedCompletedUrls.some(Boolean)) return false
-      const { fal } = await import('@fal-ai/client')
-      const alive = await Promise.all(claim.falRequestIds.map(async (requestId, i) => {
-        if (!requestId) return false
-        try {
-          const job = await fal.queue.status(claim.falModels[i], { requestId, logs: false, abortSignal: AbortSignal.timeout(4000) })
-          const result = job as { request_id?: string; status?: string; error?: unknown }
-          return result.request_id !== requestId || !(result.status === 'FAILED' || result.status === 'COMPLETED' && result.error)
-        } catch (e) { return ![404, 410].includes((e as { status?: number })?.status ?? 0) }
-      }))
-      if (alive.some(Boolean)) return false
-    }
-  }
+  // Leave submitted scenes to the recovery cron until its grace period ends.
+  if (!render && claim && (compose?.metadata?.status === 'pending' || claim.status === 'settled' ||
+      claim.falRequestIds.some(Boolean) || claim.response?.submission_uncertain)) return false
   if (claim) {
     const closed = await releaseCinematicClaim({ ...identity, reason: claim.status === 'settled' ?
       'provider_abandoned_refunded' : 'take2_dispatch_expired', reference: claim.resolutionReference })
