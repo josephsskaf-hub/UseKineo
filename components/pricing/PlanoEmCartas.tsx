@@ -2,6 +2,7 @@
 
 // O plano da página de preços como um maço de cartas: uma carta por filme do mês, até o maço ficar cheio, trocando de lugar enquanto a pessoa olha.
 // Recebe as mesmas props do PlanValueCard: preço, oferta, moeda, rótulo e clique do botão já chegam decididos pela página.
+import Take2Benefit from '@/components/pricing/Take2Benefit'
 import { monthlyCredits, planTerms } from '@/lib/billing/planTerms'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { useEmCena, useMovimento } from '@/components/homeZero/emCena'
@@ -101,6 +102,7 @@ export default function PlanoEmCartas(props: PlanValueCardProps & { /** O tamanh
       <p className="pc-per">{terms ? 'today, then ' + props.renewal + '/month' : props.per}</p>
       <p className="pc-creditos">{props.filmCost != null ? monthlyCredits(props.credits, props.filmCost) : t('{n} credits every month.').replace('{n}', String(props.credits))}</p>
     </div>
+    <Take2Benefit tier={props.tier} as="p" className="pc-para" />
     {props.paidNotice ? <div className="pc-nota" lang="en">{props.paidNotice}</div> : <>
       {formulario && <form id={formulario} hidden method="post" action={props.envioNativo} />}
       <button type={formulario ? "submit" : "button"} form={formulario} name="checkout_confirm" value="1" className="pc-botao" disabled={props.ctaDisabled || props.atual} aria-busy={props.ocupado || undefined} onClick={comprar}>{props.ctaLabel}</button>
@@ -120,7 +122,7 @@ export function PlanoPorEscrito({ planos }: { planos: ReadonlyArray<{ tier: stri
   return naLingua(<div className="pc-escrito">
     {planos.map(p => <div key={p.tier}>
       <h3>{p.name}</h3>
-      <ul>{p.linhas.map(linha => <li key={linha}>{linha}</li>)}</ul>
+      <ul>{p.linhas.map(linha => <li key={linha}>{linha}</li>)}<Take2Benefit tier={p.tier} as="li" /></ul>
     </div>)}
   </div>)
 }

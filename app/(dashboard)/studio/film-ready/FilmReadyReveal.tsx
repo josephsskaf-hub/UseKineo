@@ -1,5 +1,7 @@
 'use client'
 
+import Take2 from '@/components/video/Take2'
+
 import { useMensagem } from '@/components/Maestro2912'
 
 // KINEO-FILME-PRONTO-0912 — a tela da revelação aberta pelo e-mail de filme pronto. Ver o cabeçalho de page.tsx.
@@ -175,7 +177,7 @@ export default function FilmReadyReveal({ film, actor, requestedId, oferta, from
           <FilmReadyFullVersionUpsell videoId={film.id} actor={actor} umaOferta freeFilmSeconds={film.seconds} />
         ) : oferta === 'next_film' ? (
           <FilmDeliveryPlanOffer currency={null} region="standard" canContinue={false} />
-        ) : null}
+        ) : <Take2 video={film.id} />}
       </PremiereResult>
       {mostrar && !retryOwner && !second && film.settings && <EmailDirections key={film.id} film={film} />}
       <QualityRefundNotice2712 ownerId={actor} videoId={film.id} />

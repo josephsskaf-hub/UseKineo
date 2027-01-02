@@ -1,5 +1,6 @@
 'use client'
 
+import Take2Benefit from '@/components/pricing/Take2Benefit'
 import { planAction } from '@/lib/growth/purchasePath0312'
 import { createContext, useContext, type ReactNode } from 'react'
 import { INDIVIDUAL_PLAN_NAMES as PLAN_NAMES, formatCheckoutMoney, getAnnualPrice, getTierPrice, type CheckoutCurrency, type PriceRegion } from '@/lib/checkoutPricing'
@@ -63,6 +64,7 @@ export default function PricingPlanEntry({
           <div className="pricing-plan-entry-plan">
             <h3>{name}</h3>
             <span>{films} standard {films === 1 ? 'film' : 'films'} per month · 60 s</span>
+            <Take2Benefit tier={tier} />
           </div>
           <div className="pricing-plan-entry-price">
             {amount === null ? <>
@@ -85,5 +87,6 @@ export default function PricingPlanEntry({
         </li>
       })}
     </ul>
+    <Take2Benefit />
   </section>)
 }

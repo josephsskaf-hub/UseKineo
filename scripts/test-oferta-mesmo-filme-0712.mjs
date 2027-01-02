@@ -144,6 +144,7 @@ async function mount(s,policy,answer,{code=200,variant='en',deadline=null,placem
   if(reveal){
     const page='app/(dashboard)/studio/film-ready/FilmReadyReveal.tsx'
     const {default:FilmReadyReveal}=load(read(page),page,{
+      '@/components/video/Take2':createOfflineLoader({mocks:{react:React,'react/jsx-runtime':jsx}})('components/video/Take2.tsx'),
       ...imports,react:React,'@/components/Maestro2912':{useMensagem:(_,ok)=>ok},
       '@/components/InterfaceLanguage':{useInterfaceLanguage:()=>'en'},
       '@/components/growth/SameFilmDownloadOffer':{SameFilmDownloadOffer},

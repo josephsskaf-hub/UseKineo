@@ -1,6 +1,7 @@
 'use client'
 
 // O que vem em qualquer plano, em uma linha, logo abaixo dos três. As frases são as da lista completa, que continua no fim da página.
+import Take2Benefit from '@/components/pricing/Take2Benefit'
 import { UiLabel } from '@/components/InterfaceLanguage'
 import { PRICING_INCLUI_0511 } from './PricingIncludes0511'
 
@@ -21,5 +22,6 @@ export default function EmTodoPlano() {
         {href ? <a className="kn-context-link" href={href}>{texto}</a> : texto}
       </li>
     })}
+    <Take2Benefit as="li" />
   </ul>
 }

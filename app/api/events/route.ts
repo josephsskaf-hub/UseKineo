@@ -95,6 +95,7 @@ const SERVER_ONLY_EVENTS = new Set([
   'free15_delivery_gate',
   'free15_scene_repair_slot', // KINEO-CONSERTO-GRATIS-2212 — the day's repair places
   'free15_gate_failed',
+  'take2_shown', 'take2_opened', 'take2_requested', 'take2_ready', 'take2_failed', 'take2_refused', 'take2_stuck', 'take2_late',
   'film15_continuation_written', // the next scenes of a free film, written by the server
   'second_film_written',
     'film15_continuation_draft', 'film15_continuation_slot', // private, reserved together by the server
