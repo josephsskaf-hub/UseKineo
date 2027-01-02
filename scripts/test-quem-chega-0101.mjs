@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 import { salaHistoria } from './test-support/sala-historia-3112.mjs'
 import { pedirFilme } from './test-support/rota-do-filme-2412.mjs'
-import { semPedidos0101, antesDeAbrir0101, modoChegada0101, modoQuemChega0101 } from './test-support/modos-historia-0101.mjs'
+import { comReciboGemini0201, semPedidos0101, antesDeAbrir0101, modoChegada0101, modoQuemChega0101 } from './test-support/modos-historia-0101.mjs'
 import crypto from 'node:crypto'
 import vm from 'node:vm'
 import { syncBuiltinESMExports } from 'node:module'
@@ -257,7 +257,7 @@ console.log('PASS QUEM-CHEGA-0101 · chave, escritor curto e cheio, motor com e 
 const anteriores = new Map([historia, tomada, 'app/api/generate-script/route.ts',
   'app/api/generate-video-cinematic/route.ts', 'lib/cinematic/falaLongaGratis2212.ts'].map(f =>
   [f, execFileSync('git', ['show', 'b453ac978:' + f], { encoding: 'utf8', maxBuffer: 8e6 })]))
-const anterior = (f,t) => anteriores.get(f) ?? t
+const anterior = comReciboGemini0201(anteriores)
 const casa = carregar()('lib/internalAccounts.ts').INTERNAL_EXACT_EMAILS[0]
 const cliente = 'cliente@example.org', uid = '11111111-1111-4111-8111-111111111111'
 const principal = 'The tall bald waiter in a red apron'
@@ -364,7 +364,8 @@ async function filme(r,email=casa,corpo={},source=fechada,prova=r.prova) {
     const chamadas = []
     const x = await pedirFilme({email,source:semPedidos0101(source),script:r.res.body.script,idea:ideia,segundosDaVoz:14,
       perfil:{plan:'creator',has_paid:true,video_credits:400,trial_status:null},
-      corpo:{script_mode:'verbatim',voice_mode:'narrator',dialogue_or_ask:false,dialogue_idea:null,look:'photoreal',look_source:'create_film',...corpo},
+      corpo:{script_mode:'verbatim',voice_mode:'narrator',dialogue_or_ask:false,dialogue_idea:null,look:'photoreal',look_source:'create_film',
+        ...(email===casa && {motor_0201:'gemini'}),...corpo},
       tabelas:{events:[{user_id:uid,name:'script_proof_2212',metadata:prova}]},
       iaAntes:(t,p)=>{
         chamadas.push(p)
@@ -379,7 +380,7 @@ async function filme(r,email=casa,corpo={},source=fechada,prova=r.prova) {
     const prompt = (typeof envio==='string'?JSON.parse(envio):envio)?.prompt
     assert.match(prompt,/ONE single continuous shot/)
     assert.ok(x.claim.some(e=>e.metadata?.response?.kling4_trial?.kling4_reserva?.input))
-    return {prompt,bytes:JSON.stringify([x.pedidos,chamadas,x.json,x.claim,x.credito,x.saldo,x.tabelas.events])}
+    return {prompt,envio:JSON.stringify(envio),bytes:JSON.stringify([x.pedidos,chamadas,x.json,x.claim,x.credito,x.saldo,x.tabelas.events])}
   } finally {
     vm.runInNewContext=executar
     globalThis.Date=data
@@ -395,6 +396,7 @@ for (const [email,b] of [[cliente,{}],[casa,{como_cliente:true}]]) {
   assert.equal(bytes(r),bytes(velho))
   assert.equal(bytes(r),bytes(await antesQuatro(b,op)))
   const x = await filme(r,email,b), y = await filme(velho,email,b,anterior)
+  assert.equal(x.envio,y.envio,'pedido completo ao Gemini')
   assert.equal(x.bytes,y.bytes)
   assert.equal(x.bytes,(await filme(r,email,b,baseQuatro)).bytes)
   assert.doesNotMatch((await filme(interno,email,b)).prompt,/written for them/)

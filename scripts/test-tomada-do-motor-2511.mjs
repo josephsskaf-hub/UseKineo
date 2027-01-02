@@ -9,12 +9,22 @@
 //   E. a migration: NÃO aplicada (em docs/migracoes-pendentes), RLS ligado, nenhuma política, revoke de anon e authenticated, os valores
 //      do CHECK = os da leitura; F. débito e selo: a chave não toca em débito nem no selo (o selo segue o motor do job).
 //   Mutantes: cada regra acima tem um mutante que precisa morrer. Rodar: node scripts/test-tomada-do-motor-2511.mjs
+import { execFileSync } from 'node:child_process'
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { pathToFileURL } from 'node:url'
 
-const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n')
+const read = (p) => {
+  const root = new URL('../', import.meta.url)
+  try { return readFileSync(new URL(p, root), 'utf8').replace(/\r\n/g, '\n') }
+  catch (err) {
+    // No checkout parcial, só o SQL marcado como skip-worktree vem do índice.
+    const git = (...args) => execFileSync('git',args,{cwd:root,encoding:'utf8'}).trimEnd()
+    if (err.code !== 'ENOENT' || p !== SQL || git('ls-files','-t','--',p) !== 'S '+p) throw err
+    return execFileSync('git',['show',':'+p],{cwd:root,encoding:'utf8'}).replace(/\r\n/g, '\n')
+  }
+}
 const ts = (await import('typescript')).default
 const dir = mkdtempSync(join(tmpdir(), 'tomada-'))
 let seq = 0
@@ -29,6 +39,7 @@ const BUDGET = 'lib/kling4TrialBudget.ts'
 const ORQ = 'lib/kling4Trial.ts'
 const ROUTE = 'app/api/generate-video-cinematic/route.ts'
 const SQL = 'docs/migracoes-pendentes/20261125_chaves_de_motor.sql'
+const motorPadrao = await mod(read('lib/cinematic/motorPadrao0201.ts'))
 const leitores = ['lib/kling4TrialAsyncStatus.ts', 'lib/cinematic/geminiNaEsteiraAsync2511.ts',
   'app/api/cinematic-clip-status/route.ts', 'app/api/cron/finish-stranded-renders/route.ts']
 const ORIGINAIS = Object.fromEntries([CHAVE, BUDGET, ORQ, ROUTE, SQL, ...leitores].map((p) => [p, read(p)]))
@@ -77,7 +88,7 @@ async function checar(src, verbose) {
 
     // B. a reserva do teto
     const internal = await mod(`export const contaDaCasaExata = () => false; export const isInternalEmail = () => false`)
-    const B = await import(await mod(src[BUDGET], { '@/lib/cinematic/chaveDoMotor2511': urlChave, '@/lib/internalAccounts': internal }))
+    const B = await import(await mod(src[BUDGET], { './cinematic/motorPadrao0201': motorPadrao, '@/lib/cinematic/chaveDoMotor2511': urlChave, '@/lib/internalAccounts': internal }))
     const adminCom = (resp) => { const b = bancoDaChave(resp); const rpcs = []
       return { b, rpcs, admin: { from: b.from, auth: { admin: { getUserById: async () => ({ data: { user: { email: 'pessoa@x.test' } } }) } },
         rpc: async (name, args) => { rpcs.push([name, args]); return { data: [{ code: 'ok', reserved_milliusd: 2355 }], error: null } } } } }
