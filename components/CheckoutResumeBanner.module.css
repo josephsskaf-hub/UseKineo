@@ -55,3 +55,83 @@
     right: 9px;
   }
 }
+
+.strip, .strip * { box-sizing: border-box }
+.strip {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  min-height: 44px;
+  font: 500 13.5px/1.35 var(--font-inter, system-ui), sans-serif;
+  letter-spacing: .005em;
+  overflow-wrap: anywhere;
+}
+.strip .film { display: block; width: 28px; height: 40px; border-radius: 4px }
+.summary {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  min-width: 0;
+  padding-block: 4px;
+  color: var(--muted);
+}
+.summary > strong { color: var(--text); font-weight: 650 }
+.summary .title { max-width: min(24ch, 100%); color: inherit }
+.summary .goal, .summary [role="alert"] { order: 1; width: 100%; font-size: 12px; font-weight: 700 }
+.summary .goal { color: var(--accent) }
+.summary [role="alert"] { color: var(--strip-error, #ff8f8f) }
+.choices { display: flex; gap: 14px; align-items: center; flex: none }
+.choices a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  text-align: center;
+  font-size: 12.5px;
+  font-weight: 650;
+  line-height: 1.2;
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.choices a:first-child {
+  background: var(--accent);
+  color: var(--sp-action-ink, #1c1205);
+  border-radius: 6px;
+  padding: 3px 14px;
+  text-decoration: none;
+}
+.choices a[aria-disabled="true"] { opacity: .7; cursor: wait }
+.choices a:hover { filter: brightness(1.1) }
+.close {
+  flex: none; width: 36px; height: 36px; padding: 0; border: 0; background: transparent;
+  font-size: 20px; line-height: 1; color: var(--muted); cursor: pointer;
+}
+.close:hover { background: #ffffff18 }
+.strip :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
+@media (prefers-reduced-motion: no-preference) {
+  .strip { animation: enter 140ms ease-out }
+  @keyframes enter { from { opacity: 0 } to { opacity: 1 } }
+}
+@media (max-width: 1200px) {
+  .summary [data-cancel] { display: none }
+}
+/* Keep the amounts and the renewal period together even with longer translations. */
+@media (max-width: 375px), (min-width: 761px) and (max-width: 960px) {
+  .summary [data-first-charge] {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
+  }
+}
+@media (max-width: 760px) {
+  .strip { flex-wrap: wrap; justify-content: flex-start; gap: 4px 8px; font-size: 12.5px }
+  .summary { flex: 1 1 0; padding-block: 6px 0; padding-inline-end: 34px; gap: 2px 8px }
+  .summary > strong { width: 100% }
+  .summary > span { font-size: 12px }
+  .close { position: absolute; inset-block-start: 0; inset-inline-end: 2px; width: 44px; height: 44px }
+  .choices { width: 100%; gap: 12px; padding-block-end: 6px }
+  .choices a { min-height: 44px; min-width: 0 }
+  .choices a:first-child { padding-inline: 10px }
+}

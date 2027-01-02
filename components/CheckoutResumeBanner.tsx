@@ -8,7 +8,7 @@ import { usePathname } from 'next/navigation'
 import { isNonCommercialSurface } from '@/lib/nonCommercialSurface'
 import { withCheckoutSession } from '@/lib/growth/checkoutResumeSession'
 import styles from './CheckoutResumeBanner.module.css'
-import CheckoutTerms, { CheckoutText } from './checkout/CheckoutTerms'
+import CheckoutTerms, { CheckoutText, SavedPlanTitle } from './checkout/CheckoutTerms'
 import { trackClosedEvent, trackEvent } from '@/lib/analytics'
 import { useCheckoutLaunch, useStalledCheckout } from '@/lib/checkoutTelemetry'
 import {
@@ -479,15 +479,16 @@ export default function CheckoutResumeBanner() {
 
   return (
     <aside
-      className={styles.banner}
+      className={coordinated ? styles.strip : styles.banner}
+      data-maestro-strip={coordinated ? 'checkout' : undefined}
       data-checkout-stage={film ? 'delivered' : 'plan'}
       aria-label="Resume secure checkout"
       aria-live="polite"
-      style={{
-        position: coordinated ? 'relative' : 'fixed',
+      style={coordinated ? undefined : {
+        position: 'fixed',
         zIndex: 10050,
         left: '50%',
-        bottom: coordinated ? undefined : 16,
+        bottom: 16,
         transform: 'translateX(-50%)',
         width: 'min(680px, calc(100vw - 24px))',
         display: 'flex',
@@ -503,7 +504,7 @@ export default function CheckoutResumeBanner() {
         fontFamily: 'var(--font-inter), Inter, system-ui, sans-serif',
       }}
     >
-      <div className={styles.art}>
+      {(!coordinated || (film && showPreview)) && <div className={styles.art}>
       {film && showPreview ? (
         <video
           src={film.playbackUrl}
@@ -521,28 +522,30 @@ export default function CheckoutResumeBanner() {
           }}
         />
       ) : !film ? <span aria-hidden="true" className={styles.mark}>✦</span> : null}
-      </div>
-      <div className={styles.copy} style={{ minWidth: 0, flex: 1 }}>
-        <div className={styles.label}>{offer.planName} · <CheckoutText>Saved checkout</CheckoutText></div>
-        <div className={styles.heading}>
-          <CheckoutText>{offer.reviewFilm || offer.filmComplete ? 'Your film' : 'Create a narrated film from an idea'}</CheckoutText>
-        </div>
+      </div>}
+      <div className={coordinated ? styles.summary : styles.copy} style={coordinated ? undefined : { minWidth: 0, flex: 1 }}>
+        {coordinated ? <strong><SavedPlanTitle plan={offer.planName} /></strong> : <>
+          <div className={styles.label}>{offer.planName} · <CheckoutText>Saved checkout</CheckoutText></div>
+          <div className={styles.heading}>
+            <CheckoutText>{offer.reviewFilm || offer.filmComplete ? 'Your film' : 'Create a narrated film from an idea'}</CheckoutText>
+          </div>
+        </>}
         {film && <bdi className={styles.title} translate="no">{film.title}</bdi>}
 
         {savedGoal ? (
-          <div style={{ marginTop: 3, color: '#ffce8d', fontSize: '0.76rem', lineHeight: 1.35, fontWeight: 800 }}>
+          <div className={coordinated ? styles.goal : undefined} style={coordinated ? undefined : { marginTop: 3, color: '#ffce8d', fontSize: '0.76rem', lineHeight: 1.35, fontWeight: 800 }}>
             <CheckoutText>{offer.planFit?.selectedTierMatches ? 'Goal' : 'Check plan fit for your goal'}</CheckoutText> · {savedGoal}
           </div>
         ) : null}
         {review || !firstCharge || !renewal ? <CheckoutText>{offer.billing === 'annual' ? 'Annual' : 'Monthly'}</CheckoutText>
-          : <CheckoutTerms first={firstCharge} renewal={renewal} unit={renewalUnit} />}
+          : <CheckoutTerms first={firstCharge} renewal={renewal} unit={renewalUnit} compact={coordinated} />}
         {checkout.error && (
-          <div role="alert" style={{ marginTop: 6, color: '#ff8f8f', fontSize: '0.74rem', fontWeight: 700, lineHeight: 1.35 }}>
+          <div role="alert" style={coordinated ? undefined : { marginTop: 6, color: '#ff8f8f', fontSize: '0.74rem', fontWeight: 700, lineHeight: 1.35 }}>
             {checkout.error}
           </div>
         )}
       </div>
-      <div ref={choiceRef} className={styles.actions} style={{ flex: '0 0 auto', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 5 }}>
+      <div ref={choiceRef} className={coordinated ? styles.choices : styles.actions} style={coordinated ? undefined : { flex: '0 0 auto', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 5 }}>
         <a
           href={offer.resumeUrl}
           aria-disabled={checkout.pending !== null}
@@ -564,7 +567,7 @@ export default function CheckoutResumeBanner() {
             humanViewStopRef.current?.()
             void trackEvent('checkout_resume_banner_clicked', eventMetadata)
           }}
-          style={{
+          style={coordinated ? undefined : {
             borderRadius: 10,
             padding: '12px 15px',
             background: '#ffb656',
@@ -589,7 +592,7 @@ export default function CheckoutResumeBanner() {
               target: 'pricing_plans',
             })
           }}
-          style={{
+          style={coordinated ? undefined : {
             color: '#eedbc0',
             fontSize: '0.77rem',
             fontWeight: 800,
@@ -603,11 +606,11 @@ export default function CheckoutResumeBanner() {
         </Link>
       </div>
       <button
-        className={styles.dismiss}
+        className={coordinated ? styles.close : styles.dismiss}
         type="button"
         aria-label="Dismiss checkout reminder"
         onClick={dismiss}
-        style={{
+        style={coordinated ? undefined : {
           flex: '0 0 auto',
           width: 28,
           height: 28,

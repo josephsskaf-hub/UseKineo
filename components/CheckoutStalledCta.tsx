@@ -107,16 +107,17 @@ export default function CheckoutStalledCta() {
   return (
     <aside
       className="checkout-stalled-card"
+      data-maestro-strip={coordenada ? 'stalled' : undefined}
       aria-label={copy.regionAriaLabel}
       aria-live="assertive"
-      style={{
-        position: coordenada ? 'relative' : 'fixed',
+      style={coordenada ? { position: 'relative', display: 'flex', alignItems: 'center', gap: 12 } : {
+        position: 'fixed',
         // Acima do CheckoutResumeBanner (10050), que se esconde sozinho
         // enquanto isto está no ar — dois cards no mesmo canto seriam dois
         // pedidos concorrentes na hora mais sensível da jornada.
         zIndex: 10060,
         left: '50%',
-        bottom: coordenada ? undefined : 'calc(12px + env(safe-area-inset-bottom, 0px))',
+        bottom: 'calc(12px + env(safe-area-inset-bottom, 0px))',
         transform: 'translateX(-50%)',
         width: 'min(736px, calc(100vw - 24px))',
         boxSizing: 'border-box',

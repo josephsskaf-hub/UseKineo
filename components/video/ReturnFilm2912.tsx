@@ -173,7 +173,7 @@ function Visit({ actor, path, lastEdit }: { actor: string; path: string; lastEdi
     if (watched.current) rememberReadyView(actor, film.id)
   }
   if (coordenada && !assistir) return (
-    <div role="status" aria-live="polite" aria-atomic="true" className="kineo-render-notice render-film" style={{ position: 'static', margin: '8px auto' }}>
+    <div role="status" aria-live="polite" aria-atomic="true" className="kineo-render-notice render-film" data-maestro-strip="film" style={{ position: 'static' }}>
       <button type="button" className="render-open" onClick={() => abrir(true)}>
         <span className="render-heading"><UiLabel>Your film is ready</UiLabel></span><span className="render-primary"><UiLabel>Watch</UiLabel></span>
       </button>
