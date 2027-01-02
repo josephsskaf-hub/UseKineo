@@ -1,0 +1,33 @@
+execucao 53299915079 · tipos success · montagem success
+
+## RESUMO
+total 11 · verdes 10 · novos 1 · vermelhos nos dois 0 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-dialogo-vira-fala-2412.mjs
+
+## NOS_DOIS
+nenhum
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
+
+## test-dialogo-vira-fala-2412.mjs
+PASS padeira na rota inteira, quatro falas, um envio e nenhum estorno
+
+<anonymous_script>:102
+        if (!await reservarEnvio0201({ db: cinematicAdmin, userId: user.id, generationId }, etapa)) {
+        ^
+
+ReferenceError: reservarEnvio0201 is not defined
+    at antesDoEnvio0201 (eval at executa (file:///home/runner/work/UseKineo/UseKineo/scripts/test-dialogo-vira-fala-2412.mjs:131:21), <anonymous>:102:9)
+    at Object.tentarGemini2511 [as tentar] (eval at executa (file:///home/runner/work/UseKineo/UseKineo/scripts/test-dialogo-vira-fala-2412.mjs:131:21), <anonymous>:492:187)
+    at async Object.tentar (file:///home/runner/work/UseKineo/UseKineo/scripts/test-dialogo-vira-fala-2412.mjs:128:22)
+
+Node.js v24.24.0
