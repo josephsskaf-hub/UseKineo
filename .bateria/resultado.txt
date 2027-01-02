@@ -1,0 +1,87 @@
+execucao 53277114756 · tipos success · montagem success
+
+## RESUMO
+total 107 · verdes 71 · novos 2 · vermelhos nos dois 34 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-palavras-da-pessoa-3012.mjs
+test-dialogo-vira-fala-2412.mjs
+
+## NOS_DOIS
+test-ads-pos-entrega-1510.mjs
+test-fala-15s-gratis-0212.mjs
+test-ads-lista-1510.mjs
+test-kineo1-juiz-honesto-2026-09-21.mjs
+test-motor-15s-1510.mjs
+test-pontas-15s-idioma-2026-09-29.mjs
+test-k4-faixa-teto-0511.mjs
+test-meta95-ideia-1910.mjs
+test-recusa-com-nome-2026-08-31.mjs
+test-revisao-e2b-entrada-2026-09-29.mjs
+test-gemini-15s-publico-0212.mjs
+test-escritor-teto-blocos-0912.mjs
+test-k4-narracao-cabe-0111.mts
+test-narracao-41b-2912.mjs
+test-parser-voice-1510.mjs
+test-ritmo-por-idioma-15s-2026-09-29.mjs
+test-seedance-15s-3x6-2026-09-29.mjs
+test-contagem-fala-15s-2026-09-29.mjs
+test-ads-modo-simples-2026-09-29.mjs
+test-k4-pago-cabe-0211.mts
+test-llm-fallback-2026-09-28.mjs
+test-modelos-openai-inventario-1410.mjs
+test-primeiro-filme-1310.mjs
+test-roteiro-15s-frase-inteira-2026-09-29.mjs
+test-clips-proporcao-servidor-1811.mjs
+test-fluxo-leva1-3010.mts
+test-k4-sujeito-final-0111.mts
+test-moderacao-1410.mjs
+test-ano-inventado-0211.mts
+test-idiomas-15-2026-09-17.mjs
+test-moderacao-2026-09-25.mjs
+test-personagens-falam-tela-2511.mjs
+test-regua-35-60-90-1410.mjs
+test-duracoes-curtas-todos-motores-2026-09-29.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
+
+## test-palavras-da-pessoa-3012.mjs
+Grafo do cliente verificado em 623 módulos locais
+{ intactos: 145, imagens: 140, aceitos: 26, curtos: 46, longos: 73 }
+{ listas: 42, conversas: 15 }
+Mutante !colado.pasted reprovado
+
+<anonymous_script>:7
+if (segundo0201) {
+^
+
+ReferenceError: segundo0201 is not defined
+    at eval (eval at execute (file:///home/runner/work/UseKineo/UseKineo/scripts/test-palavras-da-pessoa-3012.mjs:185:10), <anonymous>:7:1)
+    at execute (file:///home/runner/work/UseKineo/UseKineo/scripts/test-palavras-da-pessoa-3012.mjs:185:55)
+    at conferir (file:///home/runner/work/UseKineo/UseKineo/scripts/test-palavras-da-pessoa-3012.mjs:255:22)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-palavras-da-pessoa-3012.mjs:257:14
+
+Node.js v24.24.0
+
+## test-dialogo-vira-fala-2412.mjs
+PASS padeira na rota inteira, quatro falas, um envio e nenhum estorno
+
+<anonymous_script>:483
+        const gratis3012 = segundo0201 || !porta0212 && !retomadaSemH3_1012 && !casaExata0212 && !isPaidUser;
+                           ^
+
+ReferenceError: segundo0201 is not defined
+    at eval (eval at executa (file:///home/runner/work/UseKineo/UseKineo/scripts/test-dialogo-vira-fala-2412.mjs:130:21), <anonymous>:483:28)
+    at eval (eval at executa (file:///home/runner/work/UseKineo/UseKineo/scripts/test-dialogo-vira-fala-2412.mjs:130:21), <anonymous>:577:3)
+    at executa (file:///home/runner/work/UseKineo/UseKineo/scripts/test-dialogo-vira-fala-2412.mjs:130:60)
+    at suite (file:///home/runner/work/UseKineo/UseKineo/scripts/test-dialogo-vira-fala-2412.mjs:162:21)
+    at async file:///home/runner/work/UseKineo/UseKineo/scripts/test-dialogo-vira-fala-2412.mjs:218:1
+
+Node.js v24.24.0
