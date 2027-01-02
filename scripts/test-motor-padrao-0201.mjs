@@ -335,8 +335,8 @@ const completo=()=>Response.json({request_id:'direto',status:'COMPLETED'})
 await caso(1,async mut=>{
   for(const motivo of ['person under 18','minor','child','graphic','bloodshed','gore','nudity','sexual','SEXUALLY_EXPLICIT','violence','politician','celebrity','famous character','brand','content_policy_violation']){
     const bloqueia=!/politician|celebrity|famous|brand|content_policy/.test(motivo)
-    const b=bancada(mut&&'razoes.every','true || razoes.every',url=>url.endsWith('/status')?completo():
-      Response.json({detail:[{category:motivo}]},{status:422}))
+    const b=bancada(mut&&'if (!conhecido) return bloqueio','if (!conhecido) return "falha"',url=>url.endsWith('/status')?completo():
+      Response.json({detail:[motivo==='content_policy_violation'?{type:motivo}:{category:motivo}]},{status:422}))
     assert.equal(!!(await b.enviar()).bloqueado,bloqueia,'categoria '+motivo)
     const r=await b.passo(45000)
     assert.equal(r.motivo==='conteudo',bloqueia,motivo)
@@ -510,3 +510,63 @@ await caso('2.4',async mut=>{
     assert.equal(r.data.engine_label,rotulo,'envio em andamento')
   }
 },/envio em andamento/)
+
+const politica='content_policy_violation'
+const simples={loc:['body','prompt'],type:politica,msg:'Material flagged by a content checker.',url:'https://docs.fal.ai/errors#content_policy_violation'}
+const ignoraCampo=['default: conhecido = false','default: break']
+const ignoraTipo=["if (typeof v !== 'string') conhecido = false\n          else motivos.push", "if (typeof v === 'string') motivos.push"]
+for(const [nome,corpo,para,[alvo,troca]] of [
+  ['idade',{age:16},true,ignoraCampo],
+  ['categorias',{categories:{minors:true}},true,ignoraCampo],
+  ['profundo',{detail:[{error:{detail:[{...simples,age:16}]}}]},true,['pendentes.push(v)',"if (k !== 'error') pendentes.push(v)"]],
+  ['desconhecido',{error_type:politica,extra:null},true,ignoraCampo],
+  ['chave com valor permitido',{error_type:politica,x:'celebrity'},true,ignoraCampo],
+  ['booleano',{error_type:politica,msg:false},true,ignoraTipo],
+  ['numero',{detail:[{...simples,msg:16}]},true,ignoraTipo],
+  ['generico',{detail:[simples]},false,['generico.test(m) || permitido','false || permitido']],
+  ['famoso',{detail:[{type:politica,msg:'celebrity'}]},false,['celebrity|famous','famous']],
+  ['famoso mais idade',{detail:[{type:politica,msg:'celebrity',age:16}]},true,ignoraCampo],
+  ['entrada ecoada',{detail:[{...simples,input:{prompt:'A boy running',age:16}}]},false,["if (k === 'input') continue","if (k === 'input') conhecido = false"]],
+  ['fora da entrada',{detail:[{...simples,input:'boy',categories:{minors:true}}]},true,["if (k === 'input') continue","if (k === 'input') break"]],
+]){
+  await caso('3.1 '+nome,async mut=>{
+    for(const etapa of ['envio','fila','resultado']){
+      const b=bancada(mut&&alvo,troca,url=>url.endsWith('/status')?
+        etapa==='fila'?Response.json({status:'FAILED',request_id:'direto',...corpo}):completo():
+        Response.json(corpo,{status:422}))
+      const bloqueado=etapa==='envio'?!!(await b.enviar()).bloqueado:(await b.passo(5000)).motivo==='conteudo'
+      assert.equal(bloqueado,para,'estrutura '+etapa+' '+nome)
+      assert.equal(b.envios(),para||etapa==='envio'?0:1)
+    }
+  },/estrutura envio/)
+}
+await caso('3.2',async mut=>{
+  for(const [corpo,para] of [[{age:16},true],[{detail:[{...simples,categories:{minors:true}}]},true],[{error:'celebrity'},false],[{},false]]){
+    let leituras=0
+    const b=bancada(mut&&'aviso = falha(s, true)','return falha(s, true)',url=>{
+      if(url.endsWith('/status'))return Response.json({status:'COMPLETED',request_id:'direto',error_type:politica})
+      leituras++
+      return Response.json(corpo,{status:422})
+    })
+    const r=await b.passo(5000)
+    assert.equal(leituras,1,'ler resultado antes da reserva')
+    assert.equal(r.motivo==='conteudo',para)
+    assert.equal(b.envios(),para?0:1)
+  }
+},/ler resultado antes da reserva/)
+
+await caso('3.3',async mut=>{
+  for(const motor of ['gemini',...tabela.map(([k])=>k)]){
+    const load=createOfflineLoader({source:ativo(motor)})
+    const leve=createOfflineLoader({source:(f,s)=>{
+      assert.equal(f,nomes,'módulo de nome isolado')
+      const texto=ativo(motor)(f,s)
+      return mut?trocar(texto,'const primeiro = nomePadrao0201(omni)','const primeiro = omni'):texto
+    }})(nomes)
+    const omni=load('@/lib/seo/citacoesRotina1711').STANDARD_FILM_NAME
+    const oferta=load('@/lib/cinematic/standardFilmOffer0212').standardFilm15Offer
+    for(const idioma of ['en','pt']){
+      assert.equal(leve.ordemCurta0201(omni,idioma),oferta(15,'9:16',undefined,idioma),'ordem pública '+motor)
+    }
+  }
+},/ordem pública muse2/)

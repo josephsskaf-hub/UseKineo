@@ -13,3 +13,11 @@ export function nomePadrao0201(omni: string) {
   const k = MOTOR_DO_FILME_0201.padrao
   return k === 'gemini' ? omni : NOMES_0201[k]
 }
+
+export function ordemCurta0201(omni: string, idioma: 'en' | 'pt') {
+  const primeiro = nomePadrao0201(omni)
+  const reserva = primeiro === omni ? 'Kling 4.0' : omni
+  return idioma === 'pt'
+    ? `${primeiro} primeiro, com ${reserva} como reserva`
+    : `${primeiro} first, with ${reserva} as backup`
+}
