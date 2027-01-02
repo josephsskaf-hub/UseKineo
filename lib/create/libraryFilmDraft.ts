@@ -39,7 +39,7 @@ export function checkoutForEditor(owner: string, id: string) {
   return validFilmDraftId(id) ? readLibraryFilmDraft(owner, id, 'restore') : null
 }
 
-export function updateCheckoutVoice(owner: string, id: string, dialogue: GuestFilmDraft['dialogue']) {
+export function updateCheckoutVoice(owner: string, id: string, dialogue: GuestFilmDraft['dialogue'], style?: Pick<GuestFilmDraft, 'look' | 'look_changed'>) {
   if (!validFilmDraftId(id)) return
   try {
     const storage = window.sessionStorage
@@ -47,6 +47,11 @@ export function updateCheckoutVoice(owner: string, id: string, dialogue: GuestFi
     const receipt = JSON.parse(storage.getItem(name) ?? 'null')
     if (receipt?.owner !== owner || !receipt.draft) return
     receipt.draft.dialogue = dialogue
+    if (style?.look) {
+      receipt.draft.look = style.look
+      if (style.look_changed === true) receipt.draft.look_changed = true
+      else delete receipt.draft.look_changed
+    }
     storage.setItem(name, JSON.stringify(receipt))
   } catch { /* Não prolonga o prazo nem cria um recibo novo. */ }
 }

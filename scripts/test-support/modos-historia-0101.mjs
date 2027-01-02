@@ -19,6 +19,7 @@ const modoNaHistoria = chave => (modo, fonte) => {
   ler.gitFiles = fonte?.gitFiles
   return ler
 }
+export const semEstilo0101 = (f,t) => f === 'lib/cinematic/estiloNoTexto0101.ts' ? definir(t,'ESTILO_NO_TEXTO_0101','off') : t
 export const semVisual0101 = fonte => (f,t) => {
   const codigo = fonte?.(f,t) ?? t
   return f === 'lib/pedidoVisual0101.ts' ? definir(codigo,'PEDIDO_VISUAL_0101','off') : codigo
@@ -37,6 +38,7 @@ export const modoQuemChega0101 = (modo, fonte) => (f,t) => {
 export function modos0101(escritor, movimento = escritor, som = escritor, fonte, chegada = 'off') {
   const ler = (f,t) => {
     const codigo = fonte?.(f,t) ?? t
+    if (f === 'lib/cinematic/estiloNoTexto0101.ts') return semEstilo0101(f,codigo)
     if (f === 'lib/pedidoVisual0101.ts') return definir(codigo, 'PEDIDO_VISUAL_0101', 'off')
     if (f === 'lib/historia3112.ts') return definir(codigo, 'ESCRITOR_FIEL_0101', escritor)
     if (f === 'lib/emPe0101.ts') return definir(codigo, 'EM_PE_0101', movimento)

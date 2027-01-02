@@ -70,6 +70,7 @@ export function filmParamsSupported(params: Query, opts: { arrival?: boolean } =
       case 'engine': return FILM_ENGINES.has(v)
       case 'duration': return ['15', '30', '35', '45', '60', '90'].includes(v)
       case 'aspect': return ['9:16', '16:9', '1:1', '4:5'].includes(v)
+      case 'look_changed': return q.has('look') && (v === '0' || v === '1')
       case 'look': return ['photoreal', 'animated3d', 'anime'].includes(v)
       case 'language': return /^(?:auto|[a-z]{2,3}(?:-[A-Za-z]{2,4})?)$/.test(v)
       case 'script_mode': return v === 'ai' || v === 'verbatim'

@@ -448,7 +448,7 @@ export default function StudioClient({ engineHeroes = {}, bestFilms = [], initia
   const [filmLook, setFilmLook] = useState(initialFilmLook)
   const [voiceMode, setVoiceMode] = useState(initialVoiceMode)
   const [cartoonTalk, setCartoonTalk] = useState(false) // KINEO-BICHO-FALA-2412 — só a conta com a chave recebe o campo
-  const [filmLookChanged, setFilmLookChanged] = useState(false)
+  const [filmLookChanged, setFilmLookChanged] = useState(searchParams.get('look_changed') === '1')
   const [originalIdea, setOriginalIdea] = useState<string | null>(null) // KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22
   const linkOnlyInput = isStandaloneHttpUrl(prompt) // KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22
   const recordMrr = useMrrStudioFunnel()
@@ -950,14 +950,14 @@ export default function StudioClient({ engineHeroes = {}, bestFilms = [], initia
         sessionStorage.setItem(CARD_ENTRY_DRAFT_KEY, serializeCardEntryDraft({
           ownerId, prompt: finalPrompt, quality: engine === 'fast' ? 'fast' : 'cinematic_ai',
           duration, mode: engine === 'fast' ? 'fast' : 'cinematic_ai', engine, aspect, language, scriptMode: filmScriptMode,
-          look: filmLook, publicLookEntry: publicQuickstartLook || searchParams.get('look_source') === 'create_film',
+          look: filmLook, ...(filmLookChanged && { look_changed: true }), publicLookEntry: publicQuickstartLook || searchParams.get('look_source') === 'create_film',
           voiceMode, previewStyle: restoredStyle, at: Date.now(),
         }))
       } catch { /* The pricing link still works without browser storage. */ }
     }
     document.addEventListener('click', keepForPricing, true)
     return () => document.removeEventListener('click', keepForPricing, true)
-  }, [episodeActor, finalPrompt, duration, engine, aspect, language, scriptMode, filmLook, publicQuickstartLook, searchParams, voiceMode, restoredStyle, reviewParent])
+  }, [episodeActor, finalPrompt, duration, engine, aspect, language, scriptMode, filmLook, filmLookChanged, publicQuickstartLook, searchParams, voiceMode, restoredStyle, reviewParent])
 
   // KINEO-STUDIO-ONECLICK-2026-08-17 (degrau 2): o clique AQUI e o
   // consentimento de gasto — o usuario viu motor + custo e apertou Generate.
@@ -1116,7 +1116,7 @@ export default function StudioClient({ engineHeroes = {}, bestFilms = [], initia
     if (!l) return
     setRoteiroLongo(null)
     if (l.tipo === 'divide' && !guardarParte2(episodeActor, l.parte1, {
-      text: l.parte2, engine, duration: l.segundosDaParte2, aspect, language: linguaTocadaRef.current ? language : 'auto', verbatim: true, dialogue: null, ...(filmLook ? { look: filmLook } : {}) })) {
+      text: l.parte2, engine, duration: l.segundosDaParte2, aspect, language: linguaTocadaRef.current ? language : 'auto', verbatim: true, dialogue: null, ...(filmLook ? { look: filmLook, ...(filmLookChanged && { look_changed: true }) } : {}) })) {
       setParte2SemGuarda(true)
       return
     }
@@ -1177,6 +1177,7 @@ export default function StudioClient({ engineHeroes = {}, bestFilms = [], initia
     if (voice_mode) q.set('voice_mode', voice_mode)
     if (filmLook) {
       q.set('look', filmLook)
+      if (filmLookChanged) q.set('look_changed', '1')
       if (publicQuickstartLook || searchParams.get('look_source') === 'create_film') q.set('look_source', 'create_film')
       void trackEvent('studio_film_style_submitted', { initial_look: initialFilmLook, chosen_look: filmLook, changed: filmLookChanged })
     }
@@ -1440,7 +1441,7 @@ export default function StudioClient({ engineHeroes = {}, bestFilms = [], initia
             {voiceMode && scriptMode !== 'clip' && <FilmVoicePicker value={voiceMode} onSelect={v => { setVoiceMode(v); editReview({ voiceMode: v }) }} available={voiceAvailable} {...(cartoonTalk && drawnFilm2412(finalPrompt + '\n' + previewStyleCue(restoredStyle), filmLook) ? { drawn: true } : {})} />}
             {(filmLook || (publicQuickstartLook && chatGptQuickstart)) && scriptMode !== 'clip' && <FilmStylePicker look={filmLook} text={finalPrompt} onSelect={next => {
               setFilmLook(next)
-              if (next !== filmLook) setFilmLookChanged(true)
+              setFilmLookChanged(true)
             }} />}
             {/* KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22 — only an explicit click restores the arrival idea; it never starts rendering. */}
             {linkOnlyInput && (

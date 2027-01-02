@@ -15,6 +15,9 @@ import { characterVoiceAvailable, drawnFilm2412, previewStyle, previewStyleCue, 
 import { filmVoiceEnabled, filmVoiceMode, voiceModeFields, type FilmVoiceMode } from '@/lib/cinematic/filmVoice2511'
 import FilmVoicePicker from '@/components/studio/FilmVoicePicker'
 import { refusalLogDetail } from '@/lib/contentPolicy/sexualContent'
+import { decidirRomanceAdulto } from '@/lib/cinematic/romanceGuard'
+import { casalLigado0101, estiloLigado0101, rotulo0101, type Marca0101 } from '@/lib/cinematic/estiloNoTexto0101'
+import FilmStylePicker from '@/components/studio/FilmStylePicker'
 import type { FilmLook } from '@/lib/cinematic/filmLook2511'
 
 import Kling4PaidNotice, { useKling4PaidAvailability } from '@/components/Kling4PaidNotice'
@@ -1580,9 +1583,14 @@ export default function GenerateClient({
   // KINEO-MULTIFORMATO-2026-09-02 — enquadramento vindo do /studio pela URL.
   // Lido uma vez, sem estado editável aqui: quem escolhe é o Studio (a tela
   // com o seletor). Valor inválido ou ausente resolve para '9:16'.
-  const [restoredFilmDraft, setRestoredFilmDraft] = useState<Pick<CardEntryDraft, 'look' | 'look_source' | 'aspect' | 'hd1080'> | null>(null)
+  const [restoredFilmDraft, setRestoredFilmDraft] = useState<Pick<CardEntryDraft, 'look' | 'look_changed' | 'look_source' | 'aspect' | 'hd1080'> | null>(null)
   const [hd1080Permitido, setHd1080Permitido] = useState<boolean | null>(null)
-  const filmLook = restoredFilmDraft?.look ?? initialFilmLook
+  const [restoredPreview, setRestoredPreview] = useState<{ prompt: string; style?: PreviewStyle; look?: FilmLook }>(() => ({ prompt: initialPrompt, style: previewStyle(searchParams.get('preview_style')) }))
+  const trocaEstilo0101 = restoredPreview.look
+  const setTrocaEstilo0101 = (look: FilmLook) => setRestoredPreview(prev => ({ ...prev, look }))
+  const [abrirEstilo0101, setAbrirEstilo0101] = useState(false)
+  const [previaEstilo0101, setPreviaEstilo0101] = useState<{ roteiro: string; pedido: string; estilo_0101?: Marca0101; prova_estilo_0101?: unknown }>()
+  const filmLook = trocaEstilo0101 ?? restoredFilmDraft?.look ?? filmReturn?.look ?? initialFilmLook
   const publicLookEntry = restoredFilmDraft?.look ? restoredFilmDraft.look_source === 'create_film' : initialPublicLookEntry
   const aspectRequested = restoredFilmDraft?.aspect ?? normalizeAspect(searchParams.get('aspect'))
   const [trialActive, setTrialActive] = useState<boolean>(false)
@@ -2958,7 +2966,17 @@ export default function GenerateClient({
   // (original_idea) só quando o roteiro despachado é exatamente esse: o sujeito obrigatório do Kling 4 sai do pedido, nunca do roteiro.
   const ideiaDoRoteiroRef = useRef<{ ideia: string; roteiro: string; segundos?: number; pronta?: boolean; palavras3012?: boolean; postagem?: string; inteira?: string; fora?: string; look?: FilmLook } | null>(null) // KINEO-FILME-GRATIS-COMECA-0211b: + a duração para a qual o escritor mediu o roteiro
 
-  const [restoredPreview, setRestoredPreview] = useState<{ prompt: string; style?: PreviewStyle }>(() => ({ prompt: initialPrompt, style: previewStyle(searchParams.get('preview_style')) }))
+  const casaEstilo0101 = internalWait3112 && !pedidoComoCliente3112().como_cliente
+  const estiloDisponivel0101 = estiloLigado0101(casaEstilo0101)
+  const estiloCasal0101 = casalLigado0101(casaEstilo0101)
+  const roteiroEstilo0101 = structuredScriptRef.current
+  const ideiaEstilo0101 = ideiaDoRoteiroRef.current?.roteiro === roteiroEstilo0101 ? ideiaDoRoteiroRef.current.ideia : ''
+  const estiloAtivo0101 = estiloDisponivel0101 && (estiloCasal0101 ||
+    ![prompt, roteiroEstilo0101, ideiaEstilo0101].some(t => t && decidirRomanceAdulto(t).ativo))
+  const escolhaEstilo0101 = !!trocaEstilo0101 || (restoredFilmDraft?.look ? restoredFilmDraft.look_changed === true
+    : filmReturn?.look ? filmReturn.look_changed === true : searchParams?.get('look_changed') === '1')
+  const cliqueEstilo0101 = estiloAtivo0101 && escolhaEstilo0101
+
   function resumedStyle(text: string) {
     return restoredPreview.prompt.trim() === text.trim() ? restoredPreview.style : undefined
   }
@@ -3845,7 +3863,7 @@ export default function GenerateClient({
   const hdPendente = restoredFilmDraft?.hd1080 === true && hd1080Permitido === null
   const hdNoRascunho = hdPendente || hd1080NoFilme(duration, prompt)
   function filmDraftFields() {
-    return CHECKOUT_EDITOR_RETURN_1112 ? { ownerId: initialUserId, look: filmLook, publicLookEntry, aspect: aspectRequested, language, hd1080: hdNoRascunho } : {}
+    return CHECKOUT_EDITOR_RETURN_1112 ? { ownerId: initialUserId, look: filmLook, publicLookEntry, aspect: aspectRequested, language, hd1080: hdNoRascunho, ...(typeof escolhaEstilo0101 !== 'undefined' && escolhaEstilo0101 && { look_changed: true }) } : {}
   }
   useEffect(() => {
     try {
@@ -3885,7 +3903,7 @@ export default function GenerateClient({
       if (draft.voice_mode) setVoiceMode(draft.voice_mode)
       if (draft.script_mode) setScriptMode(draft.script_mode)
       if (CHECKOUT_EDITOR_RETURN_1112) {
-        setRestoredFilmDraft({ look: draft.look, look_source: draft.look_source, aspect: draft.aspect, hd1080: draft.hd1080 })
+        setRestoredFilmDraft({ look: draft.look, look_source: draft.look_source, aspect: draft.aspect, hd1080: draft.hd1080, ...(draft.look_changed === true && { look_changed: true }) })
         if (draft.language) setLanguage(draft.language)
       }
       resumeArmedRef.current = draft.fresh
@@ -3987,7 +4005,7 @@ export default function GenerateClient({
     }
     document.addEventListener('click', saveBeforePricing, true)
     return () => document.removeEventListener('click', saveBeforePricing, true)
-  }, [prompt, quality, duration, mode, aiEngine, voiceMode, scriptMode, filmLook, publicLookEntry, aspectRequested, language, restoredPreview, hdNoRascunho])
+  }, [prompt, quality, duration, mode, aiEngine, voiceMode, scriptMode, filmLook, escolhaEstilo0101, publicLookEntry, aspectRequested, language, restoredPreview, hdNoRascunho])
   // resume=wall_v1 — a volta da parede v1 e do "Back to your script" do
   // /checkout/success. Restaura prompt/quality/duration/mode/engine EXATAMENTE
   // como o card_entry faz, e NUNCA dispara sozinho: regra 18-19/09 (nada de
@@ -4030,7 +4048,7 @@ export default function GenerateClient({
       if (draft.voice_mode) setVoiceMode(draft.voice_mode)
       if (draft.script_mode) setScriptMode(draft.script_mode)
       if (CHECKOUT_EDITOR_RETURN_1112) {
-        setRestoredFilmDraft({ look: draft.look, look_source: draft.look_source, aspect: draft.aspect, hd1080: draft.hd1080 })
+        setRestoredFilmDraft({ look: draft.look, look_source: draft.look_source, aspect: draft.aspect, hd1080: draft.hd1080, ...(draft.look_changed === true && { look_changed: true }) })
         if (draft.language) setLanguage(draft.language)
       }
       void trackEvent('wall_v1_resume_restored', {
@@ -8748,6 +8766,7 @@ export default function GenerateClient({
           duration_options: duracoesDaNarracao2812(alvo.targetSeconds),
           ...(mode === 'cinematic_ai' ? writerVoiceFields(alvo.targetSeconds, ideia) : {}),
           engine: writerEngine, // KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22 — writer uses the same speech ruler as the guard
+          ...(typeof estiloAtivo0101 !== 'undefined' && estiloAtivo0101 && { previa_estilo_0101: true } as const),
         }),
       }), 75_000)
       if (data?.narracaoPronta && telaFinal2812 && !staleIdea()) ideiaDoPlanoRef.current = ideia
@@ -8795,6 +8814,7 @@ export default function GenerateClient({
       })
       if (autoAlvo && scriptMode === 'ai' && data.outcome === 'authored_ready' &&
           data.fits === true && data.targetSeconds === duration) expandedReady.current = data.script.trim()
+      if (typeof setPreviaEstilo0101 === 'function') setPreviaEstilo0101({ roteiro: data.script.trim(), pedido: ideia, estilo_0101: data.estilo_0101, prova_estilo_0101: data.prova_estilo_0101 })
       setAuthoredScript(data.script.trim())
     } catch (error) {
       if (staleIdea()) return
@@ -9086,7 +9106,7 @@ export default function GenerateClient({
       setCaixaDoRoteiro(true)
       return true
     }
-    const visual = filmLook ? { look: filmLook } : {}
+    const visual = typeof filmLook !== 'undefined' && filmLook ? { look: filmLook, ...(typeof escolhaEstilo0101 !== 'undefined' && escolhaEstilo0101 && { look_changed: true }) } : {}
     if (pronta.inteira && !guardarTextoInteiro(initialUserId, data.script, {
       text: pronta.inteira, engine: aiEngine, duration: segundos, aspect: aspectRequested,
       language: lingua, verbatim: true, dialogue: null, ...visual,
@@ -9104,6 +9124,7 @@ export default function GenerateClient({
         narracaoPronta: { ...pronta, escolha: undefined, ...(corte && { plano: corte.plano, inteira: data.script }) } }, pedido)
     }, corte: !!escolha.corte } : null)
     ideiaDoRoteiroRef.current = { ideia: pronta.direcao, roteiro: pronta.plano, segundos, pronta: true, inteira: pronta.inteira, fora: pronta.fora, look: pronta.look }
+    if (typeof setPreviaEstilo0101 === 'function') setPreviaEstilo0101({ roteiro: pronta.plano.trim(), pedido, estilo_0101: data.estilo_0101, prova_estilo_0101: data.prova_estilo_0101 })
     structuredScriptRef.current = pronta.plano
     expandBaseRef.current = pronta.plano
     ideiaDoPlanoRef.current = pedido
@@ -9237,7 +9258,7 @@ export default function GenerateClient({
     if (!falaGratis) return
     const texto = (versao ?? falaGratis.texto).trim(), avisoDeste = JSON.stringify([initialUserId, falaGratis.texto])
     // VOZ-DE-VERDADE-2512 — a versão curta vira filme; o texto inteiro dela continua guardado na caixa do Film.
-    if (versao && !guardarTextoInteiro(initialUserId, texto, { text: falaGratis.texto, engine: aiEngine, duration: falaGratis.segundos, aspect: aspectRequested, language, verbatim: true, dialogue: null, ...(filmLook ? { look: filmLook } : {}) }) && semGuardaAvisadoRef.current !== avisoDeste) {
+    if (versao && !guardarTextoInteiro(initialUserId, texto, { text: falaGratis.texto, engine: aiEngine, duration: falaGratis.segundos, aspect: aspectRequested, language, verbatim: true, dialogue: null, ...(typeof filmLook !== 'undefined' && filmLook ? { look: filmLook, ...(typeof escolhaEstilo0101 !== 'undefined' && escolhaEstilo0101 && { look_changed: true }) } : {}) }) && semGuardaAvisadoRef.current !== avisoDeste) {
       // Este navegador não guarda nada: o texto inteiro continua na caixa e a pessoa é avisada uma vez, para copiá-lo. No clique seguinte, filma.
       const { texto: inteiro } = falaGratis
       semGuardaAvisadoRef.current = avisoDeste
@@ -9258,7 +9279,7 @@ export default function GenerateClient({
     setRoteiroLongo(null)
     if (limite.tipo === 'divide' && !guardarParte2(initialUserId, limite.parte1, {
       ...(limite.narracaoPronta && { narracaoPronta: true }),
-      text: limite.parte2, engine: aiEngine, duration: limite.segundosDaParte2, aspect: aspectRequested, language, verbatim: true, dialogue: null, ...(filmLook ? { look: filmLook } : {}) })) {
+      text: limite.parte2, engine: aiEngine, duration: limite.segundosDaParte2, aspect: aspectRequested, language, verbatim: true, dialogue: null, ...(typeof filmLook !== 'undefined' && filmLook ? { look: filmLook, ...(typeof escolhaEstilo0101 !== 'undefined' && escolhaEstilo0101 && { look_changed: true }) } : {}) })) {
       setCaixaDoRoteiro(true)
       if (editorNovo) setParadaDireta('semGuarda')
       setError(roteiroCopy(motivoSemParte2(initialUserId)))
@@ -9364,9 +9385,13 @@ export default function GenerateClient({
   }
   function rascunhoDaqui(texto: string, segundos: number, verbatim: boolean, falado: boolean): GuestFilmDraft {
     const salvo = phase === 'done' ? null : rascunhoDoPedido(initialUserId, texto, true)
-    const base = salvo ?? { text: texto, engine: aiEngine, verbatim, duration: segundos, aspect: aspectRequested, language, look: filmLook }
+    const base = { ...(salvo ?? { text: texto, engine: aiEngine, verbatim, duration: segundos, aspect: aspectRequested, language,
+      ...(typeof filmLook !== 'undefined' && filmLook && { look: filmLook }) }),
+      ...(typeof filmLook !== 'undefined' && filmLook && typeof escolhaEstilo0101 !== 'undefined' && escolhaEstilo0101 && { look: filmLook, look_changed: true }) }
     const { engine, duration, aspect, look } = base
-    return { ...base, dialogue: falado ? salvo?.dialogue ?? { engine, duration, aspect, language: base.language, look } : null }
+    const draft = { ...base, dialogue: falado ? salvo?.dialogue ?? { engine, duration, aspect, language: base.language, look } : null }
+    if (draft.dialogue && !salvo?.dialogue && base.look_changed) Object.assign(draft.dialogue, { look_changed: true })
+    return draft
   }
   function voltarComRascunho(texto: string): boolean {
     if (searchParams?.get('studio') !== '1' || !initialUserId) return false
@@ -9921,6 +9946,7 @@ export default function GenerateClient({
             topic: rawSource, language, ...inglesEscolhido2612, targetSeconds: duracaoPedida,
             duration_options: duracoesDaNarracao2812(duracaoPedida),
             engine: writerEngine,
+            ...(typeof estiloAtivo0101 !== 'undefined' && estiloAtivo0101 && (kidsCartoonId || estrelaRef.current || avatarImageUrl || mode !== 'cinematic_ai' ? { sem_estilo_0101: true } : { previa_estilo_0101: true, ...(typeof cliqueEstilo0101 !== 'undefined' && cliqueEstilo0101 && typeof filmLook !== 'undefined' ? { look_changed: true, look: filmLook } : {}) })),
             ...(mode === 'cinematic_ai' && aiEngine === 'seedance' && duracaoPedida === 15 && alvoAnalise === 15 &&
               (opts?.scriptModeOverride ?? scriptMode) === 'ai' && modoDoTextoNoCurto === null &&
               !opts?.completionApproved ? { align_short_plan: true } : {}),
@@ -9965,6 +9991,7 @@ export default function GenerateClient({
             // A base honesta a partir daqui e o roteiro que ela LE e ACEITA na
             // tela — o teto continua existindo, medido contra o texto certo.
             expandBaseRef.current = source
+            if (typeof setPreviaEstilo0101 === 'function') setPreviaEstilo0101({ roteiro: source.trim(), pedido: rawSource, estilo_0101: sgData.estilo_0101, prova_estilo_0101: sgData.prova_estilo_0101 })
             setPrompt(cleanScriptPreview(source))
           }
         } else {
@@ -10043,6 +10070,10 @@ export default function GenerateClient({
         })
       }
 
+      // Mesmo quando a escrita recua para a ideia original, o clique já passou pelo escritor.
+      if (typeof setPreviaEstilo0101 === 'function' && source === rawSource) {
+        setPreviaEstilo0101(anterior => anterior?.roteiro === source.trim() ? anterior : { roteiro: source.trim(), pedido: rawSource })
+      }
       // Push #311 — show script preview for manual flow unless caller requests
       // skip (autoanalyze from Viral Now cards, where the script is pre-written).
       if (colado3012 || (!opts?.skipPreview && source !== rawSource)) {
@@ -11612,7 +11643,9 @@ export default function GenerateClient({
           ...(!myVoiceUrl && useClonedVoice ? { use_cloned_voice: true } : {}),
           ...(myVoiceUrl ? { own_voiceover: true } : {}), // CORTE-NA-FALA-LONGO-2612 — the uploaded recording narrates this film, so its cuts are never timed to our narrator
           ...(filmLook ? { look: filmLook } : {}),
-          ...(filmLook && publicLookEntry ? { look_source: 'create_film' } : {}),
+          ...(filmLook && (publicLookEntry || (typeof cliqueEstilo0101 !== 'undefined' && cliqueEstilo0101)) ? { look_source: 'create_film' } : {}),
+          ...(typeof cliqueEstilo0101 !== 'undefined' && cliqueEstilo0101 && { look_changed: true }),
+          ...(typeof previaEstilo0101 !== 'undefined' && previaEstilo0101?.roteiro === trimmed && previaEstilo0101?.prova_estilo_0101 ? { prova_estilo_0101: previaEstilo0101.prova_estilo_0101, origem_estilo_0101: previaEstilo0101.pedido } : {}),
           ...(searchParams && filmeDeOrigemDoLink(searchParams) ? { series_text_parent: filmeDeOrigemDoLink(searchParams) } : {}),
           ...voiceModeFields(voiceForFilm(duration, trimmed)),
           ...(telaFinal2812 && !pedidoComoCliente3112().como_cliente ? originalComTela2812(ideiaDoRoteiroRef.current, trimmed, ideiaDoPlanoRef.current, telaEditadaRef.current) : {}),
@@ -11791,7 +11824,7 @@ export default function GenerateClient({
             if (!reconnectAttempt && requestId && dispatchOwner === initialUserId) {
               saveFilmReturn(initialUserId, requestId, {
                 kind: 'submitted', generation: cinematicGenerationId, started: geracaoInicioRef.current ?? cinematicDispatchStartedAt,
-                duration, engine: aiEngine, language, scriptMode, voice: voiceMode, look: filmLook,
+                duration, engine: aiEngine, language, scriptMode, voice: voiceMode, look: filmLook, ...(typeof escolhaEstilo0101 !== 'undefined' && escolhaEstilo0101 && { look_changed: true }),
                 topic: dispatchedPromptRef.current ?? trimmed, title: analysis?.title, reducedFrom: freeFilmFrom?.toString(),
               })
               if (automatic) savePendingFit(requestId, null)
@@ -15544,6 +15577,25 @@ export default function GenerateClient({
   const showScriptPreview = phase === 'script_preview'
   const showDialoguePlan = filmVoiceEnabled() && mode === 'cinematic_ai' && voiceForFilm(duration, prompt) === 'characters'
   const filmPlanSource = showScriptPreview ? structuredScriptRef.current ?? '' : ''
+  const verEstilo0101 = estiloAtivo0101 && showScriptPreview && mode === 'cinematic_ai' && voiceMode === 'narrator' &&
+    !kidsCartoonId && !estrelaRef.current && !avatarImageUrl && !(searchParams && filmeDeOrigemDoLink(searchParams)) && duration >= 15 && duration <= 60
+  const roteiro0101 = filmPlanSource.trim()
+  const leituraEstilo0101 = previaEstilo0101?.roteiro === roteiro0101 ? previaEstilo0101 : undefined
+  const nomeEstilo0101 = verEstilo0101 && !cliqueEstilo0101 && rotulo0101(leituraEstilo0101?.estilo_0101, filmLook)
+  useEffect(() => {
+    // Só o texto que abriu o plano sem passar pelo escritor precisa de leitura avulsa.
+    if (filmReturn?.kind === 'review' && filmReturn.scriptMode === 'ai' && filmReturn.script.trim() === roteiro0101) return
+    if (!verEstilo0101 || !roteiro0101 || leituraEstilo0101 || cliqueEstilo0101) return
+    const abort = new AbortController()
+    const pausa = setTimeout(() => {
+      void fetch('/api/generate-script', { method: 'POST', signal: abort.signal, headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ estilo_apenas_0101: true, topic: roteiro0101, targetSeconds: duration, ...pedidoComoCliente3112() }) })
+        .then(r => r.ok ? r.json() : null).then(d => {
+          if (!abort.signal.aborted && d?.estilo_0101) setPreviaEstilo0101({ roteiro: roteiro0101, pedido: roteiro0101, estilo_0101: d.estilo_0101, prova_estilo_0101: d.prova_estilo_0101 })
+        }).catch(() => {})
+    }, 400)
+    return () => { clearTimeout(pausa); abort.abort() }
+  }, [verEstilo0101, roteiro0101, leituraEstilo0101, cliqueEstilo0101, duration, filmReturn])
   const origemColada = ideiaDoRoteiroRef.current?.palavras3012 && ideiaDoRoteiroRef.current.roteiro === filmPlanSource
     ? ideiaDoRoteiroRef.current : null
   function medirPalavras3012(script: string, segundos: number) {
@@ -15628,10 +15680,10 @@ export default function GenerateClient({
       kind: 'review', script: filmPlanSource, idea: ideiaDoPlanoRef.current ?? initialPrompt,
       source: ideiaDoRoteiroRef.current, edits: filmPlanEdit, origin: filmPlanEditOrigin.current,
       open: cenaAberta, translation: filmPlanTranslation, duration, engine: aiEngine,
-      language, scriptMode, voice: voiceMode, look: filmLook, reducedFrom: freeFilmFrom?.toString(),
+      language, scriptMode, voice: voiceMode, look: filmLook, ...(typeof escolhaEstilo0101 !== 'undefined' && escolhaEstilo0101 && { look_changed: true }), reducedFrom: freeFilmFrom?.toString(),
     })
   }, [requestId, showScriptPreview, filmPlanSource, filmPlanSaving, mode, filmPlanEdit, cenaAberta, filmPlanTranslation,
-    duration, aiEngine, language, scriptMode, voiceMode, filmLook, freeFilmFrom, initialUserId, initialPrompt])
+    duration, aiEngine, language, scriptMode, voiceMode, filmLook, escolhaEstilo0101, freeFilmFrom, initialUserId, initialPrompt])
 
   // COMECA-SOZINHO-2512 — o primeiro filme grátis de quem sai desta tela sem mexer no roteiro começa sozinho, pelo mesmo caminho do clique.
   const estadoDoComeco = {
@@ -16376,7 +16428,8 @@ export default function GenerateClient({
     const parent = episodePaymentParent(searchParams.get('episode_return'))
     const anterior = rascunhoDoPedido(initialUserId, d.prompt), dialogo = d.voice_mode === 'characters'
     const base = { engine: d.engine ?? anterior?.engine ?? 'seedance', duration: d.duration ?? anterior?.duration ?? 60,
-      language: d.language ?? (dialogo ? 'en' : anterior?.language ?? 'auto'), aspect: d.aspect ?? anterior?.aspect ?? '9:16', look: d.look ?? anterior?.look }
+      language: d.language ?? (dialogo ? 'en' : anterior?.language ?? 'auto'), aspect: d.aspect ?? anterior?.aspect ?? '9:16', look: d.look ?? anterior?.look,
+      ...((d.look ? d.look_changed : anterior?.look_changed) === true && { look_changed: true }) }
     // Uma combinação antiga inválida também invalidaria a cópia dos ajustes em dialogue.
     if (dialogo && !validEditorFilmDraft({ ...base, text: '', verbatim: false, dialogue: null })) {
       Object.assign(base, { engine: 'seedance', duration: 15, language: 'en', aspect: '9:16' })
@@ -16597,11 +16650,12 @@ export default function GenerateClient({
       : mostrarAvisoDeRecusa && refusalNotice ? comNumeros(frase45, `Your last film needed about ${refusalNotice.missingWords} more words for ${refusalNotice.targetSeconds} s.`) + (refusalNotice.nothingCharged ? ' ' + frase45('No credits were charged.') : '')
       : q.engine && !['fast', 'kling', 'veo'].includes(q.engine) && q.engine !== motor ? frase45('This engine is unavailable here. Review Standard and its credit cost before generating.') : '')
     const entry = { ...entrada, ...(salvo ?? {}), text: texto, origem: salvo?.origem ?? origem ?? undefined,
-      look: salvo?.look ?? filmLook ?? entrada.look, cartoonTalk, resumed: !!salvo || entrada.resumed,
+      look: (typeof trocaEstilo0101 !== 'undefined' ? trocaEstilo0101 : undefined) ?? salvo?.look ?? filmLook ?? entrada.look, cartoonTalk, resumed: !!salvo || entrada.resumed,
+      ...((typeof escolhaEstilo0101 !== 'undefined' && escolhaEstilo0101 || salvo?.look_changed === true) && { look_changed: true }),
       naCriacao: { aviso, sugerida: mostrarAvisoDeRecusa ? refusalNotice?.suggestedDuration : undefined,
         recuperar: !serverActiveRender && !aviso && <NextActionCard surface="generate_step_1" falhou={filmeFalhou} />, falhou: filmeFalhou,
         camera: salvo?.camera, hd: !!salvo?.hd1080 || q.hd === '1080', lingua: !!salvo?.linguaEscolhida || q.language_chosen === '1' } }
-    const studio = <StudioNaMoldura entry={entry} caixaNova fluxoA showFilmStyle showRecreate={false} proximoNaCaixa={!texto}
+    const studio = <StudioNaMoldura entry={entry} caixaNova fluxoA showFilmStyle estiloTexto0101={estiloDisponivel0101} estiloCasal0101={estiloCasal0101} showRecreate={false} proximoNaCaixa={!texto}
         motor={motor} campanha={campanhaDaCaixa(intentCampaign ?? undefined)} ideiaInicial={texto} initialVoiceMode={voiceMode} />
     return <>
       {draft3112 ? <div style={{ display: 'contents' }} onInputCapture={e => {
@@ -17825,6 +17879,8 @@ export default function GenerateClient({
           <div className="mb-4" ref={(el) => { if (el && !planoVistoRef.current) { planoVistoRef.current = true; void trackEvent(PLANO_EVENTOS.shown, { engine: aiEngine, mode, scenes: filmPlan.length, duration }) } }}>
             <div className="font-black text-base" style={{ color: 'var(--text)' }}>🎬 {planoCopy(capacityLocale).title}</div>
             {!escolha && <div className="text-xs mt-1" style={{ color: 'var(--muted)' }} data-comeca-sozinho={comecaSozinho ? '' : undefined}>{comecaSozinho ? planoCopy(capacityLocale).saiComeca : planoCopy(capacityLocale).sub}</div>}
+            {nomeEstilo0101 && <p className="mt-2 text-sm" style={{ color: 'var(--muted)' }}>Style: {nomeEstilo0101}, from your text · <button type="button" className="ff-link underline" aria-expanded={abrirEstilo0101} onClick={() => setAbrirEstilo0101(v => !v)}>Change</button></p>}
+            {verEstilo0101 && abrirEstilo0101 && <FilmStylePicker estiloCasal0101={typeof estiloCasal0101 !== 'undefined' && estiloCasal0101} text={roteiro0101} look={trocaEstilo0101} onSelect={setTrocaEstilo0101} />}
             {narracaoDoPlano?.inteira && <p className="mt-2 text-sm" role="status">{roteiroCopy('gratisVersao')}</p>}
             {fora && !devolvida && <div className="mt-2 flex items-center gap-2 text-sm" role="status">
               <span className="min-w-0 flex-1 overflow-x-auto whitespace-nowrap" tabIndex={0} title={fora}>{roteiroCopy('fora')} <bdi>{fora}</bdi></span>

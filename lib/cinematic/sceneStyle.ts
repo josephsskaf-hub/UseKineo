@@ -31,6 +31,7 @@ import { GENTE_ADULTA_2812, LOOK_3D_ADULTO_2812, TRES_D_ADULTO_2812, pede3dAdult
 export type StyleLook = 'photoreal' | 'animated3d' | 'anime' | 'illustration' | 'noir'
 
 export interface StyleAnchor {
+  doTexto0101?: boolean
   look: StyleLook
   /** Vai no FIM de cada prompt de cena. */
   suffix: string
@@ -135,7 +136,7 @@ const LOOK_RE: Array<[RegExp, StyleLook]> = [
 const ESTILO_NA_JANELA: RegExp[] = [...DRAWN_LOOK_PATTERNS, ...PEDE_3D_2612 /* ESTILO-3D-2612: "not 3D characters" também nega */, ...LOOK_RE.map(([re]) => re)] // KINEO-ROMANCE-ADULTO-2026-10-13
 const ESTILO_DESENHADO: RegExp[] = LOOK_RE.filter(([, look]) => look !== 'noir').map(([re]) => re) // KINEO-ROMANCE-ADULTO-2026-10-13
 /** [KINEO-ROMANCE-ADULTO-2026-10-13]
- * KINEO-ROMANCE-ADULTO-2026-10-13 — pedido romântico é SEMPRE fotorreal: desenho/anime/3D/ilustração com "casal" é onde
+ * KINEO-ROMANCE-ADULTO-2026-10-13 — padrão fotorreal sem escolha explícita: desenho/anime/3D/ilustração com "casal" é onde
  * os motores desenham rosto de criança. Noir (fotorreal P&B) e fotorreal passam intactos (o mesmo objeto). O estilo [KINEO-ROMANCE-ADULTO-2026-10-13]
  * explícito do cliente fica na trava só se não pedir desenho. [KINEO-ROMANCE-ADULTO-2026-10-13]
  */ // KINEO-ROMANCE-ADULTO-2026-10-13

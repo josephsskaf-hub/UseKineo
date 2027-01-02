@@ -461,6 +461,41 @@ async function suite(change) {
     ]
     const casaFiel = '        casa: casa2912,\n'
     assert.equal(local(ROTA).split(casaFiel).length, 2, 'conta do escritor fiel')
+    // A leitura do estilo chegou depois do pedido visual. Retire só os acréscimos conhecidos.
+    const semEstilo = [
+      [`    // A extração da fala pronta dispensa o classificador. O editor pede também a prévia.
+    const apenasNarracao0101 = !!pronta2812 && body.previa_estilo_0101 !== true && body.estilo_apenas_0101 !== true
+`, ''],
+      [`import { casalLigado0101 } from '@/lib/cinematic/estiloNoTexto0101'
+import { decidirRomanceAdulto } from '@/lib/cinematic/romanceGuard'
+import { iniciarEstilo0101, permitido0101, leiturasInternas0101 } from '@/lib/cinematic/estiloNoTextoServer0101'
+`, ''],
+      [`    const casal0101 = typeof decidirRomanceAdulto === 'function' && [topicOriginal, body.original_idea].some(t => typeof t === 'string' && decidirRomanceAdulto(t).ativo)
+    const fechado0101 = casal0101 && !casalLigado0101(casa2912)
+    const interna0101 = typeof leiturasInternas0101 !== 'undefined' ? leiturasInternas0101.getStore() : undefined
+    let leituraEstilo0101 = !fechado0101 && (typeof apenasNarracao0101 === 'undefined' || !apenasNarracao0101 || interna0101) && typeof permitido0101 === 'function' && permitido0101(body, Number(body.targetSeconds), casa2912) && topicOriginal && topicOriginal.length <= 24000
+      ? interna0101 !== undefined ? interna0101 : iniciarEstilo0101(body, user.id, topicOriginal, casal0101)
+      : null
+    const planoEstilo0101 = () => leituraEstilo0101?.plano() ?? {}
+    const marcaEstilo0101 = () => leituraEstilo0101 ? { estilo_0101: leituraEstilo0101.fechar().estilo_0101 } : {}
+    if (body.estilo_apenas_0101 === true) {
+      if (!leituraEstilo0101) return NextResponse.json({})
+      await leituraEstilo0101.terminou
+      return NextResponse.json(planoEstilo0101())
+    }
+`, ''],
+      ['metadata: { ...marcaEstilo0101(), ', 'metadata: { ', 2],
+      ['...cartao2812(script), ...marcaEstilo0101(),', '...cartao2812(script),'],
+      ["    if (typeof leituraEstilo0101 !== 'undefined' && leituraEstilo0101 && !casalLigado0101(casa2912) && decidirRomanceAdulto(script).ativo) leituraEstilo0101 = null\n", ''],
+      ['    Object.assign(tamanhoFinal, planoEstilo0101())\n', ''],
+      ['NextResponse.json({ ...planoEstilo0101(), ', 'NextResponse.json({ ', 5],
+      ['        ...planoEstilo0101(),\n', ''],
+      ["const lerVisual = permitido && !(typeof fechado0101 !== 'undefined' && fechado0101) && ", 'const lerVisual = permitido && '],
+      ["        palavrasEstilo: typeof leituraEstilo0101 !== 'undefined' ? leituraEstilo0101?.palavras : undefined,\n", ''],
+    ].reduce((t, [de, para, vezes = 1]) => {
+      assert.equal(t.split(de).length, vezes + 1, 'recibo do estilo: ' + de)
+      return t.replaceAll(de, () => para)
+    }, local(ROTA))
     const semVisual = [
       ['import { admiteVisual0101, disputar3112,', 'import { disputar3112,'],
       ["import { pedidoVisual0101 } from '@/lib/pedidoVisual0101'\n", ''],
@@ -478,7 +513,7 @@ async function suite(change) {
     ].reduce((t, [de, para]) => {
       assert.equal(t.split(de).length, 2, 'trecho único do pedido visual: ' + de)
       return t.replace(de, () => para)
-    }, local(ROTA))
+    }, semEstilo)
     // Remova as linhas da pose e da chegada antes de reconstruir os recibos anteriores.
     const semEmPe = [
       "    let chegada0101: import('@/lib/quemChega0101').Chegada0101 | undefined",

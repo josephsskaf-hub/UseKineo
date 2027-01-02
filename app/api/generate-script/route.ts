@@ -1,3 +1,6 @@
+import { casalLigado0101 } from '@/lib/cinematic/estiloNoTexto0101'
+import { decidirRomanceAdulto } from '@/lib/cinematic/romanceGuard'
+import { iniciarEstilo0101, permitido0101, leiturasInternas0101 } from '@/lib/cinematic/estiloNoTextoServer0101'
 import { emPe0101 } from '@/lib/emPe0101'
 import { admiteVisual0101, disputar3112, entraHistoria3112, faixaHistoria3112, marcarCenas3112 } from '@/lib/historia3112'
 import { pedidoVisual0101 } from '@/lib/pedidoVisual0101'
@@ -490,7 +493,22 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
       body.language = plano2812.resposta.narracaoPronta.language
       body.language_chosen = true
     }
+    // A extração da fala pronta dispensa o classificador. O editor pede também a prévia.
+    const apenasNarracao0101 = !!pronta2812 && body.previa_estilo_0101 !== true && body.estilo_apenas_0101 !== true
     // Push #316 — language selection (en | pt | es), defaults to English.
+    const casal0101 = typeof decidirRomanceAdulto === 'function' && [topicOriginal, body.original_idea].some(t => typeof t === 'string' && decidirRomanceAdulto(t).ativo)
+    const fechado0101 = casal0101 && !casalLigado0101(casa2912)
+    const interna0101 = typeof leiturasInternas0101 !== 'undefined' ? leiturasInternas0101.getStore() : undefined
+    let leituraEstilo0101 = !fechado0101 && (typeof apenasNarracao0101 === 'undefined' || !apenasNarracao0101 || interna0101) && typeof permitido0101 === 'function' && permitido0101(body, Number(body.targetSeconds), casa2912) && topicOriginal && topicOriginal.length <= 24000
+      ? interna0101 !== undefined ? interna0101 : iniciarEstilo0101(body, user.id, topicOriginal, casal0101)
+      : null
+    const planoEstilo0101 = () => leituraEstilo0101?.plano() ?? {}
+    const marcaEstilo0101 = () => leituraEstilo0101 ? { estilo_0101: leituraEstilo0101.fechar().estilo_0101 } : {}
+    if (body.estilo_apenas_0101 === true) {
+      if (!leituraEstilo0101) return NextResponse.json({})
+      await leituraEstilo0101.terminou
+      return NextResponse.json(planoEstilo0101())
+    }
     // KINEO-LINGUA-DA-IDEIA-2612 — 'en' é o padrão da tela, não uma escolha: sem a escolha da pessoa (language_chosen), o roteiro nasce na língua da ideia,
     // com o número de palavras dessa língua. A fala dos personagens segue só em inglês.
     const pedida2612 = narrationLanguage(body.language) ?? 'en' // KINEO-IDIOMAS-15
@@ -526,9 +544,9 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
       const imagens = targetSeconds > 15 && narracaoPronta.plano && ['seedance', 'cinematic_ai'].includes(body.engine)
         ? await imagens2912(topic, script, targetSeconds, narracaoPronta) : null
       await writeServerEvent({ name: ROTEIRO_ESCRITO_EVENTO, userId: user.id, path: '/api/generate-script',
-        metadata: { original_idea: topic.slice(0, 4000), script_head: script.slice(0, 200), ...(targetSeconds > 15 && { imagens }),
+        metadata: { ...marcaEstilo0101(), original_idea: topic.slice(0, 4000), script_head: script.slice(0, 200), ...(targetSeconds > 15 && { imagens }),
           engine: typeof body.engine === 'string' ? body.engine : null, target_seconds: targetSeconds, words: plano2812.resposta.words, narracao_pronta: plano2812.evento } })
-      return NextResponse.json({ ...plano2812.resposta, ...(targetSeconds > 15 && casa2912 && { casa2912 }) })
+      return NextResponse.json({ ...planoEstilo0101(), ...plano2812.resposta, ...(targetSeconds > 15 && casa2912 && { casa2912 }) })
     }
     // FALA-GRATIS-ANTES-2312 — "Shorten it for me": a pessoa pediu a própria fala mais curta e vai ler antes de filmar. Não passa pelo escritor, não cobra.
     const caber2312 = palavrasPedidas(body.shorten_to_words)
@@ -724,14 +742,14 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
         const so4Pronto = keepShortFilmSections(stripSocialCta(topic).script) // KINEO-ROTEIRO-15S-FRASE-INTEIRA: sem "Follow for more"
         const ajustePronto = fitShortFilmScript(so4Pronto.script, { maxWords: tetoFilmeCurto, minWords: pisoFilmeCurto, countWords: palavrasDoFilmeCurto, hardMaxWords: tetoDuroFilmeCurto })
         console.warn(`[generate-script] KINEO-ROTEIRO-CURTO-15S texto pronto: ${palavrasDoFilmeCurto(topic)} → ${ajustePronto.words} palavras (teto ${tetoFilmeCurto}, corte ${ajustePronto.cut}, alvo ${alvoSegundos}s)`)
-        return NextResponse.json({ script: ajustePronto.script, alreadyStructured: true, shortFilmCut: ajustePronto.cut, droppedSections: so4Pronto.dropped })
+        return NextResponse.json({ ...planoEstilo0101(), script: ajustePronto.script, alreadyStructured: true, shortFilmCut: ajustePronto.cut, droppedSections: so4Pronto.dropped })
       }
       // KINEO-ROTEIRO-15S-FRASE-INTEIRA-2026-09-29 — o filme curto não leva CTA de rede social nem no texto que cabe.
       if (filmeCurto) {
         const semCtaPronto = stripSocialCta(topic)
-        if (semCtaPronto.removed.length > 0) return NextResponse.json({ script: semCtaPronto.script, alreadyStructured: true, ctaRemoved: semCtaPronto.removed })
+        if (semCtaPronto.removed.length > 0) return NextResponse.json({ ...planoEstilo0101(), script: semCtaPronto.script, alreadyStructured: true, ctaRemoved: semCtaPronto.removed })
       }
-      return NextResponse.json({ script: topic, alreadyStructured: true })
+      return NextResponse.json({ ...planoEstilo0101(), script: topic, alreadyStructured: true })
     }
 
     // KINEO-K4-NARRACAO-CABE-0111 [TRAVA 8.2 — vai do fundador 02/11 "2 c" / "vai 16"] — quando o pedido vai ao filme grátis do
@@ -772,11 +790,11 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
       const { palavras: words, piso: minWords } = medida
       const fits = !medida.motivo
       await gravarComTeto0212(() => writeServerEvent({ name: ROTEIRO_ESCRITO_EVENTO, userId: user.id, path: '/api/generate-script',
-        metadata: { original_idea: topic.slice(0, 4000), script_head: script.slice(0, 200),
+        metadata: { ...marcaEstilo0101(), original_idea: topic.slice(0, 4000), script_head: script.slice(0, 200),
           family: rate.family, voice: persona?.voice ?? regua.voice, words_per_second: rate.wordsPerSecond,
           words, min_words: minWords, fits, language, engine, target_seconds: alvoSegundos,
           pasted_script: true, intact_3012: true, shots: script !== fala ? partes.length : 0, ...cartao2812(script) } })).catch(() => undefined)
-      return NextResponse.json({ script, alreadyStructured: false, pastedScript: true, pastedReason: colado.reason,
+      return NextResponse.json({ ...planoEstilo0101(), script, alreadyStructured: false, pastedScript: true, pastedReason: colado.reason,
         palavras3012: true, postagem, targetSeconds: alvoSegundos, words, minWords, fits, wordsPerSecond: rate.wordsPerSecond, family: rate.family })
     }
 
@@ -882,7 +900,7 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
     const permitido = !medir2512 && !avisoModeracao3112 && !temaModerado.unavailable && temaModerado.mode !== 'off' &&
       !temaModerado.flagged && !temaModerado.wouldBlock?.length
     const historia = permitido && entraHistoria3112(body, topicOriginal, alvoSegundos, casa2912, colado.pasted)
-    const lerVisual = permitido && typeof pedidoVisual0101 === 'function' && typeof admiteVisual0101 === 'function' &&
+    const lerVisual = permitido && !(typeof fechado0101 !== 'undefined' && fechado0101) && typeof pedidoVisual0101 === 'function' && typeof admiteVisual0101 === 'function' &&
       pedidoVisual0101(body, alvoSegundos, casa2912) && body.revisao_3012 !== 'colado' &&
       !/^verbatim$/i.test(String(body.script_mode)) && admiteVisual0101(topicOriginal)
     const disputar = historia || lerVisual
@@ -891,6 +909,7 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
     const disputa = faixaHistoria ? await disputar3112({
         ideia: longa ? topicOriginal : topic, longa, inicioDaRota, lingua: language, prazoMs: Math.min(restante(), OPENAI_SCRIPT_TIMEOUT_MS, 57_000 - (Date.now() - inicioDaRota)),
         faixa: faixaHistoria, lerVisual, somenteVisual: !historia,
+        palavrasEstilo: typeof leituraEstilo0101 !== 'undefined' ? leituraEstilo0101?.palavras : undefined,
         casa: casa2912,
         emPe0101: typeof emPe0101 === 'function' && emPe0101(casa2912) && !body.sem_movimento_0101 && !body.characterId && !body.estrela && !body.kids_cartoon && !body.kids_order && !body.cartoon_pair_frame,
         chamar: async (corpo, timeout, signal) => {
@@ -1456,6 +1475,7 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
     }
 
     if (!colado.pasted && body.revisao_3012 !== 'colado' && !/^verbatim$/i.test(String(body.script_mode))) script = marcarCenas3112(script)
+    if (typeof leituraEstilo0101 !== 'undefined' && leituraEstilo0101 && !casalLigado0101(casa2912) && decidirRomanceAdulto(script).ativo) leituraEstilo0101 = null
     const palavrasFinais = faixaNossa ? falaNaReguaDaGuarda(script) : scriptWordCount(script)
     const cabe = !curtoParaOAlvo(script) && !acima(script)
     if (limite3112 && velocidade3112 && velocidade3112 !== 1 && !parseSpeed(script)) script = `Speed: ${velocidade3112}\n${script}`
@@ -1493,6 +1513,7 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
       await gravarComTeto0212(() => provarRoteiro2212(script, coladoInteiro2212)).catch(() => undefined) // KINEO-FALA-LONGA-GRATIS-2212 — este caminho não grava script_written: a marca é própria
       return NextResponse.json({
         script,
+        ...planoEstilo0101(),
         alreadyStructured: false,
         outcome: aindaCurto ? 'authored_still_short' : 'authored_ready',
         stillShort: aindaCurto,
@@ -1537,13 +1558,14 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
       // [TRAVA 8.2 — vai do fundador 19/10 "Vai pra meta do 95"] KINEO-META95-REGUA-1910 — só RASTRO (nada muda na resposta): a IDEIA
       // ORIGINAL que a pessoa digitou, antes da IA escrever o roteiro, e o começo do roteiro que saiu (para o juiz coherence_v2
       // casar este evento com o nascimento do filme e julgar a fidelidade à ideia, não ao roteiro que a própria IA escreveu).
-      metadata: { ...shortStats, original_idea: topic.slice(0, 4000), script_head: script.slice(0, 200), pessoa_inventada: pessoaInventadaNoRoteiro(topic, script), ...cartao2812(script),
+      metadata: { ...shortStats, original_idea: topic.slice(0, 4000), script_head: script.slice(0, 200), pessoa_inventada: pessoaInventadaNoRoteiro(topic, script), ...cartao2812(script), ...marcaEstilo0101(),
         ...(ativa3112 && tentativaDaHistoria && { refused_by: 'gpt-4o', escritor: sol3112 === 'accepted' ? 'gpt-6-luna' : 'gpt-4o', sol: sol3112 ?? 'skipped' }),
         engine: typeof body.engine === 'string' ? body.engine : null, family: regua.family, voice: regua.voice, words_per_second: regua.wordsPerSecond, target_seconds: alvoSegundos, quota_seconds: cotaSegundos, requested_seconds: Number.isFinite(pedido) ? pedido : null, min_words: filmeCurto ? pisoFilmeCurto : alvoPalavras, min_words_long: alvoPalavras, words: palavrasFinais, ...(faixaNossa ? { max_words: faixaNossa.max } : {}), fits: faixaNossa ? cabe : filmeCurto ? palavrasDoFilmeCurto(script) >= pisoFilmeCurto : scriptWordCount(script) >= alvoPalavras, /* KINEO-FITS-DO-15S-0311 — o filme curto mede pelo piso DELE (teto 41/31): o piso do roteiro longo/colado (86, 132) marcava fits:false em filme de 15 s certo */ language, ...(faixaK4 ? { kling4_writer_band: { min: faixaK4.min, max: faixaK4.max, language: faixaK4.language } } : {}), /* KINEO-K4-NARRACAO-CABE-0111 */ ...(faixaK4 && colado.pasted ? { kling4_pasted_condensed: true } : {}), ...(aparaDoK4 ? { kling4_trim: aparaDoK4 } : {}), /* KINEO-K4-FAIXA-TETO-0511 */ ...(planoDoTamanho ? { length_plan: { version: ROTEIRO_NO_TAMANHO_VERSAO, floor_words: planoDoTamanho.piso }, length_retry: tentativaDeTamanho, length_retry_skipped: scriptWordCount(script) < alvoPalavras ? tamanhoSemNovaTentativa : null, still_short_after_retry: scriptWordCount(script) < alvoPalavras } : {}), ...(filmeCurto ? { short_film_ceiling: tetoFilmeCurto, short_film_words: palavrasDoFilmeCurto(script), short_film_sections_dropped: secoesCortadas, short_film_cut: corteDoFilmeCurto, short_film_floor: pisoFilmeCurto, short_film_below_floor: palavrasDoFilmeCurto(script) < pisoFilmeCurto, short_film_blocks_dropped: fimDoFilmeCurto?.droppedBlocks ?? [], short_film_cta_removed: fimDoFilmeCurto?.ctaRemoved.length ?? 0, short_film_truncated_sentences: truncatedSentences(script).length, short_film_versions: versoesDoFilmeCurto, short_film_cinematic_range: faixaDoCinematic } : {}), ...(rastroDoFinal ? { final_resposta: rastroDoFinal } : {}), /* KINEO-FINAL-RESPOSTA-0111 — detector estreito + juiz semântico do fim (auditoria) */ ...(tetoNoEscritor0912 ? { teto_em_blocos_0912: tetoNoEscritor0912 } : {}), /* KINEO-ESCRITOR-TETO-BLOCOS-0912 — a condensação ao teto (só em blocos) */ ...(descricaoDeCena ? { scene_description: true, scene_description_read_aloud: leuADescricaoEmVozAlta(script, topic), scene_description_version: notaDeDescricaoDeCena(topic).version } : {}) }, // KINEO-NARRADOR-DESCRICAO-0111 — rastro: descrição detectada e se o roteiro final ainda a lê
     })
     if (ajusteGravado) await ajusteGravado
     await prova2212 // KINEO-FALA-LONGA-GRATIS-2212 — dentro da mesma espera do script_written
     }) // KINEO-FALA-15S-GRATIS-0212 volta 3 — fim do script_written com limite
+    Object.assign(tamanhoFinal, planoEstilo0101())
     return NextResponse.json({ script, alreadyStructured: false, wordsPerSecond: regua.wordsPerSecond, family: regua.family, targetSeconds: alvoSegundos, minWords: alvoPalavras, words: palavrasFinais, ...tamanhoFinal, pastedScript: colado.pasted, pastedReason: colado.reason })
   } catch (err) {
     if (semTempo(err)) return tempoEsgotado3012()

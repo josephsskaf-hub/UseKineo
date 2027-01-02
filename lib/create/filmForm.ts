@@ -69,7 +69,7 @@ export async function readFilmForm(request: Request) {
     const aspect = data.get('aspect'), engine = data.get('engine')
     if (typeof aspect === 'string' && ['9:16', '16:9', '1:1', '4:5'].includes(aspect) && data.getAll('aspect').length === 1) known.aspect = aspect
     if ((engine === 'seedance' || engine === 'hollywood') && data.getAll('engine').length === 1) known.engine = engine
-    for (const key of ['script_mode', 'duration', 'language', 'look', 'intent_campaign', 'utm_source']) {
+    for (const key of ['script_mode', 'duration', 'language', 'look', 'look_changed', 'intent_campaign', 'utm_source']) {
       const value = data.get(key) ?? (key === 'duration' ? data.get('durationSec') : null)
       if (typeof value === 'string' && /^[a-zA-Z0-9_-]{1,100}$/.test(value)) known[key] = value
     }

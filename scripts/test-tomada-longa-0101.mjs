@@ -5,6 +5,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { pedirFilme } from './test-support/rota-do-filme-2412.mjs'
+import { semEstilo0101 } from './test-support/modos-historia-0101.mjs'
 import { fichaNaCasa } from './test-support/filme-com-ficha-2712.mjs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 
@@ -193,7 +194,7 @@ const velhos=new Map([rota,'lib/compose.ts','lib/vozDoFilmeLongo2612.ts','lib/ci
   execFileSync('git',['show',base+':'+p],{encoding:'utf8',maxBuffer:8e6})]))
 // Na base, as leituras da casa ainda usavam os mesmos modelos do público.
 const politicaDaBase = source => (p,s) => {
-  const texto=fichaNaCasa(p,source?.(p,s)??s)
+  const texto=semEstilo0101(p,fichaNaCasa(p,source?.(p,s)??s))
   return p==='lib/leiturasDeJaneiro2612.ts' ? texto.replace(/^(  \w+: )'casa',/gm,"$1'off',") : texto
 }
 const instante=Date.now()

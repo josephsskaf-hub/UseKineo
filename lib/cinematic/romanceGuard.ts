@@ -12,7 +12,7 @@
 //   F. nenhuma trava de saída: nem "adultos, sem menores" nas cenas nem no still FLUX.
 //
 // Este módulo é a parte PURA do conserto (sem imports, determinístico): reconhece o pedido romântico (en/pt/es), e
-// para ele (a) força o look fotorreal (a rota usa forcePhotorealAnchor de sceneStyle), (b) troca palavras de idade
+// para ele (a) usa o look fotorreal por padrão, (b) troca palavras de idade
 // jovem por adulto nos prompts de cena, (c) cola o sufixo de adultos em TODA cena e no still, (d) acrescenta termos ao
 // negative_prompt onde o motor aceita (Veo/Kling 2.5; o Seedance não tem negative — vale o (c)), (e) fixa o elenco
 // ("a man and a woman, both adults", ou dois homens / duas mulheres quando o pedido diz isso) e (f) a rota manda o
@@ -147,9 +147,9 @@ export function aplicarRomanceAdulto(prompt: string, r: RomanceAdulto): string {
 }
 
 /** (d) negative_prompt de romance: só os termos que faltam, no fim. Idempotente. */
-export function negativoRomanceAdulto(negativo: string): string {
+export function negativoRomanceAdulto(negativo: string, estilizado = false): string {
   const atual = negativo || ''
-  const faltam = ROMANCE_NEGATIVE_TERMS.filter((t) => !new RegExp(`(?:^|[^a-z])${t}(?:[^a-z]|$)`, 'i').test(atual))
+  const faltam = ROMANCE_NEGATIVE_TERMS.filter((t) => !(estilizado && t === 'cartoon') && !new RegExp(`(?:^|[^a-z])${t}(?:[^a-z]|$)`, 'i').test(atual))
   if (!faltam.length) return atual
   return atual ? `${atual.replace(/[\s,]+$/, '')}, ${faltam.join(', ')}` : faltam.join(', ')
 }
@@ -200,9 +200,11 @@ const PARENTE_RE = palavras(
   "мат(?:ь|ери|ерью)|мам\\p{L}*|от(?:ец|ц\\p{L}*)|пап\\p{L}*|родител\\p{L}*|бабушк\\p{L}*|дедушк\\p{L}*|дед|сестр\\p{L}*|сестёр|брат\\p{L}*|т[ёе]т\\p{L}*|дяд\\p{L}*|кузен\\p{L}*|кузин\\p{L}*"), PARENTE_SEM_ESPACO_RE = /אמא|אבא|אימא|הורי|אמה|אמו|אביה|אביו|סבת|סבא|אחות|אחי|דוד|母|父|両親|祖父|兄|弟|姉|妹|妈|媽|爸|奶奶|爷爷|姐|哥|엄마|아빠|어머니|아버지|할머니|할아버지|والد|والدة|أخت|أخي|جدة|माँ|माता|पिता|दादी|नानी|बहन|भाई/u
 export const temParente = (texto: string): boolean => PARENTE_RE.test(texto) || PARENTE_SEM_ESPACO_RE.test(texto)
 const menorEscrito = (dela: string): boolean => MENOR_ESCRITO_RE.test(dela) || MENOR_ESCRITO_SEM_ESPACO_RE.test(dela) || PEQUENO_OU_NASCIDO_RE.test(dela) || temNumeroDeMenor(dela)
-/** O romance do pedido é sempre o de antes, lido do roteiro. O que a peça acrescenta é só a licença para trocar um par: quando há romance no roteiro ou na ideia, e a pessoa não escreveu nenhum menor nem parente. Na dúvida, nada. */
-export function romanceDoPedido2812(roteiro: string | null | undefined, ideia: string | null | undefined): RomanceAdulto {
-  const antes = decidirRomanceAdulto(roteiro); if (ADULTOS_NA_CENA_2812 !== 'public') return antes
+/** O roteiro decide por padrão. Com o estilo de casal, a ideia também pode ativar a proteção. A licença para trocar um par só vale quando há romance no roteiro ou na ideia, e a pessoa não escreveu nenhum menor nem parente. Na dúvida, nada. */
+export function romanceDoPedido2812(roteiro: string | null | undefined, ideia: string | null | undefined, incluirIdeia = false): RomanceAdulto {
+  const peloRoteiro = decidirRomanceAdulto(roteiro)
+  const antes = incluirIdeia && !peloRoteiro.ativo ? decidirRomanceAdulto(ideia) : peloRoteiro
+  if (ADULTOS_NA_CENA_2812 !== 'public') return antes
   const tudo = [roteiro, ideia].filter(Boolean).join('\n').slice(0, 24000), dela = tudo.replace(/\[\s*pexels\s*:[^\]]*\]/gi, ' ') // a etiqueta de imagem é do nosso gerador de roteiro: criança só na etiqueta ninguém pediu
   if (menorEscrito(dela) || temParente(dela)) return antes
   const todo = decidirRomanceAdulto(tudo); return todo.ativo ? { ...antes, parFrase: todo.parFrase, semCrianca: true } : antes

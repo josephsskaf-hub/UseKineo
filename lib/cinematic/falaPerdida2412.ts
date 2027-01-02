@@ -12,7 +12,7 @@ import { writeServerEvent } from '@/lib/serverEvents'
 import type { FilmeSemFala2412 } from '@/lib/library/filmeSemFala2412'
 import { MOTOR_RECUSOU_2912 } from '@/lib/safety/portaDoFilme2912'
 
-type Registro = Pick<FilmeSemFala2412, 'ideia' | 'modo' | 'motor' | 'look'>
+type Registro = Pick<FilmeSemFala2412, 'ideia' | 'modo' | 'motor' | 'look' | 'look_changed'>
 const IDEIA_MAX = 12_000
 const texto = (x: unknown, max: number) => (typeof x === 'string' ? x.slice(0, max) : '')
 
@@ -21,12 +21,12 @@ export function registroDaFala2412(body: unknown): Registro & { versao: string }
   const b = (body ?? {}) as Record<string, unknown>
   const ideia = texto(b.dialogue_idea, IDEIA_MAX).trim()
   return { versao: DIALOGO_VIRA_2412_VERSAO, ideia: ideia || texto(b.prompt, IDEIA_MAX).trim(), modo: ideia ? 'ai' : b.script_mode === 'verbatim' ? 'verbatim' : 'ai',
-    motor: texto(b.engine, 40) || 'seedance', look: texto(b.look, 40) || null }
+    motor: texto(b.engine, 40) || 'seedance', look: texto(b.look, 40) || null, ...(b.look && b.look_changed === true ? { look_changed: true } : {}) }
 }
 export function falaExigidaNoFilme2412(claim: Pick<CinematicClaim, 'response'>): Registro | null {
   const r = claim.response?.fala_exigida_2412 as Record<string, unknown> | undefined
   return r && typeof r === 'object' && typeof r.versao === 'string'
-    ? { ideia: texto(r.ideia, IDEIA_MAX), modo: r.modo === 'verbatim' ? 'verbatim' : 'ai', motor: texto(r.motor, 40) || 'seedance', look: texto(r.look, 40) || null } : null
+    ? { ideia: texto(r.ideia, IDEIA_MAX), modo: r.modo === 'verbatim' ? 'verbatim' : 'ai', motor: texto(r.motor, 40) || 'seedance', look: texto(r.look, 40) || null, ...(r.look && r.look_changed === true ? { look_changed: true } : {}) } : null
 }
 const queda = (claim: Pick<CinematicClaim, 'response'>) => ((claim.response?.kling4_trial as Record<string, unknown> | undefined)?.gemini_queda ?? null) as { estado?: unknown; motivo?: unknown; erro?: unknown } | null
 

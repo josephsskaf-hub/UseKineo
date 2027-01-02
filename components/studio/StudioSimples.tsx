@@ -53,6 +53,7 @@ import { adiarMedida0101 } from '@/lib/cinematic/filmeCalado0101'
 import { useAccountActor } from '@/components/AccountActorContext'
 import { readPastedDirectives } from '@/lib/pastedDirectives'
 import { requestFilmProjection } from './requestFilmProjection'
+import { decidirRomanceAdulto } from '@/lib/cinematic/romanceGuard'
 import { leituraDoEstilo2712, type FilmLook } from '@/lib/cinematic/filmLook2511'
 import FilmStylePicker from './FilmStylePicker'
 import FilmVoicePicker from './FilmVoicePicker'
@@ -187,7 +188,7 @@ import { NEXT_EPISODE_GENERATE_EVENT } from '@/lib/proximoEpisodioLink'
 import { CHATGPT_QUICKSTART_VARIANT } from '@/lib/growth/chatgptQuickstart'
 import { duracaoDaUrlNaEntrada } from '@/lib/growth/entradaSeedance15'
 
-export default function StudioSimples({ entry, filmes, motor: motorDoLink, campanha, ideiaInicial = '', moldura, showFilmStyle = false, initialFilmLook, initialVoiceMode, publicLookEntry = false, proximoNaCaixa = false }:  { /** EPISODIO-NA-CAIXA-2612 — conta que chegou a Film sem ideia no endereço */ proximoNaCaixa?: boolean; entry?: FilmEntry; publicLookEntry?: boolean; filmes: ReadonlyArray<FilmeDaCaixa>; motor: string; campanha: string; ideiaInicial?: string; moldura?: (c: CaixaNaMoldura) => ReactNode; showFilmStyle?: boolean; initialFilmLook?: FilmLook; initialVoiceMode?: FilmVoiceMode }) {
+export default function StudioSimples({ estiloTexto0101: estiloDisponivel0101 = false, estiloCasal0101 = false, entry, filmes, motor: motorDoLink, campanha, ideiaInicial = '', moldura, showFilmStyle = false, initialFilmLook, initialLookChanged = false, initialVoiceMode, publicLookEntry = false, proximoNaCaixa = false }:  { /** EPISODIO-NA-CAIXA-2612 — conta que chegou a Film sem ideia no endereço */ proximoNaCaixa?: boolean; entry?: FilmEntry; estiloTexto0101?: boolean; estiloCasal0101?: boolean; publicLookEntry?: boolean; filmes: ReadonlyArray<FilmeDaCaixa>; motor: string; campanha: string; ideiaInicial?: string; moldura?: (c: CaixaNaMoldura) => ReactNode; showFilmStyle?: boolean; initialFilmLook?: FilmLook; initialLookChanged?: boolean; initialVoiceMode?: FilmVoiceMode }) {
   const router = useRouter()
   const regra = useRegraDaConta(), creditCostForDuration = useCustoDoFilme() // KINEO-CREDITO-POR-SEGUNDO-2612
   const registrar = useMrrStudioFunnel()
@@ -195,8 +196,8 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
   const retornoPago = useRef<string | null>(null)
   const refusalStreak = useRef(0)
   const [texto, setTexto] = useState(ideiaInicial) // KINEO-CAIXA-COM-IDEIA-0611 — só preenche; o filme nunca começa sozinho
-  const [styleChoice, setStyleChoice] = useState<{ initial: FilmLook; chosen: FilmLook; changed: boolean } | null>(() =>
-    initialFilmLook ? { initial: initialFilmLook, chosen: initialFilmLook, changed: false } : null,
+  const [styleChoice, setStyleChoice] = useState<{ initial: FilmLook; chosen: FilmLook; changed: boolean; moved?: boolean } | null>(() =>
+    initialFilmLook ? { initial: initialFilmLook, chosen: initialFilmLook, changed: entry?.look_changed ?? initialLookChanged } : null,
   )
   const [camera, setCamera] = useState(entry?.naCriacao?.camera ?? '')
   const [voiceMode, setVoiceMode] = useState<FilmVoiceMode>(initialVoiceMode ?? 'narrator')
@@ -295,15 +296,18 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
   const nomeMotor = nomeDoMotorEscolhido(motor)
   const opcoesDuracao = moldura ? duracoesDoMotor(motor, kling4AoVivo(kling4)) : motor === 'seedance' ? duracoesDoMotor(motor) : DURACOES.filter((d) => d >= MIN_DURATION_ALL_ENGINES) // KINEO-MOTOR-OPCIONAL-1011: na moldura, a tabela do servidor
   // ESTILO-MOSTRADO-2712 — sem escolha, fica aceso o estilo que o servidor vai dar a este pedido, pela mesma função dele. Só o toque da pessoa vai no pedido.
-  const lido = showFilmStyle ? leituraDoEstilo2712(texto, { comoEsta: palavraPorPalavra, traco15: duracao === 15 && motor === 'seedance' && effectiveVoice !== 'characters' }) : null
+  const casalAberto0101 = estiloCasal0101 && effectiveVoice !== 'characters'
+  const estiloTexto0101 = estiloDisponivel0101 && (casalAberto0101 || !decidirRomanceAdulto(texto).ativo)
+  const lido = showFilmStyle ? leituraDoEstilo2712(texto, { casalAberto0101, comoEsta: palavraPorPalavra, traco15: duracao === 15 && motor === 'seedance' && effectiveVoice !== 'characters' }) : null
   const look = selectedLook ?? lido?.vai ?? null
-  const filmStylePicker = showFilmStyle && look && <FilmStylePicker look={look} asks={selectedLook ?? lido?.pede} text={texto} onSelect={next => {
+  const filmStylePicker = showFilmStyle && look && <FilmStylePicker estiloCasal0101={casalAberto0101} look={look} asks={selectedLook ?? lido?.pede} text={texto} onSelect={next => {
     if (cartoonTalk && dialoguePreset) setVoiceNotice(`Dialogue set to 15 s, ${LOOK_NAME[next]} and English${next === 'photoreal' ? '' : ', one or two characters'}.`)
     if (next !== 'photoreal' && !cartoonTalk) switchToNarrator('style', 'Narrator selected because dialogue needs Realistic.')
     setStyleChoice(choice => ({
       initial: choice?.initial ?? look,
       chosen: next,
-      changed: choice?.changed === true || next !== (choice?.chosen ?? look),
+      changed: true,
+      moved: choice?.moved === true || next !== (choice?.chosen ?? look),
     }))
   }} />
   function selectVoice(next: FilmVoiceMode) {
@@ -323,7 +327,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
     setFormato('9:16')
     setEscolhido('seedance')
     const drawn = cartoonTalk && showFilmStyle && look && look !== 'photoreal' ? look : null // KINEO-BICHO-FALA-2412: o desenho escolhido fica
-    if (showFilmStyle) setStyleChoice(drawn ? { initial: styleChoice?.initial ?? drawn, chosen: drawn, changed: styleChoice?.changed === true } : { initial: styleChoice?.initial ?? look ?? 'photoreal', chosen: 'photoreal', changed: look !== 'photoreal' })
+    if (showFilmStyle) setStyleChoice(drawn ? { initial: styleChoice?.initial ?? drawn, chosen: drawn, changed: styleChoice?.changed === true } : { initial: styleChoice?.initial ?? look ?? 'photoreal', chosen: 'photoreal', changed: look === 'photoreal' && styleChoice?.changed === true })
     setVoiceMode('characters')
     const extra = [formato !== '9:16' && 'vertical', motor !== 'seedance' && 'Standard engine'].filter(Boolean)
     setVoiceNotice('Dialogue set to 15 s, ' + (drawn ? `${LOOK_NAME[drawn]} and English, one or two characters` : 'Realistic and English') + (extra.length ? ' · ' + extra.join(', ') : '') + '.')
@@ -541,7 +545,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
       touched.current = true
       setEscolhido(segunda.engine === 'hollywood' ? 'hollywood' : 'seedance')
       setTexto(segunda.text); setFormato(segunda.aspect); setDuracao(segunda.duration); setLingua(segunda.language); setPalavraPorPalavra(true)
-      if (showFilmStyle && segunda.look) setStyleChoice({ initial: segunda.look, chosen: segunda.look, changed: false })
+      if (showFilmStyle && segunda.look) setStyleChoice({ initial: segunda.look, chosen: segunda.look, changed: segunda.look_changed === true })
       setDica(roteiroCopy(parte2 ? 'pronta' : 'inteiro'))
       return
     }
@@ -605,13 +609,13 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
       const longo = medirRoteiro({ texto: saved.text, motor: allowedEngine(saved.engine), duracao: saved.duration, lingua: saved.language, opcoes: duracoesDoMotor(allowedEngine(saved.engine)) })
       if (longo || (allowedEngine(saved.engine) === 'seedance' && saved.duration === 15 && falaLongaDoGratis(saved.text, linguaDaFala(saved.text, saved.language)))) setDica('medir')
     }
-    if (showFilmStyle && ['photoreal', 'animated3d', 'anime'].includes(saved.look ?? '') && saved.look) setStyleChoice({ initial: saved.look, chosen: saved.look, changed: false })
+    if (showFilmStyle && ['photoreal', 'animated3d', 'anime'].includes(saved.look ?? '') && saved.look) setStyleChoice({ initial: saved.look, chosen: saved.look, changed: saved.look_changed === true })
     if (voiceTap.current === 'narrator') return
     if (saved.dialogue && filmVoiceEnabled()) {
       setVoiceMode('characters')
       const previous = saved.dialogue.look
       const style = showFilmStyle && previous && ['photoreal','animated3d','anime'].includes(previous)
-        ? { initial: previous, chosen: previous, changed: false } : null
+        ? { initial: previous, chosen: previous, changed: saved.dialogue.look_changed === true } : null
       setBeforeDialogue({ ...saved.dialogue, duration: Math.min(saved.dialogue.duration, MAX_NEW_FILM_SECONDS), style, engine: allowedEngine(saved.dialogue.engine), voice: 'narrator' })
     } else {
       setVoiceMode('narrator')
@@ -706,7 +710,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
         forgetCheckoutDraft(actor, checkoutId)
       }
     }
-  }, [entry, actor, proximo, texto, motor, duracao, formato, lingua, palavraPorPalavra, selectedLook, camera, voiceMode, beforeDialogue, hdNoRascunho, initialVoiceMode, restoredCheckout])
+  }, [entry, actor, proximo, texto, motor, duracao, formato, lingua, palavraPorPalavra, selectedLook, styleChoice?.changed, camera, voiceMode, beforeDialogue, hdNoRascunho, initialVoiceMode, restoredCheckout])
 
   useEffect(() => {
     if (!entry || entry.visitor || !actor) return
@@ -720,7 +724,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
       const checkoutId = crypto.randomUUID()
       const saved = leaveFilmForLibrary(actor, {
         ...(ativo && origem?.episodioDe && texto !== (proximo?.texto ?? originalDoLink) ? { episodioEditado: true as const } : {}),
-        ...(origem ? { origem } : {}), text: texto, camera, look: selectedLook, engine: motor, duration: duracao, aspect: formato, ...(hdNoRascunho ? { hd1080: true as const } : {}),
+        ...(origem ? { origem } : {}), text: texto, camera, look: selectedLook, ...(styleChoice?.changed && { look_changed: true }), engine: motor, duration: duracao, aspect: formato, ...(hdNoRascunho ? { hd1080: true as const } : {}),
         language: lingua, ...(linguaTocada.current ? { linguaEscolhida: true as const } : {}), verbatim: palavraPorPalavra,
         dialogue: dialogueDraft(),
       }, checkoutId)
@@ -737,12 +741,13 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
     }
     document.addEventListener('click', save, true)
     return () => document.removeEventListener('click', save, true)
-  }, [entry, actor, texto, camera, selectedLook, motor, duracao, formato, lingua, palavraPorPalavra, voiceMode, dialoguePreset, beforeDialogue, hdNoRascunho, ativo, origem, proximo, originalDoLink])
+  }, [entry, actor, texto, camera, selectedLook, styleChoice?.changed, motor, duracao, formato, lingua, palavraPorPalavra, voiceMode, dialoguePreset, beforeDialogue, hdNoRascunho, ativo, origem, proximo, originalDoLink])
 
   const maisOpcoes = useMemo(() => {
     const q = new URLSearchParams({ avancado: '1', engine: motor, intent_campaign: campanha })
     if (texto.trim() && texto.length < 1500) q.set('prompt', texto)
     if (selectedLook) q.set('look', selectedLook)
+    if (selectedLook && styleChoice?.changed) q.set('look_changed', '1')
     const { voice_mode } = voiceModeFields(effectiveVoice)
     if (voice_mode === 'characters') {
       q.set('duration', String(duracao))
@@ -750,7 +755,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
     }
     if (voice_mode) q.set('voice_mode', voice_mode)
     return `/studio?${q.toString()}`
-  }, [motor, campanha, texto, selectedLook, effectiveVoice, duracao, dialoguePreset])
+  }, [motor, campanha, texto, selectedLook, styleChoice?.changed, effectiveVoice, duracao, dialoguePreset])
 
   const requestedDuration = entry && readPastedDirectives(texto, opcoesDuracao).suggestedDuration
   const firstFilmFree = Boolean(entry?.confirmedCountry && (entry.visitor || temFilmeGratis) && duracao === 15 &&
@@ -765,16 +770,16 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
   function dialogueDraft(): GuestFilmDraft['dialogue'] {
     if (voiceMode !== 'characters') return null
     // Um link, uma edição ou um pedido retomado pode não ter histórico de Undo.
-    if (!beforeDialogue) return { engine: motor, duration: duracao, aspect: formato, language: lingua, look: selectedLook }
+    if (!beforeDialogue) return { engine: motor, duration: duracao, aspect: formato, language: lingua, look: selectedLook, ...(styleChoice?.changed && { look_changed: true }) }
     return { engine: beforeDialogue.engine, duration: beforeDialogue.duration, aspect: beforeDialogue.aspect,
-      language: beforeDialogue.language, look: beforeDialogue.style?.chosen ?? entry?.look }
+      language: beforeDialogue.language, look: beforeDialogue.style?.chosen ?? entry?.look, ...(beforeDialogue.style?.changed && { look_changed: true }) }
   }
   function signupFilmDraft(): { draft: GuestFilmDraft; fromHome: boolean } {
     // O visitante pode entrar numa conta da casa. Uma edição anterior ao login também é dele.
     const guardarEdicao = ativo || (entry?.visitor && EPISODIO_PRONTO_2912 === 'casa')
     const draft: GuestFilmDraft = {
       ...(guardarEdicao && origem?.episodioDe && texto !== (proximo?.texto ?? originalDoLink) ? { episodioEditado: true as const } : {}),
-      text: texto, ...(camera ? { camera } : {}), look: styleChoice?.chosen ?? entry?.look, engine: motor,
+      text: texto, ...(camera ? { camera } : {}), look: styleChoice?.chosen ?? entry?.look, ...(styleChoice?.changed && { look_changed: true }), engine: motor,
       duration: duracao, aspect: formato, language: lingua, ...(linguaTocada.current ? { linguaEscolhida: true as const } : {}), verbatim: palavraPorPalavra,
       ...(origem ? { origem } : {}), ...(sugerida !== null && !touched.current ? { sugerida } : {}), ...(hdNoRascunho ? { hd1080: true as const } : {}),
       dialogue: dialogueDraft(),
@@ -835,7 +840,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
     const { limite, paths, atual } = longo
     const proximo = limite.tipo === 'divide' ? limite.parte1 : texto
     if (limite.tipo === 'divide' && !guardarParte2(actor, limite.parte1, {
-      text: limite.parte2, look: selectedLook, engine: motor, duration: limite.segundosDaParte2, aspect: formato, language: lingua, verbatim: true, dialogue: null })) {
+      text: limite.parte2, look: selectedLook, ...(styleChoice?.changed && { look_changed: true }), engine: motor, duration: limite.segundosDaParte2, aspect: formato, language: lingua, verbatim: true, dialogue: null })) {
       setLongo(null); setAviso(roteiroCopy(motivoSemParte2(actor)))
       return
     }
@@ -1041,7 +1046,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
     registrar('mrr_generate_clicked')
     void trackEvent('studio_simple_generate_clicked', { ...marcaPronto, engine: motor, duration: duracao, aspect: formato, language: lingua, verbatim: palavraPorPalavra, chars: t.length, page_idea_kept: ideiaInicial !== '' && t === ideiaInicial.trim() })
     if (look) {
-      void trackEvent('studio_film_style_submitted', { initial_look: styleChoice?.initial ?? look, chosen_look: selectedLook ?? null, changed: styleChoice?.changed ?? false })
+      void trackEvent('studio_film_style_submitted', { initial_look: styleChoice?.initial ?? look, chosen_look: selectedLook ?? null, changed: (estiloTexto0101 ? styleChoice?.changed : styleChoice?.moved) ?? false })
     }
     try { sessionStorage.setItem('kineo:studio:go:v1', JSON.stringify({ t: Date.now(), engine: motor, prompt: t, language: lingua === 'auto' ? 'en' : lingua })) } catch {}
     if (proximoVisto.current && proximoVisto.current.dono === actor) void trackEvent(PROXIMO_EVENTOS.criou, { video_id: proximoVisto.current.id, text: !proximo ? 'own' : idea.trim() === proximo.texto.trim() ? 'ours' : 'ours_edited', engine: motor, duration: duracao })
@@ -1065,7 +1070,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
       void trackEvent(CARD_ENTRY_RESUME_CONFIRMED_EVENT, { engine: motor, duration: duracao, credits: saldoAgora,
         mode: 'cinematic_ai', quality: 'cinematic_ai', cost: preco, stage: 'studio_submit', version: SEM_INICIO_AUTOMATICO_VERSION })
     }
-    const destino = pedidoComOrigem(pedidoDoStudioSimples({ motor, texto: t, duracao, formato, lingua: linguaDoPedido, inglesEscolhido: linguaTocada.current, palavraPorPalavra, campanha, publicFilm: Boolean(entry) || publicLookEntry, hd1080: hd1080Ligado && !paths.length, ...(selectedLook ? { look: selectedLook } : {}), ...(filmVoiceEnabled() ? { voiceMode: effectiveVoice } : {}) }), origem)
+    const destino = pedidoComOrigem(pedidoDoStudioSimples({ motor, texto: t, duracao, formato, lingua: linguaDoPedido, inglesEscolhido: linguaTocada.current, palavraPorPalavra, campanha, publicFilm: Boolean(entry) || publicLookEntry, hd1080: hd1080Ligado && !paths.length, ...(selectedLook ? { look: selectedLook } : {}), ...(filmVoiceEnabled() ? { voiceMode: effectiveVoice } : {}) }), origem) + (estiloTexto0101 && styleChoice?.changed ? '&look_changed=1' : '')
     const referencia = actor && sendFilmRequest(actor, signupFilmDraft().draft, signupId ? destino + '&signup_review=1' : destino)
     if (!referencia) {
       enviado.current = { em: 0, texto: '' }

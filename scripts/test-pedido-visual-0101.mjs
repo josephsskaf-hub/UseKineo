@@ -21,7 +21,9 @@ const fala=[resposta.l1,resposta.l2,resposta.l3]
 const velho=['HOOK','MICRO REWARD 1','PAYOFF'].map((s,i)=>s+': [Pexels: '+['man at his stall','man serving soup','man smiling at guests'][i]+'] '+fala[i].replace('The old cook','The man')).join('\n')
 const okIdeia='{"kind":"visual","minor":false}',okHistoria='{"minor":false}'
 const data=Date.now(),relogio={Date:class extends Date {static now(){return data}},performance:{now:()=>0}}
-const sala=source=>salaHistoria({source,casa,ideia,ligado:{},texto:JSON.stringify(resposta),velho,okIdeia,okHistoria,relogio})
+// A comparação histórica do escritor isola o pedido visual. As duas chaves juntas rodam na rota do filme.
+const sala=source=>salaHistoria({source:(f,t)=>f==='lib/cinematic/estiloNoTexto0101.ts'
+  ? t.replace("Modo = 'internal'", "Modo = 'off'") : source?.(f,t)??t,casa,ideia,ligado:{},texto:JSON.stringify(resposta),velho,okIdeia,okHistoria,relogio})
 const op={esperar:false,pago:true}
 const visual=c=>c.response_format.json_schema.name==='historia_3112' &&
   c.response_format.json_schema.schema.properties.kind.enum.includes('visual')
@@ -46,7 +48,7 @@ assert.equal(r.meta?.historia?.ok,true,JSON.stringify(r.meta?.historia))
 assert.ok(r.prova.visual_0101)
 const cliente=await aberto({},{...op,user,nova:()=>({choices:[{finish_reason:'stop',message:{content:JSON.stringify(resposta)}}]})})
 assert.equal(cliente.meta?.historia?.ok,true,JSON.stringify(cliente.meta?.historia))
-assert.equal(r.luna.filter(([c])=>visual(c) && c.reasoning_effort==='low').length,2)
+assert.equal(r.luna.filter(([c])=>visual(c) && c.reasoning_effort==='low').length,4)
 assert.equal(r.luna[0][0].messages[1].content,'<idea>'+ideia+'</idea>')
 for(const k of ['s1','s2','s3']) assert.ok(r.res.body.script.includes(resposta[k]))
 const curta='Old cook with round glasses, an orange headscarf, a striped apron and blue rubber gloves lifts a dented lid. Steam forms a bright 7. Lanterns light up.'
@@ -110,7 +112,7 @@ for(const longa of [false,true]){
   assert.equal(troca.agora,11500)
   assert.deepEqual(troca.escritas,[
     {tipo:'story',inicio:0,abortada:2500},{tipo:'story',inicio:0,abortada:2500},
-    {tipo:'visual',inicio:2500},{tipo:'visual',inicio:2500,abortada:11500}])
+    {tipo:'visual',inicio:2500},...Array.from({length:3},()=>({tipo:'visual',inicio:2500,abortada:11500}))])
   for(const tipo of ['ready','other',null]){
     const fora=await corrida(tipo,{longa})
     assert.equal(fora.resultado.completion,velho)
@@ -118,7 +120,7 @@ for(const longa of [false,true]){
   }
 }
 const soVisual=await corrida('visual',{somenteVisual:true})
-assert.deepEqual(soVisual.escritas.map(c=>c.tipo),['visual','visual'])
+assert.deepEqual(soVisual.escritas.map(c=>c.tipo),['visual','visual','visual','visual'])
 assert.equal(soVisual.agora,11500)
 const limite=await corrida('visual',{demora:30000,inicio:2000})
 assert.equal(limite.agora,16000)
@@ -188,14 +190,14 @@ for(const palavra of ['round','glasses','orange','headscarf','striped','apron','
 const semAvental={...resposta,s2:resposta.s2.replace('a striped apron ','')}
 for(const salva of [false,true]){
   const x=await post({},{...op,nova(){
-    const corrigiu=this.luna.filter(([c])=>visual(c)).length===3
+    const corrigiu=this.luna.filter(([c])=>visual(c)).length===5
     return {choices:[{finish_reason:'stop',message:{content:JSON.stringify(corrigiu && salva?resposta:semAvental)}}]}
   }})
   assert.equal(x.meta.historia.ok,salva)
   assert.equal(x.meta.historia.segunda.motivo,'visual')
   const escritas=x.luna.filter(([c])=>visual(c))
-  assert.equal(escritas.length,3)
-  assert.equal(escritas[2][0].reasoning_effort,'none')
+  assert.equal(escritas.length,5)
+  assert.equal(escritas[4][0].reasoning_effort,'none')
   if(!salva)assert.notEqual(x.meta.escritor,'historia_3112')
 }
 const pessoaDoPedido=load('lib/cinematic/pessoaDoPedido.ts').pessoaDoPedido
@@ -274,15 +276,37 @@ console.log('PASS ficha da ideia sem artigo com o escritor antigo')
     ['blue rubber gloves','wearing rubber gloves',false],
     ['three drops of ink','two drops of ink',false],
     ['ring','string of lights',false],
+    ['round glasses','carrying a round glass',false],
+    ['Jane waves','Jan waves',false],
+    ['1000 lanterns','100 lanterns',false],
+    ['red camera','red umbrella',false],
+    ['two rings','one ring and two coins',false],
+    ['red scarf','redder scarf',false],
+    ['an orange scarf and blue gloves','a blue scarf and orange gloves',false],
+    ['an orange scarf and blue gloves','blue gloves, an orange wool scarf',true],
+    ['a small red boat and a tall white tower','a small white boat and a tall red tower',false],
+    ['pedals down an empty alley','pedals a yellow bike down an empty alley',true],
+    ['stage fills with silver mist','silver mist fills the stage',true],
+    ['stage fills with silver mist','silver curtain and mist fill the stage',false],
+    ['hand-held, morning light','handheld in morning light',true],
+    ['raises a violet flag','raising a violet flag',true],
+    ['splashes through foam','splashing through foam',true],
+    ['overhead view','seen from overhead',true],
   ]) assert.equal(fatosPresentes0101('1: '+fato,[cena,'','']),ok,fato)
+  const semRecorte=['a cook at the stall','a cook at the stall','a cook at the stall'], tecnica='other paper cutout'
+  assert.equal(fatosPresentes0101('1,2,3: paper cutout',semRecorte,tecnica),false)
+  assert.equal(fatosPresentes0101('1,2,3: paper cutout animation',semRecorte,tecnica),true)
+  assert.equal(fatosPresentes0101('1,2,3: paper cutout animation',semRecorte),false)
+  const trocadas=['a blue scarf and orange gloves','a blue scarf and orange gloves','a blue scarf and orange gloves']
+  for (const fato of ['1,2,3: orange scarf and blue gloves','1,2,3: orange scarf, blue gloves','2: an orange scarf']) assert.equal(fatosPresentes0101(fato,trocadas),false,fato)
   const lugar='tabletop at dawn, soft early light'
   assert.equal(semLugarRepetido0101('Tiny robot unfolds a paper ladder, clay animation, '+lugar,lugar),'Tiny robot unfolds a paper ladder, clay animation')
   assert.equal(semLugarRepetido0101('White horse gallops, red mane,','black sand beach'),'White horse gallops, red mane')
   assert.equal(semLugarRepetido0101(lugar,lugar),'tabletop at dawn')
 }
 
-// As duas escritas correm juntas: a completa vence a que chegou antes com um fato a menos.
-async function duasEscritas(primeira,segunda){
+// As quatro escritas correm juntas: a completa vence a que chegou antes com um fato a menos.
+async function quatroEscritas(...lista){
   let n=0
   const api=createOfflineLoader({globals})(mod)
   const chamar=async c=>{
@@ -291,8 +315,8 @@ async function duasEscritas(primeira,segunda){
     if(name==='leitura_ideia_3112') return okIdeia
     if(!visual(c)) return JSON.stringify({...resposta,kind:'story',lettering:undefined})
     const qual=++n
-    await new Promise(r=>setTimeout(r,qual===1?5:40))
-    return JSON.stringify(qual===1?primeira:qual===2?segunda:resposta)
+    await new Promise(r=>setTimeout(r,qual*20))
+    return JSON.stringify(lista[qual-1]??resposta)
   }
   const r=await api.disputar3112({casa:true,emPe0101:true,longa:true,lerVisual:true,somenteVisual:false,inicioDaRota:Date.now(),
     ideia,lingua:'en',faixa:{min:34,max:48},prazoMs:35000,chamar},async()=>velho)
@@ -300,14 +324,17 @@ async function duasEscritas(primeira,segunda){
 }
 {
   const semSete={...resposta,s2:pessoa+' watches the steam rise'}
+  const copo={...resposta,s1:resposta.s1.replace('round glasses','a round glass')}
   const comprida={...resposta,l3:resposta.l3+' '+resposta.l2+' '+resposta.l1}
-  for (const ruim of [semSete,comprida]) {
-    const {r,n}=await duasEscritas(ruim,resposta), h=r.historia??r.meta?.historia
-    assert.equal(h.ok,true,JSON.stringify(h)); assert.equal(h.vencedora,2); assert.ok(!h.segunda); assert.equal(n,2)
+  for (const ruim of [semSete,copo,comprida]) {
+    const {r,n}=await quatroEscritas(ruim,ruim,resposta,ruim), h=r.historia??r.meta?.historia
+    assert.equal(h.ok,true,JSON.stringify(h)); assert.equal(h.vencedora,3); assert.ok(!h.segunda); assert.equal(n,4)
   }
-  const {r,n}=await duasEscritas(semSete,semSete), h=r.historia??r.meta?.historia
-  assert.equal(n,3); assert.equal(h.segunda.motivo,'visual'); assert.equal(h.ok,true)
-  const outra=await duasEscritas(semSete,{...resposta,kind:'other'})
-  assert.equal(outra.n,3)
+  const {r,n}=await quatroEscritas(semSete,semSete,semSete,semSete), h=r.historia??r.meta?.historia
+  assert.equal(n,5); assert.equal(h.segunda.motivo,'visual'); assert.equal(h.ok,true)
+  const nao={...resposta,kind:'other'}, outra=await quatroEscritas(semSete,nao,nao,nao)
+  assert.equal(outra.n,5)
+  const nenhuma=await quatroEscritas(nao,nao,nao,nao)
+  assert.equal(nenhuma.n,4); assert.equal((nenhuma.r.historia??nenhuma.r.meta?.historia).motivo,'other')
 }
-console.log('PASS régua dos fatos, lugar uma vez só e a melhor das duas escritas')
+console.log('PASS régua dos fatos, lugar uma vez só e a melhor das quatro escritas')

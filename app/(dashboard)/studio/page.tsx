@@ -8,6 +8,7 @@
 import { getHouseEngineExamples } from '@/lib/engineWall'
 import { ENGINE_PAGE_LEAD, FOUNDER_SHOWCASE } from '@/lib/publicExamples'
 import StudioClient, { type StudioBestFilm, type StudioHeroVideo } from './StudioClient'
+import { casalLigado0101, estiloLigado0101 } from '@/lib/cinematic/estiloNoTexto0101'
 import StudioSimples from '@/components/studio/StudioSimples' // KINEO-CAIXA-UNICA-0411
 import { redirect } from 'next/navigation' // KINEO-STUDIO-NOVO-3011
 import { filmParamsSupported, semMotorForaDaOferta } from '@/lib/create/entry' // KINEO-STUDIO-NOVO-3011
@@ -96,11 +97,11 @@ export default function StudioPage({ searchParams = {} }: { searchParams?: Recor
   const { voice_mode: initialVoiceMode } = voiceModeFields(searchParams.voice_mode)
   const { voice_mode: _voiceModeParam, ...entryWithoutVoiceMode } = searchParams
   const entryParams = initialVoiceMode ? entryWithoutVoiceMode : searchParams
-  const simpleEntry = (showFilmStyle: boolean, initialFilmLook?: FilmLook) => {
+  const simpleEntry = (showFilmStyle: boolean, initialFilmLook?: FilmLook, casa = showFilmStyle) => {
     const content = (
       <>
         <StudioIdeaArrival />
-        <StudioSimples key={initialFilmLook} {...(initialVoiceMode ? { initialVoiceMode } : {})} showFilmStyle={showFilmStyle} initialFilmLook={initialFilmLook} publicLookEntry={searchParams.look_source === 'create_film'} filmes={filmesDaPorta0511()} motor={motorDaCaixa(searchParams.engine)} campanha={campanhaDaCaixa(searchParams.intent_campaign)} ideiaInicial={watchExampleText(ideiaDoLink(searchParams.ideia), searchParams.example, 'film')} />
+        <StudioSimples key={initialFilmLook} initialLookChanged={searchParams.look_changed === '1'} {...(estiloLigado0101(casa) && { estiloTexto0101: true, estiloCasal0101: casalLigado0101(casa) })} {...(initialVoiceMode ? { initialVoiceMode } : {})} showFilmStyle={showFilmStyle} initialFilmLook={initialFilmLook} publicLookEntry={searchParams.look_source === 'create_film'} filmes={filmesDaPorta0511()} motor={motorDaCaixa(searchParams.engine)} campanha={campanhaDaCaixa(searchParams.intent_campaign)} ideiaInicial={watchExampleText(ideiaDoLink(searchParams.ideia), searchParams.example, 'film')} />
       </>
     )
     return process.env.NEXT_PUBLIC_KINEO_STUDIO_FILM_3D === 'true' ? founderFilmEntry(content) : content
@@ -127,7 +128,7 @@ export default function StudioPage({ searchParams = {} }: { searchParams?: Recor
       <StudioClient key={initialFilmLook} {...(initialVoiceMode ? { initialVoiceMode } : {})} engineHeroes={engineHeroes} bestFilms={bestFilms} initialFilmLook={initialFilmLook} publicQuickstartLook={publicQuickstartLook || inherited} />
     </>
   )
-  const { look, look_source, ...entryWithoutLook } = entryParams
+  const { look, look_source, look_changed: _changed, ...entryWithoutLook } = entryParams
   // Direct Library and checkout return links can predate style-aware episode links.
   const parent = origemDoEpisodioNaPagina(searchParams)
   if (!look && parent && publicFilmEditor()) {
@@ -149,6 +150,6 @@ export default function StudioPage({ searchParams = {} }: { searchParams?: Recor
   return filmStyleEmail().then(email => {
     const lookRequest = publicQuickstartLook ? { ...searchParams, look_source: 'create_film' } : searchParams
     const initialFilmLook = selectedFilmLook(look, email, lookRequest)
-    return initialFilmLook && usarCaixaUnica(entryWithoutLook) ? simpleEntry(true, initialFilmLook) : advancedEntry(initialFilmLook)
+    return initialFilmLook && usarCaixaUnica(entryWithoutLook) ? simpleEntry(true, initialFilmLook, filmLookAccount(email)) : advancedEntry(initialFilmLook)
   })
 }

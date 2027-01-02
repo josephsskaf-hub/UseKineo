@@ -95,6 +95,7 @@ export type PedidoEstacionado = {
   kids_cartoon?: string
   look?: string
   look_source?: 'create_film'
+  look_changed?: boolean
   voice_mode?: FilmVoiceMode
   /** TEMPORADA-2612 — de que pedido é o episódio: a retomada cobra da reserva dele, e o rosto sai do piloto. */
   season_order?: string
@@ -130,6 +131,7 @@ export function pedidoEstacionavel(body: unknown): PedidoEstacionado | null {
   if (!Number.isFinite(duration) || duration <= 0) return null
   const out: PedidoEstacionado = { prompt, duration }
   for (const k of PEDIDO_TEXTO) if (typeof b[k] === 'string' && (b[k] as string).length <= 200) out[k] = b[k] as string
+  if (out.look && (b.look_changed === true || b.changed === true)) out.look_changed = true
   if (out.look && b.look_source === 'create_film') out.look_source = 'create_film'
   if (out.season_order && typeof b.original_idea === 'string' && b.original_idea.length <= 6_000) out.original_idea = b.original_idea
   const voiceMode = filmVoiceMode(b.voice_mode)
@@ -147,7 +149,8 @@ export function pedidoEstacionavel(body: unknown): PedidoEstacionado | null {
 
 /** O corpo da retomada: o pedido guardado + o id novo (nunca o antigo: o claim antigo está 'released'). */
 export function corpoDaRetomada(pedido: PedidoEstacionado, generationId: string): Record<string, unknown> {
-  return { ...pedido, generationId }
+  const { look_changed, ...corpo } = pedido
+  return { ...corpo, generationId, ...(pedido.look && look_changed === true && { look_changed: true }) }
 }
 
 export type ResumeDecision = 'closed' | 'expired' | 'superseded' | 'leased' | 'resume'
