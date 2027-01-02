@@ -128,7 +128,21 @@ function parcial(loader){
   assert.equal(r.relato.motivo,'lida')
   assert.equal(r.cenas[0],'The woman steps over the sleeping dog at her right')
   assert.equal(r.mapa.props.length,1)
-  assert.equal(r.mapa.present,'')
+  assert.equal(r.mapa.present,'follow the opening frame')
+  const ceia={...feira,props:['one table by the window','six chairs behind the table'],start:'one cat on the left',
+    present:'four family members at the table',counts:'one cat and four family members',states:['','','']}
+  const pedido=(...linhas)=>{
+    const leitura=api.conferirMapa0201(ceia,cenas,falas,true)
+    leitura.ler(A,JSON.stringify({set_read:[[0,1,'table','center',-1,'ok'],...linhas]}))
+    const {mapa}=leitura.aplicar(A,cenas)
+    return api.montarMapa0201('Film\nA\nB\nC',mapa)
+  }
+  const mesa=pedido()
+  assert.match(mesa,/1 table in the center/)
+  assert.match(mesa,/THE CAST ALREADY PRESENT: follow the opening frame\./)
+  assert.doesNotMatch(mesa,/no others|Total:|four|six|behind|left|window|not visible/)
+  assert.match(pedido([3,4,'family members','background',-1,'ok']),/4 family members in the background/)
+  assert.match(pedido([3,0,'family members','unknown',-1,'missing']),/THE CAST ALREADY PRESENT: no others\./)
   assert.doesNotMatch(JSON.stringify(r.relato),/dog|vendor|metadata/)
   mapa.ler(A,JSON.stringify(visto),true)
   assert.equal(mapa.aplicar(A,cenas).mapa.props.length,2)
@@ -168,9 +182,11 @@ for(const [arquivo,de,para] of [
   [cenario,'cobertura(anterior) > cobertura(vista)','false'],
   [mod,'!informar && itens.some','itens.some'],[mod,'!Object.hasOwn(posicoes,pos)','false'],
   [mod,"if (r[5] && !alvo) return ''",''],
+  [mod,'const present = lidos.has(m.props.length+1)','const present = true'],
+  [mod,'lidos.size < itens.length || !lidos.has(m.props.length+1)','false'],
 ]){
   const s=readFileSync(arquivo,'utf8')
   assert.ok(s.includes(de),de)
   assert.throws(()=>parcial(createOfflineLoader({globals,source:(p,t)=>p===arquivo?t.replace(de,para):t})),assert.AssertionError,de)
 }
-console.log('PASS mapa parcial, formato, posição e oito mutantes')
+console.log('PASS mapa parcial, formato, posição, elenco e dez mutantes')

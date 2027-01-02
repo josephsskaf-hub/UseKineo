@@ -135,7 +135,8 @@ const estadoDaCena = (estado: string, i: number) =>
 
 // A reserva guarda referências aos mesmos trechos do cenário privado.
 export function trechosMapa0201(m: Mapa0201) {
-  return [bloco(m), 'Total: ' + m.counts + ' in the whole film.', ...m.states.map((s,i) => s.trim() ? estadoDaCena(s,i) : ''), ...m.changes.map(bloco)]
+  const total = m.counts === 'follow the opening frame' ? 'For all other details, follow the opening frame.' : 'Total: ' + m.counts + ' in the whole film.'
+  return [bloco(m), total, ...m.states.map((s,i) => s.trim() ? estadoDaCena(s,i) : ''), ...m.changes.map(bloco)]
 }
 
 export function montarMapa0201(prompt: string, m?: Mapa0201 & { referencias?: string[]; expandir?: (texto: string) => string }) {

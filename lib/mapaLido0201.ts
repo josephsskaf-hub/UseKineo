@@ -79,9 +79,11 @@ export function projetarFoto0201(m: Mapa0201, linhas: number[][]): Mapa0201 {
   const descrever = (i: number) => linhas.filter(r=>r[0]===i && r[1]>0).map(r=>
     [r[1],identidade(itens,r),regiao(itens,linhas,r)].filter(Boolean).join(' ')).join('; ')
   const props = m.props.map((_,i)=>descrever(i)).filter(Boolean)
-  const start = descrever(m.props.length) || (linhas.some(r=>r[0]===m.props.length) ? 'lead not visible at second zero' : 'follow the opening frame')
-  const present = descrever(m.props.length+1)
-  const counts = linhas.some(r=>r[6]===1 || r[6]===2) || new Set(linhas.map(r=>r[0])).size < itens.length ? 'keep the visible counts from the opening image' : m.counts
+  const lidos = new Set(linhas.map(r=>r[0]))
+  const start = lidos.has(m.props.length) ? descrever(m.props.length) || 'lead not visible at second zero' : 'follow the opening frame'
+  const present = lidos.has(m.props.length+1) ? descrever(m.props.length+1) : 'follow the opening frame'
+  const counts = lidos.size < itens.length || !lidos.has(m.props.length+1) ? 'follow the opening frame'
+    : linhas.some(r=>r[6]===1 || r[6]===2) ? 'keep the visible counts from the opening image' : m.counts
   return { ...m, props, start, present, counts }
 }
 
