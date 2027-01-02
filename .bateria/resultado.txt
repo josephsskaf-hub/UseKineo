@@ -1,0 +1,26 @@
+execucao 53283149058 · tipos failure · montagem success
+
+## RESUMO
+total 38 · verdes 35 · novos 0 · vermelhos nos dois 3 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-admin-agora-2512.mjs
+test-limite-campanha-3012.mjs
+test-admin-painel-2312.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
+
+## TIPOS
+app/api/generate-video-cinematic/route.ts(1853,3): error TS2563: The containing function or module body is too large for control flow analysis.
+app/api/generate-video-cinematic/route.ts(12822,97): error TS7006: Parameter 'p' implicitly has an 'any' type.
+app/api/generate-video-cinematic/route.ts(12822,178): error TS7006: Parameter 's' implicitly has an 'any' type.
