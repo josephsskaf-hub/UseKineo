@@ -1,4 +1,5 @@
 // Offline. Mesmo claim assinado, trava de montagem e respostas HTTP das rotas.
+import { tetoFolgado0201 } from './test-support/reservas-envio-0201.mjs'
 import assert from 'node:assert/strict'
 import ts from 'typescript'
 import { readFileSync } from 'node:fs'
@@ -26,6 +27,7 @@ const rodada=new Function('d',ts.transpile(`return (async()=>{
 })()`,{target:ts.ScriptTarget.ES2022}))
 
 function mundo(mutante) {
+  const {ordem,mock}=tetoFolgado0201()
   let tempo=t0, row, trava, estornos=0, pedidos=0, entregas=0
   const debito={render_id:'cinematic-'+generationId,amount:10,refunded_at:null}
   const cancelamentos=[],eventos=[],posts=[],leituras=[],paradas=[]
@@ -80,6 +82,7 @@ function mundo(mutante) {
     if(o.method==='POST'){
       const id=u.endsWith(gem)?'g'+(++pedidos):'k'
       posts.push([id,(tempo-t0)/1000])
+      ordem.push(id)
       if(id==='k' && estado.recusaK)return resposta(422,{detail:[{type:'content_policy_violation',msg:'flagged by a content checker'}]})
       if(id==='g3' && estado.envio==='incerto')throw Error('sem recibo')
       if(id==='g3' && estado.envio==='recusado')return resposta(422,{})
@@ -115,6 +118,7 @@ function mundo(mutante) {
       return s
     },
     mocks:{
+      '@/lib/limiteCampanha3012':mock,
       'next/server':{NextResponse:{json:(body,o)=>({body,status:o?.status??200})}},
       '@/lib/supabase/server':{createClient:()=>({auth:{getUser:async()=>({data:{user:{id:userId}}})}})},
       '@supabase/supabase-js':{createClient:()=>db},'@fal-ai/client':{fal:{}},
@@ -139,7 +143,7 @@ function mundo(mutante) {
     row=trava=null
     pedidos=entregas=estornos=0
     debito.refunded_at=null
-    cancelamentos.length=posts.length=eventos.length=leituras.length=outros.length=paradas.length=0
+    ordem.length=cancelamentos.length=posts.length=eventos.length=leituras.length=outros.length=paradas.length=0
     Object.assign(estado,{semDupla,recusaK,envio:null,g3:'IN_PROGRESS',k:'IN_PROGRESS'})
     const {requestId}=await load('lib/cinematic/geminiNaEsteira2511.ts').submitGeminiTrialVideo(entrada,{apiKey:'offline'},gem)
     const marker={version:'kling4_trial_2810',engine_used:'kling4',motor_do_clipe:'gemini_omni_flash',cost_usd:2.355,country:'BR',
@@ -156,6 +160,7 @@ function mundo(mutante) {
     if(recusaK)assert.equal(await cron(149),'too_few_refunded:0/1')
     else await aba(149)
     assert.deepEqual(posts,[['g1',0],['g2',72],['k',149]])
+    assert.deepEqual(ordem,['g1','reenvio','g2','kling','k'],'enviou sem reservar')
     for(const id of ['g1','g2'])assert.deepEqual(leituras.filter(x=>x[0]===id).map(x=>x[1]),['status','result','status','result'])
   }
   async function avancar(s){
@@ -383,6 +388,7 @@ for(const via of ['aba','robo']){
 }
 console.log('OK 16 prazos, 6 mensagens')
 const mutantes=[
+  ["!await reservarEnvio0201(args, 'kling')","false",a=>caso(a,'recusado','aba')],
   ["if (k.status !== 'failed') await cancelarKling2912(kid)", "if (false) await cancelarKling2912(kid)", a=>prazo(a,'robo','IN_QUEUE',false)],
   ["const vigente = !prazoFinal &&", "const vigente = ", a=>prazo(a,'aba','rede',true)],
   ['falhaKling: { requestId: gid','falhaKling: { requestId: motor.kling',a=>caso(a,'recusado','robo')],

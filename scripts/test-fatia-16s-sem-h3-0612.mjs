@@ -91,21 +91,23 @@ checa('C2 ensaio sem gasto inclui texto curto de todas as 3 cenas e custo US$ 1,
 
 // (D) Ligação real + execução real de tentarGemini2511 extraído de route.ts (VOLTA 1 & 2 provados em execução)
 checa('D1 route.ts liga portaFatia16s0612, tentarRitmoFatia16s0612, 16:9 sem queda Kling 4 9:16, nome2511 limpo, speed 1.08x e ensaio dry_run sem tocar razão do grátis',
-  ROTA.includes('const fatia16s0612: PortaFatia16s0612 | null = !porta0212Base && KLING4_TRIAL_LIVE ? portaFatia16s0612(') &&
+  ROTA.includes('const fatia16s0612: PortaFatia16s0612 | null = !segundo0201 && !porta0212Base && KLING4_TRIAL_LIVE ? portaFatia16s0612(') &&
   ROTA.includes('const porta0212: PortaDoFilme15s0212 | null = porta0212Base ?? fatia16s0612?.porta ?? null') &&
   ROTA.includes('const ajusteRitmo0612 = tentarRitmoFatia16s0612(') &&
-  ROTA.includes("const eh16x9Fatia0612 = typeof fatia16s0612 !== 'undefined' && fatia16s0612?.aspecto === '16:9'") &&
+  ROTA.includes("const eh16x9Fatia0612 = (typeof museLargo0201 !== 'undefined' && museLargo0201) || typeof fatia16s0612 !== 'undefined' && fatia16s0612?.aspecto === '16:9'") &&
   ROTA.includes('nomesRef: [nome2511(ru?.nomes?.[0]), nome2511(ru?.segundo?.nomes?.[0])]') &&
   ROTA.includes('gemini2511.entrada = g16x9.entrada; gemini2511.kling4 = null') &&
   ROTA.includes('throw new Kling4TrialRefusedError(0) // KINEO-FATIA-16S-SEM-H3-0612: recusa 4xx em 16:9 cai limpo no H3 16:9, nunca no Kling 4 9:16') &&
-  ROTA.includes('reserve: () => porta0212 ? reservaDaPorta0212()') &&
+  ROTA.replace(/\s+/g,' ').includes("reserve: () => segundo0201 ? import('@/lib/segundoNaVolta0201Server').then(m => m.reserva0201(cinematicAdmin, user.id, generationId)) : porta0212 ? reservaDaPorta0212()") &&
   ROTA.includes('(kling4Trial?.job && ritmoFatia16s0612.speed !== null) ? ritmoFatia16s0612.speed') &&
   ROTA.includes('...(ensaioFatia16s0612 ? { fatia_16s_sem_h3_0612: ensaioFatia16s0612 } : {}),'))
 
 const ts = (await import('typescript')).default
 const iniTG = ROTA.indexOf('    const tentarGemini2511 = async () => {')
 const fimTG = ROTA.indexOf('\n    const teto0212 =', iniTG)
-const corpoTentarGemini = ROTA.slice(iniTG, fimTG)
+const inicioReserva = ROTA.indexOf('    let semMargem0201 = false')
+checa('D1b a reserva precede a tentativa', inicioReserva > 0 && inicioReserva < iniTG && fimTG > iniTG)
+const corpoTentarGemini = ROTA.slice(inicioReserva, fimTG)
 
 async function rodarTentarGemini(src, opts) {
   const js = ts.transpileModule(src + '\nreturn tentarGemini2511;', { compilerOptions: { target: 9, module: 99 } }).outputText
@@ -123,6 +125,7 @@ async function rodarTentarGemini(src, opts) {
     'fala2511', 'qualitySnapshot', 'lerFalas2511', 'nomesDaFala2511', 'isStylizedLook', 'styleAnchor',
     'desenhoInfantil', 'admitirFalantes2511', 'mentionsRealPerson', 'moderateContent', 'vozDaFicha2511',
     'geminiFaladoDoKling4', 'falaSemAspas3011',
+    'porta0212', 'retomadaSemH3_1012', 'reservarEnvio0201',
     js,
   )(
     { aspecto: '16:9', porta: 'casa', versao: M.FATIA_16S_SEM_H3_0612_VERSAO, motivo_antes_h3: 'aspecto_16x9_fora_da_porta0212' },
@@ -140,9 +143,11 @@ async function rodarTentarGemini(src, opts) {
     () => null, () => false, 'off', () => true, {},
     { marcador: null }, null, () => ({}), () => [], () => false, styleFoto,
     { ativo: false }, () => null, () => false, async () => ({ ok: true }), () => '', () => ({}), false,
+    'casa', false, async () => { throw Error('A porta já reservou o filme') },
   )
   let erro = null, job = null
   try { job = await fn() } catch (e) { erro = e }
+  if (erro && !(erro instanceof FakeRefused)) throw erro
   return { job, erro, refused: erro instanceof FakeRefused, gemini2511, envios }
 }
 
@@ -176,7 +181,7 @@ checa('D4 execução real: 16:9 aceito aplica papelDoNome2511 + semFamosoNoTexto
   rFamoso.envios[0].entrada.prompt.includes('tech founder') &&
   rFamoso.envios[0].entrada.prompt.includes('young wizard'))
 
-// (M) Mutantes (12/12 devem morrer: 10 no módulo + 2 na rota real)
+// (M) Mutantes do módulo e da rota real
 let mortos = 0
 const mutantes = [
   ['M1 chave vira public', (t) => t.replace("FATIA_16S_SEM_H3_0612: ModoFatia16sSemH30612 = 'internal'", "FATIA_16S_SEM_H3_0612: ModoFatia16sSemH30612 = 'public'"),
@@ -220,7 +225,12 @@ const m12Morreu = m12.envios[0]?.entrada?.prompt?.includes('Elon Musk') === true
 if (m12Morreu) mortos++
 checa('mutante morto: M12 rota 16:9 pula limpeza nome2511 e vaza Elon Musk', m12Morreu)
 
+const m13 = corpoTentarGemini.replace('if (porta0212 || retomadaSemH3_1012) return', 'if (retomadaSemH3_1012) return')
+const m13Morreu = await rodarTentarGemini(m13, {}).then(() => false, e => e.message === 'A porta já reservou o filme')
+if (m13Morreu) mortos++
+checa('mutante morto: M13 tenta reservar novamente o filme da porta', m13Morreu)
+
 console.log('\n--- ENSAIO SEM GASTO (texto curto de cada cena) ---')
 for (const c of ensaio.cenas_texto_curto) console.log(`  cena ${c.cena} (${c.chars} chars): ${c.texto_curto}`)
-console.log(`\nResumo fatia-16s-sem-h3-0612: ${ok} ok · ${falhas.length} falha(s) · ${mortos}/${mutantes.length + 2} mutantes mortos`)
+console.log(`\nResumo fatia-16s-sem-h3-0612: ${ok} ok · ${falhas.length} falha(s) · ${mortos}/${mutantes.length + 3} mutantes mortos`)
 if (falhas.length) { console.error('Falhas:', falhas); process.exit(1) }

@@ -237,9 +237,13 @@ async function suite(over = {}) {
     const trecho = rota.slice(ini, fim)
     const rodar = async ({ model, input, modo = 'on', envio = null, timing = {} }) => {
       const envios = []
-      const escopo = { motorDoFilmeGratis2511: async () => null, cinematicAdmin: {}, geminiNaEsteiraLigado: m.geminiNaEsteiraLigado, GEMINI_NA_ESTEIRA_2511: 'public', user: { email: CLIENTE, id: USER }, kling4PorSecao: (x) => x, kling4Prompts: [], kling4ApprovedStills: [], kling4Timing: timing,
+      let reservas = 0
+      const escopo = { porta0212: false, retomadaSemH3_1012: false, reservarEnvio0201: async (a, etapa) => {
+        if (a.generationId === GEN && a.userId === USER && etapa === 'inicio') reservas++
+        return true
+      }, motorDoFilmeGratis2511: async () => null, cinematicAdmin: {}, geminiNaEsteiraLigado: m.geminiNaEsteiraLigado, GEMINI_NA_ESTEIRA_2511: 'public', user: { email: CLIENTE, id: USER }, kling4PorSecao: (x) => x, kling4Prompts: [], kling4ApprovedStills: [], kling4Timing: timing,
         buildKling4TrialInput: () => ({ model, input }), KLING4_REFERENCE_MODEL: KREF, geminiDoKling4: m.geminiDoKling4, geminiDoGratis0212: m.geminiDoGratis0212, TRIAL_OMNI_0212: modo,
-        submitGeminiTrialVideo: async (e, _d, mod) => { envios.push([mod ?? GREF, e]); if (envio) return envio(); return { requestId: 'g-1', model: mod ?? GREF, submittedAt: 'x' } },
+        submitGeminiTrialVideo: async (e, _d, mod) => { if (--reservas !== 0) no(true, 'envio sem reserva'); envios.push([mod ?? GREF, e]); if (envio) return envio(); return { requestId: 'g-1', model: mod ?? GREF, submittedAt: 'x' } },
         GeminiRecusadoNoEnvio: m.GeminiRecusadoNoEnvio, writeServerEvent: async (e) => { eventos.push(e); return true }, GEMINI_ENVIO_EVENTO: 'gemini_esteira_envio', generationId: GEN, ctxDespacho: () => ({ totalPosts: 0 }), process: { env: {} } }
       const corpo = ts.transpile('let kling4Posts = 0\n' + trecho + '\nreturn (async () => ({ job: await tentarGemini2511(), gemini2511 }))()', { target: ts.ScriptTarget.ES2022 })
       const r = await Function(...Object.keys(escopo), corpo)(...Object.values(escopo))
@@ -284,6 +288,7 @@ async function suite(over = {}) {
 const real = await suite()
 for (const x of real) console.error('FALHOU ' + x)
 const MUTANTES = [
+  [ROUTE, 'await antesDoEnvio0201(), await submitGeminiTrialVideo(simples0212.entrada,', 'await submitGeminiTrialVideo(simples0212.entrada,'],
   [M, 'const cabeca = aplicarCabecalhoSemDialogoOmni0812(cabecaBase,', 'const cabeca = aplicarCabecalhoSemDialogoOmni0812(cabecaBase + " Extra.",'],
   [NOME, "Kling 4.0 as a backup", "Kling 4.0 or MiniMax H3 Turbo only as a backup"],
   [T, "export const TRIAL_OMNI_0212: ModoTrialOmni0212 = 'on'", "export const TRIAL_OMNI_0212: ModoTrialOmni0212 = 'off'"],

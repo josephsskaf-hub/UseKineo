@@ -1,4 +1,5 @@
 // F29. Fila e persistência locais. O robô para na entrega do clipe ao montador.
+import { tetoFolgado0201 } from './test-support/reservas-envio-0201.mjs'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import ts from 'typescript'
@@ -19,6 +20,7 @@ const kling = 'kling/v4/image-to-video'
 const clipe = id=>'https://v3.fal.media/'+id+'.mp4'
 const json = (body,status=200)=>({ok:status>=200&&status<300,status,json:async()=>body})
 function laboratorio(mutante) {
+  const {ordem,mock}=tetoFolgado0201()
   const eventos=[], inicio=Date.now(), posts=[], puts=[], devolucoes=[], consultas=[]
   let agora=inicio, proximo=2
   const inicial={g1:'IN_QUEUE',g2:'IN_QUEUE',g3:'IN_QUEUE',v:'IN_QUEUE',k:'IN_QUEUE',cancelar:'CANCELLED'}
@@ -28,6 +30,7 @@ function laboratorio(mutante) {
     if(init.method==='POST'){
       const id=url.endsWith(gem)?'g'+proximo++:url.endsWith(kling)?'k':url.includes('/vidu/q4/')?'v':'?'
       posts.push(id)
+      ordem.push(id)
       if(id==='v'&&estado.perdeu)f.updateBirth(m=>{m.response.outra_aba=true})
       if(estado['post'+id]==='conteudo')return json({detail:[{type:'content_policy_violation',msg:'content policy violation'}]},422)
       if(estado['post'+id])return json({},estado['post'+id])
@@ -63,7 +66,7 @@ function laboratorio(mutante) {
     ...mocks,'@/lib/cinematic/shotFidelity':{},'@/lib/cinematic/personagemAjuste':{},'@/lib/cinematic/folhaDePersonagem':{},
     '@/lib/hollywood/realPeople':{},'@/lib/kling4TrialScript':{},'@/lib/cinematic/motoresGuias0812':{},
     '@/lib/cinematic/soAFotoQueVai2712':{lerReservaGuardada2712:()=>null},
-    '@/lib/limiteCampanha3012':{corridaCabe3112:async(db,pais,id,dia,vidu,conferir)=>conferir?.(estado.limite??20000)??true},
+    '@/lib/limiteCampanha3012':{...mock,corridaCabe3112:async(db,pais,id,dia,vidu,conferir)=>conferir?.(estado.limite??20000)??true},
     '@/lib/cinematic/filme15sSemH30212Server':{reservarKling4DaPorta0212:async()=>({ok:true})},
   }})
   const acesso=motor('@/lib/cinematic/reservaVidu3112').acessoVidu3112(false,{reserva_forcada_3112:true})
@@ -84,7 +87,7 @@ function laboratorio(mutante) {
     const ids=[id],models=[modelo]
     Object.assign(f.birth,structuredClone(nascimento))
     f.events.splice(0,f.events.length,f.birth)
-    for(const lista of [eventos,posts,puts,devolucoes,consultas,f.operations,f.logs])lista.length=0
+    for(const lista of [ordem,eventos,posts,puts,devolucoes,consultas,f.operations,f.logs])lista.length=0
     agora=inicio
     proximo=2
     estado={...inicial}
@@ -158,7 +161,7 @@ function laboratorio(mutante) {
       if(lote)assert.equal(leituras,5)
       return (agora-inicio)/1000
     }
-    return {robo,aba,ler,passo,posts,puts,consultas,devolucoes,referencia,eventos,debits,relogioRobo}
+    return {ordem,robo,aba,ler,passo,posts,puts,consultas,devolucoes,referencia,eventos,debits,relogioRobo}
   }
 }
 const filme=laboratorio()
@@ -267,6 +270,7 @@ async function verificar({nome,passos,envios,vencedor,op},fechada,criar=filme){
     }
   }
   assert.deepEqual(w.posts,envios,JSON.stringify([r,w.posts]))
+  if(nome==='fila 8 min')assert.deepEqual(w.ordem,['vidu','v','kling_apos_vidu','k'],'enviou sem reservar')
   const c=await w.ler()
   if(nome==='Omni 3 sozinho aos 12')assert.equal(w.puts.at(-1),'g3')
   if(nome==='Omni 3 resultado alheio no limite')assert.equal(w.puts.filter(id=>id==='g3').length,1)
@@ -460,6 +464,8 @@ for(const [de,para] of [
   await assert.rejects(conferirCusto(m.cabemPerdas3112),assert.AssertionError)
 }
 for(const [arquivo,de,para,nome] of [
+  ['acompanharVidu3112.ts',"!await reservarEnvio0201(a, 'kling_apos_vidu')","false",'fila 8 min'],
+  ['geminiNaEsteiraAsync2511.ts',"!await reservarEnvio0201(args, 'vidu')","false",'fila 8 min'],
   ['acompanharVidu3112.ts',"v.omni > 0 ? cabeEnvio3112(v, 'kling')","v.omni > 0 ? true",'sem margem K'],
   ['acompanharVidu3112.ts',"p.status === 'failed' && !p.cancelado","p.status === 'failed' && !p.motivo && !p.cancelado",'onda ok'],
   ['geminiNaEsteiraAsync2511.ts',"v && k.status === 'failed' && !cancelado","v && k.status === 'failed' && !conteudo && !cancelado",'filtros true,504,ok'],
@@ -470,4 +476,4 @@ for(const [arquivo,de,para,nome] of [
   const criar=laboratorio([arquivo,de,para])
   await assert.rejects(verificar(casos.find(c=>c.nome===nome),false,criar),assert.AssertionError)
 }
-console.log('PASS tetos diário e de grupo, perda sem duplicação, 9 mutantes')
+console.log('PASS tetos diário e de grupo, perda sem duplicação, 11 mutantes')

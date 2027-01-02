@@ -1,4 +1,5 @@
 // Relógio, conta, linha assinada e fila locais. Executa GET real, CAS e os dois adaptadores HTTP.
+import { tetoFolgado0201 } from './test-support/reservas-envio-0201.mjs'
 import assert from 'node:assert/strict'
 import crypto from 'node:crypto'
 import { execFileSync } from 'node:child_process'
@@ -56,6 +57,7 @@ function criarMundo(modo3012, mutante, off = false, dia = { total: 0 }, job = GE
   assert.ok(dia.total <= 60000, 'admissão de ' + job)
   // A prova PostgreSQL em test-motor-caiu-sql-2912 cobre os bloqueios reais.
   const movimentos = []
+  const {ordem,mock}=tetoFolgado0201()
   const liquidar = async (nome, args) => {
     db.rpcs.push([nome,args])
     if (nome !== 'settle_kling4_trial' || args.p_job_id !== job || args.p_user_id !== USER) throw Error('RPC inesperada')
@@ -77,6 +79,7 @@ function criarMundo(modo3012, mutante, off = false, dia = { total: 0 }, job = GE
   const fetch = async (u, op = {}) => {
     if (op.method === 'POST') {
       conta.aoEnviar.push(conta.valor)
+      ordem.push('POST')
       posts.push([u, JSON.parse(op.body)])
       if (estado.semRecibo && u.endsWith(GEM)) throw Error('tempo esgotado depois do POST')
       if (estado.recusaKling && u.endsWith(K4R)) return resposta(estado.recusaKling, {})
@@ -122,6 +125,7 @@ function criarMundo(modo3012, mutante, off = false, dia = { total: 0 }, job = GE
       return s
     },
     mocks: {
+      '@/lib/limiteCampanha3012':mock,
       'node:crypto': { ...crypto, randomUUID: () => 'f91c2d3e-4b5a-4978-8a9b-0c1d2e3f4a5b' },
       'next/server': { NextResponse: { json: (body,o) => ({ body: copia(body), status: o?.status ?? 200 }) } },
       '@/lib/supabase/server': { createClient: () => ({ auth: { getUser: async () => ({ data: { user: { id: USER } } }) } }) },
@@ -162,7 +166,7 @@ function criarMundo(modo3012, mutante, off = false, dia = { total: 0 }, job = GE
     const v = await claim.loadVerifiedCinematicClaim(args)
     return load('lib/kling4TrialAsyncStatus.ts').advanceKling4TrialStatus({ ...args, claim: v.claim })
   }
-  return { conta, movimentos, args, posts, cancela, eventos, estado, status, vigia, cron, db, inicio: n.claim, motor, load }
+  return { ordem, conta, movimentos, args, posts, cancela, eventos, estado, status, vigia, cron, db, inicio: n.claim, motor, load }
 }
 async function prova(mutante, alvo) {
   for (const [s,erro] of [[31,504],[51,503],[91,504],[119,504],[120,504],[121,504],[33,422]]) {
@@ -173,6 +177,7 @@ async function prova(mutante, alvo) {
     await Promise.all([a.status(s), a.status(s), a.cron()])
     const pedido = novo ? a.inicio.response.scene_fal_inputs[0] : FIX.kling4_input
     assert.deepEqual(a.posts, [['https://queue.fal.run/' + (novo ? GEM : K4R), copia(pedido)]], 'envio em ' + s)
+    assert.deepEqual(a.ordem,[novo?'reenvio':'kling','POST'],'enviou sem reservar')
     const ev = a.eventos.filter(e=>e.name==='gemini_esteira_reenvio_2912')
     assert.equal(ev.length,novo ? 1 : 0)
     if (novo) {
@@ -286,7 +291,7 @@ async function vigiaEChaveAntiga(mutante) {
 // Exercita a guarda de nascimento da rota, inclusive a chave desligada e
 // a separação dos filmes que nunca podem reservar um segundo pedido.
 const rota = readFileSync('app/api/generate-video-cinematic/route.ts','utf8')
-const guarda = rota.slice(rota.indexOf('    const disputa2912'),rota.indexOf('    const tentarGemini2511'))
+const guarda = rota.slice(rota.indexOf('    const disputa2912'),rota.indexOf('    let semMargem0201'))
 assert.doesNotMatch(rota,/reservarOmni2912|settle_kling4_trial/)
 // Só o envio incerto do motor reserva acerta o teto na rota: os dois podem ter cobrado, e isso vem antes do segundo envio.
 assert.equal(rota.match(/acertarTeto2912\(/g).length,1)
@@ -694,6 +699,7 @@ await prova()
 await dinheiro()
 console.log('OK rota, relógio, duas abas, cron, vigia, débito preservado, teto, off')
 const mudancas = [
+  [A,"!semPedido && usaTeto2912(marker) && !await reservarEnvio0201(args, 'reenvio')","false"],
   [A,'idade <= 120_000','idade < 120_000'],
   [A,'idade <= 120_000','idade <= 121_000'],
   [A,'!motor.reenvio &&','true &&'],
@@ -707,7 +713,7 @@ const mudancas = [
   [A,"if (pronto.status === 'done' && pronto.url)","if (pronto.status === 'done' && pronto.url && pronto.motor !== 'kling4')"],
 ]
 for(const [i,m] of mudancas.entries()){
-  const alvo = [120,121,31,160,160,160,170,31,160,31,180][i]
+  const alvo = [31,120,121,31,160,160,160,170,31,160,31,180][i]
   await assert.rejects(prova(m,alvo),e=>e.code==='ERR_ASSERTION' && !e.message.includes('alvo '),'sobreviveu '+(i+1))
   console.log('reprovado',i+1)
 }

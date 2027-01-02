@@ -1,4 +1,5 @@
 // Só dados inventados. GET, vigia, transições assinadas e adaptadores reais, sem I/O externo.
+import { tetoFolgado0201 } from './test-support/reservas-envio-0201.mjs'
 import assert from 'node:assert/strict'
 import ts from 'typescript'
 import crypto from 'node:crypto'
@@ -30,6 +31,7 @@ const resgate = new Function('deps', ts.transpile(`return (async () => {
 })()`, {target:ts.ScriptTarget.ES2022}))
 
 function mundo({modo='public', mutante, fala, porta, dia={total:0}, semRpc=false, filme=2}={}) {
+  const {ordem,mock}=tetoFolgado0201()
   const generationId='00000000-0000-4000-8000-'+String(filme).padStart(12,'0')
   let tempo = t0, row, valor = 2355, fechado = false, entregas = 0, reservas = 0, omnis = 1
   dia.total += valor
@@ -82,6 +84,7 @@ function mundo({modo='public', mutante, fala, porta, dia={total:0}, semRpc=false
     if (op.method==='POST') {
       const id=u.endsWith(gem)? 'g'+(++omnis) : 'k'
       posts.push([id,tempo-t0,valor,JSON.parse(op.body)])
+      ordem.push(id)
       if (id==='k') tempo += estado.latenciaK ?? 0
       if (id==='g3' && estado.bloquear) await estado.bloquear()
       if (estado.incerto===id) throw Error('recibo perdido')
@@ -115,6 +118,7 @@ function mundo({modo='public', mutante, fala, porta, dia={total:0}, semRpc=false
       return s
     },
     mocks:{
+      '@/lib/limiteCampanha3012':mock,
       'node:crypto':{...crypto,randomUUID:()=>generationId},
       'next/server':{NextResponse:{json:(body,o)=>({body,status:o?.status??200})}},
       '@/lib/supabase/server':{createClient:()=>({auth:{getUser:async()=>({data:{user:{id:userId}}})}})},
@@ -170,7 +174,7 @@ function mundo({modo='public', mutante, fala, porta, dia={total:0}, semRpc=false
     assert.ok(entregas<=1)
     return {row,posts,eventos,movimentos,cancelados,entregas,valor,reservas,lidos,ms:tempo-t0}
   }
-  return {estado,posts,eventos,movimentos,cancelados,status,avancar,cronEm,vigia,conferir,
+  return {ordem,estado,posts,eventos,movimentos,cancelados,status,avancar,cronEm,vigia,conferir,
     desligar:()=>{load(M).MOTOR_BOM_DE_NOVO_3012='off'},
     dois:ms=>Promise.all([avancar(ms),avancar(ms)]),
     juntos:ms=>Promise.all([status(ms),status(ms),avancar(ms)])}
@@ -211,6 +215,7 @@ async function corrida(mutante) {
   assert.equal(a.posts.length,2)
   await a.juntos(132000)
   assert.deepEqual(a.posts.slice(2),[['g3',132000,3584,entrada]])
+  assert.deepEqual(a.ordem,['reenvio','g2','kling','k','reenvio','g3'],'enviou sem reservar')
   assert.equal((await a.status(133000,'g2')).pending,true)
   assert.equal(await a.cronEm(134000),pendente)
   a.estado.g3='pronto'
@@ -552,6 +557,8 @@ for(const prova of [klingFalho,prazoFalho,envioPendente,semTerceiro,reciboKling]
 }
 
 const mutantes=[
+  [corrida,A,"if (usaTeto2912(marker) && !await reservarEnvio0201(args, 'reenvio')) return pendente","if (false) return pendente"],
+  [corrida,A,"!semPedido && usaTeto2912(marker) && !await reservarEnvio0201(args, 'reenvio')","false"],
   [klingFalho,A,'vigente && klingFalhou &&','false && klingFalhou &&'],
   [prazoFalho,A,'vigente && klingFalhou &&','klingFalhou &&'],
   [prazoFalho,A,'await cancelar(terceiro).catch','await Promise.resolve(false).catch'],

@@ -1,3 +1,4 @@
+import { tetoFolgado0201 } from './test-support/reservas-envio-0201.mjs'
 import { modoRascunho, provarRascunho } from './test-support/rascunho-todos-0101.mjs'
 import assert from 'node:assert/strict'
 import ts from 'typescript'
@@ -16,6 +17,7 @@ const simple=x=>JSON.parse(JSON.stringify(x))
 
 function mundo(opts={},mutante) {
   let now=t0,email,entregas=0,ups=0
+  const {ordem,mock}=tetoFolgado0201()
   const leituras=[],filtros=[]
   const original=opts.original??entrada
   const jobs=[],custos=[],events=[],args={secret,userId,generationId}
@@ -56,6 +58,7 @@ function mundo(opts={},mutante) {
     }
     if(init.method==='POST'){
       jobs.push([path,JSON.parse(init.body)])
+      if(!path.includes('trim-video') && !path.includes('/upscale'))ordem.push('POST')
       if(path.includes('trim-video') && opts.pausa) await opts.pausa
       if(path.includes('trim-video'))return Response.json({video:{url:url('trim')}},{status:opts.trim?422:200})
       if(path.includes('/upscale') && opts.recusas?.length){
@@ -84,6 +87,7 @@ function mundo(opts={},mutante) {
       return s
     },
     mocks:{
+      '@/lib/limiteCampanha3012':mock,
       ...(opts.adiar && {'@/lib/posResposta':{waitUntilDaRequisicao:()=>opts.adiar}}),
       'next/server':{NextResponse:Response,NextRequest:Request},
       '@/lib/supabase/server':{createClient:()=>({auth:{getUser:async()=>({data:{user:{id:userId,email}}})}})},
@@ -134,7 +138,7 @@ function mundo(opts={},mutante) {
     return r.json()
   }
   const andar=async original=>load('@/lib/kling4TrialAsyncStatus').advanceKling4TrialStatus({...args,claim:original??await ler()})
-  return {leituras,filtros,plano,mod,load,events,custos,args,email,jobs,consultar,andar,ler,tempo:ms=>{now+=ms},entregas:()=>entregas}
+  return {ordem,leituras,filtros,plano,mod,load,events,custos,args,email,jobs,consultar,andar,ler,tempo:ms=>{now+=ms},entregas:()=>entregas}
 }
 
 async function fluxo(mutante){
@@ -337,6 +341,7 @@ async function repeticao(troca){
   await tres(w)
   assert.deepEqual(w.filtros,[url('g1')],'filtro único')
   assert.equal(w.jobs.length,3,'somente um reenvio')
+  assert.deepEqual(w.ordem,['refilmagem','POST'],'enviou sem reservar')
   const [fila,novo]=w.jobs[2]
   assert.ok(new URL(fila).searchParams.get('fal_webhook'))
   assert.equal(novo.resolution,'360p')
@@ -453,6 +458,7 @@ assert.equal(JSON.stringify(await off.ler()),JSON.stringify(await antes.ler()))
 assert.equal(off.events.some(e=>e.name==='regrava_0101'),false)
 console.log('OK 30 vagas, off byte a byte')
 for(const [prova,de,para,motivo] of [
+  [repeticao,"!await reservarEnvio0201(args, 'refilmagem')","false",/enviou sem reservar/],
   [repeticao,"if (!await salvar('conferindo')) return pendente()\n    return rodar","await salvar('conferindo')\n    return rodar",/filtro da segunda/],
   [repeticao,"if (!await salvar('filtro')) return pendente()","await salvar('filtro')",/filtro único/],
   [repeticao,"prompt, resolution: '360p'","prompt: pedido.prompt, resolution: '360p'",/correção/],

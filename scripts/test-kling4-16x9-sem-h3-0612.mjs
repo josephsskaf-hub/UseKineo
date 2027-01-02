@@ -10,7 +10,7 @@
 //      - motor='kling4' com chave ON devolve null (vai direto ao Kling 4 16:9)
 //      - motor='reserva' continua lançando Kling4TrialRefusedError(0) (disjuntor de emergência preservado)
 //      - kling4PorSecao propaga timing.aspectRatio em roteiros de 4+ seções.
-//  (M) 10/10 mutantes mortos.
+//  (M) Mutantes do adaptador, da reserva e do envio.
 import fs from 'node:fs'
 import ts from 'typescript'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
@@ -99,13 +99,16 @@ checa('D1 route.ts liga KLING4_16X9_RESERVA_0612, propaga aspectRatio em kling4P
   ROTA.includes('if (q && a.timing.aspectRatio) Object.assign(r.timing, { aspectRatio: a.timing.aspectRatio })') &&
   ROTA.includes('validarReservaKling4_16x9_0612(wire)'))
 
-const corpoTG = ROTA.slice(iniTG, fimTG)
+const inicioReserva = ROTA.indexOf('    let semMargem0201 = false')
+checa('D1b a reserva precede a tentativa', inicioReserva > 0 && inicioReserva < iniTG)
+const corpoTG = ROTA.slice(inicioReserva, fimTG)
 
-async function rodarTentarGemini(codigo, { motor = 'gemini', recusaHttp = null, wire = k4Ref16, modoReserva = 'internal', casaExata = true } = {}) {
+async function rodarTentarGemini(codigo, { motor = 'gemini', recusaHttp = null, wire = k4Ref16, modoReserva = 'internal', casaExata = true, gratis = false, cabe = true } = {}) {
   class FakeRefused extends Error { constructor(c) { super('refused:' + c); this.code = c } }
   class FakeGeminiRefused extends Error { constructor(h) { super('gem:' + h); this.http = h } }
   const gemini2511 = { entrada: null, kling4: null, recusaNoEnvio: null }
   const envios = []
+  const ordem = []
   const js = ts.transpileModule(codigo, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText
   const fn = new Function(
     'fatia16s0612', 'casaExata0212', 'KLING4_16X9_RESERVA_0612', 'kling4Reserva16x9Ligada0612', 'validarReservaKling4_16x9_0612',
@@ -116,9 +119,10 @@ async function rodarTentarGemini(codigo, { motor = 'gemini', recusaHttp = null, 
     'KLING4_REFERENCE_MODEL', 'geminiDoGratis0212', 'TRIAL_OMNI_0212', 'geminiDoKling4', 'geminiRefNaturalLigada',
     'GEMINI_REF_NATURAL_3011', 'isDryRunAccount', 'body', 'fala2511', 'narrationLanguage', 'qualitySnapshot',
     'FRASE_SEGUNDA_PESSOA', 'lerFalas2511', 'geminiFaladoDoKling4', 'voiceoverScript', 'scenes', 'kling4TimingRef',
+    'porta0212', 'retomadaSemH3_1012', 'reservarEnvio0201', 'museLargo0201',
     js + '\nreturn tentarGemini2511;',
   )(
-    { versao: 'v', aspecto: '16:9', motivo_antes_h3: 'aspecto_16x9' },
+    gratis ? null : { versao: 'v', aspecto: '16:9', motivo_antes_h3: 'aspecto_16x9' },
     casaExata,
     modoReserva,
     M.kling4Reserva16x9Ligada0612,
@@ -137,6 +141,7 @@ async function rodarTentarGemini(codigo, { motor = 'gemini', recusaHttp = null, 
     (t) => t,
     F.adaptarEntradaGemini16x9_0612,
     async (entrada, _opts, model) => {
+      ordem.push('POST')
       envios.push({ model, entrada })
       if (recusaHttp !== null) throw new FakeGeminiRefused(recusaHttp)
       return { requestId: 'req-gem-16x9', model, submittedAt: '2026-12-06T12:30:00Z' }
@@ -165,10 +170,18 @@ async function rodarTentarGemini(codigo, { motor = 'gemini', recusaHttp = null, 
     '',
     [],
     {},
+    gratis ? null : 'casa', false,
+    async ({ userId, generationId }, etapa) => {
+      if (userId !== 'u1' || generationId !== 'gen-16x9') throw Error('Reserva de outro pedido')
+      await Promise.resolve()
+      ordem.push(etapa)
+      return cabe
+    }, gratis,
   )
   let erro = null, job = null
   try { job = await fn() } catch (e) { erro = e }
-  return { job, erro, refused: erro instanceof FakeRefused, gemini2511, envios }
+  if (erro && !(erro instanceof FakeRefused)) throw erro
+  return { job, erro, refused: erro instanceof FakeRefused, gemini2511, envios, ordem }
 }
 
 const rRecusaOn = await rodarTentarGemini(corpoTG, { recusaHttp: 422 })
@@ -198,9 +211,19 @@ const rAceito9 = await rodarTentarGemini(corpoTG, { wire: k4Ref9 })
 checa('D7 execução real ON com wire 9:16 acidental: validarReserva recusa e grava null (nunca vaza 9:16)',
   rAceito9.job !== null && rAceito9.gemini2511.kling4 === null)
 
-// (M) 10 Mutantes
+const gratis = await rodarTentarGemini(corpoTG, { gratis: true })
+const semMargem = await rodarTentarGemini(corpoTG, { gratis: true, cabe: false })
+checa('D8 uma reserva antes do envio grátis e nenhuma reserva duplicada na porta',
+  gratis.job !== null && gratis.ordem.join() === 'inicio,POST' && rAceitoOn.ordem.join() === 'POST')
+checa('D9 sem margem não envia', semMargem.refused && semMargem.ordem.join() === 'inicio' && !semMargem.envios.length)
+
+// (M) Mutantes
 let mortos = 0
 const mutantes = [
+  ['envio grátis sem reservar', async () => {
+    const semReserva = corpoTG.replace('await antesDoEnvio0201(), await submitGeminiTrialVideo(g16x9.entrada', 'await submitGeminiTrialVideo(g16x9.entrada')
+    return (await rodarTentarGemini(semReserva, { gratis: true, cabe: false })).ordem.join() === 'POST'
+  }],
   ['M1 chave nasce public', () => carrega((t) => t.replace("= 'internal'", "= 'public'")).KLING4_16X9_RESERVA_0612 !== 'internal'],
   ['M2 off vaza true', () => carrega((t) => t.replace("modo === 'public' || (modo === 'internal' && casaExata === true)", 'true')).kling4Reserva16x9Ligada0612('off', true) === true],
   ['M3 internal vaza cliente externo', () => carrega((t) => t.replace('casaExata === true', 'true')).kling4Reserva16x9Ligada0612('internal', false) === true],

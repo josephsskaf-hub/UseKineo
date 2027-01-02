@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs'
 import { Script } from 'node:vm'
 import ts from 'typescript'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
+import { tetoFolgado0201 } from './test-support/reservas-envio-0201.mjs'
 
 const load = createOfflineLoader({evaluationTimeoutMs:25000})
 const {inspectFinalShots: audit} = load('lib/cinematic/finalShotAudit.ts')
@@ -291,9 +292,12 @@ const src = readFileSync('app/api/generate-video-cinematic/route.ts','utf8')
 const start = src.indexOf('const singleOpening =')
 const end = src.indexOf('const teto0212 =',start)
 assert.ok(start>0 && end>start)
-const route = new Script(ts.transpile(src.slice(start,end)+'\n;tentarGemini2511()', {target:ts.ScriptTarget.ES2022}))
+const compile = text => new Script(ts.transpile(text+'\n;tentarGemini2511()', {target:ts.ScriptTarget.ES2022}))
+const dispatchSource = src.slice(start,end)
+const route = compile(dispatchSource)
 class Refused extends Error { http = 422 }
-async function send(mode) {
+async function send(mode, dispatchRoute=route) {
+  const {ordem,mock} = tetoFolgado0201()
   const lines = story(action), sent = [], events = []
   const steps = []
   const request = {
@@ -305,6 +309,7 @@ async function send(mode) {
     kling4Prompts:[opening,inverse,lines[2]],
     kling4PorSecao: x=>x, buildKling4TrialInput,
     motorDoFilmeGratis2511: async ()=>'gemini', cinematicAdmin:{},gemini2511:{},
+    porta0212:null,retomadaSemH3_1012:false,reservarEnvio0201:mock.reservarEnvio0201,
     KLING4_REFERENCE_MODEL:load('lib/kling4Trial.ts').KLING4_REFERENCE_MODEL,TRIAL_OMNI_0212:'on',
     geminiDoGratis0212, aplicarG2NaPrimeiraLinhaOmni0812, aplicarOmni15Nota95_0812:finish,
     editorCartoon15: mode==='editor'? {preserveMotion:true}:null,styleAnchor:{look:'animated3d'},
@@ -312,13 +317,15 @@ async function send(mode) {
     user:{id:'offline'},generationId:'offline',GEMINI_ENVIO_EVENTO:'test',GeminiRecusadoNoEnvio:Refused,
     inspectFinalShots:(text,voice,seconds)=>{steps.push(text);return audit(text,voice,seconds)},
     submitGeminiTrialVideo:async input=>{
+      ordem.push('POST')
       sent.push(input)
       if(mode==='rejected') throw new Refused()
       return {requestId:'stub'}
     },
     writeServerEvent:async ({metadata})=>events.push(metadata),
   }
-  await route.runInNewContext(request)
+  await dispatchRoute.runInNewContext(request)
+  assert.deepEqual(ordem,['inicio','POST'],'sent without reservation')
   assert.equal(sent.length,1)
   assert.equal(events.length,1)
   assert.ok(!('acao_final' in sent[0]))
@@ -332,6 +339,9 @@ async function send(mode) {
   } else if (mode!=='rejected') assert.ok(sent[0].prompt.includes(inverse),mode)
 }
 for(const mode of ['auto','series','inherited','manual','secondStill','editor','rejected']) await send(mode)
+const noReserve = dispatchSource.replace('await antesDoEnvio0201(), await submitGeminiTrialVideo(simples0212.entrada,', 'await submitGeminiTrialVideo(simples0212.entrada,')
+assert.notEqual(noReserve,dispatchSource)
+await assert.rejects(send('auto',compile(noReserve)),/sent without reservation/)
 console.log('OK: short automated, inherited, manual, multi-still, editor and rejected requests')
 
 async function inspectBlocks(duration,rejectFirst) {

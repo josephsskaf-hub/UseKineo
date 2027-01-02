@@ -11,6 +11,7 @@ import fs from 'node:fs'
 //      "um débito só" (a rota tem as mesmas chamadas de débito da main e o módulo não toca em crédito).
 // Rodar: npx tsx scripts/test-fala-dos-personagens-2511.mjs
 import assert from 'node:assert/strict'
+import { tetoFolgado0201 } from './test-support/reservas-envio-0201.mjs'
 import { readFileSync } from 'node:fs'
 import { execSync } from 'node:child_process'
 import ts from 'typescript'
@@ -175,10 +176,12 @@ async function suite(change) {
   igual(falQuadro.entrada.prompt.replace(' This last line is fully spoken half a second before the film ends.', '').replace(/ [^.]*? stays? in frame (?:together )?from the first instant to the last instant of this shot(?:, each on the same side)?\./g, '').replace('Final shot: the camera holds steady on the speakers and the action completes on screen.', 'Final shot, in continuous motion: the camera moves through the scene while the light visibly changes, and the action completes on screen.'), fal.entrada.prompt, 'o resto do pedido fica igual, letra por letra')
   const rodar = async ({ email = CASA, voz = 'characters', chave = f.FALA_DOS_PERSONAGENS_2511, lingua = 'en', verbatim = true, falas = FALAS, envio = null, fichas = null } = {}) => {
     const envios = []
+    const { ordem, mock } = tetoFolgado0201()
     const escopo = { ...camera.escopo, motorDoFilmeGratis2511: async () => null, cinematicAdmin: {}, geminiNaEsteiraLigado: g.geminiNaEsteiraLigado, GEMINI_NA_ESTEIRA_2511: 'public', user: { email, id: USER },
       kling4PorSecao: (x) => x, kling4Prompts: [], kling4ApprovedStills: [], kling4Timing: { voiceovers: falas, referenciaUnica: { nomes: ['Elias Ward', 'Elias'], segundo: { nomes: ['Mara Quinn', 'Mara'] } } },
       buildKling4TrialInput: () => ({ model: K4R, input: FIX.kling4_input }), KLING4_REFERENCE_MODEL: K4R, geminiDoKling4: g.geminiDoKling4,
-      submitGeminiTrialVideo: async (e) => { envios.push(e); if (envio) return envio(e); return { requestId: 'gem-1', model: GEMINI, submittedAt: 'x' } },
+      porta0212: null, retomadaSemH3_1012: false, reservarEnvio0201: mock.reservarEnvio0201,
+      submitGeminiTrialVideo: async (e) => { ordem.push('POST'); envios.push(e); if (envio) return envio(e); return { requestId: 'gem-1', model: GEMINI, submittedAt: 'x' } },
       GeminiRecusadoNoEnvio: g.GeminiRecusadoNoEnvio, writeServerEvent: async () => true, GEMINI_ENVIO_EVENTO: 'x', generationId: GEN, ctxDespacho: () => ({ totalPosts: 0 }), process: { env: {} },
       falaDosPersonagensLigada: f.falaDosPersonagensLigada, FALA_DOS_PERSONAGENS_2511: chave, FALA_DOS_PERSONAGENS_2511_VERSAO: f.FALA_DOS_PERSONAGENS_2511_VERSAO, vozPedida2511: f.vozPedida2511,
       lerFalas2511: f.lerFalas2511, vozDaFicha2511: f.vozDaFicha2511, admitirFalantes2511: f.admitirFalantes2511, nomesDaFala2511: f.nomesDaFala2511, geminiFaladoDoKling4: f.geminiFaladoDoKling4, body: { voice_mode: voz }, narrationLanguage: { language: lingua }, verbatim,
@@ -186,6 +189,7 @@ async function suite(change) {
       qualitySnapshot: { characters: fichas ?? [{ nome: 'Elias Ward', genero: 'man', tipo: 'humano', canonica: 'appearance anchors: 50-60' }, { nome: 'Mara Quinn', genero: 'woman', tipo: 'humano', canonica: 'appearance anchors: 20-30' }] } }
     const corpo = ts.transpile('let kling4Posts = 0\n' + trecho + '\nreturn (async () => ({ job: await tentarGemini2511(), gemini2511, fala2511: typeof fala2511 === "undefined" ? undefined : fala2511 }))()', { target: ts.ScriptTarget.ES2022 })
     const r = await Function(...Object.keys(escopo), corpo)(...Object.values(escopo))
+    assert.deepEqual(ordem, envios.flatMap(() => ['inicio', 'POST']), 'B envio sem reserva')
     return { ...r, envios }
   }
   { const x = await rodar({ email: CLIENTE }) // [2611] a chave publicada: o cliente recebe o MESMO pedido falado da casa (UM pedido, a fala no plano)
@@ -320,6 +324,7 @@ async function suite(change) {
 
 await suite(null)
 const mutantes = [
+  [ROUTE, 'await antesDoEnvio0201(), await submitGeminiTrialVideo(entrada2511,', 'await submitGeminiTrialVideo(entrada2511,'],
   [MOD, '    return [...lista, p]\n', '    return [...lista]\n'], // o papel não entra
   [MOD, "if (!p || papeis.filter((x) => x === p).length > 1 || outro(p) ||", "if (!p || outro(p) ||"], // o papel ambíguo entra
   [MOD, "if (!p || papeis.filter((x) => x === p).length > 1 || outro(p) ||", "if (!p || papeis.filter((x) => x === p).length > 1 ||"], // o papel que é o nome do outro entra

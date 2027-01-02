@@ -125,8 +125,10 @@ async function checar(src, verbose) {
     const fim = r.indexOf('const reservaDaPorta0212', iT)
     ok(fim > iEnvio && r.slice(iT,fim).split('motorDoFilmeGratis2511(').length === 2, 'D uma leitura no envio Gemini')
     ok(leitores.every(f=>!/motorDoFilmeGratis2511|chaveDoMotor2511/.test(src[f])), 'D o acompanhamento nunca relê a chave')
-    const iReserve = r.indexOf('reserve: () => porta0212 ? reservaDaPorta0212() /* KINEO-FILME-15S-SEM-H3-0212 — sem o razão do grátis */ : reserveKling4Trial(cinematicAdmin'), iSubmit = r.indexOf('const viaGemini2511 = await tentarGemini2511()', iReserve) // KINEO-FILME-15S-SEM-H3-0212 — reancorado: a reserva ganhou a porta do filme de 15 s (sem o razão; a chave 'reserva' também a nega); a ordem reserva → Gemini é a mesma
-    ok(iReserve > 0 && iSubmit > iReserve, 'D o Gemini só é tentado no submit, depois da reserva do teto (a reserva negada = nem Gemini nem Kling 4)')
+    const envio = r.slice(r.indexOf('kling4Trial = await orchestrateKling4Trial({', fim)).replace(/\s+/g, ' ')
+    const iReserve = envio.indexOf("reserve: () => segundo0201 ? import('@/lib/segundoNaVolta0201Server').then(m => m.reserva0201(cinematicAdmin, user.id, generationId)) : porta0212 ? reservaDaPorta0212() /* KINEO-FILME-15S-SEM-H3-0212 — sem o razão do grátis */ : reserveKling4Trial(cinematicAdmin")
+    const iSubmit = envio.indexOf('submit: async () => {'), iGemini = envio.indexOf('const viaGemini2511 = await tentarGemini2511()')
+    ok(iReserve > 0 && iSubmit > iReserve && iGemini > iSubmit, 'D o Gemini só é tentado no submit, depois da reserva do teto (a reserva negada = nem Gemini nem Kling 4)')
 
     // E. a migration
     const q = src[SQL]
@@ -148,6 +150,7 @@ const base = await checar(ORIGINAIS, true)
 if (base.fail) { console.log(`FAIL KINEO-TOMADA-DO-MOTOR-2511: ${base.fail} falhas, ${base.pass} ok`); process.exit(1) }
 
 const MUTANTES = [
+  [ROUTE, 'porta0212 ? reservaDaPorta0212() /* KINEO-FILME-15S-SEM-H3-0212', 'true ? reservaDaPorta0212() /* KINEO-FILME-15S-SEM-H3-0212'],
   [leitores[1], 'const motor = marker.motor_2912', 'await motorDoFilmeGratis2511(args.db); const motor = marker.motor_2912'],
   [CHAVE, "export const CHAVE_DO_MOTOR_CACHE_MS = 30_000", "export const CHAVE_DO_MOTOR_CACHE_MS = 300_000"],
   [CHAVE, "agora - cache.em < CHAVE_DO_MOTOR_CACHE_MS", "agora - cache.em <= CHAVE_DO_MOTOR_CACHE_MS"],
