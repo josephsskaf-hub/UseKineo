@@ -1,8 +1,7 @@
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 // KINEO-SONDA-MOTORES-2311 — guardião OFFLINE do modo "sonda" de app/api/admin/engine-test/route.ts.
 // EXECUTA a rota (transpilada e rodada num vm) com a fal, o login e o banco trocados por dublês: nenhuma rede, chave, envio ou escrita real.
-// Prova: pedido válido dos 5 endpoints (KINEO-SONDA-DOIS-MOTORES-2511: + Vidu Q4 e H3 Max Turbo com referência) chega à fal idêntico; quem não é administrador não envia nada; entrada fora da regra é recusada sem
-// envio; o teto de US$ 8,30 nas 24 h (25/11: era 4,66 = 0,66 do Kling flash + 4,00 do teste A; 6,10 para o 2º bloco de 15 s do Gemini; 8,30 para os dois pedidos de 15 s com personagem falando, dentro do teto da CEO de US$ 10) recusa sem envio, inclusive quando a soma não pode ser lida; os modos antigos respondem como antes.
+// Confere o pedido de cada perfil, o acesso administrativo, os dois limites de gasto e os modos antigos.
 // Depois roda a MESMA bateria contra mutantes da rota: cada mutante tem de derrubar pelo menos uma asserção.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -22,11 +21,15 @@ const REQ_ID = '7f1c2d3e-4b5a-6978-8a9b-0c1d2e3f4a5b'
 // A rota roda noutro realm (vm): tudo que sai dela é copiado para objetos deste realm antes da comparação estrita.
 const plain = (v) => (v === undefined ? v : JSON.parse(JSON.stringify(v)))
 
-function load(source, deps, env) {
-  const out = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText
+const compiled = new Map()
+function load(source, deps, env, clock) {
+  if (!compiled.has(source)) {
+    const out = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText
+    compiled.set(source, new vm.Script(out))
+  }
   const exports = {}
-  vm.runInNewContext(out, {
-    exports, Date, URL, URLSearchParams, console: { log() {}, warn() {}, error() {} },
+  compiled.get(source).runInNewContext({
+    exports, Date: class extends Date { static now() { return clock } }, URL, URLSearchParams, console: { log() {}, warn() {}, error() {} },
     process: { env },
     require(id) {
       if (Object.hasOwn(deps, id)) return deps[id]
@@ -98,7 +101,7 @@ function fakeFal({ submitThrows = false, status = 'COMPLETED', resultThrows = fa
 
 const offModules = createOfflineLoader()
 // O H3 foi aposentado em 03/12: a política de verdade o recusa com 410 antes de tudo. As travas da ficha dele seguem provadas com a política aberta.
-function harness(source, { user = ADMIN, db = fakeDb(), fal = fakeFal(), dbNull = false, aposentado = () => false } = {}) {
+function harness(source, { user = ADMIN, db = fakeDb(), fal = fakeFal(), dbNull = false, aposentado = () => false, clock = now } = {}) {
   const deps = {
     'node:crypto': offModules('node:crypto'),
     '@/lib/cinematic/geminiBlocos2611': offModules('@/lib/cinematic/geminiBlocos2611.ts'),
@@ -109,7 +112,7 @@ function harness(source, { user = ADMIN, db = fakeDb(), fal = fakeFal(), dbNull 
     '@/lib/supabase/server': { createClient: () => ({ auth: { getUser: async () => ({ data: { user } }) } }) },
     '../_shared/db': { serviceClient: () => (dbNull ? null : db) },
   }
-  const route = load(source, deps, { FAL_KEY: 'fixture-not-a-key', NEXT_PUBLIC_SUPABASE_URL: SUPA })
+  const route = load(source, deps, { FAL_KEY: 'fixture-not-a-key', NEXT_PUBLIC_SUPABASE_URL: SUPA }, clock)
   const req = (query, body) => ({ nextUrl: { searchParams: new URLSearchParams(query) }, json: async () => (body === undefined ? null : JSON.parse(JSON.stringify(body))) })
   return {
     db, fal,
@@ -118,8 +121,8 @@ function harness(source, { user = ADMIN, db = fakeDb(), fal = fakeFal(), dbNull 
   }
 }
 
-const now = Date.now()
-const ev = (est_usd, minutesAgo = 30, name = 'admin_engine_probe') => ({ name, created_at: new Date(now - minutesAgo * 60000).toISOString(), metadata: { est_usd } })
+const now = Date.parse('2027-01-03T12:00:00-03:00')
+const ev = (est_usd, minutesAgo = 30, name = 'admin_engine_probe', clock = now) => ({ name, created_at: new Date(clock - minutesAgo * 60000).toISOString(), metadata: { est_usd } })
 const kling = (extra = {}) => ({ prompt: 'A woman in a red coat walks through rain, handheld.', duration: 15, resolution: '720p', aspect_ratio: '9:16', image_urls: [OUR_IMG, FAL_IMG], ...extra })
 const probe = (endpoint, input) => ({ endpoint, input })
 const K4 = 'kling/v4/reference-to-video', K4F = 'kling/v4/flash/reference-to-video', GEM = 'google/gemini-omni-flash/v1.2/reference-to-video'
@@ -210,28 +213,38 @@ test('plano com chave a mais ou prompt de 513: 400', async () => {
 })
 
 // ── Trava de dinheiro ──
-test('teto do dia: já há US$ 12,00 e chega um pedido de US$ 2,355 → 429 sem envio', async () => {
-  const h = harness(ROUTE, { db: fakeDb({ rows: [ev(8), ev(4)] }) })
+test('teto do dia: já há US$ 26,00 e chega um pedido de US$ 2,355 → 429 sem envio', async () => {
+  const h = harness(ROUTE, { db: fakeDb({ rows: [ev(18), ev(8)] }) })
   const r = await refusedWithoutSend(h, 'probe=1', probe(K4, kling()), 429, 'daily_cap')
-  assert.equal(r.body.day_total_usd, 12); assert.equal(r.body.est_usd, 2.355); assert.equal(r.body.cap_usd, 13.3)
+  assert.equal(r.body.day_total_usd, 26); assert.equal(r.body.est_usd, 2.355); assert.equal(r.body.cap_usd, 27.30)
 })
-test('exatamente US$ 13,30 no total ainda passa (o teto é "passar de")', async () => {
-  const h = harness(ROUTE, { db: fakeDb({ rows: [ev(10.945)] }) })
+test('exatamente US$ 27,30 no total ainda passa (o teto é "passar de")', async () => {
+  const h = harness(ROUTE, { db: fakeDb({ rows: [ev(24.945)] }) })
   const r = await h.post('probe=1', probe(K4, kling()))
-  assert.equal(r.status, 200, JSON.stringify(r.body)); assert.equal(r.body.day_total_usd, 13.3); assert.equal(h.fal.submits.length, 1)
+  assert.equal(r.status, 200, JSON.stringify(r.body)); assert.equal(r.body.day_total_usd, 27.30); assert.equal(h.fal.submits.length, 1)
 })
-test('um centavo acima de US$ 13,30 no total é recusado sem envio', async () => {
-  const r = await refusedWithoutSend(harness(ROUTE, { db: fakeDb({ rows: [ev(10.955)] }) }), 'probe=1', probe(K4, kling()), 429, 'daily_cap')
-  assert.equal(r.body.day_total_usd, 10.955); assert.equal(r.body.cap_usd, 13.3)
+test('um centavo acima de US$ 27,30 no total é recusado sem envio', async () => {
+  const r = await refusedWithoutSend(harness(ROUTE, { db: fakeDb({ rows: [ev(24.955)] }) }), 'probe=1', probe(K4, kling()), 429, 'daily_cap')
+  assert.equal(r.body.day_total_usd, 24.955); assert.equal(r.body.cap_usd, 27.30)
+})
+test('o teto volta a US$ 13,30 na virada de 04 para 05/01 em Brasília', async () => {
+  const end = Date.parse('2027-01-05T00:00:00-03:00')
+  const rows = [ev(10.955, 30, undefined, end)]
+  const before = harness(ROUTE, { clock: end - 1, db: fakeDb({ rows }) })
+  assert.equal((await before.post('probe=1', probe(K4, kling()))).status, 200)
+  const after = harness(ROUTE, { clock: end, db: fakeDb({ rows }) })
+  const r = await refusedWithoutSend(after, 'probe=1', probe(K4, kling()), 429, 'daily_cap')
+  assert.equal(r.body.cap_usd, 13.30)
 })
 test('a conta de 31/12 (KINEO-SONDA-COM-VOZ-3112): 7,9605 na janela; dois Gemini e dois Vidu com voz de 15 s cabem; o quinto pedido não', async () => {
-  const rows = [ev(7.9605, 120)]
+  const clock = Date.parse('2026-12-31T18:00:00-03:00')
+  const rows = [ev(7.9605, 120, undefined, clock)]
   for (const [e, i] of [[GEM, kling({ duration: 15 })], [VIDU, vidu({ audio: true })], [VIDU, vidu({ audio: true })], [GEM, kling({ duration: 15 })]]) {
-    const h = harness(ROUTE, { db: fakeDb({ rows }) })
+    const h = harness(ROUTE, { clock, db: fakeDb({ rows }) })
     const r = await h.post('probe=1', probe(e, i))
     assert.equal(r.status, 200, JSON.stringify(r.body)); assert.ok(r.body.day_total_usd <= 13.3, String(r.body.day_total_usd)); assert.equal(h.fal.submits.length, 1)
-    rows.push(ev(r.body.est_usd, 1)) }
-  for (const [e, i] of [[GEM, kling({ duration: 15 })], [VIDU, vidu()], [H3, h3()], [K4F, kling({ duration: 5 })]]) await refusedWithoutSend(harness(ROUTE, { db: fakeDb({ rows }) }), 'probe=1', probe(e, i), 429, 'daily_cap')
+    rows.push(ev(r.body.est_usd, 1, undefined, clock)) }
+  for (const [e, i] of [[GEM, kling({ duration: 15 })], [VIDU, vidu()], [H3, h3()], [K4F, kling({ duration: 5 })]]) await refusedWithoutSend(harness(ROUTE, { clock, db: fakeDb({ rows }) }), 'probe=1', probe(e, i), 429, 'daily_cap')
 })
 test('sonda de mais de 24 h não conta para o teto', async () => {
   const h = harness(ROUTE, { db: fakeDb({ rows: [ev(14, 24 * 60 + 5)] }) })
@@ -319,8 +332,7 @@ let CURRENT = ROUTE
 const VIDU = 'fal-ai/vidu/q4/reference-to-video', H3 = 'minimax/h3-max-turbo/reference-to-video'
 const vidu = (extra = {}) => ({ prompt: '0-3s: [@reference_image_1] climbs the lighthouse stairs. Hard cut. 3-7s: [@reference_image_2] answers the radio.', duration: 15, resolution: '720p', aspect_ratio: '9:16', reference_image_urls: [OUR_IMG, FAL_IMG], audio: false, ...extra })
 const h3 = (extra = {}) => ({ prompt: '0-3s: Image 1 climbs the lighthouse stairs. Hard cut. 3-7s: Image 2 answers the radio.', duration: 15, resolution: '768P', aspect_ratio: '9:16', reference_image_urls: [OUR_IMG, FAL_IMG], prompt_expansion_mode: 'disabled', ...extra })
-const EM_PROMO = Date.now() < Date.UTC(2026, 11, 1)
-const EM_PROMO_VIDU = Date.now() < Date.UTC(2026, 10, 30)
+const EM_PROMO_VIDU = now < Date.UTC(2026, 10, 30)
 for (const [endpoint, input, est] of [[VIDU, vidu(), EM_PROMO_VIDU ? 0.9975 : 1.425], [H3, h3(), 1.411], [H3, h3({ reference_image_urls: [OUR_IMG], prompt: 'Image 1 walks.' , duration: 10 }), 0.9455]]) {
   test(`válido ${endpoint} (${input.duration} s, ${input.reference_image_urls.length} foto) chega à fal com a entrada idêntica e o custo da ficha`, async () => {
     const h = harness(ROUTE, { db: fakeDb({ rows: [ev(1.5)] }) })
@@ -351,9 +363,9 @@ test('a conta do teste A (revisora §9.2): 0,658 + 1,2285 na janela; o Vidu e o 
   h = harness(ROUTE, { db: fakeDb({ rows }) }); r = await h.post('probe=1', probe(GEM, kling({ duration: 15 })))
   assert.equal(r.status, 200, JSON.stringify(r.body)); assert.ok(r.body.day_total_usd <= 13.3, String(r.body.day_total_usd))
 })
-test('os dois novos no MESMO teto do dia: passar de US$ 13,30 recusa sem envio', async () => {
-  await refusedWithoutSend(harness(ROUTE, { db: fakeDb({ rows: [ev(20)] }) }), 'probe=1', probe(VIDU, vidu()), 429, 'daily_cap')
-  await refusedWithoutSend(harness(ROUTE, { db: fakeDb({ rows: [ev(19.5)] }) }), 'probe=1', probe(H3, h3()), 429, 'daily_cap')
+test('Vidu e H3 no mesmo teto do dia: passar de US$ 27,30 recusa sem envio', async () => {
+  await refusedWithoutSend(harness(ROUTE, { db: fakeDb({ rows: [ev(26)] }) }), 'probe=1', probe(VIDU, vidu()), 429, 'daily_cap')
+  await refusedWithoutSend(harness(ROUTE, { db: fakeDb({ rows: [ev(26)] }) }), 'probe=1', probe(H3, h3()), 429, 'daily_cap')
 })
 test('Vidu com fala: vai como pedido e custa o mesmo que mudo', async () => {
   const custos = []
@@ -407,6 +419,89 @@ test('GET da sonda com o Vidu: o vídeo volta', async () => {
   // de tokens); o caso do Vidu entrou pela sonda dos dois motores (c0c3f8a31) antes disso e passa a esperar o mesmo corpo que o do Gemini
   assert.deepEqual(r, { status: 200, body: { status: 'COMPLETED', model: VIDU, video_url: 'https://v3.fal.media/files/out.mp4', resultado: { video: { url: 'https://v3.fal.media/files/out.mp4' } } } })
 })
+// KINEO-BANCADA-MOTORES-0201 — os exemplos são independentes das fichas usadas pela rota.
+const scene = { prompt: 'A lighthouse keeper opens a box and finds a tiny whale.', duration: 12 }
+const shots = [
+  ['meta/muse-video-2/image-to-video', { ...scene, resolution: '720p', image_url: OUR_IMG, aspect_ratio: '9:16' }, 0.96],
+  ['pixverse/v7/image-to-video', { ...scene, resolution: '720p', image_url: OUR_IMG, generate_audio_switch: true }, 0.85248],
+  ['kling/v4.5-preview/image-to-video', { ...scene, resolution: '480p', start_image_url: OUR_IMG }, 0.792],
+  ['kling/v4.5-preview/image-to-video', { ...scene, resolution: '1080p', start_image_url: OUR_IMG }, 2.952],
+  ['alibaba/happy-wan/image-to-video', { ...scene, resolution: '720p', start_image_url: OUR_IMG, aspect_ratio: '9:16', audio: true }, 1.2],
+  ['sand-ai/magi-2/image-to-video', { ...scene, image_url: OUR_IMG, aspect_ratio: '9:16', generate_audio: true, enable_prompt_expansion: false }, 1.2],
+]
+for (const [endpoint, input, cost] of shots) {
+  const label = endpoint + ' ' + (input.resolution ?? 'sem resolução')
+  const photo = 'image_url' in input ? 'image_url' : 'start_image_url'
+  test(label + ': 12 s, entrada idêntica, gasto registrado e vídeo no GET', async () => {
+    const h = harness(ROUTE, { db: fakeDb({ rows: [ev(12.285)] }), aposentado: offModules('@/lib/cinematic/newFilmPolicy.ts').retiredVideoModel })
+    const r = await h.post('probe=1', probe(endpoint, input))
+    assert.equal(r.status, 200)
+    assert.deepEqual(h.fal.submits, [{ model: endpoint, input }])
+    assert.deepEqual(r.body, { model: endpoint, request_id: REQ_ID, est_usd: cost, day_total_usd: Math.round((12.285 + cost) * 100000) / 100000 })
+    assert.deepEqual(h.db.inserts[0].row.metadata, { endpoint, seconds: 12, est_usd: cost, request_id: REQ_ID })
+    const get = await h.get(`engine=probe&endpoint=${encodeURIComponent(endpoint)}&request_id=${REQ_ID}`)
+    const url = 'https://v3.fal.media/files/out.mp4'
+    assert.deepEqual(get, { status: 200, body: { status: 'COMPLETED', model: endpoint, video_url: url, resultado: { video: { url } } } })
+  })
+  const reject = (bad, reason) => refusedWithoutSend(harness(ROUTE), 'probe=1', probe(endpoint, bad), 400, reason)
+  test(label + ': chave extra', () => reject({ ...input, enable_safety_checker: false }, 'unknown_input_key'))
+  test(label + ': resolução inválida', () => reject({ ...input, resolution: '2160p' }, input.resolution ? 'bad_resolution' : 'unknown_input_key'))
+  test(label + ': foto externa', () => reject({ ...input, [photo]: 'https://example.org/photo.png' }, 'image_not_allowed'))
+  test(label + ': nenhuma chave opcional e valores fixos obrigatórios', async () => {
+    for (const [key, value] of Object.entries(input)) {
+      const partial = { ...input }
+      delete partial[key]
+      await reject(partial, 'missing_input_key')
+      if (typeof value === 'boolean') await reject({ ...input, [key]: !value }, 'bad_' + key)
+    }
+    if ('aspect_ratio' in input) await reject({ ...input, aspect_ratio: '16:9' }, 'bad_aspect_ratio')
+    await reject({ ...input, [photo]: [OUR_IMG, FAL_IMG] }, 'image_not_allowed')
+  })
+}
+test('uma foto da fal, duração inteira de 4 a 15 s e texto de até 4000 caracteres', async () => {
+  const [endpoint, input] = shots[0]
+  for (const duration of [4, 15]) {
+    const valid = { ...input, duration, image_url: FAL_IMG, prompt: 'a'.repeat(4000) }
+    assert.equal((await harness(ROUTE).post('probe=1', probe(endpoint, valid))).status, 200)
+  }
+  for (const duration of [3, 16, 4.5, '12']) {
+    await refusedWithoutSend(harness(ROUTE), 'probe=1', probe(endpoint, { ...input, duration }), 400, 'bad_duration')
+  }
+  for (const prompt of [' ', 'a'.repeat(4001)]) {
+    await refusedWithoutSend(harness(ROUTE), 'probe=1', probe(endpoint, { ...input, prompt }), 400, 'bad_prompt')
+  }
+})
+test('a quinta casa do PixVerse conta no teto das 24 h', async () => {
+  const [endpoint, input] = shots[1]
+  const exact = harness(ROUTE, { db: fakeDb({ rows: [ev(26.44752)] }) })
+  assert.equal((await exact.post('probe=1', probe(endpoint, input))).body.day_total_usd, 27.30)
+  const above = harness(ROUTE, { db: fakeDb({ rows: [ev(26.44753)] }) })
+  await refusedWithoutSend(above, 'probe=1', probe(endpoint, input), 429, 'daily_cap')
+})
+test('US$ 15 uma vez só entre os cinco motores, inclusive depois de 24 h', async () => {
+  const [endpoint, input] = shots[0]
+  const withSpend = amount => {
+    const row = ev(amount, 25 * 60)
+    row.metadata.endpoint = shots[1][0]
+    return harness(ROUTE, { db: fakeDb({ rows: [row, ev(12.285)] }) })
+  }
+  assert.equal((await withSpend(14.04).post('probe=1', probe(endpoint, input))).status, 200)
+  await refusedWithoutSend(withSpend(14.05), 'probe=1', probe(endpoint, input), 429, 'bench_cap')
+})
+test('os quatro pedidos antigos mantêm os campos e a ordem', async () => {
+  for (const [engine, model, input] of [
+    ['h3_max_turbo', 'minimax/h3-max-turbo/image-to-video', { prompt: 'walk', image_url: OUR_IMG, duration: 5, resolution: '768P', prompt_expansion_mode: 'disabled' }],
+    ['kling4_flash', 'kling/v4/flash/image-to-video', { prompt: 'walk', start_image_url: OUR_IMG, duration: 5, resolution: '720p' }],
+    ['wan3', 'fal-ai/wan-3/image-to-video', { prompt: 'walk', image_url: OUR_IMG, duration: 5, resolution: '720p', audio: false }],
+    ['kling4_loop', 'kling/v4/image-to-video', { prompt: 'walk', start_image_url: OUR_IMG, end_image_url: OUR_IMG, duration: 5, resolution: '720p' }],
+  ]) {
+    const h = harness(ROUTE)
+    await h.post('', { engine, prompt: 'walk', image_url: OUR_IMG, seconds: 5 })
+    assert.equal(JSON.stringify(h.fal.submits), JSON.stringify([{ model, input }]))
+    assert.equal(h.db.reads.length + h.db.inserts.length, 0)
+  }
+})
+
 const origHarness = harness
 // eslint-disable-next-line no-func-assign
 harness = (_src, opts) => origHarness(CURRENT, opts)
@@ -417,8 +512,8 @@ const MUTANTS = [
   ['tirar a guarda de administrador do GET da sonda', "if (!(await adminUser())) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })\n  if (req.nextUrl.searchParams.get('engine') === 'probe') return probeGet(req)", "if (req.nextUrl.searchParams.get('engine') === 'probe') return probeGet(req)\n  if (!(await adminUser())) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })"],
   ['tirar a lista de endpoints', 'const endpoint = probeEndpointFrom(body?.endpoint)', 'const endpoint = probeEndpointFrom(body?.endpoint) ?? { usdPerSecond: 0.157, multiPrompt: true }'],
   ['repassar chave desconhecida', "if (Object.keys(input).some((k) => !PROBE_INPUT_KEYS.has(k))) return 'unknown_input_key'", ''],
-  ['tirar o teto do dia', 'if (spent + estUnits > toUnits(PROBE_DAILY_CAP_USD)) {', 'if (false) {'],
-  ['trocar "passar de" por "chegar a" (> por >=)', 'if (spent + estUnits > toUnits(PROBE_DAILY_CAP_USD)) {', 'if (spent + estUnits >= toUnits(PROBE_DAILY_CAP_USD)) {'],
+  ['tirar o teto do dia', 'if (spent + estUnits > toProbeUnits(cap)) {', 'if (false) {'],
+  ['trocar "passar de" por "chegar a" (> por >=)', 'if (spent + estUnits > toProbeUnits(cap)) {', 'if (spent + estUnits >= toProbeUnits(cap)) {'],
   ['abrir por padrão quando a soma falha', "if (spent === null) return NextResponse.json({ error: 'spend_unreadable' }, { status: 503 })", ''],
   ['aceitar resolução qualquer', "if (input.resolution !== '720p') return 'bad_resolution'", ''],
   ['duração até 16', 'd < 3 || d > 15', 'd < 3 || d > 16'],
@@ -443,12 +538,12 @@ const MUTANTS = [
   ...(EM_PROMO_VIDU ? [['Vidu sempre no preço cheio', 'agora < VIDU_Q4_PROMO_ATE_2511 ? VIDU_Q4_REF_USD_PER_S_720P_PROMO_2511 : VIDU_Q4_REF_USD_PER_S_720P_2511', 'VIDU_Q4_REF_USD_PER_S_720P_2511']] : []), // o desconto acabou em 30/11: depois disso o preço cheio é o certo
   ['H3 sem a reserva das fotos', ' + (input.reference_image_urls as unknown[]).length * H3_REF_RESERVA_USD_POR_FOTO_2511', ''],
   ['H3 sem o 1 s a mais da saída (§9.1)', '(seconds + 1) * H3_MAX_TURBO_REF_USD_PER_S_768P_2511', 'seconds * H3_MAX_TURBO_REF_USD_PER_S_768P_2511'],
-  ['o teto antigo de 20,75 (§9.2)', 'const PROBE_DAILY_CAP_USD = 13.3', 'const PROBE_DAILY_CAP_USD = 20.75'],
-  ['o teto de 4,00 sem o flash (§9.2)', 'const PROBE_DAILY_CAP_USD = 13.3', 'const PROBE_DAILY_CAP_USD = 4'],
-  ['o teto de 4,66 de antes (25/11)', 'const PROBE_DAILY_CAP_USD = 13.3', 'const PROBE_DAILY_CAP_USD = 4.66'],
-  ['o teto de 6,10 da tarde (25/11)', 'const PROBE_DAILY_CAP_USD = 13.3', 'const PROBE_DAILY_CAP_USD = 6.1'],
-  ['o teto de 8,30 da noite (25/11)', 'const PROBE_DAILY_CAP_USD = 13.3', 'const PROBE_DAILY_CAP_USD = 8.3'],
-  ['um centavo acima do aprovado', 'const PROBE_DAILY_CAP_USD = 13.3', 'const PROBE_DAILY_CAP_USD = 13.31'],
+  ...[20.75, 4, 4.66, 6.1, 8.3, 13.3].map(cap => ['teto antigo de US$ ' + cap, 'const BENCH_CAP_USD = 27.30', 'const BENCH_CAP_USD = ' + cap]),
+  ['um centavo acima do aprovado', 'const BENCH_CAP_USD = 27.30', 'const BENCH_CAP_USD = 27.31'],
+  ['aumento sem data de fim', 'now < BENCH_END', 'true'],
+  ['renovar a verba da rodada', 'if (bench && endpoint.singleImage)', 'if (false)'],
+  ['preço do PixVerse sem a quinta casa', 'usdPerSecond: 0.07104', 'usdPerSecond: 0.071'],
+  ['Kling 1080p cobrado como rascunho', 'usdPerSecond1080p: 0.246', 'usdPerSecond1080p: 0.066'],
   ['o Vidu no preço do desconto até 01/12 (§9.3)', 'const VIDU_Q4_PROMO_ATE_2511 = Date.UTC(2026, 10, 30)', 'const VIDU_Q4_PROMO_ATE_2511 = Date.UTC(2026, 11, 1)'],
   ['H3 no preço de 1080P', 'const H3_MAX_TURBO_REF_USD_PER_S_768P_2511 = 0.08', 'const H3_MAX_TURBO_REF_USD_PER_S_768P_2511 = 0.16'],
   ['H3 deixa a expansão do texto', "fixas: { prompt_expansion_mode: 'disabled' }", "fixas: {}"],
