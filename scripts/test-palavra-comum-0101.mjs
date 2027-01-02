@@ -31,6 +31,9 @@ const nomes = [
   'Hiccup and Toothless smile at each other.',
   'Hiccup makes Toothless laugh.',
   'The boy makes Toothless laugh.',
+  'Toothless King of the Hidden World spreads his wings and roars.',
+  'Toothless King spreads his wings.',
+  'The toothless king of the hidden world roars.',
   'where is toothless? hiccup searches all over berk.',
   'a black dragon with green eyes lands beside hiccup. his name is toothless.',
   'His name is toothless.',
@@ -69,6 +72,7 @@ console.log('OK palavra comum passa, nome de personagem continua barrado')
 const troca = (a, b) => { assert.equal(fonte.split(a).length, 2, 'âncora: ' + a); return fonte.replace(a, () => b) }
 const mutantes = {
   'volta a barrar a palavra': troca('PALAVRA_COMUM_0101.reduce((t, re) => t.replace(re, \' \'), texto)', 'texto'),
+  'não olha a maiúscula seguinte': troca('|neighbou?r)(?![\\p{L}\\p{N}])/gu', '|neighbou?r)(?![\\p{L}\\p{N}])/giu'),
   'ignora a obra': troca('MESMA_OBRA_0101.test(texto) ? texto : ', ''),
   'libera qualquer is': troca('(?:man|woman|king|queen|grandpa|grandma|grandfather|grandmother|[Hh]e|[Ss]he)\\s+(?:is|was)', '(?:is|was)'),
   'libera todo toothless': troca("'baymax', 'toothless', ", "'baymax', "),
