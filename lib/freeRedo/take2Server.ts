@@ -35,9 +35,9 @@ type Deliver = (owner: string, render: string) => Promise<void>
 async function reconcile(db: SupabaseClient, run: Run, deliver?: Deliver): Promise<boolean> {
   const { generation, owner_id: owner } = run
   const age = Date.now() - Date.parse(run.started)
-  if (age > 3 * 60 * 60_000) {
+  const fail = async () => {
     if (!await finish(db, run, 'failed')) return false
-    await record(db, owner, run.original, 'stuck', { generation_id: generation, state: run.state })
+    if (age > 3 * 60 * 60_000) await record(db, owner, run.original, 'stuck', { generation_id: generation, state: run.state })
     return true
   }
   const stale = age > 60 * 60_000
@@ -55,12 +55,12 @@ async function reconcile(db: SupabaseClient, run: Run, deliver?: Deliver): Promi
       .eq('user_id', owner).eq('render_id', render).maybeSingle()
     if (unavailable) return false
     if (v?.status === 'completed' && v.video_url && v.published_via !== 'quarantine') return finish(db, run, 'ready', v.id)
-    if (v?.status === 'failed' || v?.published_via === 'quarantine') return finish(db, run, 'failed')
-    if (stale && claim?.status !== 'released') {
+    if (v?.published_via === 'quarantine') return fail()
+    if (stale && (claim?.status !== 'released' || claim.resolutionReason === 'provider_abandoned_refunded')) {
       // Missing local delivery is not proof that a submitted render died.
       const { pollCreatomateRender } = await import('@/lib/compose')
       const state = await pollCreatomateRender(render).catch(e => [404, 410].includes(e?.status) ? { status:'missing' } : null)
-      if (state?.status === 'succeeded' && deliver && claim?.status === 'settled' && claim.response?.take2_0201 === true) {
+      if (state?.status === 'succeeded' && deliver && claim?.response?.take2_0201 === true) {
         const proof = await loadSettledCinematicClaimForRender({ db, secret: identity.secret, userId: owner, renderId: render })
         if (proof.ok && proof.claim?.generationId === generation) {
           await deliver(owner, render)
@@ -70,14 +70,32 @@ async function reconcile(db: SupabaseClient, run: Run, deliver?: Deliver): Promi
       if (!state || !['missing','failed','cancelled'].includes(state.status)) return false
     }
   }
-  if (claim?.status === 'released') return finish(db, run, 'failed')
+  if (claim?.status === 'released') return fail()
   if (!stale) return false
+  if (!render && claim) {
+    // A submitted scene can still be assembled by finish-stranded-renders.
+    const since = Date.parse(claim.startedAt) || Date.parse(run.started)
+    if (compose?.metadata?.status === 'pending' || claim.status === 'settled' || claim.falRequestIds.some(Boolean) || claim.response?.submission_uncertain) {
+      if (Date.now() - since < 20 * 60 * 60_000) return false
+      if (claim.authorizedCompletedUrls.some(Boolean)) return false
+      const { fal } = await import('@fal-ai/client')
+      const alive = await Promise.all(claim.falRequestIds.map(async (requestId, i) => {
+        if (!requestId) return false
+        try {
+          const job = await fal.queue.status(claim.falModels[i], { requestId, logs: false, abortSignal: AbortSignal.timeout(4000) })
+          const result = job as { request_id?: string; status?: string; error?: unknown }
+          return result.request_id !== requestId || !(result.status === 'FAILED' || result.status === 'COMPLETED' && result.error)
+        } catch (e) { return ![404, 410].includes((e as { status?: number })?.status ?? 0) }
+      }))
+      if (alive.some(Boolean)) return false
+    }
+  }
   if (claim) {
     const closed = await releaseCinematicClaim({ ...identity, reason: claim.status === 'settled' ?
       'provider_abandoned_refunded' : 'take2_dispatch_expired', reference: claim.resolutionReference })
     if (!closed.ok) return false
   }
-  return finish(db, run, 'failed')
+  return fail()
 }
 
 export async function reconcileTakes(db: SupabaseClient, deliver?: Deliver) {
@@ -113,7 +131,7 @@ export async function take(db: SupabaseClient, owner: string, video: string, edi
     .or('original.eq.' + video + ',result.eq.' + video).order('started', { ascending: false })
   if (error || !runs) return hidden
   if (runs.some(r => r.result === video)) return { state: 'version' }
-  const last = runs[0] as Run | undefined
+  const last = (runs.find(r => r.state === 'ready') ?? runs[0]) as Run | undefined
   if (last && ['writing','filming'].includes(last.state)) {
     if (await reconcile(db, last)) return take(db, owner, video)
     return { state: 'working' }

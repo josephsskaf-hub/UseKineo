@@ -131,9 +131,10 @@ type Quality = 'fast' | 'basic' | 'basic_ai' | 'pro' | 'cinematic_ai' | 'cinemat
 // silently dropped render_id, leaving the anti-duplicate index inactive).
 //
 // Still best-effort: a failure logs (console.error) but never throws — Visual
-// History must never block returning the video URL to the client. The one
-// hard guarantee now is that a SUCCESS row always carries render_id.
+// A Take 2 must commit the film and its slot before returning the URL.
+// Ordinary history writes remain best-effort.
 async function persistCompletedVideo(args: {
+  takeGeneration?: string
   userId: string
   renderId: string
   videoUrl: string
@@ -231,6 +232,11 @@ async function persistCompletedVideo(args: {
     has_thumbnail: !!args.snapshotUrl,
   }))
 
+  if (args.takeGeneration) {
+    const { data, error } = await admin.rpc('deliver_take2_0201', { p_generation: args.takeGeneration, p_video: row })
+    if (error || !data?.id) return { ok: false, error: error ? 'take2_delivery' : 'take2_unavailable' }
+    return { ok: true, id: data.id, duplicate: data.duplicate, topic: temaDoFilme, title: tituloGravado }
+  }
   const { data, error } = await admin
     .from('videos')
     .insert(row)
@@ -670,7 +676,9 @@ export async function GET(
     let shortDelivery = false
     entregaDoArquivo: if (state.status === 'succeeded' && state.url) { // KINEO-FILTRO-NUDEZ-3011 — + rótulo (o portão de nudez sai daqui para o ramo de falha); era: if (state.status === 'succeeded' && state.url) {
       const deliveredEngine = recordedFilmEngine(filmEngineUsed(prepaidCinematicClaim, prepaidAvatarClaim ? 'avatar' : intent?.quality))
-      if (prepaidCinematicClaim?.status === 'released') {
+      const takeGeneration = prepaidCinematicClaim?.response?.take2_0201 === true ? prepaidCinematicClaim.generationId : undefined
+      if (prepaidCinematicClaim?.status === 'released' &&
+          !(takeGeneration && prepaidCinematicClaim.resolutionReason === 'provider_abandoned_refunded')) {
         return NextResponse.json({
           phase: 'failed',
           // KINEO-FAILURE-REASON-2026-07-30 — see the note on the client's
@@ -1295,6 +1303,7 @@ export async function GET(
         try {
           const inicioGravacao2912 = Date.now()
           const result = await persistCompletedVideo({
+            ...(takeGeneration && { takeGeneration }),
             userId: user.id,
             renderId,
             videoUrl: finalVideoUrl,
@@ -1324,6 +1333,7 @@ export async function GET(
             nomear: (titulo, tema) => nomeDoFilmeFalado(titulo, { tema, plano: filmTitleFromClaim, falado: falaEnviadaNoClaim2611(prepaidCinematicClaim?.response), fala: claimNarration }),
           })
           medidas2912.gravacao_ms = Date.now() - inicioGravacao2912
+          if (takeGeneration && result.error === 'take2_unavailable') return NextResponse.json({ phase: 'failed', failure_reason: 'take2_unavailable' })
           if (result.id) persistedVideoId = result.id
           if (cinematicAdmin && prepaidCinematicClaim?.generationId) {
             catalogarNaEntrega3112(cinematicAdmin, user.id, prepaidCinematicClaim.generationId, renderId, result)
@@ -1419,6 +1429,8 @@ export async function GET(
             ? JSON.stringify({ name: e.name, message: e.message, stack: e.stack?.split('\n').slice(0, 3).join(' | ') })
             : String(e))
         }
+
+        if (takeGeneration && !persistedVideoId) return NextResponse.json({ phase: 'processing', reconcile: true }, { status: 503 })
 
         // Push #104 — fire-and-forget "your Short is ready" email via
         // Resend. Inlined here (rather than calling /api/notify-video-ready
@@ -1756,6 +1768,7 @@ export async function GET(
       // best-effort RLS read. Reuse the insert result when available and fall
       // back to a service-role lookup scoped to this owner + render.
       const videoId = persistedVideoId ?? await findCompletedVideoId(user.id, renderId)
+      if (takeGeneration && !videoId) return NextResponse.json({ phase: 'processing', reconcile: true }, { status: 503 })
 
       // ═══ KINEO-SHARP-HOUSE-2026-08-20 — ENHANCE AUTOMÁTICO NOS VÍDEOS DA CASA
       // Decisão do fundador (feedback de nitidez do Joyita): todo render

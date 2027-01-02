@@ -16,11 +16,14 @@ function load(src, imports = {}) {
   const js = ts.transpileModule(src, {compilerOptions:{ target:ts.ScriptTarget.ES2020, module:ts.ModuleKind.CommonJS, jsx:ts.JsxEmit.ReactJSX }}).outputText
   new Function('module','exports','require',js)(m,m.exports,id => {
     if (id in imports) return imports[id]
+    if (id==='../kling4PaidPricing') return pricing
     if (['node:crypto','react','react/jsx-runtime'].includes(id)) return require(id)
     throw Error('Unexpected import '+id)
   })
   return m.exports
 }
+const priceCode=read('lib/kling4PaidPricing.ts')
+const pricing=load(priceCode)
 const policy = load(code)
 const { DAY } = policy
 const original = { active:true, plan:'creator', owner:'a', viewer:'a', completed:true, ready:0, now:DAY,
@@ -45,7 +48,7 @@ function verify(m) {
   assert.equal(m.changeText('x'.repeat(301)),'')
   assert.equal(m.changeText('🌙'.repeat(300)),'🌙'.repeat(300))
   assert(!m.take2Enabled(true,'off') && !m.take2Enabled(false) && m.take2Enabled(true) && m.take2Enabled(false,'public'))
-  for (const [seconds,normal,hd] of [[15,150,225],[30,350,525],[35,350,525],[45,450,675],[60,600,900],[90,900,1350]]) {
+  for (const [seconds,normal,hd] of [[15,326,225],[30,608,525],[35,350,525],[45,450,675],[60,1173,900],[90,900,1350]]) {
     assert.equal(m.reserveCents(seconds),normal)
     assert.equal(m.reserveCents(seconds,true),hd)
     assert(m.canRemake({...original,seconds}))
@@ -54,9 +57,12 @@ function verify(m) {
   assert(!m.canRemake({...original,seconds:16}))
 }
 verify(policy)
+const changedBudget={...pricing,kling4PaidBudget:()=>({totalMilliUsd:12001})}
+assert(!load(code,{'../kling4PaidPricing':changedBudget}).canRemake(original))
 for(const [from,to] of [['1200','1201'],['starter: 1','starter: 2'],['!a.free','true'],['!a.gift','true'],['!a.used','true'],
   ['a.debit >','a.debit >='],['!a.refunded','true'],['a.owner ===','a.owner !=='],['!a.quarantined','true'],
   ['take2-|serie-season-','missing-'],['a.count <','a.count <='],['a.active &&',''],['base * 1.5','base'],['a.seconds, a.hd1080','a.seconds'],
+  ['Math.ceil','Math.floor'],['.totalMilliUsd','.falMilliUsd'],['Math.max(base,','Math.min(base,'],
   ...[15,30,35,45,60,90].map(s=>[s+': ',s+': 1']),['? 2 : 1','? 3 : 1']]) {
   const changed = load(code.replace(from,to))
   assert.throws(()=>verify(changed),undefined,from)
@@ -106,6 +112,90 @@ function daily(src){
 daily(sql)
 assert.throws(()=>daily(sql.replace('finished>=midnight','false')))
 for (const rule of sqlRules) assert.throws(()=>checkSQL(sql.replaceAll(rule,'mutated')))
+// Run the reservation and the delivery transactions against an isolated PostgreSQL database.
+async function deliveryTransactions() {
+  const {PGlite}=require(process.env.KINEO_PGLITE_PATH || '@electric-sql/pglite')
+  const db=new PGlite()
+  const deliverSql=read('supabase/migrations/20270102040000_take2_delivery.sql')
+  const owner='11111111-1111-4111-8111-111111111111'
+  const original='22222222-2222-4222-8222-222222222222'
+  const other='33333333-3333-4333-8333-333333333333'
+  const one=async (query,values=[]) => (await db.query(query,values)).rows[0]
+  const row=id=>({render_id:id,user_id:owner,video_url:'private',credits_used:1})
+  const send=async (id,video=row(id))=>(await one('select deliver_take2_0201($1,$2) as result',['take2-'+id,JSON.stringify(video)])).result
+  const status=read('app/api/compose/status/[renderId]/route.ts')
+  const persistCode=status.slice(status.indexOf('async function persistCompletedVideo('),status.indexOf('async function findCompletedVideoId('))
+  const persist=new Function('process','createAdminClient','escolherTemaDoFilme','tituloDoTema','safeUrlHost','console',
+    ts.transpileModule(persistCode,{compilerOptions:{target:ts.ScriptTarget.ES2020}}).outputText+';return persistCompletedVideo')(
+      {env:{NEXT_PUBLIC_SUPABASE_URL:'local',SUPABASE_SERVICE_ROLE_KEY:'local'}},
+      ()=>({rpc:async (name,args)=>{
+        assert.equal(name,'deliver_take2_0201')
+        const {result}=await one('select deliver_take2_0201($1,$2) as result',[args.p_generation,JSON.stringify(args.p_video)])
+        return {data:result}
+      }}),()=>({tema:'film'}),()=> 'film',()=>'',{log(){}})
+  const publish=id=>persist({userId:owner,takeGeneration:'take2-'+id,renderId:id,videoUrl:'private',quality:'cinematic_ai',duration:15,topic:'film',creditsUsed:0})
+  const reserve=async (id,film=original)=>(await one("select reserve_take2_0201($1,$2,$3,'paid',326,1200) as state",[owner,film,'take2-'+id])).state
+  async function reset() {
+    await db.exec(`
+      truncate take2_runs, videos, events;
+      insert into videos(id,user_id,status,video_url,credits_used) values
+        ('${original}','${owner}','completed','first',1), ('${other}','${owner}','completed','other',1);
+      insert into events(name,path,user_id,session_id,metadata)
+        select 'compose_submission_claim','/api/compose','${owner}','take2-'||r,jsonb_build_object('status','done','render_id',r)
+        from unnest(array['old','retry']) r;
+      insert into take2_runs(generation,owner_id,original,started,state,finished,cents)
+        values('take2-old','${owner}','${original}',now()-interval '19 hours','failed',now(),326);`)
+  }
+  async function race(first) {
+    await reset()
+    assert.equal(await reserve('retry'),'writing')
+    await db.exec("update take2_runs set state='filming' where generation='take2-retry'")
+    const [a,b,duplicate]=await Promise.all([publish(first),publish(first==='old'?'retry':'old'),publish(first)])
+    assert(a.ok && a.id)
+    assert.equal(b.error,'take2_unavailable')
+    assert.equal(duplicate.id,a.id)
+    assert.equal(duplicate.duplicate,true)
+    assert.equal((await one("select count(*)::int as n from videos where credits_used=0")).n,1)
+    assert.equal((await one("select count(*)::int as n from events where name='take2_ready'")).n,1)
+    assert.equal((await one("select result from take2_runs where state='ready'")).result,a.id)
+    assert.equal(await reserve('again'),'refused')
+    assert.equal(await reserve('another',other),'refused')
+  }
+  try {
+    assert(deliverSql.includes(sql.match(/perform pg_advisory_xact_lock\(\d+\)/)[0]))
+    await db.exec(`
+      create role anon; create role authenticated; create role service_role;
+      create table profiles(id uuid,plan text,is_pro boolean,has_paid boolean);
+      create table videos(id uuid primary key default gen_random_uuid(),user_id uuid,status text,video_url text,
+        thumbnail_url text,render_id text unique,topic text,title text,platform text,duration int,quality_mode text,
+        credits_used int,engine_used text,youtube_description text,script text,published_via text,created_at timestamptz default now());
+      create table events(name text,user_id uuid,path text,metadata jsonb,session_id text);
+      create table credit_debits(user_id uuid,render_id text,kind text,amount int,refunded_at timestamptz);
+      insert into profiles values('${owner}','starter',true,true);
+      insert into credit_debits values('${owner}','paid','video',1,null);
+    `+sql+deliverSql)
+    await reset()
+    assert.equal(await send('old',row('retry')),null)
+    assert.equal(await send('old',{...row('old'),user_id:other}),null)
+    assert((await send('old')).id)
+    assert.equal(await reserve('retry'),'refused')
+    await race('old')
+    await race('retry')
+    await reset()
+    await db.exec("alter table events add constraint simulate_failure check(name <> 'take2_ready')")
+    await assert.rejects(send('old'),/simulate_failure/)
+    assert.equal((await one('select state from take2_runs')).state,'failed')
+    assert.equal((await one("select count(*)::int as n from videos where render_id='old'")).n,0)
+    await db.exec("alter table events drop constraint simulate_failure")
+    for(const [from,to] of [["'filming','failed','ready'","'filming','ready'"],["state='ready',result=saved","state='failed',result=null"],["generation<>p_generation","false"]]){
+      assert(deliverSql.includes(from))
+      await db.exec(deliverSql.replace('create function','create or replace function').replace(from,to))
+      await assert.rejects(race('old'),e=>e.code==='ERR_ASSERTION'||e.code==='23505')
+    }
+  } finally { await db.close() }
+}
+await deliveryTransactions()
+console.log('OK PostgreSQL: late delivery, both orders, rollback, quota and mutations')
 const grant = load(read('lib/freeRedo/take2Dispatch.ts'))
 const req = {}
 grant.authorizeTake(req,{ owner:'a', generation:'g' })
@@ -175,14 +265,16 @@ function fixture(rail='stripe',plan='starter',src=server) {
   }
   const mod=load(src,{
     '@/lib/payments/paypal':{fetchPaypalResource:async path=>({id:'sub',status:test.paypal})},
+    '@fal-ai/client':{fal:{queue:{status:async()=>({request_id:'job',status:test.sceneStatus})}}},
     '@/lib/compose':{pollCreatomateRender:async()=>{
+      test.polls=(test.polls??0)+1
       if(test.http) throw Object.assign(new Error(changes),{status:test.http})
       return {status:test.render??'failed'}
     }},
     'next/server':{NextRequest:Request}, './take2':policy,'./take2Dispatch':grant,
     '@/app/api/admin/_shared/mrr':{planBase:p=>p}, './core':{verifyFilmSource:()=>({ok:true,source:{width:9,height:16}})},
     '@/lib/cinematic/ideiaDoEscritor1311':{recuperarIdeiaDoEscritor:async()=>null},
-    '@/lib/cinematic/claim':{cinematicClaimId:()=> 'birth',releaseCinematicClaim:async()=>{test.closed=true;return {ok:true}},loadVerifiedCinematicClaim:async()=>test.broken ? Promise.reject(new Error(changes)) : ({ok:true,claim:test.missing?null:{response:{take2_0201:true},status:test.released?'released':test.unsettled?'done':'settled'}}),
+    '@/lib/cinematic/claim':{cinematicClaimId:()=> 'birth',releaseCinematicClaim:async()=>{test.closed=true;return {ok:true}},loadVerifiedCinematicClaim:async()=>test.broken ? Promise.reject(new Error(changes)) : ({ok:true,claim:test.missing?null:{falRequestIds:test.scenes?['job']:[],falModels:['model'],authorizedCompletedUrls:[],response:{take2_0201:true},status:test.released?'released':test.unsettled?'done':'settled'}}),
       loadSettledCinematicClaimForRender:async({renderId})=>({ok:true, claim:{status:'settled',creditCost:5,generationId:renderId==='new'?'take2-abc':'original',engine:'seedance',quality:'cinematic_ai',
        response:{prompt:'A blue sky',scene_prompts:['The moon rises'],voiceover_script:'It is night.',duration:test.seconds,hd_1080_sobretaxa_cr:test.hd?1:undefined,language:'en',narration_voice:'same'}}})},
     '@/lib/composeClaim':{COMPOSE_CLAIM_EVENT:'compose',composeClaimId:()=> 'compose'},
@@ -208,6 +300,8 @@ for (const [file,contract] of [
   ['app/api/generate-video-cinematic/route.ts', "reservedTake && !take2"],
   ['app/api/generate-video-cinematic/route.ts', 'diferenca > 0 && !episodioPago2612 && !take2'],
   ['app/api/generate-video-cinematic/route.ts', 'take2 && duration !== take2.seconds'],
+  ['app/api/compose/status/[renderId]/route.ts', '...(takeGeneration && { takeGeneration })'],
+  ['app/api/compose/status/[renderId]/route.ts', 'if (takeGeneration && !persistedVideoId) return NextResponse.json'],
   ['app/api/compose/status/[renderId]/route.ts', 'creditsUsed: free15GateFailure || prepaidCinematicClaim?.response?.take2_0201 === true ? 0 : cost'],
   ['app/api/generate-script/route.ts', "takeWriter && body.engine === 'seedance' && alvoSegundos === 15"],
   ['lib/freeRedo/take2Server.ts', 'Date.parse(e.created_at) <= Date.parse(debit.created_at)'],
@@ -273,13 +367,50 @@ async function deadlines(src) {
         assert.equal(q.runs[0].state,http===503?state:'failed')
         assert.equal(q.events.some(e=>e.name==='take2_stuck'),false)
       }
+      for (const minutes of [179,181,300,1140]) {
+        const start=new Date(instant-minutes*60000).toISOString()
+        const q=fixture('stripe','starter',src)
+        q.runs.push({original:'v',owner_id:'a',generation:'take2-abc',state,started:start})
+        q.render='rendering'
+        await q.cron()
+        assert.equal(q.polls,1)
+        assert.equal(q.runs[0].state,state)
+        await q.ask()
+        assert.equal(q.films.length,0)
+        q.broken=true
+        await q.cron()
+        assert.equal(q.runs[0].state,state)
+        q.broken=false
+        q.render='succeeded'
+        await q.cron()
+        assert.equal(q.runs[0].state,'ready')
+        assert.equal(q.runs[0].result,'second')
+        assert.equal(q.events.length,1)
+        const saved=fixture('stripe','starter',src)
+        saved.delivered=true
+        saved.runs.push({original:'v',owner_id:'a',generation:'take2-abc',state,started:start})
+        await saved.cron()
+        assert.equal(saved.runs[0].state,'ready')
+        assert(!saved.polls)
+        const scenes=fixture('stripe','starter',src)
+        scenes.noCompose=scenes.scenes=true
+        scenes.sceneStatus='FAILED'
+        scenes.runs.push({original:'v',owner_id:'a',generation:'take2-abc',state,started:start})
+        await scenes.cron()
+        assert.equal(scenes.runs[0].state,state)
+        assert(!scenes.closed)
+        scenes.noCompose=false
+        scenes.render='succeeded'
+        await scenes.cron()
+        assert.equal(scenes.runs[0].state,'ready')
+      }
       const q=fixture('stripe','starter',src)
-      q.render='rendering'
-      q.runs.push({original:'v',owner_id:'a',generation:'take2-abc',state,started:new Date(instant-3*3600000).toISOString()})
+      q.noCompose=q.scenes=true
+      q.runs.push({original:'v',owner_id:'a',generation:'take2-abc',state,started:new Date(instant-21*3600000).toISOString()})
+      q.sceneStatus='IN_PROGRESS'
       await q.cron()
       assert.equal(q.runs[0].state,state)
-      q.broken=true
-      q.runs[0].started=new Date(instant-3*3600000-1).toISOString()
+      q.sceneStatus='FAILED'
       await Promise.all([q.cron(),q.cron()])
       await q.cron()
       assert.equal(q.runs[0].state,'failed')
@@ -291,7 +422,8 @@ async function deadlines(src) {
   } finally { Date.now=clock }
 }
 await deadlines(server)
-for(const [from,to] of [['[404, 410]','[404]'],['[404, 410]','[410]'],['age > 3','age >= 3'],['age > 3','age > 4'],["'stuck'","'other'"]])
+for(const [from,to] of [['[404, 410]','[404]'],['[404, 410]','[410]'],['if (render) {','if (age > 3 * 3600000) return fail(); if (render) {'],
+  ['if (Date.now() - since < 20','if (Date.now() - since < 3'],['if (alive.some(Boolean))','if (false)'],['if (v?.status ===','if (false && v?.status ==='],["'stuck'","'other'"]])
   await assert.rejects(deadlines(server.replace(from,to)),assert.AssertionError)
 assert(read('app/api/events/route.ts').includes("'take2_stuck'"))
 const monthly=fixture('stripe','starter')
@@ -334,8 +466,8 @@ assert.equal(long.films[0].duration,45)
 const c=fixture('apple','business')
 c.seconds=60
 await Promise.all([c.ask(),c.ask('another'),c.ask('third')])
-assert.equal(c.films.length,2)
-assert.equal(c.spent,1200)
+assert.equal(c.films.length,1)
+assert.equal(c.spent,1173)
 assert.equal((await c.read(c.runs.find(r=>r.state==='extended').original)).state,'full')
 async function hdCost(src) {
   const q=fixture('apple','business',src)
@@ -479,7 +611,7 @@ else {
     for (const [id,pkg,name] of [['react','react','react'],['scheduler','scheduler','scheduler'],['react/jsx-runtime','react','react-jsx-runtime'],['react-dom','react-dom','react-dom']]) {
       files[id]=read(join(require.resolve(pkg),'../cjs/'+name+'.production.min.js'))
     }
-    for (const [id,s] of [['@/lib/freeRedo/take2',code],['component',panelSrc]]) files[id]=ts.transpileModule(s,{compilerOptions:{target:ts.ScriptTarget.ES2020,module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText
+    for (const [id,s] of [['@/lib/freeRedo/take2',code],['../kling4PaidPricing',priceCode],['component',panelSrc]]) files[id]=ts.transpileModule(s,{compilerOptions:{target:ts.ScriptTarget.ES2020,module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText
     mkdirSync(dir,{recursive:true})
     for (const width of sizes) {
       await page.setViewportSize({width,height:width<400?844:900})

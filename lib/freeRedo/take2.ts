@@ -1,3 +1,5 @@
+import { KLING4_PAID_CREDITS, kling4PaidBudget } from '../kling4PaidPricing'
+
 export type Mode = 'off' | 'internal' | 'public'
 export const TAKE2_ASSINANTE_0201: Mode = 'internal'
 export const take2Enabled = (house: boolean, mode: Mode = TAKE2_ASSINANTE_0201) => mode === 'public' || (mode === 'internal' && house)
@@ -17,7 +19,10 @@ export function changeText(raw: unknown) {
 const COST_CENTS: Readonly<Record<number, number>> = { 15: 150, 30: 350, 35: 350, 45: 450, 60: 600, 90: 900 }
 export function reserveCents(seconds: number, hd1080 = false) {
   const base = COST_CENTS[seconds] ?? Infinity
-  return hd1080 ? base * 1.5 : base
+  // Native 1080p uses only the standard engine.
+  if (hd1080) return base * 1.5
+  const fallback = seconds in KLING4_PAID_CREDITS ? kling4PaidBudget(seconds).totalMilliUsd : 0
+  return Math.max(base, Math.ceil(fallback / 10))
 }
 
 export const WINDOW = 30 * DAY
