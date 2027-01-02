@@ -4,7 +4,6 @@
 import ReportFilm from '@/components/ReportFilm'
 import Link from 'next/link'
 import { useNaLingua } from '@/components/NaLingua'
-import FilmeDaCena from '@/components/seo/FilmeDaCena'
 import { MONEY_BACK_GUARANTEE } from '@/lib/checkoutPricing'
 
 const DUVIDAS: readonly { q: string; a: readonly string[]; href?: string; acao?: string }[] = [
@@ -21,15 +20,11 @@ export default function Ajuda({ email }: { /** `mailto:` com o endereço do aten
   const naLingua = useNaLingua()
   const endereco = email.replace('mailto:', '')
   return <>
-    <section className="cena-abre cena-curta">
-      <FilmeDaCena nome="capitao" primeira />
-      {naLingua(<h1>How can we help?</h1>)}
-      {naLingua(<p className="cena-lead">The answers people look for most are right below. For anything else, write to us.</p>)}
-      <div className="cena-acoes"><a href={email} className="cena-vai">{endereco}</a><ReportFilm support /></div>
-    </section>
-    {naLingua(<section className="cena-bloco">
-      <div className="cena-lista">
-        {DUVIDAS.map((d) => <details key={d.q} className="cena-dobra">
+    <div className="legal-help"><a href={email}>{endereco}</a><ReportFilm support /></div>
+    {naLingua(<section id="questions">
+      <h2>Frequently asked questions</h2>
+      <div>
+        {DUVIDAS.map((d) => <details key={d.q}>
           <summary><h3>{d.q}</h3></summary>
           <div>
             {d.a.map((p) => <p key={p}>{p}</p>)}
@@ -37,10 +32,12 @@ export default function Ajuda({ email }: { /** `mailto:` com o endereço do aten
           </div>
         </details>)}
       </div>
+    </section>)}
+    {naLingua(<section id="write">
       <h2>Write to us</h2>
       <p>Tell us what you tried and the exact error. If it is about a film or a saved script, send its link. Do not send passwords, payment card details or identity documents.</p>
       <p><a href={email} translate="no">{endereco}</a></p>
-      <nav className="cena-links" aria-label="Policies">
+      <nav className="legal-help" aria-label="Policies">
         <Link href="/privacy">Privacy Policy</Link>
         <Link href="/terms">Terms of Service</Link>
         <Link href="/refund">Refunds</Link>
