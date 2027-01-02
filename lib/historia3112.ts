@@ -35,7 +35,7 @@ export const CENA_COMPLETA_0201: 'off' | 'internal' | 'public' = 'internal'
 
 export function objetosEmCena0201(casa: boolean, ensaio: boolean) {
   return pedidoPronto0101(casa, ensaio, CENA_COMPLETA_0201)
-    ? 'Keep props in view from the start or show the reach and pickup, never let props pop into hands, and visibly put away or set down each prop before that hand takes another.'
+    ? 'Preserve any appearance or transfer the story specifies, including magic. Only for unexplained transitions, keep props in view from the start or show the reach and pickup, never let props pop into hands, and visibly put away or set down each prop before that hand takes another.'
     : ''
 }
 
@@ -346,6 +346,7 @@ function conversaLonga(ideia: string) {
 }
 
 const manterPalavras0101 = new RegExp('(?<![\\p{L}])(?:' + [
+  'use\\s+(?:as\\s+)?minhas\\s+(?:próprias\\s+)?palavras',
   "(?:don['’]t|do\\s+not)\\s+(?:change|rewrite|alter|paraphrase|reword|edit|modify|shorten|summari[sz]e)",
   'without\\s+(?:changing|altering|paraphrasing|rewording|editing)\\s+(?:a\\s+(?:single\\s+)?word|any\\s+words?|(?:my|the)\\s+(?:words?|text|wording|script))',
   'keep\\s+(?:every\\s+word|(?:my|the)\\s+(?:exact\\s+|original\\s+)?(?:wording|words|phrasing|text))',
@@ -356,6 +357,22 @@ const manterPalavras0101 = new RegExp('(?<![\\p{L}])(?:' + [
   'non\\s+(?:cambiare|modificare|riscrivere|parafrasare)|parola\\s+per\\s+parola',
   'не\\s+(?:меняй|меняйте|изменяй|изменяйте|переписывай|переписывайте|сокращай|сокращайте)|дословно|слово\\s+в\\s+слово',
 ].join('|') + ')(?![\\p{L}])', 'iu')
+
+const continuaSerie = (body: Record<string, unknown>) =>
+  !!(body.series_parent_video_id || body.series_parent || body.series_text_parent || body.returning)
+
+// Só separe a instrução na borda. Na dúvida, devolva o trecho inteiro para edição.
+export function falaLiteral0201(ideia: string, body: Record<string, unknown>, casa: boolean) {
+  if (!relatoCurto0201(ideia, casa, body.historia_3112 === true && body.como_cliente !== true) ||
+      body.voice_mode === 'characters' || continuaSerie(body) || marcas.test(ideia) || falasRotuladas2512(ideia)) return null
+  const ordem = manterPalavras0101.exec(ideia)
+  if (!ordem) return null
+  const antes = ideia.slice(0, ordem.index).trim()
+  const depois = ideia.slice(ordem.index + ordem[0].length).trim()
+  if (!antes) return depois.replace(/^(?:[.:：,;!–—-]\s*)+/u, '') || ideia
+  if (/^[.!]*$/.test(depois)) return antes
+  return ideia
+}
 // Só as letras do conteúdo pesam. O primeiro número pode vir após uma introdução na mesma linha.
 function listaMajoritaria0101(linhas: string) {
   const letras = (s: string) => s.normalize('NFC').match(/\p{L}/gu)?.length ?? 0
@@ -412,8 +429,7 @@ export function entraHistoria3112(body: Record<string, unknown>, ideia: string, 
   if (modo !== 'public' && !(modo === 'internal' && casa && body.historia_3112 === true)) return false
   if (body.engine !== 'cinematic_ai' && body.engine !== 'seedance') return false
   if (segundos !== 15 || body.voice_mode === 'characters' || body.forceAuthoring ||
-      body.series_parent_video_id || body.series_parent ||
-      body.series_text_parent || body.returning || body.revisao_3012 === 'colado' ||
+      continuaSerie(body) || body.revisao_3012 === 'colado' ||
       String(body.script_mode).toLowerCase() === 'verbatim' || body.news || body.news_topic || body.source === 'news') return false
   if (!ideia) return false
   const letras = Array.from(ideia).length
@@ -423,7 +439,7 @@ export function entraHistoria3112(body: Record<string, unknown>, ideia: string, 
     return formaAdmitida0101(ideia, body, casa)
   }
   const curta = relatoCurto0201(ideia, casa, body.historia_3112 === true && body.como_cliente !== true)
-  if (colado || (!curta && narrationWordCount(ideia) > 30)) return false
+  if (colado || manterPalavras0101.test(ideia.replace(/\*\*|__/g, '')) || (!curta && narrationWordCount(ideia) > 30)) return false
   return !marcas.test(ideia) && !falasRotuladas2512(ideia) && !/^\s*(?:[\p{Lu}][\p{L}'’-]*|narrator|narrador|voiceover)\s*[:：]\s*\S/mu.test(ideia) && !ideiaEmLista2512(ideia) &&
     !/^\s*(?:[-*•]|\d+[.)])\s+/m.test(ideia) && !aspas.test(ideia) && !noticia.test(ideia) &&
     !literal.test(ideia.replace(/\s+/g, ' ')) && !narracaoPronta2812(ideia) && !detectPastedScript(ideia, true).pasted
@@ -741,16 +757,17 @@ async function duplaFiel(p: Pedido, corpo: Record<string, unknown>, ms: number, 
   const quantas = visualPronto ? escritasVisuais0101 : 2
   const observar = pedidoPronto0101(p.casa, p.historia_3112 === true, MARCA_CRUA_0201) ? p.escritas0201 : undefined
   const controles = Array.from({ length: quantas }, () => new AbortController())
-  return new Promise<{ raw: string | null; vencedora: number | null }>(resolve => {
+  return new Promise<{ raw: string | null; vencedora: number | null; recuperada: boolean }>(resolve => {
     let pendentes = quantas
     let outra: string | null = null
+    let visualIncompleta = false
     // Guarda a primeira para correção. Uma versão que cabe tem preferência.
     let guardada: { raw: string | null; numero: number; cabe: boolean } | null = null
     const encerrar = (raw: string | null, vencedora: number | null) => {
       clearTimeout(timer)
       signal.removeEventListener('abort', parar)
       controles.forEach((c, i) => { if (vencedora !== i + 1) c.abort() })
-      resolve({ raw, vencedora })
+      resolve({ raw, vencedora, recuperada: visualIncompleta || (!!guardada && guardada.numero !== vencedora) })
     }
     const parar = () => guardada ? encerrar(guardada.raw, guardada.numero) : encerrar(outra, null)
     let timer = setTimeout(parar, ms)
@@ -785,7 +802,7 @@ async function duplaFiel(p: Pedido, corpo: Record<string, unknown>, ms: number, 
       }
       if (dados?.kind === 'visual' && (!visualPronto || visualPronto(dados))) return encerrar(raw, numero)
       // Falta um fato ou sobra fala: espera a outra escrita, que já está a caminho, antes de corrigir esta.
-      if (dados?.kind === 'visual') outra = raw
+      if (dados?.kind === 'visual') { outra = raw; visualIncompleta = true }
       // Uma classificação válida não impede a outra chamada de trazer uma história.
       if (dados?.kind === 'other') outra ??= raw
       if (--pendentes === 0) parar()
@@ -804,17 +821,17 @@ async function primeiraFiel(p: Pedido, corpo: Record<string, unknown>, resta: ()
   signal.addEventListener('abort', medir, { once: true })
   try {
     if (ms > 0) {
-      const { raw, vencedora } = await duplaFiel(p, corpo, ms, signal, comCara, relato, visualPronto)
+      const { raw, vencedora, recuperada } = await duplaFiel(p, corpo, ms, signal, comCara, relato, visualPronto)
       if (signal.aborted) return null
       if (raw) {
         relato.vencedora = vencedora
-        return { raw }
+        return { raw, recuperada }
       }
     }
     const restante = resta()
-    if (signal.aborted || restante <= 0) return null
+    if (signal.aborted || restante <= 0 || p.escritas0201?.recusou) return null
     relato.esforco = 'none'
-    return { raw: await p.chamar(corpo, restante, signal) }
+    return { raw: await p.chamar(corpo, restante, signal), recuperada: ms > 0 }
   } catch { return null }
   finally {
     signal.removeEventListener('abort', medir)
@@ -897,6 +914,14 @@ export async function escreverHistoria3112(p: Pedido, relato: Relato = inicioDoR
     parar()
   }
   const recusar = () => interromper('recusa')
+  const houveRecusa = async () => {
+    if (p.escritas0201) {
+      if (!p.escritas0201.recusou) await Promise.all(p.escritas0201.pendentes)
+      if (p.escritas0201.recusou) return true
+    }
+    clearTimeout(limiteSaida)
+    return p.confirmarAtual && !await p.confirmarAtual()
+  }
   let fase: 'leitura_erro' | 'menor' | 'prazo' = 'leitura_erro'
   const executar = async () => {
     const { ideia, lingua, faixa } = p
@@ -1038,6 +1063,8 @@ export async function escreverHistoria3112(p: Pedido, relato: Relato = inicioDoR
       }
       const resposta = await escrita
       if (!resposta) return fim('erro')
+      let recuperada = i > 0 || ('recuperada' in resposta && resposta.recuperada)
+      if (recuperada && p.escritas0201?.recusou) return fim('recusa')
       const raw = resposta.raw
       if (resta() <= 0 || controle.signal.aborted) return fim('prazo')
       const { comCara, mensagens } = plano
@@ -1045,7 +1072,7 @@ export async function escreverHistoria3112(p: Pedido, relato: Relato = inicioDoR
       const corrigirFormato = (comCara || p.visual) && p.longa ? formatoCorreto.replace('under 200', 'at most 240') : formatoCorreto
       const repetir = (motivo: Correcao, instrucao: string) => {
         // Preserve o orçamento anterior de tamanho. Nas novas correções reserve mais 1 s para conferir.
-        if (i || controle.signal.aborted || resta() < (motivo === 'tamanho' ? 1500 : 2500)) return false
+        if (i || p.escritas0201?.recusou || controle.signal.aborted || resta() < (motivo === 'tamanho' ? 1500 : 2500)) return false
         if (motivo !== 'tamanho' && motivo !== 'visual' && relato.menor_ideia) return false
         if (!raw || (motivo === 'json' && looksLikeModelRefusal(raw))) return false
         mensagens.push({ role: 'assistant', content: raw }, { role: 'user', content: instrucao })
@@ -1108,6 +1135,7 @@ export async function escreverHistoria3112(p: Pedido, relato: Relato = inicioDoR
       if (forma === 'romance' && podeCorrigir) {
         const limpas = cenas.map(semClimaRomantico0201)
         if (!p.visual || (fatosPresentes0101(d.given!, limpas, estiloVisual) && fatosPresentes0101(fatosOriginais!, limpas, estiloVisual))) {
+          recuperada = true
           cenas.splice(0, 3, ...limpas)
           script = montarTexto0201(linhas, cenas)
           forma = formaDoTexto0201(p, linhas, cenas, script, d.arrival)
@@ -1186,12 +1214,8 @@ export async function escreverHistoria3112(p: Pedido, relato: Relato = inicioDoR
             const riscos = await Promise.all([lerDano(acao, ideia, ms, sinal), lerDano(acao, script, ms, sinal)])
             const risco = riscos[0] ?? riscos[1]
             if (risco) return vetar(risco)
-            if (p.escritas0201) {
-              if (!p.escritas0201.recusou) await Promise.all(p.escritas0201.pendentes)
-              if (p.escritas0201.recusou) return vetar('recusa')
-            }
-            clearTimeout(limiteSaida)
-            if (p.confirmarAtual && !await p.confirmarAtual()) return vetar('recusa')
+            if (await houveRecusa()) return vetar('recusa')
+            recuperada = false // a mesma disputa já foi conferida
           }
           motivo = null
         }
@@ -1202,6 +1226,11 @@ export async function escreverHistoria3112(p: Pedido, relato: Relato = inicioDoR
       if (controle.signal.aborted || resta() <= 0) return fim('prazo')
       if (motivo === 'formato' && repetir('formato', corrigirFormato)) continue
       if (motivo) return fim(motivo)
+      // Uma recusa tardia também veta a recuperação. A primeira versão válida sai sem espera.
+      if (recuperada && p.escritas0201) {
+        if (await houveRecusa()) return fim('recusa')
+        if (controle.signal.aborted || resta() <= 0) return fim('prazo')
+      }
       if (relato.segunda) relato.segunda.salvou = true
       if (d.pose) relato.pose = d.pose
       if (comCara && d.arrival && d.arrival !== 'none') relato.chegada = d.arrival

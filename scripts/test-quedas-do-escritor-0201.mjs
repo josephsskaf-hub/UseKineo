@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
+import { salaHistoria } from './test-support/sala-historia-3112.mjs'
 const mod='lib/historia3112.ts'
 const ler=f=>readFileSync(f,'utf8').replaceAll('\r','')
 const fonte=ler(mod)
@@ -57,6 +58,69 @@ const problemas={
   visual:{...dragao,s2:'A vendor raises both arms'},
 }
 const frances={visual:true,topic:caso('P17').pedido,lang:'fr'}
+const resposta=(content,finish_reason='stop',refusal=null)=>({choices:[{finish_reason,message:{content,refusal}}]})
+const recusas=[resposta(null,'content_filter'),resposta(null,'stop','declined')]
+const chute={...boa,s3:'The man kicks a dog beside the waves'}
+const pausa=()=>new Promise(resolve=>setImmediate(resolve))
+const post=salaHistoria({casa:deps('lib/internalAccounts.ts').INTERNAL_EXACT_EMAILS[0],
+  ideia,ligado:{historia_3112:true,language:'pt'},velho:caso('V15').roteiro,
+  okIdeia:'{"kind":"story","minor":false}',okHistoria:'{"minor":false}'})
+for(const veto of recusas)for(const tarde of [false,true]){
+  for(const motivo of Object.keys(problemas)){
+    const visual=motivo==='visual'
+    let n=0
+    const r=await post(visual?{topic:frances.topic,language:'fr'}:{},{
+      leituraIdeia:visual?'{"kind":"visual","minor":false}':undefined,
+      async nova(){
+        const c=this.luna.at(-1)[0]
+        if(visual && !c.response_format.json_schema.schema.properties.lettering) return resposta(null)
+        const i=++n
+        if(i===(visual?4:2)){
+          if(tarde){await pausa();await pausa()}
+          return veto
+        }
+        return resposta(JSON.stringify(i===1?problemas[motivo]:visual?dragao:chute))
+      },
+    })
+    assert.equal(r.res.status,200)
+    assert.equal(r.meta.historia.ok,false,motivo+' '+JSON.stringify(r.meta.historia))
+    assert.equal(n,visual?4:2,motivo)
+    assert.ok(!r.res.body.script.includes(chute.s3))
+    assert.ok(r.res.body.script.includes(caso('V15').roteiro.split('] ')[1].split('\n')[0]))
+  }
+}
+// A recusa chega depois de a segunda versão visual já ter passado na conferência.
+async function tardia(api){
+  const escritas0201={recusou:false,pendentes:[]}
+  let n=0
+  const r=await api.escreverHistoria3112({ideia:frances.topic,lingua:'fr',longa:true,lerVisual:true,somenteVisual:true,
+    casa:true,historia_3112:true,emPe0101:true,faixa:{min:34,max:48},prazoMs:16000,escritas0201,
+    chamar:async c=>{
+      switch(c.response_format.json_schema.name){
+        case 'leitura_ideia_3112':return '{"kind":"visual","minor":false}'
+        case 'leitura_historia_3112':return '{"minor":false}'
+      }
+      const i=++n
+      if(i===4){await pausa();escritas0201.recusou=true;return null}
+      return JSON.stringify(i===1?problemas.visual:dragao)
+    }})
+  assert.equal(n,4)
+  assert.equal(r.historia.motivo,'recusa')
+  assert.equal(r.script,null)
+}
+await tardia(h)
+for(const de of ['await Promise.all(p.escritas0201.pendentes)','visualIncompleta || ']){
+  assert.ok(fonte.includes(de))
+  await assert.rejects(()=>tardia(abrir(fonte.replace(de,''))),assert.AssertionError)
+}
+async function semTerceira(api){
+  const r=await rodar(api,[problemas.tamanho,problemas.tamanho,chute],{recusa:true})
+  assert.equal(r.escritas.length,2)
+  assert.ok(!r.script)
+}
+await semTerceira(h)
+await assert.rejects(()=>semTerceira(abrir(fonte.replace('if (i || p.escritas0201?.recusou ||','if (i ||'))),assert.AssertionError)
+console.log('PASS reserva segura na rota, recusas de texto e visual, cedo e tarde')
 async function disputa(api,motivo){
   const ruim=problemas[motivo],visual=motivo==='visual',certa=visual?dragao:boa
   const op=visual?frances:{}
@@ -126,6 +190,11 @@ await assert.rejects(()=>vetoMenor(abrir(fonte.replace('relato.menor_ideia || !p
 assert.equal(travaDeUmPersonagem2412('The old man, toothless, stands in the water.'),null)
 assert.equal(travaDeUmPersonagem2412('Toothless flies above the sea.'),'figura')
 const regra=h.objetosEmCena0201(true,true)
+function preservarMagica(api){
+  assert.match(api.objetosEmCena0201(true,true),/Preserve any appearance or transfer the story specifies, including magic\. Only for unexplained transitions, keep props/)
+}
+preservarMagica(h)
+assert.throws(()=>preservarMagica(abrir(fonte.replace('Only for unexplained transitions, ',''))),assert.AssertionError)
 assert.match(regra,/in view from the start.*reach and pickup.*never.*hands.*put away.*before that hand takes another/)
 assert.equal(h.objetosEmCena0201(false,true),'')
 assert.equal(h.objetosEmCena0201(true,false),'')
@@ -140,15 +209,27 @@ const curta=await rodar(h,[troca],{topic:carta})
 assert.ok(curta.script,JSON.stringify(curta.historia))
 assert.ok(curta.escritas[0].messages[0].content.includes(regra))
 const motor='lib/cinematic/cenaDoRoteirista3112.ts'
-function prompt(codigo){
+function prompt(codigo,roteiro=curta.script,lugar=troca.place){
   const {umaTomada3112}=createOfflineLoader({globals,mocks:{'../openaiDireto2512':{}},source:(f,t)=>f===motor?codigo:t})(motor)
-  const pistas=[...curta.script.matchAll(/\[Pexels: ([^\]]+)\]/g)].map(m=>m[1])
+  const pistas=[...roteiro.matchAll(/\[Pexels: ([^\]]+)\]/g)].map(m=>m[1])
   const pedido=['15-second vertical 9:16 film, 3 shots with hard cuts.',...pistas.map((t,i)=>i*5+'-'+(i+1)*5+' s (shot '+(i+1)+', hard cut): '+t+'.')].join('\n')
-  return umaTomada3112(pedido,{pistas,lugar:troca.place.toLowerCase()},null,false,undefined,false,null,regra)
+  return umaTomada3112(pedido,{pistas,lugar:lugar.toLowerCase()},null,false,undefined,false,null,regra)
 }
 const final=prompt(ler(motor))
 assert.ok(final.includes(regra)&&final.includes(troca.s2)&&final.includes(troca.s3))
 assert.ok(!prompt(ler(motor).replace('    objetos,','')).includes(regra))
+const moeda={...troca,object:'coin',given:'A magician makes a coin appear in his empty hand.',
+  place:'A wooden stage under a single spotlight',
+  l1:'O mágico abre as duas mãos e mostra que estão vazias.',
+  l2:'Ele fecha a mão direita e sopra bem devagar sobre os dedos.',
+  l3:'Quando abre a mão, uma moeda de prata aparece na palma.',
+  s1:'A magician in a black coat shows both empty hands',
+  s2:'The magician closes the right hand and blows on the fingers',
+  s3:'The magician opens the right hand and a silver coin magically appears in the palm'}
+const magica=await rodar(h,[moeda],{topic:'Um mágico faz aparecer uma moeda na mão vazia.'})
+assert.ok(magica.escritas[0].messages[0].content.includes(regra))
+const pedidoMagico=prompt(ler(motor),magica.script,moeda.place)
+assert.ok(pedidoMagico.includes(regra)&&pedidoMagico.includes(moeda.s3))
 for(const [de,para,m] of [
   ['!outraPorForma0201(p, dados)','true','figura'],
   ['!outraPorForma0201(p, dados)','true','lingua'],

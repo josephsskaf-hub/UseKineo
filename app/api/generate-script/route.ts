@@ -2,6 +2,7 @@ import { casalLigado0101 } from '@/lib/cinematic/estiloNoTexto0101'
 import { decidirRomanceAdulto } from '@/lib/cinematic/romanceGuard'
 import { iniciarEstilo0101, permitido0101, leiturasInternas0101 } from '@/lib/cinematic/estiloNoTextoServer0101'
 import { emPe0101 } from '@/lib/emPe0101'
+import { falaLiteral0201 } from '@/lib/historia3112'
 import { admiteVisual0101, disputar3112, entraHistoria3112, faixaHistoria3112, marcarCenas3112, pisoPorLetras, permiteMarcaCrua0201, violenciaNaSaida0201 } from '@/lib/historia3112'
 import { pedidoVisual0101 } from '@/lib/pedidoVisual0101'
 import { lerMenor3112 } from '@/lib/safety/resgate3112'
@@ -733,6 +734,12 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
         : reguaDoDialogo2511(user.email, body.dialogue_rule) === null ? 'account'
         : hasViralMarkers(topic) ? 'lines' : 'style'
       return NextResponse.json({ dialogueUnavailable: reason })
+    }
+    if (typeof falaLiteral0201 === 'function' && !forceAuthoring && alvoSegundos === 15 &&
+        (body.engine === 'cinematic_ai' || body.engine === 'seedance') && !avisoModeracao3112 && !temaModerado.flagged &&
+        !temaModerado.unavailable && temaModerado.mode !== 'off' && !temaModerado.wouldBlock?.length) {
+      const fala = falaLiteral0201(topicOriginal, body, casa2912)
+      if (fala) return NextResponse.json({ ...planoEstilo0101(), script: fala, alreadyStructured: true, pastedScript: true, targetSeconds: alvoSegundos })
     }
     if (!forceAuthoring && hasViralMarkers(topic)) {
       // Revisão da E2b (achado 7, trava 8.2 sob o "vai" do 15 s): com alvo curto, o texto pronto acima do teto NÃO volta

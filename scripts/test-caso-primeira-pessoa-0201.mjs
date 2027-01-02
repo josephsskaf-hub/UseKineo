@@ -79,6 +79,37 @@ for(const c of casos) {
 }
 console.log('PASS 20 relatos na rota, falas simuladas intactas, números, piso, teto e identidade')
 
+const literais = [
+  ['Do not paraphrase: ', 'I took my boots off and found a spoon inside the left one.', 'en'],
+  ['use minhas palavras: ', 'Eu abri a mala e vi que tinha levado a roupa do meu avô.', 'pt'],
+  ['Não reescreva. ', 'Eu pulei a poça e perdi meu chinelo na lama!', 'pt'],
+  ['Keep every word: ', 'I missed the ferry and spent the night on the pier.', 'en'],
+]
+function conferirLiteral(api) {
+  for (const [ordem,fala] of literais) {
+    const pedido=ordem+fala
+    assert.equal(entra(api,pedido),false,pedido)
+    assert.equal(api.admiteVisual0101(pedido,body,true),false)
+    assert.equal(api.falaLiteral0201(pedido,body,true),fala)
+    assert.equal(api.falaLiteral0201(fala+' '+ordem.replace(/[:. ]+$/,''),body,true),fala)
+  }
+}
+conferirLiteral(h)
+for(const [ordem,fala,language] of literais){
+  const r=await post({topic:ordem+fala,language})
+  assert.ok(r.moderou)
+  assert.equal(r.res.body.script,fala)
+  assert.equal(r.res.body.pastedScript,true)
+  assert.equal(r.atuais.length,0)
+  assert.equal(r.luna.filter(([p])=>p.response_format.json_schema.name==='historia_3112').length,0)
+}
+for(const [de,para] of [['colado || manterPalavras0101.test','colado || false && manterPalavras0101.test'],
+  ['const ordem = manterPalavras0101.exec(ideia)','const ordem = null']]){
+  assert.ok(fonte.includes(de))
+  assert.throws(()=>conferirLiteral(abrir(fonte.replace(de,para))),assert.AssertionError)
+}
+console.log('PASS texto literal intacto na rota, duas portas e mutantes')
+
 async function simular(api,ideia=sofa.ideia,op={},tipo=pronta,d=dados(sofa)) {
   const pedidos=[]
   const r=await api.escreverHistoria3112({

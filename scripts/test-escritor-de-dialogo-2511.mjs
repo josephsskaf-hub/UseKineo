@@ -463,6 +463,14 @@ async function suite(change) {
     assert.equal(local(ROTA).split(casaFiel).length, 2, 'conta do escritor fiel')
     // A leitura do estilo chegou depois do pedido visual. Retire só os acréscimos conhecidos.
     const semEstilo = [
+      ["import { falaLiteral0201 } from '@/lib/historia3112'\n", ""],
+      [`    if (typeof falaLiteral0201 === 'function' && !forceAuthoring && alvoSegundos === 15 &&
+        (body.engine === 'cinematic_ai' || body.engine === 'seedance') && !avisoModeracao3112 && !temaModerado.flagged &&
+        !temaModerado.unavailable && temaModerado.mode !== 'off' && !temaModerado.wouldBlock?.length) {
+      const fala = falaLiteral0201(topicOriginal, body, casa2912)
+      if (fala) return NextResponse.json({ ...planoEstilo0101(), script: fala, alreadyStructured: true, pastedScript: true, targetSeconds: alvoSegundos })
+    }
+`, ""],
       ["permiteMarcaCrua0201, violenciaNaSaida0201 } from '@/lib/historia3112'", "permiteMarcaCrua0201 } from '@/lib/historia3112'"],
       ["let aviso: 'moderacao' | 'violencia' | null = null", "let aviso = false"],
       [`onWarning: resultado => {
