@@ -435,6 +435,7 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
     }
 
     const body = await req.json()
+    const takeWriter = body.forceAuthoring === true && (await import('@/lib/freeRedo/take2Dispatch')).takeWriters.delete(req)
     const topicOriginal = typeof body.topic === 'string' ? body.topic.trim() : ''
     const emailDaConta = user.email
     if (body.como_cliente === true && body.voice_mode !== 'characters' && isDryRunAccount(emailDaConta)) user = { ...user, email: undefined }
@@ -872,7 +873,7 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
       + (faixaK4 && !shortPlan ? `\n\n${comTresPartes2512(instrucaoDoKling4NoEscritor(faixaK4), tresPartes2512, false)}` : '') // KINEO-K4-NARRACAO-CABE-0111 — a faixa do Kling 4 grátis substitui a do prompt (1ª e nova tentativa)
       + (tresPartes2512 ? comTresPartes2512('', true, true, faixaK4) : '') // KINEO-TRES-PARTES-2512 — a regra dos três momentos, por último
       + (faixaK4 && colado.pasted ? `\n\n${instrucaoDoColadoNoKling4(faixaK4)}` : '') // KINEO-K4-FAIXA-TETO-0511 — colado condensado: a faixa vence o "±10 %" da regra do colado
-    const temaDoEscritor = colado.reason === 'production_brief' ? semPreambuloDeChat(topic) // KINEO-BRIEF-NAO-E-FALA-3010: sem o "aqui está prontinho pra copiar:" do chat
+    const temaDoEscritor = takeWriter ? topicOriginal : colado.reason === 'production_brief' ? semPreambuloDeChat(topic) // KINEO-BRIEF-NAO-E-FALA-3010: sem o "aqui está prontinho pra copiar:" do chat
       : colado.reason === 'scene_description' ? temaDaDescricao(topic) : topic // KINEO-NARRADOR-DESCRICAO-0111 — a pergunta diz que é a imagem, não a fala
     const descricaoDeCena = colado.reason === 'scene_description' // KINEO-NARRADOR-DESCRICAO-0111
     if (descricaoDeCena) console.log(`[generate-script] KINEO-NARRADOR-DESCRICAO-0111 descrição de cena → ideia do escritor (${notaDeDescricaoDeCena(topic).sinais.join(' ')})`) // KINEO-NARRADOR-DESCRICAO-0111
@@ -899,7 +900,8 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
     )
     const permitido = !medir2512 && !avisoModeracao3112 && !temaModerado.unavailable && temaModerado.mode !== 'off' &&
       !temaModerado.flagged && !temaModerado.wouldBlock?.length
-    const historia = permitido && entraHistoria3112(body, topicOriginal, alvoSegundos, casa2912, colado.pasted)
+    const historia = permitido && ((takeWriter && body.engine === 'seedance' && alvoSegundos === 15 && body.voice_mode !== 'characters') ||
+      entraHistoria3112(body, topicOriginal, alvoSegundos, casa2912, colado.pasted))
     const lerVisual = permitido && !(typeof fechado0101 !== 'undefined' && fechado0101) && typeof pedidoVisual0101 === 'function' && typeof admiteVisual0101 === 'function' &&
       pedidoVisual0101(body, alvoSegundos, casa2912) && body.revisao_3012 !== 'colado' &&
       !/^verbatim$/i.test(String(body.script_mode)) && admiteVisual0101(topicOriginal)
@@ -907,7 +909,7 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
     const faixaHistoria = disputar && faixaHistoria3112(language, faixaK4Pago)
     const longa = disputar && Array.from(topicOriginal).length > 160
     const disputa = faixaHistoria ? await disputar3112({
-        ideia: longa ? topicOriginal : topic, longa, inicioDaRota, lingua: language, prazoMs: Math.min(restante(), OPENAI_SCRIPT_TIMEOUT_MS, 57_000 - (Date.now() - inicioDaRota)),
+        ...(takeWriter && { remake: true }), ideia: longa ? topicOriginal : topic, longa, inicioDaRota, lingua: language, prazoMs: Math.min(restante(), OPENAI_SCRIPT_TIMEOUT_MS, 57_000 - (Date.now() - inicioDaRota)),
         faixa: faixaHistoria, lerVisual, somenteVisual: !historia,
         palavrasEstilo: typeof leituraEstilo0101 !== 'undefined' ? leituraEstilo0101?.palavras : undefined,
         casa: casa2912,

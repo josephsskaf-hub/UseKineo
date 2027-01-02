@@ -255,6 +255,7 @@ export function faixaHistoria3112(lingua: NarrationLanguage, porta?: Faixa | nul
   return { min: Math.max(34, porta?.min ?? 0), max: Math.min(48, maxWordsForShortFilm(15, lingua)) } // o filme recusa acima do teto da língua
 }
 type Pedido = {
+  remake?: boolean
   inicioDaRota?: number
   casa?: boolean
   longa?: boolean
@@ -593,6 +594,7 @@ export async function escreverHistoria3112(p: Pedido, relato: Relato = inicioDoR
         properties: { ...campos.properties, arrival: { type: 'string', enum: chegadas0101 } } } : campos
       const sistema = faixa.min < 40 ? pedido : pedido.replace(tamanhoCurto, tamanhoCheio)
       const mensagens = [{ role: 'system', content: lingua === 'en' ? sistema : sistema.replace(campoEmIngles, sempreEmIngles0101) }, { role: 'user', content: 'LANGUAGE: ' + LANGUAGE_NAMES[lingua] + '\nIDEA: ' + (fiel ? '<idea>' + dados + '</idea>' : ideia) }]
+      if (p.remake) mensagens[0].content += '\nRemake the supplied film. Change only the requested edit. Preserve every other detail, including identities, setting, style, language, voice and timing. For visual edits you may keep the narration.'
       return { comCara, formato, mensagens }
     }
     let plano = preparar(pedeAparencia0101(p) && (!p.longa || !(menorNoTexto() || semAparenciaPorIdade0101(ideia))))

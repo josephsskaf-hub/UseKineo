@@ -679,7 +679,7 @@ export async function GET(
           failure_reason: 'cinematic_claim_released',
           ...(prepaidCinematicClaim.response?.motivo === 'conteudo' ? { motivo: 'conteudo' } : {}),
           error: 'This cinematic generation was closed and its credits were refunded.',
-          creditsRefunded: prepaidCinematicClaim.creditCost,
+          creditsRefunded: prepaidCinematicClaim.response?.take2_0201 === true ? 0 : prepaidCinematicClaim.creditCost,
           progress: 0,
         })
       }
@@ -1308,7 +1308,7 @@ export async function GET(
             // e worker de demo — nascia "Untitled Short": 44% dos vídeos de
             // 21/08. `topicFinal` cai no claim quando a URL não traz nada.
             topic: topicFinal,
-            creditsUsed: free15GateFailure ? 0 : cost,
+            creditsUsed: free15GateFailure || prepaidCinematicClaim?.response?.take2_0201 === true ? 0 : cost,
             engineUsed: deliveredEngine,
             youtubeDescription: historyDescription,
             // sprint-retencao #4 — a fala do filme, do claim. Uma leitura, aqui,
@@ -1932,10 +1932,11 @@ export async function GET(
         if (prepaidCinematicClaim.status === 'released') {
           // O cron (ou um poll anterior) já devolveu. Dizer "protegido e pago"
           // aqui seria mentir sobre crédito que a pessoa JÁ tem de volta.
-          creditsRefunded = prepaidCinematicClaim.creditCost
+          creditsRefunded = prepaidCinematicClaim.response?.take2_0201 === true ? 0 : prepaidCinematicClaim.creditCost
         } else if (billingReference.startsWith('cinematic-')) {
-          creditsRefunded = await refundRenderCredits(billingReference)
-          if (creditsRefunded > 0 && cinematicAdmin && cinematicSecret) {
+          const remake = prepaidCinematicClaim.response?.take2_0201 === true
+          creditsRefunded = remake ? 0 : await refundRenderCredits(billingReference)
+          if ((remake || creditsRefunded > 0) && cinematicAdmin && cinematicSecret) {
             const released = await releaseCinematicClaim({
               db: cinematicAdmin,
               secret: cinematicSecret,
@@ -1979,7 +1980,7 @@ export async function GET(
             // voltou, e uma falha de log não pode virar erro na tela.
             // supabase-js NÃO lança em erro de banco (devolve `{ error }`), daí
             // o try/catch E a checagem do retorno.
-            try {
+            if (!remake) try {
               const { error: auditError } = await cinematicAdmin.from('events').insert({
                 user_id: user.id,
                 name: 'credits_refunded',

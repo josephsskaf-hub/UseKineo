@@ -1,5 +1,7 @@
 'use client'
 
+import Take2 from '@/components/video/Take2'
+
 import ReportFilm from '@/components/ReportFilm'
 import { KineoBoltText } from '@/components/KineoBolt'
 import FilmShelf, { FirstFilmShelf } from '@/components/library/FilmShelf'
@@ -1968,6 +1970,7 @@ export default function MyVideosClient({ videos: initialVideos, snapshotTime, lo
                   {!(embedded && cleanLibraryFilmQuality(video.engine_used, video.quality_mode)) && downloadUpsellOpen[video.id] === 'library_card' && downloadUpsellVisible(video) && (
                     <div style={{ gridColumn: '1 / -1', marginTop: -4 }}>{renderDownloadUpsell(video, 'library_card')}</div>
                   )}
+                  {video.status === 'completed' && <Take2 video={video.id} />}
                   {/* KINEO-ENHANCE-2026-08-17 — Topaz film polish, 10 cr */}
                   <button
                     className="kc-btn"

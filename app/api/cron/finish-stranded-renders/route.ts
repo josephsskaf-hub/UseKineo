@@ -685,6 +685,12 @@ export async function GET(req: NextRequest) { // KINEO-FILME-RAPIDO-1710 — a t
     }
     // An acknowledged paid intent can predate its first cinematic claim. Retry it even when the buyer closed the tab.
     // Bounded to one leased launch; its frozen screenplay/generation id prevent another film or another scene charge.
+    const takes = await import('@/lib/freeRedo/take2')
+    if (takes.TAKE2_ASSINANTE_0201 !== 'off') {
+      const recover = () => import('@/lib/freeRedo/take2Server').then(m => m.reconcileTakes(trava)).catch(() => {})
+      const { depoisDaResposta } = await import('@/lib/posResposta')
+      if (!depoisDaResposta('take2', recover)) await recover()
+    }
     try { await retryPaidFilmCompleteIntents(trava, req.nextUrl.origin) }
     catch { console.warn('[stranded] complete-film retry deferred until the next run') }
     resposta3011 = await rodadaDoResgate(req, montadosAgora3011, inicioDaRodada3011) // KINEO-VELOCIDADE-3011 — era: return await rodadaDoResgate(req) // KINEO-FILME-RAPIDO-1710
@@ -1188,8 +1194,9 @@ async function rodadaDoResgate(req: NextRequest, montadosAgora3011: FilmeDoCron[
       const billingReference = typeof md.resolution_reference === 'string' ? md.resolution_reference : ''
       const paidPromo = paidAdvance?.claim.creditCost === 0 && paidAdvance.claim.engine === 'kling4-promo-v1' &&
         kling4PaidMarker(paidAdvance.claim)?.promo === true
-      const refunded = paidPromo ? 0 : billingReference ? await refundRenderCredits(billingReference) : 0
-      let refundConfirmed = paidPromo || refunded > 0
+      const remake = genId.startsWith('take2-') && (md.response as Record<string, unknown> | undefined)?.take2_0201 === true
+      const refunded = paidPromo || remake ? 0 : billingReference ? await refundRenderCredits(billingReference) : 0
+      let refundConfirmed = paidPromo || remake || refunded > 0
       if (!refundConfirmed && billingReference) {
         const { data: debit } = await admin.from('credit_debits').select('refunded_at').eq('render_id', billingReference).maybeSingle()
         refundConfirmed = typeof debit?.refunded_at === 'string' && debit.refunded_at.length > 0
@@ -1211,7 +1218,7 @@ async function rodadaDoResgate(req: NextRequest, montadosAgora3011: FilmeDoCron[
         results.push({ generation: gen8, outcome: `too_few_release_failed:${collected.done}/${collected.total}`, error: String(released.error ?? '').slice(0, 80) })
         continue
       }
-      if (refunded > 0 || released.ok) {
+      if (!remake && (refunded > 0 || released.ok)) {
         await admin.from('events').insert({
           user_id: userId, name: paidPromo ? 'kling4_promo_film_failed' : 'credits_refunded', path: '/api/cron/finish-stranded-renders', session_id: genId,
           metadata: { render_id: billingReference, amount: refunded, reason: 'provider_failed_refunded', why: 'too_few', done: collected.done, total: collected.total, dead: collected.dead, released: released.ok },

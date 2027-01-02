@@ -75,8 +75,9 @@ export async function finalizeSceneFailure(a: {
     await unlock(); return pending
   }
   let refunded: number
-  try { refunded = await refundRenderCredits(claim.resolutionReference) } catch { return pending }
-  if (refunded <= 0) {
+  const remake = claim.response?.take2_0201 === true
+  try { refunded = remake ? 0 : await refundRenderCredits(claim.resolutionReference) } catch { return pending }
+  if (!remake && refunded <= 0) {
     const debit = await a.db.from('credit_debits').select('refunded_at').eq('render_id', claim.resolutionReference).maybeSingle()
     if (debit.error || typeof debit.data?.refunded_at !== 'string' || !debit.data.refunded_at) return pending
   }

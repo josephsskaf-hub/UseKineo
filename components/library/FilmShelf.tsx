@@ -1,6 +1,7 @@
 'use client'
 import { useState } from 'react'
 import { trackEvent } from '@/lib/analytics'
+import Take2 from '@/components/video/Take2'
 import type { LibraryFilm } from '@/lib/growth/libraryFilmShelf'
 import FilmNextSteps from './FilmNextSteps'
 
@@ -28,7 +29,7 @@ export default function FilmShelf({films,watch,download}: {films: LibraryFilm[];
       {film.thumbnail_url ? <img src={film.thumbnail_url} alt="" /> : <video key={film.id} src={film.video_url+'#t=0.1'} muted playsInline preload="metadata" />}
       <div><button onClick={() => watch(film.id)}>▷ Watch film</button><button onClick={() => download(film)}>Download MP4</button></div>
     </div><div className="film-shelf-info"><p>{active===0?'Your first film':`Film ${active+1}`}{film.duration ? ` · ${film.duration} seconds` : ''}</p>
-      <h2>{film.title}</h2><FilmNextSteps videoId={film.id} title={film.title} surface="library" engine={film.quality_mode} duration={film.duration} showPlans />
+      <h2>{film.title}</h2><Take2 video={film.id} /><FilmNextSteps videoId={film.id} title={film.title} surface="library" engine={film.quality_mode} duration={film.duration} showPlans />
     </div></article>
   </section>
 }
