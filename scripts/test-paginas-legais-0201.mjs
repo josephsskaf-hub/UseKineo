@@ -23,7 +23,9 @@ const stubs = {
   'next/link': { __esModule: true, default: ({ prefetch, ...p }) => React.createElement('a', p) },
   '@/lib/analytics': { trackEvent() {} }, '@/lib/checkoutTelemetry': { useCheckoutLaunch: () => ({ pending: null }) },
 }
-const history = spawnSync('git', ['--no-lazy-fetch', 'cat-file', '-e', base + '^{commit}']).status === 0
+// A partial clone can hold the commit without its files: compare only when every file is present.
+const history = [...pages.map(file), 'components/support/Ajuda.tsx', 'lib/legal/advertiser.ts', 'components/AdvertiserIdentity.tsx', 'app/trust/TrustActions.tsx']
+  .every(f => spawnSync('git', ['--no-lazy-fetch', 'cat-file', '-e', base + ':' + f]).status === 0)
 const original = history && loader(stubs, Object.fromEntries([...pages.map(file), 'components/support/Ajuda.tsx',
   'lib/legal/advertiser.ts', 'components/AdvertiserIdentity.tsx', 'app/trust/TrustActions.tsx'].map(f => [f, prior(f).toString()])))
 const load = loader(stubs)
