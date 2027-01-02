@@ -18,7 +18,7 @@ export const esquemaMapa0201 = fechado({
 
 export const instrucaoMapa0201 = `map: Short English visual facts only, no instructions or captions. For other use empty strings, three empty states and empty lists.
 start: exact appearance and position of the lead at second zero beside the first object used, BEFORE s1. props: up to six objects touched, used or moved around, each with count, name and fixed position relative to the lead. present: only others already there who act later, with positions. Exclude newcomers and anything the story brings or creates later (deliveries, gifts, magic); show the specified arrival, handoff or creation in the action. Invent no story facts.
-counts: count unique actors and objects across the film ("exactly one ... and exactly one ..."). In s1-s3 refer to mapped objects as "the same [name]". states: one short entry after each action in order, empty if unchanged. Name the resulting positions, empty sources and sole new holders. Keep each result through the last frame unless explicitly changed. Start each next action in that state. changes: [] unless the story explicitly changes location; give a fresh local start, props and present only at the first part in each new location. Keep all map values together under 600 characters.`
+counts: count unique actors and objects across the film ("exactly one ... and exactly one ..."). In s1-s3 refer to mapped objects as "the same [name]". states: one short entry after each action in order, empty if unchanged. Name each changed object, its current position or sole new holder and any emptied source. Start the next action there. Each transfer replaces that object's previous state, leaving other objects unchanged. changes: [] unless the story explicitly changes location; give a fresh local start, props and present only at the first part in each new location. Keep all map values together under 600 characters.`
 
 const frase = (v: unknown): v is string => typeof v === 'string' && !/[\r\n<>\[\]{}@]|\d+[-–]\d+ s:|IMAGE_REF/i.test(v)
 function lugarValido(l: Lugar) {
@@ -87,6 +87,14 @@ export async function dentroDoPrazo0201<T>(ms: number, fazer: (s: AbortSignal) =
 const regra = 'No object or piece of furniture ever appears, vanishes, fades, doubles, changes size or slides by itself. When something comes into view it is only because the camera moved there, and it was already in the room.'
 const bloco = (l: Lugar) => 'THE SET: ' + [l.start, ...l.props].join('; ') + '. THE CAST ALREADY PRESENT: ' + (l.present || 'no others') + '.'
 
+const estadoDaCena = (estado: string, i: number) =>
+  'STATE from scene ' + (i + 1) + ' until the next change to each object: ' + estado.trim().replace(/\.$/, '') + '.'
+
+// A reserva guarda referências aos mesmos trechos do cenário privado.
+export function trechosMapa0201(m: Mapa0201) {
+  return [bloco(m), 'Total: ' + m.counts + ' in the whole film.', ...m.states.map((s,i) => s.trim() ? estadoDaCena(s,i) : ''), ...m.changes.map(bloco)]
+}
+
 export function montarMapa0201(prompt: string, m?: Mapa0201) {
   if (!m) return prompt
   const [cabeca, ...linhas] = prompt.split('\n')
@@ -100,11 +108,12 @@ export function montarMapa0201(prompt: string, m?: Mapa0201) {
     const limpa = acao.replace(' This shot shows the absence: the empty place and what was left behind; whoever or whatever this beat says is gone, missing or never found does not appear.', '')
     const pos = limpa.search(/ Story(?: beat)? \(| If someone arrives,/)
     const fim = pos < 0 ? limpa.length : pos
-    return limpa.slice(0, fim) + ' STATE from now to the last frame: ' + estado.replace(/\.$/, '') + '.' + limpa.slice(fim)
+    return limpa.slice(0, fim) + ' ' + estadoDaCena(estado, i) + limpa.slice(fim)
   })
   const inicio = m.changes.length ? cabeca.replace('Keep its exact setting and light.', 'Keep its setting and light until the next set.')
     .replace('Keep the same setting and light throughout:', 'Opening setting and light:') : cabeca
-  const novo = [inicio + ' ' + bloco(m) + ' Total: ' + m.counts + ' in the whole film. Within each setting, except explicit story events: ' + regra, ...partes].join('\n')
+  const [abertura, total] = trechosMapa0201(m)
+  const novo = [inicio + ' ' + abertura + ' ' + total + ' Within each setting, except explicit story events: ' + regra, ...partes].join('\n')
   // Reserva para estilo, som e referências. Nunca truncar uma ação ou um estado.
   return Array.from(novo).length <= 4500 ? novo : prompt
 }

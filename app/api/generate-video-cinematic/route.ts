@@ -7,6 +7,7 @@ import { abrirPlano0101 } from '@/lib/cinematic/cenaDoRoteirista3112'
 import { objetosEmCena0201, mapaAtivo0201 } from '@/lib/historia3112'
 import { complementoVidu3112 } from '@/lib/cinematic/acompanharVidu3112'
 import { lerMapa0201, fotoMapa0201, conferirMapa0201, FOTO_QWEN_0201 } from '@/lib/mapaDoCenario0201'
+import { reservarMapa0201 } from '@/lib/mapaPrivado0201'
 import { fotoQwen0201 } from '@/lib/hollywood/anchors'
 import { observarBase3112 } from '@/lib/cinematic/fotoBaseBasta3112'
 import { registrarFotos3112, valorFotos3112 } from '@/lib/cinematic/custoFotos3112'
@@ -5316,11 +5317,11 @@ ${prompt}`) } catch { return null } })()
         }, parsedScript)
       } catch { return null }
     })()
-    const ensaioMapa0201 = typeof mapaAtivo0201 === 'function' && typeof cenaAutor3112 !== 'undefined' && !!cenaAutor3112 &&
-      !semVoz0101 && !episodioPago2612 && !filmCompleteId && !seriesParentVideoId0612 && !bancoProvaStills &&
-      !contaDaCasaNoEnsaio2412 && body.como_cliente !== true && (body as Record<string, unknown>).historia_3112 === true
-    const provaMapa0201 = ensaioMapa0201 && mapaAtivo0201(casaExata0212, true)
-      ? direcaoDoRoteiro0101(cinematicAdmin, user.id, ideiaNoEscritor.roteiro || prompt).catch(() => null) : null
+    const admiteMapa0201 = typeof mapaAtivo0201 === 'function' && typeof cenaAutor3112 !== 'undefined' && !!cenaAutor3112 &&
+      !semVoz0101 && !episodioPago2612 && !filmCompleteId && !seriesParentVideoId0612 && !bancoProvaStills
+    const ensaioMapa0201 = admiteMapa0201 && !contaDaCasaNoEnsaio2412 && body.como_cliente !== true && (body as Record<string, unknown>).historia_3112 === true
+    const provaMapa0201 = admiteMapa0201 && mapaAtivo0201(casaExata0212, ensaioMapa0201)
+      ? direcaoDoRoteiro0101(cinematicAdmin, user.id, ideiaNoEscritor.roteiro || prompt, true).catch(() => null) : null
     const fecharAbertura3112 = typeof cenaAutor3112 !== 'undefined' && cenaAutor3112 ? iniciarAbertura3112(cenaAutor3112) : null
     const fecharSalto0101 = typeof iniciarSalto0101 === 'function' && typeof cenaAutor3112 !== 'undefined' && cenaAutor3112 &&
       !(typeof semVoz0101 !== 'undefined' && semVoz0101) && !episodioPago2612 && !seriesParentVideoId0612 && !filmCompleteId
@@ -5643,7 +5644,7 @@ ${prompt}`, narracao: null, style: styleAnchor, semContradicao: estrelaFicha ? n
     const abertura0201 = typeof provaMapa0201 !== 'undefined' && provaMapa0201 ? await provaMapa0201 : null
     const mapaProva0201 = abertura0201 && lerMapa0201(abertura0201.mapa)
     const conta0201 = { qwen: 0, url: null as string | null, flux: 0 }
-    const usarQwen0201 = typeof ensaioMapa0201 !== 'undefined' && ensaioMapa0201 && mapaAtivo0201(casaExata0212, true, FOTO_QWEN_0201)
+    const usarQwen0201 = typeof admiteMapa0201 !== 'undefined' && admiteMapa0201 && mapaAtivo0201(casaExata0212, ensaioMapa0201, FOTO_QWEN_0201)
     const quadro0201 = mapaProva0201 && cenaAutor3112 ? fotoMapa0201(mapaProva0201, cenaAutor3112.lugar, styleAnchor.lookPhrase) : null
     const pedirQwen0201 = (scenePrompt: string, seed: number) =>
       fotoQwen0201({ scenePrompt, styleSuffix: '', seed, aspect: aspectRequested }, () => { conta0201.qwen++ }).catch(() => null)
@@ -10459,9 +10460,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
                 return url
               }
             }
-            const url = await generateCinematicSceneStill({ ...pedido, pollWindowMs: 12_000 })
-            if (url) conta0201.flux++
-            return url
+            return generateCinematicSceneStill({ ...pedido, pollWindowMs: 12_000, fluxAceito: () => { conta0201.flux++ } })
           })().catch(() => null) : null
       const STILL_POOL = 3
       // KINEO-VELOCIDADE-3011 — a folha (FLUX dev, ~10-15 s) era pedida só DEPOIS deste pool (~20 s). Mesma condição do bloco da folha e o mesmo pedido: // KINEO-VELOCIDADE-3011
@@ -11687,7 +11686,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
           requestedDuration === 15 && !falaExigida2412 && (body as { voice_mode?: unknown }).voice_mode !== 'characters'
         const envio = pedidoSom0101(entrada, casa0812K4, duration, narrado, undefined, (typeof semVoz0101 !== 'undefined' && semVoz0101))
         if (envio !== entrada) gemini2511.som0101 = entrada.prompt
-        const texto = comEscrita0101(envio.prompt)
+        const texto = typeof comEscrita0101 === 'function' ? comEscrita0101(envio.prompt) : envio.prompt
         return texto === envio.prompt ? envio : { ...envio, prompt: texto }
       }
       const viaVidu = async (entrada: EntradaDoGemini | EntradaGeminiSimples, caminho: 'onda' | 'forcado' | 'queda') => {
@@ -11699,7 +11698,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
         if (caminho === 'queda') nascimentoVidu.omniConteudo = ctxDespacho().recusasDoEnvio?.some(
           r => r.model.includes('gemini-omni') && recusaDeConteudo({ message: r.message }, r.status))
         const id = { userId: user.id, generationId }
-        const texto = comEscrita0101(entrada.prompt)
+        const texto = typeof comEscrita0101 === 'function' ? comEscrita0101(entrada.prompt) : entrada.prompt
         const envio = nascimentoVidu.envio = await enviarVidu3112(id, texto === entrada.prompt ? entrada : { ...entrada, prompt: texto }, caminho, 0,
           () => { tempos2912.envio(); kling4Posts++; ctxDespacho().totalPosts++ })
         if (!envio.job) {
@@ -12770,6 +12769,10 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
           gravar: (metadata) => writeServerEvent({ name: SOMBRA_DO_ELENCO_EVENTO_2512, userId: user.id, path: '/api/generate-video-cinematic', sessionId: generationId, metadata: { generation_id: generationId, ...metadata } }),
         }))
       } catch (erro) { console.warn('[cinematic] sombra do elenco não começou:', erro instanceof Error ? erro.name : 'erro') }
+    }
+    if (typeof mapa0201 !== 'undefined' && mapa0201) {
+      const sha = impressaoDoRoteiro2212(ideiaNoEscritor.roteiro || prompt)
+      if (sha) reservarMapa0201(response, mapa0201, sha)
     }
     return publishCinematicResponse(response, falRequestIds, usedModels)
   } catch (error: unknown) {

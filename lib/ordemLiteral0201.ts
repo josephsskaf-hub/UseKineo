@@ -57,6 +57,8 @@ const escrita = /(?<!\p{L})(?:words?|lines?|text|wording|story|script|narration|
 export function separarOrdem0201(ideia: string): string | null {
   let fala: string | undefined
   for (const trecho of ideia.matchAll(/[^.:：!！。।۔\r\n]+/gu)) {
+    // Depois de dois-pontos a frase pertence a quem a introduziu.
+    if (/[:：]\s*$/u.test(ideia.slice(0, trecho.index))) continue
     const frase = trecho[0].normalize('NFC').replace(/\*\*|__/g, '').trim().replace(/\s+/gu, ' ').replace(/’/g, "'")
       .replace(/^(?:please|por favor|bitte|s'il vous plaît),? /iu, '')
     if (ordemInteira.test(frase) || literalSemVerbo.test(frase)) {

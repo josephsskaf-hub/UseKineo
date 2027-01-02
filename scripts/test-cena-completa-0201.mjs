@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
-import { modoCenaCompleta0201 } from './test-support/modos-historia-0101.mjs'
+import { modoCenaCompleta0201, modoPrimeiraPessoa0201 } from './test-support/modos-historia-0101.mjs'
 import { salaHistoria } from './test-support/sala-historia-3112.mjs'
 
 const casos = JSON.parse(readFileSync(new URL('./test-support/cenas-0201.json', import.meta.url)))
@@ -14,7 +14,7 @@ const globals = { AbortController, AbortSignal, setTimeout, clearTimeout }
 const deps = createOfflineLoader({globals})
 const mocks = Object.fromEntries([...fonte.matchAll(/from '(\.\/[^']+)'/g)].map(([,id])=>[id,deps('lib/'+id.slice(2))]))
 const abrir = codigo => createOfflineLoader({globals,mocks,source:(f,t)=>f===mod?codigo:t})(mod)
-const atual = abrir(modoCenaCompleta0201('internal')(mod,fonte)), antes = abrir(base), off = abrir(modoCenaCompleta0201('off')(mod,fonte))
+const atual = abrir(modoCenaCompleta0201('internal')(mod,fonte)), antes = abrir(base), off = abrir(modoPrimeiraPessoa0201('off',modoCenaCompleta0201('off'))(mod,fonte))
 assert.equal(atual.CENA_COMPLETA_0201,'internal')
 assert.equal(new Set(casos.map(c=>c.id)).size,36)
 

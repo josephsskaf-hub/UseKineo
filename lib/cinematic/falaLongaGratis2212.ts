@@ -13,6 +13,7 @@
 // navegador consegue mandá-lo. O nosso está em SERVER_ONLY_EVENTS. Leitura que falha ou demora = texto da pessoa. Nada lança.
 // Guardião: scripts/test-fala-longa-gratis-2212.mjs.
 import { createHash } from 'node:crypto'
+import { buscarMapa0201 } from '../mapaPrivado0201'
 import { createClient as createAdminClient } from '@supabase/supabase-js'
 import { citados2712, parseUserScript } from '@/lib/scriptParser'
 import type { EncaixeK4 } from '@/lib/kling4TrialEncaixe'
@@ -179,7 +180,8 @@ async function provasDoRoteiro(admin: LeitorDeEventos | null, userId: string, ro
   }
 }
 // A pose e quem chega são independentes. Uma só leitura, sempre do roteiro inteiro.
-export async function direcaoDoRoteiro0101(admin: LeitorDeEventos, userId: string, roteiro: unknown) {
+export async function direcaoDoRoteiro0101(admin: LeitorDeEventos, userId: string, roteiro: unknown, comMapa = false) {
+  const privado = comMapa ? buscarMapa0201(userId, impressaoDoRoteiro2212(roteiro)) : null
   const provas = await provasDoRoteiro(admin, userId, roteiro, 1200)
   const movimento = provas.length > 0 && provas.every(p => p.pose_0101 === 'moving')
   const tipo = provas[0]?.chegada_0101
@@ -188,9 +190,8 @@ export async function direcaoDoRoteiro0101(admin: LeitorDeEventos, userId: strin
   const numeros = provas[0]?.lettering_0101
   const lettering = Array.isArray(numeros) ? numeros.filter((n): n is string =>
     typeof n === 'string' && provas.every(p => Array.isArray(p.lettering_0101) && p.lettering_0101.includes(n))) : []
-  const mapa = provas[0]?.mapa_0201
-  const unico = mapa && provas.every(p => JSON.stringify(p.mapa_0201) === JSON.stringify(mapa))
-  return { movimento, chegada, ...(unico ? { mapa } : {}), ...(visual && { visual: true, lettering }) } as const
+  const mapa = provas.length && provas.every(p => (p.mapa_0201 as { motivo?: string } | undefined)?.motivo === 'ok') ? await privado : null
+  return { movimento, chegada, ...(mapa ? { mapa } : {}), ...(visual && { visual: true, lettering }) } as const
 }
 export async function aberturaEmMovimento0101(admin: LeitorDeEventos, userId: string, roteiro: unknown): Promise<boolean> {
   return (await direcaoDoRoteiro0101(admin, userId, roteiro)).movimento

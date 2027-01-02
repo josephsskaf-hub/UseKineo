@@ -5,6 +5,7 @@
 //   a queda = (1) UM servidor ganha a vez no claim, (2) UM POST do Kling 4 reference com a entrada EXATA guardada no nascimento, (3) o claim troca para o
 //   Kling 4 (daí, a lógica de hoje: prazo de 8 min e a reserva das cenas). Sem recibo do Kling 4 (recusado, incerto, ou o dono da vez sumido) = a reserva de
 //   hoje, direto. Nenhuma linha aqui debita crédito. Cada queda grava o evento gemini_esteira_queda (motivo, erro da fal, sem texto de cliente).
+import { reporMapa0201 } from '@/lib/mapaPrivado0201'
 import { cancelarReservaUmaVez3112, encerrarNoPrazo3112, prazoVidu3112 } from './prazoVidu3112'
 import { consultarOmniVidu3112, enviarVidu3112, consultarReserva3112, medirVidu3112 } from './envioVidu3112'
 import { falhaCorridaVidu3112, complementoVidu3112, fecharVidu3112, ultimoKling3112 } from './acompanharVidu3112'
@@ -301,7 +302,7 @@ export async function avancarGemini2511(args: Identity, deps: DepsDoGemini = {})
         if (!dono?.ok) return pendente
         const eventoEnvio = registrar('gemini_esteira_reenvio_2912', { tentativa: 3, esperou_ms: agora() - chance.apos + ESPERA_CORRIDA_MS })
         let erroTerceiro: string | undefined
-        const recibo = await submitGeminiTrialVideo(original, { apiKey: process.env.FAL_KEY ?? '', prazoDoReciboMs: 5000 }, claim.falModels[0])
+        const recibo = await submitGeminiTrialVideo(await reporMapa0201(args.userId, original), { apiKey: process.env.FAL_KEY ?? '', prazoDoReciboMs: 5000 }, claim.falModels[0])
           .then(job => ({ ...chance, estado: 'aceito' as const, id: job.requestId }))
           .catch(e => {
             if (motor.vidu && e instanceof GeminiRecusadoNoEnvio) erroTerceiro = 'http_' + e.http
@@ -412,7 +413,7 @@ export async function avancarGemini2511(args: Identity, deps: DepsDoGemini = {})
       let semPedido = narrado && agora() - enviado > 120_000
       const eventoReenvio = !semPedido && registrar('gemini_esteira_reenvio_2912', { segundos: Math.floor(idade / 1000), erro: semSinal ? 'recusa' : erro, ...(falado ? { reenvio: feitos + 1 } : {}),
         ...(narrado && falhaNarrada ? { tentativa: 2, esperou_ms: agora() - falhaNarrada.apos + ESPERA_NARRADO_MS } : {}) })
-      const job = semPedido ? null : await submitGeminiTrialVideo(entrada, { apiKey: process.env.FAL_KEY ?? '' }, claim.falModels[0]).catch(e => {
+      const job = semPedido ? null : await submitGeminiTrialVideo(await reporMapa0201(args.userId, entrada), { apiKey: process.env.FAL_KEY ?? '' }, claim.falModels[0]).catch(e => {
         semPedido = narrado && e instanceof GeminiRecusadoNoEnvio
         return null
       })
@@ -475,7 +476,7 @@ export async function avancarGemini2511(args: Identity, deps: DepsDoGemini = {})
       if (corrida) return semCorrida('teto', ini.claim)
       return semKling4('teto')
     }
-    const envio = await enviarVidu3112(args, entradaVidu0101(original, marker), caminho, omni)
+    const envio = await enviarVidu3112(args, await reporMapa0201(args.userId, entradaVidu0101(original, marker)), caminho, omni)
     vidu = envio.marca
     if (limiteMilliusd !== undefined) vidu.limiteMilliusd = limiteMilliusd
     if (vidu.kling && !cabeEnvio3112(vidu, 'kling'))

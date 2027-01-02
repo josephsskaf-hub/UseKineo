@@ -90,6 +90,7 @@ async function generateAnchorImage(
   pollWindowMs: number = 35_000,
   aspect?: string | null,
   qwen?: { signal: AbortSignal; aceito: () => void },
+  fluxAceito?: () => void,
 ): Promise<string | null> {
   const input: Record<string, unknown> = {
     prompt,
@@ -107,7 +108,8 @@ async function generateAnchorImage(
   let requestId: string
   try {
     requestId = qwen ? await submitFalQueueOnce(model, input, undefined, qwen.signal) : await submitFalQueueOnce(model, input)
-    qwen?.aceito()
+    if (qwen) qwen.aceito()
+    else fluxAceito?.()
   } catch (err) {
     console.error(
       '[hollywood-anchors] single queue submit failed:',
@@ -295,6 +297,7 @@ export async function fotoQwen0201(args: Parameters<typeof generateCinematicScen
 }
 
 export async function generateCinematicSceneStill(args: {
+  fluxAceito?: () => void
   /** This scene's own visual prompt, with the approved mode/style/era applied. */
   scenePrompt: string
   /** The run's shared style suffix (route styleSuffix / globalStyle) — glued to
@@ -314,7 +317,7 @@ export async function generateCinematicSceneStill(args: {
     fal.config({ credentials: key })
     const prompt = cinematicSceneStillPrompt(args) // KINEO-ROMANCE-ADULTO-2026-10-13 — o texto do still virou função pura (o guardião a executa)
     if (prompt === null) return null // KINEO-ROMANCE-ADULTO-2026-10-13
-    return await generateAnchorImage(prompt, args.seed, args.pollWindowMs ?? 12_000, args.aspect)
+    return await generateAnchorImage(prompt, args.seed, args.pollWindowMs ?? 12_000, args.aspect, undefined, args.fluxAceito)
   } catch (err) {
     console.warn(
       '[cinematic-anchor] scene still failed (falling back to t2v):',

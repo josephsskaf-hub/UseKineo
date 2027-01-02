@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
-import { modoCenaCompleta0201 } from './test-support/modos-historia-0101.mjs'
+import { modoCenaCompleta0201, modoPrimeiraPessoa0201 } from './test-support/modos-historia-0101.mjs'
 import { salaHistoria } from './test-support/sala-historia-3112.mjs'
 
 const casos = JSON.parse(readFileSync(new URL('./test-support/relatos-0201.json', import.meta.url)))
@@ -14,7 +14,7 @@ const deps = createOfflineLoader({globals})
 const mocks = Object.fromEntries([...fonte.matchAll(/from '(\.\/[^']+)'/g)].map(([,id])=>[id,deps('lib/'+id.slice(2))]))
 const abrir = codigo => createOfflineLoader({globals,mocks,source:(f,t)=>f===mod?codigo:t})(mod)
 const h = abrir(fonte)
-const off = abrir(modoCenaCompleta0201('off')(mod, fonte))
+const off = abrir(modoPrimeiraPessoa0201('off',modoCenaCompleta0201('off'))(mod, fonte))
 const { contarLetras3112: letras } = deps('lib/roteiroPorLetras3112.ts')
 const body = {engine:'cinematic_ai', historia_3112:true}
 const entra = (api, t, b={}, casa=true) => api.entraHistoria3112({...body,...b},t,15,casa,false)
@@ -223,7 +223,11 @@ const relatos = [
   ['en','My words came back to me just as the curtain fell.'],
   ['es','Olvidé mis palabras al entrar y el público terminó la canción.'],
 ]
+const citacoes = ["I told him: Don't change a word.", "I said: Do not paraphrase.",
+  'Eu disse: Não mude uma palavra.', 'Le dijo: No cambies ni una palabra.',
+  'Elle dit : Mot à mot.', 'Er sagte: Wort für Wort.', 'Я сказал: Дословно.', '我说：一字一句。']
 function conferirFalas(api) {
+  for (const t of citacoes) assert.equal(api.falaLiteral0201(t,body,true),null,t)
   for(const [idioma,ordem] of [...Object.entries(ordensDeFala),
     ['pt','Não mude minhas falas'],['pt','Mantenha minha fala'],['pt','Narre as minhas falas'],
     ['pt','Leia meu texto'],['pt','Use minha fala'],['en','Do not change my line'],
@@ -254,6 +258,7 @@ for(const [language,topic] of relatos){
 const arquivoOrdem='lib/ordemLiteral0201.ts'
 const fonteOrdem=readFileSync(arquivoOrdem,'utf8')
 for(const [de,para,conferir=conferirFrases] of [
+  ['if (/[:：]\\s*$/u.test(ideia.slice(0, trecho.index))) continue','',conferirFalas],
   [' || literalSemVerbo.test(frase)','',conferirLiteral],
   ['palavras?|falas?|texto','palavras?|texto',conferirFalas],
   ['words?|lines?|text','words?|text',conferirFalas],
@@ -337,6 +342,22 @@ async function teto(api){
 await limites(h)
 await isolamento(h)
 await teto(h)
+for(const [cena,pessoa] of [['public','internal'],['off','public'],['public','off']]) {
+  const api=abrir(modoPrimeiraPessoa0201(pessoa,modoCenaCompleta0201(cena))(mod,fonte))
+  for(const casa of [false,true]) {
+    const ativa=pessoa==='public'||(pessoa==='internal'&&casa)
+    const r=await simular(api,sofa.ideia,{casa,historia_3112:casa})
+    assert.equal(r.escritor.includes('self-contained picture'),cena==='public')
+    assert.equal(r.escritor.includes('personal account is a story'),ativa)
+    assert.equal(r.historia.ok,ativa)
+    if(ativa) {
+      const dito=await simular(api,citacoes[0],{casa,historia_3112:casa})
+      assert.ok(dito.historia.ok)
+      assert.equal(api.falaLiteral0201(citacoes[0],body,casa),null)
+    }
+  }
+}
+console.log('PASS chaves independentes, cliente sem sinal da tela e fala citada')
 for(const [de,para,prova] of [
   [' && separarOrdem0201(texto) === null','',limites],
   ['< pisoLetras','<= pisoLetras',limites],

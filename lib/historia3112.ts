@@ -34,6 +34,7 @@ export const LONGA_COM_CRIANCA_0101: 'off' | 'internal' | 'public' = 'public'
 export const PEDIDO_PRONTO_0101: 'off' | 'internal' | 'public' = 'public'
 export const MARCA_CRUA_0201: 'off' | 'internal' | 'public' = 'public'
 export const CENA_COMPLETA_0201: 'off' | 'internal' | 'public' = 'internal'
+export const PRIMEIRA_PESSOA_0201: 'off' | 'internal' | 'public' = 'internal'
 
 export const MAPA_DO_CENARIO_0201: 'off' | 'internal' | 'public' = 'internal'
 export function mapaAtivo0201(casa: boolean | undefined, ensaio: boolean, modo = MAPA_DO_CENARIO_0201) {
@@ -619,7 +620,7 @@ type Leitura = { kind: string; minor: boolean }
 const pisoLetras = 190
 const tetoLetras = 250 // voz de 15 s medida em 31/12, contando espaços e pontuação
 function relatoCurto0201(texto: string, casa: boolean | undefined, ensaio: boolean) {
-  return pedidoPronto0101(casa, ensaio, CENA_COMPLETA_0201) && escritorFiel0101(casa) && contarLetras3112(texto) < pisoLetras
+  return pedidoPronto0101(casa, ensaio, PRIMEIRA_PESSOA_0201) && escritorFiel0101(casa) && contarLetras3112(texto) < pisoLetras
 }
 
 // Abaixo do piso, separe a fala curta das demais razões para preservar o original.
@@ -963,7 +964,7 @@ export async function escreverHistoria3112(p: Pedido, relato: Relato = inicioDoR
         properties: { ...campos.properties, arrival: { type: 'string', enum: chegadas0101 } } } : campos
       const completo = fiel && !p.visual && pedidoPronto0101(p.casa, p.historia_3112 === true, CENA_COMPLETA_0201)
       const objetos = fiel ? objetosEmCena0201(!!p.casa, p.historia_3112 === true) : ''
-      const relatoCurto = completo && relatoCurto0201(ideia, p.casa, p.historia_3112 === true)
+      const relatoCurto = fiel && !p.visual && relatoCurto0201(ideia, p.casa, p.historia_3112 === true)
       const instrucoes = (completo ? comCenaCompleta0201(pedido, comCara) : pedido) + (objetos ? '\n' + objetos : '') +
         (relatoCurto ? '\n' + contarRelato0201 : '')
       const sistema = faixa.min < 40 ? instrucoes : instrucoes.replace(tamanhoCurto, tamanhoCheio)

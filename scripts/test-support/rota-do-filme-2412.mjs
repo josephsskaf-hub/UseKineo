@@ -70,7 +70,7 @@ export function bancoFalso(tabelas, rpc, usuario, arquivos = new Map()) {
   }
   return { from: consulta, rpc: async (nome, args) => { const f = rpc[nome]; return f ? f(args) : { data: null, error: { code: 'PGRST202', message: 'no function ' + nome } } },
     auth: { getUser: async () => ({ data: { user: { ...usuario } }, error: null }), admin: { getUserById: async () => ({ data: { user: usuario }, error: null }) } },
-    storage: { createBucket: async () => ({ data: {}, error: null }), updateBucket: async () => ({ data: {}, error: null }), getBucket: async () => ({ data: {}, error: null }), from: () => ({ upload: async (p, b) => { arquivos.set(p, b); return { data: { path: p }, error: null } }, getPublicUrl: (p) => ({ data: { publicUrl: 'https://banco.example/storage/' + p } }), createSignedUrl: async (p) => ({ data: { signedUrl: 'https://banco.example/storage/' + p }, error: null }), list: async () => ({ data: [], error: null }) }) } }
+    storage: { createBucket: async () => ({ data: {}, error: null }), updateBucket: async () => ({ data: {}, error: null }), getBucket: async () => ({ data: {}, error: null }), from: () => ({ download: async p => ({ data: arquivos.has(p) ? new Blob([arquivos.get(p)]) : null, error: null }), upload: async (p, b) => { arquivos.set(p, b); return { data: { path: p }, error: null } }, getPublicUrl: (p) => ({ data: { publicUrl: 'https://banco.example/storage/' + p } }), createSignedUrl: async (p) => ({ data: { signedUrl: 'https://banco.example/storage/' + p }, error: null }), list: async () => ({ data: [], error: null }) }) } }
 }
 
 /** Um MP3 mudo com a duração pedida (quadros de 128 kbps a 44,1 kHz). */
@@ -85,8 +85,8 @@ export const pngDe = (largura, altura) => { const b = Buffer.alloc(33); b.set([0
 export const ENV_FALSO = { FAL_KEY: 'k', OPENAI_API_KEY: 'k', NEXT_PUBLIC_SUPABASE_URL: 'https://banco.example', NEXT_PUBLIC_SUPABASE_ANON_KEY: 'k', SUPABASE_SERVICE_ROLE_KEY: 'segredo-de-teste', CRON_SECRET: 'segredo-do-cron', CREATOMATE_API_KEY: 'k', NODE_ENV: 'production', KINEO_REVERSE_TRIAL_ENABLED: 'true' }
 
 /** Uma rota por mundo. `rede(url, init)` devolve a Response de cada chamada de fora; `ia(corpo)` devolve o texto do modelo (ou null = fora do ar). */
-export function mundoDaRota({ usuario, tabelas, rpc, rede, ia, source, modera = null, registro = [], segundosDaVoz = 13.5, escuta = null /* (pedido) => a transcrição de um áudio, ou null = a da narração */ }) {
-  const arquivos = new Map(), db = bancoFalso(tabelas, rpc, usuario, arquivos)
+export function mundoDaRota({ arquivos = new Map(), usuario, tabelas, rpc, rede, ia, source, modera = null, registro = [], segundosDaVoz = 13.5, escuta = null /* (pedido) => a transcrição de um áudio, ou null = a da narração */ }) {
+  const db = bancoFalso(tabelas, rpc, usuario, arquivos)
   let fala = ''
   const NOTAS = ['sexual', 'sexual/minors', 'violence', 'violence/graphic', 'hate', 'hate/threatening', 'harassment', 'harassment/threatening', 'self-harm', 'self-harm/intent', 'self-harm/instructions', 'illicit', 'illicit/violent']
   const notas = (m) => {
@@ -132,7 +132,7 @@ const UID = '11111111-1111-4111-8111-111111111111', JOB = '22222222-2222-4222-82
 const J = (o) => new Response(JSON.stringify(o), { status: 200, headers: { 'content-type': 'application/json' } })
 const FOLHA_BOA = { medium: 'cartoon_3d', characters: 1, traits: [{ trait: 'otter', category: 'species', appearance: 'yes', visible: 'yes' }] }
 /** Um POST inteiro na rota do filme de 15 s, sem rede e sem banco. Devolve a resposta, os envios ao motor, os eventos e o caminho do crédito. */
-export async function pedirFilme({ email, perfil = {}, corpo = {}, pais = 'US', source, script, idea, tabelas: extra = {}, folha = FOLHA_BOA, modera, recusaDoMotor = false, escuta = null, iaAntes = null, redeAntes = null, falhaAoGravar = null, bancoDoCredito = null, cabecalhos = {}, jobId = JOB, segundosDaVoz }) {
+export async function pedirFilme({ arquivos, email, perfil = {}, corpo = {}, pais = 'US', source, script, idea, tabelas: extra = {}, folha = FOLHA_BOA, modera, recusaDoMotor = false, escuta = null, iaAntes = null, redeAntes = null, falhaAoGravar = null, bancoDoCredito = null, cabecalhos = {}, jobId = JOB, segundosDaVoz }) {
   const agora = Date.now(), iso = (ms) => new Date(agora + ms).toISOString()
   const tabelas = { profiles: [{ id: UID, email, video_credits: 40, plan: 'free', has_paid: false, trial_status: 'active', trial_ends_at: iso(5 * 864e5), trial_credits_used: 0, trial_credits_granted: 40, created_at: iso(-36e5), credit_rule: null /* KINEO-CREDITO-POR-SEGUNDO-2612: a coluna existe e nasce vazia */, ...perfil }],
     events: [], videos: [], credit_debits: [], ...extra }
@@ -145,7 +145,7 @@ export async function pedirFilme({ email, perfil = {}, corpo = {}, pais = 'US', 
     ...(bancoDoCredito?.({ tabelas, conta, credito }) ?? {}), // KINEO-CREDITO-POR-SEGUNDO-2612 — funções de crédito do banco que o teste quer trocar (ex.: as de verdade, num Postgres em memória)
   }
   let n = 0, nMotor = 0
-  const mundo = mundoDaRota({ usuario: { id: UID, email, email_confirmed_at: iso(-36e5), created_at: iso(-36e5) }, tabelas, rpc, source, escuta, ...(modera ? { modera } : {}), ...(segundosDaVoz ? { segundosDaVoz } : {}),
+  const mundo = mundoDaRota({ arquivos, usuario: { id: UID, email, email_confirmed_at: iso(-36e5), created_at: iso(-36e5) }, tabelas, rpc, source, escuta, ...(modera ? { modera } : {}), ...(segundosDaVoz ? { segundosDaVoz } : {}),
     ia: async (c) => { const t = JSON.stringify(c.messages ?? '')
       const antes = iaAntes?.(t, c); if (antes !== undefined && antes !== null) return antes // quem chama responde primeiro (o descritor, o elenco)
       if (/You describe one character reference image/.test(t)) return JSON.stringify(folha)

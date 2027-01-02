@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 import { salaHistoria } from './test-support/sala-historia-3112.mjs'
-import { pedirFilme } from './test-support/rota-do-filme-2412.mjs'
+import { pedirFilme, bancoFalso, ENV_FALSO } from './test-support/rota-do-filme-2412.mjs'
 
 const globals = { AbortController, AbortSignal, setTimeout, clearTimeout }
 const load = createOfflineLoader({globals})
@@ -58,6 +58,13 @@ function verificar(h) {
   assert.equal(h.lerMapa0201({...ceia,start:'[Pexels: new scene]'}),undefined)
   assert.match(h.instrucaoMapa0201,/Exclude newcomers.*deliveries, gifts, magic/)
   assert.ok(h.instrucaoMapa0201.includes('the same [name]'))
+  const states=["Ana holds the only key","João holds the only key","the only key lies on the mat"]
+  const chave=h.montarMapa0201("Film\nAna picks up the key.\nAna gives João the key.\nJoão drops the key.",{...ceia,states})
+  assert.match(h.instrucaoMapa0201,/Each transfer replaces that object's previous state/)
+  assert.ok(!chave.includes('to the last frame'))
+  for(const [i,linha] of chave.split('\n').slice(1).entries()){
+    assert.equal(linha.split(' STATE ')[1],'from scene '+(i+1)+' until the next change to each object: '+states[i]+'.')
+  }
   for(const d of historias){
     const m = h.lerMapa0201(d.map)
     const cena = autor.pistasDoRoteirista3112({segundos:15,classico:true,narrado:true},{hasMarkers:true,segments:roteiro(d)})
@@ -73,7 +80,7 @@ function verificar(h) {
     assert.ok(foto.includes('Watercolor') && !foto.includes(m.states[1]))
     assert.ok(cabeca.includes(m.counts+' in the whole film')&&cabeca.includes('THE SET:')&&cabeca.includes('THE CAST ALREADY PRESENT:'))
     assert.match(cabeca,/No object or piece of furniture ever appears, vanishes, fades, doubles, changes size or slides by itself\./)
-    assert.ok(linhas[1].includes(d.s2+'. STATE from now to the last frame: '+m.states[1]))
+    assert.ok(linhas[1].includes(d.s2+'. STATE from scene 2 until the next change to each object: '+m.states[1]))
     assert.ok(!linhas[0].includes('STATE')&&!linhas[2].includes('STATE')&&linhas[2].includes(d.s3))
     assert.ok(com.length<4500)
     assert.equal(h.montarMapa0201(sem),sem)
@@ -97,6 +104,7 @@ for(const [de,para] of [
   ['Exclude newcomers','Include newcomers'],['the same [name]','a [name]'],
   ['...m.props, m.present, estilo','estilo'],['...l.props].join','...[]].join'],
   ['THE CAST ALREADY PRESENT','CAST'],['No object','An object'],['m.states[i].trim()','""'],
+  ['until the next change to each object','to the last frame'],['Each transfer replaces','Each transfer keeps'],
   ['<= 4500','<= 20000'],['m.counts +','"" +']
 ]){
   assert.ok(fonte.includes(de),de)
@@ -105,11 +113,23 @@ for(const [de,para] of [
 }
 console.log('PASS dez lugares, estados, limites, salto e mutantes')
 
-const post=salaHistoria({casa,ideia,ligado:{historia_3112:true},texto:JSON.stringify(gato),
+const id='11111111-1111-4111-8111-111111111111'
+const arquivos=new Map(), armazenamento={env:ENV_FALSO,db:bancoFalso({},null,{id},arquivos)}
+const usuario={id,email:casa}
+const publico=(f,t)=>f==='lib/historia3112.ts'||f===modulo?t.replace(/(export const (?:MAPA_DO_CENARIO_0201|FOTO_QWEN_0201|CENA_COMPLETA_0201): .* = )'internal'/g,"$1'public'"):t
+const escritor=source=>salaHistoria({armazenamento,source,casa,ideia,ligado:{historia_3112:true},texto:JSON.stringify(gato),
   velho:'',okIdeia:'{"kind":"story","minor":false}',okHistoria:'{"minor":false}'})
-const escrita=await post()
+const post=escritor()
+const escrita=await post({},{user:usuario})
+function semTexto(r){
+  assert.deepEqual(Object.keys(r.prova.mapa_0201).sort(),['motivo','ms','objetos'])
+  assert.equal(r.prova.mapa_0201.objetos,4)
+  assert.equal(r.prova.mapa_0201.motivo,'ok')
+  assert.ok(r.prova.mapa_0201.ms>=0)
+  assert.ok(!JSON.stringify(r.eventos).includes(ceia.start))
+}
 assert.equal(escrita.meta?.historia?.motivo,'ok',JSON.stringify(escrita.meta?.historia))
-assert.deepEqual(structuredClone(escrita.prova.mapa_0201),ceia)
+semTexto(escrita)
 assert.ok(!JSON.stringify(escrita.res.body).includes('white platter stays empty'))
 assert.ok(escrita.saidas.some(m=>m.text.includes(ceia.present)))
 const pedidos=r=>r.luna.filter(([p])=>p.response_format.json_schema.name==='historia_3112').map(([p])=>p)
@@ -127,19 +147,23 @@ for(const [b,op] of [[{como_cliente:true},{}],[{historia_3112:false},{}],[{},{us
 const visual = {...gato,kind:'visual',lettering:[],given:'1: dining table\n2: whole ham\n3: chairs'}
 const v=await post({},{leituraIdeia:'{"kind":"visual","minor":false}',nova:()=>({choices:[{finish_reason:'stop',message:{content:JSON.stringify(visual)}}]})})
 assert.ok(v.prova?.visual_0101,JSON.stringify(v.meta?.historia))
-assert.deepEqual(structuredClone(v.prova.mapa_0201),ceia)
+semTexto(v)
 assert.ok(pedidos(v).some(p=>p.response_format.json_schema.schema.properties.lettering && p.response_format.json_schema.schema.properties.map))
 console.log('PASS escritor, visual, prova por roteiro, moderação, casa e cliente')
 
-async function filmar(falhar=false) {
+const cliente={id,email:'writer@example.org'}
+const aberta=await escritor(publico)({historia_3112:undefined},{user:cliente})
+semTexto(aberta)
+assert.ok(pedidos(aberta).every(p=>p.messages[0].content.includes('self-contained picture')&&!p.messages[0].content.includes('personal account is a story')))
+async function filmar(falhar=false,source,obra=escrita) {
   const fotos = new Map()
-  const r=await pedirFilme({email:casa,perfil:{plan:'creator',has_paid:true,video_credits:400,trial_status:null},
-    tabelas:{events:[{name:'script_proof_2212',user_id:'11111111-1111-4111-8111-111111111111',metadata:escrita.prova}]},
-    script:escrita.res.body.script,idea:ideia,segundosDaVoz:14,
-    corpo:{script_mode:'verbatim',voice_mode:'narrator',dialogue_or_ask:false,dialogue_idea:null,look:'photoreal',look_source:'create_film',historia_3112:true},
+  const r=await pedirFilme({arquivos,source,email:source?cliente.email:casa,perfil:{plan:'creator',has_paid:true,video_credits:400,trial_status:null},
+    tabelas:{events:[{name:'script_proof_2212',user_id:id,metadata:obra.prova}]},
+    script:obra.res.body.script,idea:ideia,segundosDaVoz:14,
+    corpo:{script_mode:'verbatim',voice_mode:'narrator',dialogue_or_ask:false,dialogue_idea:null,look:'photoreal',look_source:'create_film',...(source?{}:{historia_3112:true})},
     redeAntes:async url=>{
       if (!url.includes('/requests/') || url.endsWith('/status')) return null
-      if(falhar && url.includes('qwen-image'))return Response.json({images:[]})
+      if(falhar==='sem-url'||falhar && url.includes('qwen-image'))return Response.json({images:[]})
       if(!fotos.has(url)) fotos.set(url,'https://v3.fal.media/files/'+(url.includes('qwen-image')?'qwen':'flux')+fotos.size+'.jpg')
       return Response.json({images:[{url:fotos.get(url),width:720,height:1280}]})
     },
@@ -160,13 +184,20 @@ async function filmar(falhar=false) {
   assert.equal(q[0].enable_prompt_expansion,false)
   assert.ok(!q[0].prompt.includes(ceia.states[1]))
   for(const t of [...ceia.props,ceia.start,ceia.present])assert.ok(q[0].prompt.includes(t),q[0].prompt)
-  assert.ok(motor?.prompt.includes('THE SET:'),JSON.stringify(motor))
-  assert.ok(!motor.prompt.includes('This shot shows the absence'))
-  assert.match(motor.prompt,/same dining table.*\n.*STATE from now to the last frame: the white platter stays empty.*\n.*carrying the ham/)
-  assert.match(motor.image_url??motor.image_urls?.[0]??'',falhar?/flux/:/qwen/)
   const [custo]=r.evento('custo_fotos_3112')
   assert.equal(custo.qwen,1)
   assert.equal(custo.fotos_milliusd,falhar?37:12)
+  if(falhar==='sem-url') {assert.equal(custo.flux,1);return}
+  const salvo=r.claim[0].metadata.response
+  const restaurar=r.mundo.load('lib/mapaPrivado0201.ts').reporMapa0201
+  assert.equal((await restaurar(id,salvo.scene_fal_inputs[0])).prompt,motor.prompt)
+  assert.ok((await restaurar(id,{prompt:salvo.kling4_trial.prompt_vidu_0101})).prompt.includes(ceia.start))
+  for(const valor of [...ceia.props,ceia.present,ceia.states[1],ceia.counts]) assert.ok(!JSON.stringify(r.tabelas.events).includes(valor),valor)
+  assert.deepEqual(r.tabelas.events.filter(e=>JSON.stringify(e).includes(ceia.start)).map(e=>e.name),[])
+  assert.ok(motor?.prompt.includes('THE SET:'),JSON.stringify(motor))
+  assert.ok(!motor.prompt.includes('This shot shows the absence'))
+  assert.match(motor.prompt,/same dining table.*\n.*STATE from scene 2 until the next change to each object: the white platter stays empty.*\n.*carrying the ham/)
+  assert.match(motor.image_url??motor.image_urls?.[0]??'',falhar?/flux/:/qwen/)
   if(falhar) {
     const flux=enviado(/fal-ai\/flux\/dev/).find(p=>p.prompt===q[0].prompt)
     assert.equal(flux.image_size,q[0].image_size)
@@ -232,16 +263,52 @@ async function tetoQwen(source){
   assert.equal(r,null)
 }
 await tetoQwen()
+async function custoFlux(source){
+  let aceitos=0,recusar=false
+  const a=createOfflineLoader({source,globals:{...globals,console:{error(){},warn(){}}},env:{FAL_KEY:'offline'},
+    mocks:{'@fal-ai/client':{fal:{config(){},queue:{status:async()=>({status:'COMPLETED'}),result:async()=>({images:[]})}}},
+      '@/lib/falQueue':{FalQueueSubmitError:Error,submitFalQueueOnce:async()=>{if(recusar)throw Error('rejected');return 'aceito'}}}})(anchors)
+  const foto=()=>a.generateCinematicSceneStill({scenePrompt:'A gray cat in a kitchen',styleSuffix:'',seed:9,fluxAceito:()=>aceitos++})
+  assert.equal(await foto(),null)
+  assert.equal(aceitos,1)
+  recusar=true
+  assert.equal(await foto(),null)
+  assert.equal(aceitos,1)
+}
+await custoFlux()
+await assert.rejects(()=>custoFlux((f,t)=>f===anchors?t.replace('else fluxAceito?.()',''):t),assert.AssertionError)
 for(const [de,para] of [['dentroDoPrazo0201(22_000','dentroDoPrazo0201(23_000'],['enable_safety_checker: true,','enable_safety_checker: false,'],["'alibaba/qwen-image-3.5/text-to-image'","'fal-ai/flux/dev'"]]){
   await assert.rejects(()=>tetoQwen((f,t)=>f===anchors?t.replace(de,para):t),assert.AssertionError,de)
 }
-const assinatura=load('lib/cinematic/falaLongaGratis2212.ts')
+const assinatura=createOfflineLoader({globals,env:ENV_FALSO,mocks:{'@supabase/supabase-js':{createClient:()=>armazenamento.db}}})('lib/cinematic/falaLongaGratis2212.ts')
 const db={from(){return this},select(){return this},eq(){return this},limit(){return {data:[{metadata:escrita.prova}]}}}
-assert.ok((await assinatura.direcaoDoRoteiro0101(db,'u',escrita.res.body.script)).mapa)
-assert.equal((await assinatura.direcaoDoRoteiro0101(db,'u',escrita.res.body.script+'!')).mapa,undefined)
+const ler=(user,script)=>assinatura.direcaoDoRoteiro0101(db,user,script,true)
+assert.deepEqual(structuredClone((await ler(id,escrita.res.body.script)).mapa),ceia)
+assert.equal((await ler('outra',escrita.res.body.script)).mapa,undefined)
+assert.equal((await ler(id,escrita.res.body.script+'!')).mapa,undefined)
+const privado= createOfflineLoader({globals,env:ENV_FALSO,mocks:{'@supabase/supabase-js':{createClient:()=>armazenamento.db}}})('lib/mapaPrivado0201.ts')
+const sha=escrita.prova.sha256
+const troca={...ceia,states:['the cup is on the table','the cook holds the cup','the cup is in the sink'],
+  changes:[{part:2,start:'in a second room',props:['a single sink'],present:''}]}
+const texto=mapa.montarMapa0201('Film\n0-4 s: Set down.\n4-9 s: hard cut: Pick up.\n9-15 s: Put away.',troca)
+const destino={scene_fal_inputs:[{prompt:texto}]}
+const temporario='a'.repeat(64)
+await privado.guardarMapa0201(id,temporario,troca)
+privado.reservarMapa0201(destino,troca,temporario)
+for (const trecho of mapa.trechosMapa0201(troca)) assert.ok(!JSON.stringify(destino).includes(trecho))
+assert.equal((await privado.reporMapa0201(id,destino.scene_fal_inputs[0])).prompt,texto)
+assert.ok(!(await privado.reporMapa0201('outra',destino.scene_fal_inputs[0])).prompt.includes(troca.start))
+const duplicado=createOfflineLoader({globals,env:ENV_FALSO,mocks:{'@supabase/supabase-js':{createClient:()=>({
+  storage:{from:nome=>({...armazenamento.db.storage.from(nome),
+    upload:async (p,d,op)=>({error:op.upsert?null:{message:'already exists'}})})}
+})}}})('lib/mapaPrivado0201.ts')
+assert.equal((await duplicado.guardarMapa0201(id,sha,ceia)).motivo,'ok')
+assert.equal((await duplicado.guardarMapa0201(id,sha,troca)).motivo,'indisponivel')
 console.log('PASS Qwen, 22 s, mutantes e invalidação por edição')
 
 await filmar()
 await filmar(true)
+await filmar(false,publico,aberta)
+await filmar('sem-url')
 console.log('PASS filme, foto, custo e reserva')
 

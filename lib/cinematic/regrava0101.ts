@@ -1,3 +1,4 @@
+import { reporMapa0201 } from '@/lib/mapaPrivado0201'
 import type { CinematicClaim, CinematicClaimMutation } from './claim'
 import type { Kling4TrialAdvance } from '@/lib/kling4TrialAsyncStatus'
 import { waitUntilDaRequisicao } from '@/lib/posResposta'
@@ -134,8 +135,9 @@ export async function avancar(args: Args, anterior: Estado, clipe: string | unde
     const pedido = Array.isArray(entradas) && entradas[0]
     if (r?.veredito !== 'regrava' || !pedido || typeof pedido.prompt !== 'string' ||
         pedido.resolution !== '720p' || pedido.duration !== 15 || restante() <= 0) return primeira()
-    const prompt = aplicarCorrecao0101(pedido.prompt, r.correcao)
-    if (prompt === pedido.prompt || prompt.length > 20000) return primeira()
+    const original = await reporMapa0201(args.userId, pedido)
+    const prompt = aplicarCorrecao0101(original.prompt, r.correcao)
+    if (prompt === original.prompt || prompt.length > 20000) return primeira()
     const perfil = await args.db.from('profiles').select('email').eq('id', args.userId).maybeSingle()
     const aviso = endereco3112('fal', args.userId, args.generationId, perfil.data?.email)
     if (!aviso || !await reservar(args).catch(() => false) || restante() <= 0) return primeira()

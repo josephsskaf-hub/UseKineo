@@ -87,6 +87,7 @@ import { palavrasPorSecao, aparaGuardaARevelacao } from '@/lib/shortFilmScript' 
 import { FALA_15S_GRATIS_0212, FALA_15S_GRATIS_EVENTO_0212, FALA_15S_CANDIDATOS_POR_CHAMADA, reescritaSeAplica0212, reescritaPodeSeAplicar0212, admissaoComPrazo0212, leitorasDaAdmissao0212, prazoDaReescrita0212, gravarComTeto0212, tetoDoEvento0212, limiteDoEscrito0212, aguardarComLimite0212, reescreverFala0212 } from '@/lib/cinematic/fala15sGratis0212' // KINEO-FALA-15S-GRATIS-0212 [dono 02/12] — roteiro nosso do grátis de 15 s acima do que cabe: reescrito inteiro, mais curto · volta 2: admissão real, revelação fiel, orçamento até o retorno · volta 3: a admissão da rota do filme e um prazo absoluto
 import { resolveNarrationLanguage } from '@/lib/textLanguage' // VOZ-DE-VERDADE-2512
 import { linguaDoEscritor2612 } from '@/lib/linguaNaDuvida2612' // KINEO-LINGUA-DA-IDEIA-2612
+import { guardarMapa0201 } from '@/lib/mapaPrivado0201'
 import { ROTEIRO_NOSSO_EVENTO_2212, impressaoDoRoteiro2212, provaDoRoteiro2212, roteiroEscritoPorNos2212 } from '@/lib/cinematic/falaLongaGratis2212' // KINEO-FALA-LONGA-GRATIS-2212
 import { faixaDoKling4PagoParaOPedido } from '@/lib/kling4TrialScript' // KINEO-K4-PAGO-CABE-0211 [TRAVA 8.2 — aval permanente do fundador 01/11 (laço do revisor)] — e o do Kling 4 PAGO de 15 s também
 import { faixaDaPortaParaOPedido0212 } from '@/lib/cinematic/escritor15sPorta0212' // KINEO-GEMINI-15S-PUBLICO-0212
@@ -661,7 +662,7 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
         // Uma adaptação pode conservar todas as frases. Assinar a pose sem autorizar cortes nelas.
         const prova = provaDoRoteiro2212({ roteiro, pedido: pedidoAdaptado ?? topic, coladoInteiro, pedidoNosso }) ??
           (pedidoAdaptado && pose0101 ? { sha256: impressaoDoRoteiro2212(roteiro), nossas: [] } : null)
-        if (prova && mapa0201) Object.assign(prova, { mapa_0201: mapa0201 })
+        if (prova && mapa0201) Object.assign(prova, { mapa_0201: await guardarMapa0201(user.id, prova.sha256, mapa0201) })
         if (prova && pose0101) Object.assign(prova, { pose_0101: pose0101 })
         if (prova && visual0101) Object.assign(prova, { visual_0101: true, lettering_0101: lettering0101 })
         if (prova && chegada0101) Object.assign(prova, { chegada_0101: chegada0101 })
