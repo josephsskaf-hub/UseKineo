@@ -1,5 +1,6 @@
 'use client'
 
+import Take2Benefit from '@/components/pricing/Take2Benefit'
 import { usePlanPercent } from '@/components/pricing/usePrimeiroMes'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import HomePricingCheckoutLink, { HomePricingCheckoutGroup } from '@/components/HomePricingCheckoutLink'
@@ -112,13 +113,13 @@ export default function Planos({ signedIn, links, incluido }: { signedIn: boolea
             ? <>{formatCheckoutMoney('usd', annual && annualOfferCoversTier(tier) ? ANNUAL_WELCOME_PRICES[tier].usd : ANNUAL_PRICES[tier].usd)}<span>{t('/year')}</span></>
             : <LandingPlanPrice tier={tier} variant="big" welcomeFirstMonth={primeiroMes} primeiroMes={descontoDoMes} />}</strong></div>
           <p key={`${anual}${descontoDoMes}`} className="hz-depois">{!anual && (primeiroMes || descontoDoMes > 0) ? <LandingPlanPrice tier={tier} variant="then" primeiroMes={descontoDoMes} soEmJaneiro={january} /> : null}</p>
-          <p>{t(para)}<br />{t('{n} credits every month.').replace('{n}', String(TIER_CREDITS[tier]))}</p>
+          <p>{t(para)}<br />{t('{n} credits every month.').replace('{n}', String(TIER_CREDITS[tier]))}<Take2Benefit tier={tier} /></p>
           <HomePricingCheckoutLink href={anual ? links[tier].anual : links[tier].mensal} tier={tier}>{t(botao)}</HomePricingCheckoutLink>
           {incluido[tier]}
         </article>
       })}
     </div></HomePricingCheckoutGroup>
-    <p className="hz-fim">{t('Standard films, using the credits of each month. Cancel anytime.')}<br /><UiLabel>Secure checkout by Stripe&nbsp;·&nbsp;Cancel in one click&nbsp;·&nbsp;Credits refunded automatically if a render fails</UiLabel></p>
+    <p className="hz-fim"><Take2Benefit />{t('Standard films, using the credits of each month. Cancel anytime.')}<br /><UiLabel>Secure checkout by Stripe&nbsp;·&nbsp;Cancel in one click&nbsp;·&nbsp;Credits refunded automatically if a render fails</UiLabel></p>
     {aberto && <Cinema id={aberto} fecha={() => setAberto(null)} />}
   </section>
 }

@@ -756,10 +756,44 @@ for(const file of ['app/(dashboard)/studio/film-ready/FilmReadyReveal.tsx','app/
   assert(source.includes('<Take2 video=') && source.indexOf('ownload')<source.indexOf('<Take2 video='))
 }
 assert(markup({state:'limit',opens:instant}).includes(new Date(instant).toISOString()))
-assert(!markup(props.info).includes('this month'))
+assert(markup(props.info).includes('We remake it free within 24 hours. 2 of 3 left this month.'))
+assert(markup({state:'available',left:1,total:5}).includes('1 of 5 left this month.'))
+assert(!markup({state:'limit',opens:instant}).includes('Not right?'))
+const library = read('components/library/LibraryCinema0912.tsx')
+assert(library.includes('!aberta && own && concluido && <Take2 video={activeFilm.id}'))
+assert(library.indexOf('handleDownload(activeFilm)') < library.indexOf('<Take2 video='))
+assert(library.slice(library.indexOf('</CinemaHero>')).includes('own && concluido && <Take2 video={activeFilm.id}'))
+const benefitSrc = read('components/pricing/Take2Benefit.tsx')
+function benefits(mode, language='en', limits=policy.MONTHLY) {
+  const Benefit = load(benefitSrc,{
+    '@/lib/freeRedo/take2':{...policy,TAKE2_ASSINANTE_0201:mode,MONTHLY:limits},
+    '@/components/InterfaceLanguage':{useInterfaceLanguage:()=>language}
+  }).default
+  return tier=>html(React.createElement(Benefit,{tier})).replace(/<[^>]+>/g,'')
+}
+const tiers = ['starter','basic','pro','business']
+for (const mode of ['off','internal']) assert.deepEqual([...tiers,undefined].map(benefits(mode)),['','','','',''])
+const lines = benefits('public')
+assert.deepEqual(tiers.map(lines),['1 free remake a month','3 free remakes a month','5 free remakes a month','10 free remakes a month'])
+assert.equal(lines(), 'Ask for changes within 24 hours of any film made with credits.')
+assert.equal(lines('free'),'')
+assert.equal(benefits('public','en',{creator:1})('basic'),'1 free remake a month')
+for (const language of ['pt','es','fr','de','it','nl','pl','tr','ru','uk','ar','he','ur','hi','id','vi']) {
+  const local = benefits('public',language)
+  assert(local().includes('24') && local()!==lines())
+  for(const tier of tiers) assert(local(tier).includes(lines(tier).split(' ')[0]) && local(tier)!==lines(tier))
+}
+for (const [file, locations] of Object.entries({
+  'pricing/PlanoEmCartas':['tier={props.tier}','tier={p.tier}'],
+  'pricing/PlanValueStage':['tier={props.tier}','className="pv-foot"'],
+  'pricing/PricingBusinessBlock':['tier="business"','as="p"'],
+  'pricing/PricingPlanEntry':['tier={tier}','/>'],
+  'pricing/EmTodoPlano':['as="li"'], 'homeZero/Planos':['tier={tier}','/>']
+})) for (const loc of locations) assert(read('components/'+file+'.tsx').includes('<Take2Benefit '+loc))
+console.log('OK public plan benefits, counts, languages and hidden modes')
 const dir = 'scratchpad/take2-assinante-0201'
 const sizes = [320,390,1366,1920]
-const stage = '<style>body{background:#141222;color:white;font:16px system-ui;margin:0;padding:16px}button,textarea{font:inherit}main{max-width:500px;margin:auto}header{display:flex;gap:16px;border-bottom:1px solid #675e83;padding-bottom:18px}header button{padding:12px 18px;border-radius:14px;border:0;background:#ded7fc;color:#24194c}</style><main><header><button>Watch</button><button>Download</button></header><div id="offer"></div></main>'
+const stage = '<style>'+read('app/appearance.css')+'\nbody{background:var(--bg);color:var(--text);font:16px system-ui;margin:0;padding:16px}button,textarea{font:inherit}main{max-width:500px;margin:auto}header{display:flex;gap:16px;padding-bottom:18px}header button{padding:12px 18px;border-radius:24px;border:0;background:#f3b66a;color:#0a0d0f}</style><main><header><button>Watch</button><button>Download</button></header><div id="offer"></div></main>'
 const runtime=join(homedir(),'.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright')
 let pw
 try {pw=require('playwright')}catch{if(existsSync(runtime))pw=require(runtime)}
@@ -802,18 +836,37 @@ else {
       await page.evaluate(()=>window.show('internal'))
       assert.equal(await page.evaluate(()=>window.lookups),0)
       await page.evaluate(()=>window.show('internal',true))
+      await page.getByText('Not right? Take 2').waitFor()
+      await page.evaluate(()=>{ window.show('off'); window.show('public') })
       await page.getByText('Not right? Take 2').click()
+      await page.getByText('2 of 3 left this month.',{exact:false}).waitFor()
       await page.getByText('The style',{exact:true}).click()
       assert.equal(await page.locator('textarea').inputValue(),'The style: ')
       await page.locator('textarea').fill(changes)
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width)
       assert(await page.evaluate(()=>Array.from(document.querySelectorAll('section button')).every(x=>x.getBoundingClientRect().height>=44)))
+      for(const theme of ['light','dark']) {
+        const minimum=await page.evaluate(theme=>{
+          document.documentElement.dataset.theme=theme
+          const lum=color=>color.match(/\d+/g).slice(0,3).map(v=>v/255).map(v=>v<=0.04045?v/12.92:((v+0.055)/1.055)**2.4)
+            .reduce((s,v,i)=>s+v*[.2126,.7152,.0722][i],0)
+          return Math.min(...Array.from(document.querySelectorAll('section,section button,section textarea,section div,section small,section strong')).map(el=>{
+            const css=getComputedStyle(el)
+            let bg=el
+            while (getComputedStyle(bg).backgroundColor==='rgba(0, 0, 0, 0)') bg=bg.parentElement
+            const a=lum(css.color), b=lum(getComputedStyle(bg).backgroundColor)
+            return (Math.max(a,b)+.05)/(Math.min(a,b)+.05)
+          }))
+        },theme)
+        assert(minimum>=4.5,theme+' '+minimum)
+        if (width===390) console.log(theme,'minimum contrast',minimum)
+      }
       await page.screenshot({path:dir+'/depois-'+width+'.png',fullPage:true})
       await page.getByText('Make Take 2 · 0 credits').click()
       assert.equal(await page.evaluate(()=>window.calls.filter(c=>c.change).length),1)
     }
     const pictures = sizes.map(w=>'<h2>'+w+' px</h2>'+['antes','depois'].map(n=>'<img alt="'+n+'" style="width:49%;vertical-align:top" src="data:image/png;base64,'+readFileSync(dir+'/'+n+'-'+w+'.png').toString('base64')+'">').join('')).join('')
     writeFileSync(dir+'/comparacao.html','<!DOCTYPE html><meta charset="utf-8"><h1>Take 2 · Antes e depois</h1>'+pictures)
-    console.log('OK offline browser, off and internal, widths '+sizes)
+    console.log('OK offline browser, off, internal and public, widths '+sizes)
   } finally {await browser.close()}
 }

@@ -80,31 +80,32 @@ export function TakePanel({view,info,minutes,open,draft,category,sending,input,w
   view?: React.RefObject<HTMLElement>; info: TakeState; minutes: number; open: boolean; draft: string; category: string | null; sending: boolean
   input: React.RefObject<HTMLTextAreaElement>; write: (s:string)=>void; send: ()=>void; select: (s:string)=>void; toggle: ()=>void
 }) {
-  const button = { minHeight: 44, padding: '6px 12px', color: 'inherit', borderRadius: 14, border:'1px solid currentColor', fontWeight: 600, fontSize:14, cursor:'pointer' }
+  const primary = { background:'var(--acao, #f3b66a)', color:'var(--kl-action-ink, #0a0d0f)', borderColor:'transparent' }
+  const button = { minHeight:44, padding:'6px 14px', borderRadius:24, border:'1px solid var(--set-night-rule, #596068)', background:'var(--kl-elevated, #1a2024)', color:'inherit', fontFamily:'inherit', fontWeight:600, fontSize:14, cursor:'pointer' }
   const waiting = sending || info.state === 'working'
-  return <section ref={view} aria-label="Take 2" style={{ width:'100%', maxWidth:500, boxSizing:'border-box', minWidth:0, margin:'12px auto', textAlign:'left', fontSize:14, lineHeight:1.5, gridColumn:'1 / -1', overflowWrap:'anywhere' }}>
-    {info.state === 'version' ? <strong style={{padding:'4px 10px', borderRadius:12, background:'#7958dd30'}}>Take 2</strong>
+  return <section ref={view} aria-label="Take 2" style={{ width:'100%', maxWidth:500, boxSizing:'border-box', minWidth:0, margin:'16px 0', padding:16, borderRadius:18, background:'var(--kl-surface, #12171a)', color:'var(--kl-text, #eef1f3)', border:'1px solid var(--fio, rgba(255,255,255,.16))', textAlign:'start', fontSize:14, lineHeight:1.5, gridColumn:'1 / -1', overflowWrap:'anywhere' }}>
+    {info.state === 'version' ? <strong style={{padding:'4px 10px', borderRadius:12, ...primary}}>Take 2</strong>
     : info.state === 'ready' ? <a style={{color:'inherit'}} href={'/studio/film-ready?v='+info.video}>Watch Take 2 →</a>
     : waiting ? <span role="status">Making your Take 2. Both films will be in your Library.</span>
     : info.state === 'limit' && info.opens ? <span>Next Take 2 available <time dateTime={new Date(info.opens).toISOString()}>{new Date(info.opens).toLocaleString('en', { dateStyle:'medium', timeStyle:'short' })}</time></span>
     : info.state === 'full' ? <span role="status">{FULL}</span>
     : <>
-      <button type="button" style={{...button,background:'transparent'}} aria-expanded={open} onClick={toggle}>Not right? Take 2</button>
-      <div style={{marginTop:6}}>We remake it free, once, within 24 hours.</div>
-      <div style={{fontSize:13,opacity:.85}}>{Math.floor(minutes/60)}h {minutes%60}m left · {info.left} of {info.total} left</div>
+      <button type="button" style={button} aria-expanded={open} onClick={toggle}>Not right? Take 2</button>
+      <div style={{marginTop:6}}>We remake it free within 24 hours. {info.left} of {info.total} left this month.</div>
+      <div style={{fontSize:13, color:'var(--set-night-muted, #aeb3b8)'}}>{Math.floor(minutes/60)}h {minutes%60}m left</div>
       {info.state === 'failed' && <div role="status">We couldn’t make this version. Your Take 2 is still available.</div>}
       {open && <div style={{marginTop:14}}>
         <strong>What should change?</strong>
         <div style={{display:'flex', gap:6, flexWrap:'wrap', margin:'8px 0'}}>
-          {categories.map(c => <button type="button" key={c} aria-pressed={category===c} style={{...button,background:category===c?'#7958dd30':'transparent'}}
+          {categories.map(c => <button type="button" key={c} aria-pressed={category===c} style={{...button,...(category===c ? primary : {})}}
             onClick={() => { select(c); const rest = draft.replace(new RegExp('^(' + categories.join('|') + '): '),'')
               write(Array.from(c + ': ' + rest).slice(0,limit).join('')); input.current?.focus() }}>{c}</button>)}
         </div>
         <textarea autoFocus aria-label="What should change?" ref={input} value={draft} rows={4} onChange={e=>write(Array.from(e.target.value).slice(0,limit).join(''))}
-          style={{width:'100%',boxSizing:'border-box',padding:12,borderRadius:12,fontSize:16,color:'inherit',background:'#80808012',border:'1px solid currentColor'}} />
+          style={{width:'100%',boxSizing:'border-box',padding:12,borderRadius:12,fontSize:16,color:'inherit',background:'var(--kl-bg, #050607)',border:button.border, fontFamily:'inherit'}} />
         <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:8,flexWrap:'wrap'}}>
           <small>{Array.from(draft).length}/{limit}</small>
-          <button type="button" disabled={!changeText(draft)} style={{...button,background:'#5635b8',color:'white'}} onClick={send}>Make Take 2 · 0 credits</button>
+          <button type="button" disabled={!changeText(draft)} style={{...button,...primary, cursor:changeText(draft)?'pointer':'not-allowed'}} onClick={send}>Make Take 2 · 0 credits</button>
         </div>
       </div>}
     </>}

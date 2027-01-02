@@ -21,6 +21,7 @@ import {
 } from '@/lib/businessPlan'
 // KINEO-CHECKOUT-CLAREZA-1610 — a comparação com o criador UGC humano: preço do Business ÷ anúncios do mês (as MESMAS
 // constantes da promessa "N product ads of 15 s"), fonte do número de mercado em lib/ads/ugcComparison.ts.
+import Take2Benefit from '@/components/pricing/Take2Benefit'
 import { BUSINESS_AD_SECONDS, BUSINESS_ADS_PER_MONTH, BUSINESS_PRICE_USD_MINOR } from '@/lib/businessPlan'
 import { businessUgcComparisonLine } from '@/lib/ads/ugcComparison'
 import { linkVisivel } from '@/lib/produtosVisiveis' // KINEO-ESCONDE-ADS-3011
@@ -69,7 +70,9 @@ export default function PricingBusinessBlock({ onBuy, pending, switchLabel = nul
           {UGC_LINE ? <p className="kb-biz-note" data-testid="pricing-business-ugc">{UGC_LINE}</p> : null /* KINEO-CHECKOUT-CLAREZA-1610 */}
           <ul className="kb-biz-list">
             {BUSINESS_BULLETS.map((b) => <li key={b}>{b}</li>)}
+            <Take2Benefit tier="business" as="li" />
           </ul>
+          <Take2Benefit as="p" className="kb-biz-note" />
         </div>
         <div className="kb-biz-buy">
           <div className="kb-biz-price">{BUSINESS_PRICE_LABEL}<small>/mo</small></div>
