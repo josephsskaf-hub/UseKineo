@@ -1939,6 +1939,22 @@ async function manipularPost(req: NextRequest): Promise<NextResponse> {
     } catch {
       return NextResponse.json({ error: 'Invalid request body.' }, { status: 400 })
     }
+    // SEGUNDO-FILME-NA-VOLTA-0201. A escolha não pode virar um pedido cobrado, nem aceitar extras.
+    const segundo0201 = typeof body?.generationId === 'string' && body.generationId.startsWith('second0201-')
+    let ensaioSegundo0201 = false
+    if (segundo0201) {
+      const { segundoAberto, SEGUNDO_NA_VOLTA_0201 } = await import('@/lib/segundoNaVolta0201')
+      const { actor } = body as { actor?: unknown }
+      if (!segundoAberto() || actor !== user.id || isServiceJob || req.headers.has('x-kineo-film-country') ||
+          req.headers.get('origin') !== req.nextUrl.origin || typeof body.prompt !== 'string' ||
+          body.prompt.length > 900 || body.duration !== 15 || body.engine !== 'seedance' || !/^second0201-[a-f0-9-]{36}$/.test(body.generationId!))
+        return NextResponse.json({}, { status: 403 })
+      const db = (await import('@/lib/filmComplete/server')).filmCompleteAdmin()
+      if (!db || !await (await import('@/lib/segundoNaVolta0201Server')).segundoNaVolta(db, user, req.headers))
+        return NextResponse.json({ reason: 'second_unavailable' }, { status: 409 })
+      ensaioSegundo0201 = SEGUNDO_NA_VOLTA_0201 === 'internal' && contaDaCasaExata2511(user.email)
+      body = { prompt: body.prompt, generationId: body.generationId, duration: 15, engine: 'seedance', script_mode: 'ai', language: 'auto' }
+    }
     // A server-to-server render sees the server's IP, not the connecting browser.
     if (req.headers.has('x-kineo-film-country')) {
       const headers = filmRequestHeaders(req.headers, user.id, body.generationId)
@@ -2228,7 +2244,7 @@ async function manipularPost(req: NextRequest): Promise<NextResponse> {
     // KINEO-MULTIFORMATO-2026-09-02 — enquadramento pedido. Ausente = '9:16'
     // (todo o comportamento anterior). Viaja para: payload da fal
     // (`aspect_ratio`), prompt do planner e geometria do compose.
-    let aspectRequested = normalizeAspect((body as { aspect?: unknown }).aspect)
+    let aspectRequested = normalizeAspect(segundo0201 ? '9:16' : (body as { aspect?: unknown }).aspect)
     let duration = Number(body.duration) || 45
     // Runtime-validate optional director data before any OpenAI/Fal work. A TS
     // annotation is not a JSON boundary: null/malformed scene entries used to
@@ -3174,7 +3190,7 @@ ${prompt}`) } catch { return null } })()
     // lista) e só se ela não tiver filme Seedance não-falho nos últimos 7 dias — contagem que falha = não admite. O
     // débito é o de sempre (os 7 cr que a recarga semanal do /api/credits deu); motores Studio seguem pagos (gate acima).
     let freeWeeklyAdmitted = false
-    if (!isPaidUser && !trialActive && costQuality === FREE_WEEKLY_FILM_QUALITY && duration === FREE_WEEKLY_FILM_SECONDS) {
+    if (!segundo0201 && !isPaidUser && !trialActive && costQuality === FREE_WEEKLY_FILM_QUALITY && duration === FREE_WEEKLY_FILM_SECONDS) {
       const semanal = freeWeeklyFilmEligibility(profile, paisDoRequest(req.headers))
       let recentes: number | null = null
       if (semanal === 'eligible') {
@@ -3220,6 +3236,11 @@ ${prompt}`) } catch { return null } })()
       return NextResponse.json({ reason: 'revisao_3012', motivo: 'preco', palavras: medida3012.palavras, piso: medida3012.piso,
         error: 'The price or duration changed. Review the film again. Nothing was charged.', charged: false }, { status: 422 })
     }
+    if (segundo0201) {
+      if ((isPaidUser && !ensaioSegundo0201) || episodioPago2612 || duration !== 15 || requestedDuration !== 15 || costQuality !== 'cinematic_ai')
+        return NextResponse.json({ reason: 'second_unavailable' }, { status: 409 })
+      cost = 0
+    }
     if (episodioPago2612) cost = episodioPago2612.creditos // TEMPORADA-2612 — o preço reservado na compra
     if (episodioPago2612) regraDoCredito = 'filme' // KINEO-CREDITO-POR-SEGUNDO-2612 — a temporada é vendida e reservada pela tabela por filme, seja qual for a regra da conta: o episódio sai assinado por ela, senão a montagem confere 18 por 30 e recusa
     // O rosto vem antes da cobrança: sem conseguir ler o piloto, ou com um piloto sem personagem, o episódio não é filmado. Só o primeiro de quem não trouxe piloto nasce sem ele.
@@ -3233,7 +3254,7 @@ ${prompt}`) } catch { return null } })()
     // FILME-NA-VOLTA-2512 — é o mesmo texto e devolve a resposta guardada, sem cobrar nem gravar de novo. Leitura que falha = false = o gate de sempre.
     const pedidoPagoNaVolta2512 = !isPaidUser && !trialActive && (pedido2412?.status === 'settled' || pedido2412?.status === 'done' || pedido2412?.status === 'pending') && await geracaoJaDebitada(user.id, generationId) // FILME-NA-VOLTA-2512 · KINEO-RECONEXAO-MESMO-FILME-2026-10-13
     if (!pedidoPagoNaVolta2512) { // FILME-NA-VOLTA-2512
-    if (!episodioPago2612) { // TEMPORADA-2612 — a temporada foi comprada à parte: não pede plano
+    if (!segundo0201 && !episodioPago2612) { // TEMPORADA-2612 — a temporada foi comprada à parte: não pede plano
     if (!kidsPedidoAdmitido) { // KINEO-KIDS-VENDA-2010 — o pedido infantil admitido pula o gate de plano (o saldo abaixo segue cobrando). Só linhas ACRESCENTADAS: os gates de dentro são os da base.
     if (!regionFreeFilmAdmitted) { // KINEO-SAIDA-REGIAO-2026-10-07 — o filme grátis de região admitido pula o gate de plano (o saldo abaixo segue cobrando). Só linhas ACRESCENTADAS: o gate de dentro é o da base.
     if (!isPaidUser && !trialActive) {
@@ -3611,7 +3632,7 @@ ${prompt}`) } catch { return null } })()
     // KINEO-128C-2026-09-01 — faltava o ramo do Omni: o claim do render
     // 37c8d832 gravou engine='seedance' num filme Omni e a pergunta 'qual
     // motor esta falhando?' ficou sem resposta. Agora cada familia assina.
-    const claimEngine = wantsS25
+    const claimEngine = segundo0201 ? 'second-free-0201' : wantsS25
       ? 's25'
       : wantsOmni
       ? 'omni'
@@ -3812,6 +3833,12 @@ ${prompt}`) } catch { return null } })()
     }> => {
       // The signed tariff still binds the clips to compose. The reservation pays for this birth.
       if (typeof take2 !== 'undefined' && take2) return { ok: true, balance, insufficient: false, error: '' }
+      if (cost === 0) {
+        if (segundo0201) {
+          const ok = creditCost === 0 && await (await import('@/lib/segundoNaVolta0201Server')).reservado0201(cinematicAdmin, user.id, generationId)
+          return { ok, balance, insufficient: false, error: ok ? '' : 'missing second film reservation' }
+        }
+      }
       if (creditCost === 0 && paidKling4Promo?.isFree) {
         const authorized = await verifyKling4PromoReservation(cinematicAdmin, { userId: user.id, jobId: generationId, kind: 'film', seconds: duration })
         return { ok: authorized, balance, insufficient: false, error: authorized ? '' : 'promotion reservation unavailable' }
@@ -3844,6 +3871,7 @@ ${prompt}`) } catch { return null } })()
 
     const confirmCinematicRefund = async (): Promise<boolean> => {
       if (typeof take2 !== 'undefined' && take2) return true
+      if (cost === 0 && segundo0201) return true
       if (cost === 0 && paidKling4Promo?.isFree) return true
       const refunded = await refundRenderCredits(billingReference)
       if (refunded > 0) return true
@@ -3970,6 +3998,7 @@ ${prompt}`) } catch { return null } })()
       creditCost: cost,
       quality: claimQuality,
       engine: claimEngine,
+      ...(segundo0201 ? { secondFree: true } : {}),
       ...(paidKling4Promo?.isFree ? { promoSeconds: duration } : {}),
     })
     if (acquired.kind === 'conflict') {
@@ -4122,6 +4151,7 @@ ${prompt}`) } catch { return null } })()
         reason: releaseReason,
         reference,
         ...(freeFilmDraft ? { freeFilmDraft } : {}),
+        ...(cost === 0 && segundo0201 && ctxDespacho().totalPosts > 0 ? { secondFreePosted: true } : {}),
       })
       if (!released.ok) {
         console.error('[cinematic] birth claim release failed:', released.error)
@@ -4185,7 +4215,7 @@ ${prompt}`) } catch { return null } })()
       userId: user.id,
       currentClaimId: acquired.claim.id,
     })
-    if (!holds.ok || (!holds.currentSeen && !(cost === 0 && paidKling4Promo?.isFree))) {
+    if (!holds.ok || (!holds.currentSeen && !(cost === 0 && (segundo0201 || paidKling4Promo?.isFree)))) {
       console.error('[cinematic] credit hold audit failed:', holds.ok ? 'current claim missing' : holds.error)
       await releaseBirthClaim('hold_audit_failed')
       return NextResponse.json(
@@ -4218,7 +4248,7 @@ ${prompt}`) } catch { return null } })()
     // correto. Os motores Studio continuam FORA — quem chega aqui já passou
     // pelo gate Kling/Veo/Hollywood, que exige `isPaidUser` de verdade.
     // Flag OFF ⇒ termo false ⇒ predicado idêntico ao anterior.
-    const currentPaid =
+    const currentPaid = segundo0201 ||
       paidKling4Promo?.isFree === true ||
       currentProfile.has_paid === true ||
       PAID_PLANS.has(currentPlan) ||
@@ -4745,7 +4775,7 @@ ${prompt}`) } catch { return null } })()
     }
     const requestedFilmAspect = aspectRequested
     const seedanceShortFilm = duration === SEEDANCE_SHORT_SECONDS && isSeedance15(typeof body.engine === 'string' ? body.engine : null) && !wantsKling && !wantsVeo && !wantsSora
-    let kling4TrialCandidate = false
+    let kling4TrialCandidate = segundo0201
     let retomadaSemH3_1012 = false // KINEO-RETOMADA-SEM-H3-1012 — a retomada do robô do filme grátis: esteira Gemini → Kling 4 sem o razão do grátis e NUNCA o H3 (lib/kling4GratisTeto.ts)
     const refDoDebito1412 = (job: string) => `cinematic-${cinematicClaimId(user.id, job)}` // KINEO-NOVA-TENTATIVA-GRATIS-1412 — a referência do débito de um pedido desta conta (a mesma de billingReference)
     let novaTentativa1412 = false // KINEO-NOVA-TENTATIVA-GRATIS-1412 [dono 14/12: "Sim, opção A"] — a conta grátis barrada pelo teto de 24 h depois de falha nossa (reservas da janela todas estornadas) segue no filme grátis de sempre (lib/kling4GratisNovaTentativa1412.ts)
@@ -4753,11 +4783,11 @@ ${prompt}`) } catch { return null } })()
     // KINEO-K4-GRATIS-20S-1711 — o ensaio do fundador: `k4_gratis_ensaio: true` de conta isDryRunAccount põe ESTE pedido no caminho do Kling 4 grátis
     // (mesmo com filmes e plano na conta, e também com dry_run) e com o teto de KLING4_TRIAL_MAX_SECONDS_ENSAIO. Qualquer outra conta: ignorado.
     const k4GratisEnsaio = body.k4_gratis_ensaio === true && isDryRunAccount(user.email) // KINEO-K4-GRATIS-20S-1711
-    const k4GratisMaxSeconds = k4GratisEnsaio ? KLING4_TRIAL_MAX_SECONDS_ENSAIO : KLING4_TRIAL_MAX_SECONDS // KINEO-K4-GRATIS-20S-1711 — 15 = hoje
+    const k4GratisMaxSeconds = segundo0201 ? 15 : k4GratisEnsaio ? KLING4_TRIAL_MAX_SECONDS_ENSAIO : KLING4_TRIAL_MAX_SECONDS // KINEO-K4-GRATIS-20S-1711 — 15 = hoje
     if (k4GratisEnsaio && KLING4_TRIAL_LIVE && seedanceShortFilm && !kidsPedidoAdmitido) { kling4TrialCandidate = true; aspectRequested = '9:16' } // KINEO-K4-GRATIS-20S-1711
     else if (body.dry_run === true && typeof contaDaCasaNoEnsaio2412 !== 'undefined' && contaDaCasaNoEnsaio2412 && KLING4_TRIAL_LIVE && seedanceShortFilm && !kidsPedidoAdmitido) { kling4TrialCandidate = true; aspectRequested = '9:16' } // KINEO-DESENHO-FALA-PUBLICO-2412 — o ensaio como cliente supõe a conta com direito ao filme; só dry_run chega aqui
     else if (KLING4_TRIAL_LIVE && seedanceShortFilm && !isPaidUser && currentProfile.has_paid !== true &&
-        !PAID_PLANS.has(currentPlan) && !kidsPedidoAdmitido &&
+        !segundo0201 && !PAID_PLANS.has(currentPlan) && !kidsPedidoAdmitido &&
         (trialActive || regionFreeFilmAdmitted || freeWeeklyAdmitted) && !body.dry_run) {
       try {
         const [films, debits] = await Promise.all([
@@ -4821,10 +4851,10 @@ ${prompt}`) } catch { return null } })()
     // KINEO-LONGO-JA-1112 G7 [CEO 11/12 15:40 + Fable] — o multibloco do cliente recebe os guias: cada guia continua decidido pela PRÓPRIA chave
     // (G7 OMNI_HERANCA_SEGUNDO_0812 'public' → herança do 1º e do 2º personagem em todo bloco; G1 e G3 'internal' → só a casa, como antes).
     // Antes: guias0812 = casaExata0212, e o cliente nunca chegava à chave do G7; o despacho da fala longa do assinante nem passava o campo.
-    const porta0212Base: PortaDoFilme15s0212 | null = KLING4_TRIAL_LIVE ? portaDoFilme15s0212({ ligado: filme15sSemH3Ligado(FILME_15S_SEM_H3_0212, casaExata0212), filme15s: seedanceShortFilm, candidatoGratis: kling4TrialCandidate, // KINEO-FILME-15S-SEM-H3-0212
+    const porta0212Base: PortaDoFilme15s0212 | null = !segundo0201 && KLING4_TRIAL_LIVE ? portaDoFilme15s0212({ ligado: filme15sSemH3Ligado(FILME_15S_SEM_H3_0212, casaExata0212), filme15s: seedanceShortFilm, candidatoGratis: kling4TrialCandidate, // KINEO-FILME-15S-SEM-H3-0212
       desenhoInfantil: kidsPedidoAdmitido || desenhoInfantil.ativo /* KINEO-GEMINI-15S-PUBLICO-0212 [revisão 03/12, achado 3] — o template /kids-cartoon também fica fora da porta (só o preço mudou, não o motor) */, ensaioK4: k4GratisEnsaio, estrela: estrelaAtiva, aspecto: aspectRequested, casaExata: casaExata0212, pago: isPaidUser || currentProfile.has_paid === true || PAID_PLANS.has(currentPlan), // KINEO-FILME-15S-SEM-H3-0212
       admitidoGratis: trialActive || regionFreeFilmAdmitted || freeWeeklyAdmitted, filmesAntes: prior0212.filmes, debitosAntes: prior0212.debitos, barradoNaTrava: prior0212.barrado }) : null // KINEO-FILME-15S-SEM-H3-0212
-    const fatia16s0612: PortaFatia16s0612 | null = !porta0212Base && KLING4_TRIAL_LIVE ? portaFatia16s0612({
+    const fatia16s0612: PortaFatia16s0612 | null = !segundo0201 && !porta0212Base && KLING4_TRIAL_LIVE ? portaFatia16s0612({
       cartoonNarradoAssinante: desenhoInfantil.ativo && !kidsPedidoAdmitido && isPayingPlan(planVal) &&
         vozPedida2511(body) === 'narrador' && filme15sSemH3Ligado(FILME_15S_SEM_H3_0212, casaExata0212),
       casaExata: casaExata0212, filme15s: seedanceShortFilm, candidatoGratis: kling4TrialCandidate,
@@ -4905,6 +4935,11 @@ ${prompt}`) } catch { return null } })()
     if (typeof take2 !== 'undefined' && take2 && duration !== take2.seconds) {
       await releaseBirthClaim('take2_duration_changed')
       return NextResponse.json({ charged: false }, { status: 422 })
+    }
+    if (segundo0201 && (!KLING4_TRIAL_LIVE || !seedanceShortFilm || duration !== 15 || !kling4TrialCandidate || porta0212 || cost !== 0 ||
+        !await (await import('@/lib/segundoNaVolta0201Server')).segundoNaVolta(cinematicAdmin,user,req.headers,generationId))) {
+      await releaseBirthClaim('second_unavailable')
+      return NextResponse.json({ reason: 'second_unavailable' }, { status: 409 })
     }
     const upfrontDebit = await ensureCinematicDebit(cost)
     if (!upfrontDebit.ok) {
@@ -11871,7 +11906,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
     const reservaDaPorta0212 = async (): Promise<{ allowed: boolean; reason?: string; release?: () => Promise<unknown> }> => (await motorDoFilmeGratis2511(cinematicAdmin).catch(() => null)) === 'reserva' ? { allowed: false, reason: 'chave_reserva' } : { allowed: true, release: async () => true }
     if (kling4TrialCandidate && scenes.length === 3 && scenes.every(s => [6, 7, 8].includes(s.clipSeconds ?? 6)) && (kling4Fala?.cabe || (typeof semVoz0101 !== 'undefined' && semVoz0101))) { // KINEO-K4-NARRACAO-CABE-0111: + fala medida ≤ 15,5 s
       // Ambas as reservas do grátis (inclusive a nova tentativa de 14/12) passam por aqui.
-      const gratis3012 = !porta0212 && !retomadaSemH3_1012 && !casaExata0212 && !isPaidUser
+      const gratis3012 = segundo0201 || !porta0212 && !retomadaSemH3_1012 && !casaExata0212 && !isPaidUser
       const pararNoTeto = async (grupo: 'outros' | 'geral') => {
         const script = body.prompt?.trim() ?? ''
         const idea = (typeof body.original_idea === 'string' && body.original_idea.trim()) || script
@@ -11896,7 +11931,9 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
       if (cheio) return await pararNoTeto('outros')
       kling4Trial = await orchestrateKling4Trial({
         ...(typeof gratis3012 !== 'undefined' && gratis3012 ? { grupoExcedido: () => conferirGrupo(true) } : {}),
-        reserve: () => porta0212 ? reservaDaPorta0212() /* KINEO-FILME-15S-SEM-H3-0212 — sem o razão do grátis */ : reserveKling4Trial(cinematicAdmin, { jobId: generationId, userId: user.id, country: paisDoRequest(req.headers), clipSeconds: kling4Timing.clipSeconds }), // KINEO-K4-TETO-FILME-LONGO-1711 — a reserva é o preço do clipe já medido (sem clipSeconds = 15 s = 2355, hoje)
+        reserve: () => segundo0201
+          ? import('@/lib/segundoNaVolta0201Server').then(m => m.reserva0201(cinematicAdmin, user.id, generationId))
+          : porta0212 ? reservaDaPorta0212() /* KINEO-FILME-15S-SEM-H3-0212 — sem o razão do grátis */ : reserveKling4Trial(cinematicAdmin, { jobId: generationId, userId: user.id, country: paisDoRequest(req.headers), clipSeconds: kling4Timing.clipSeconds }), // KINEO-K4-TETO-FILME-LONGO-1711 — a reserva é o preço do clipe já medido (sem clipSeconds = 15 s = 2355, hoje)
         submit: async () => {
           await aplicarSujeitoNoKling4();
           Object.assign(envio0212, { fase: 'gemini', postsAntes: kling4Posts }) /* KINEO-FILME-15S-SEM-H3-0212 etapa 2 */;

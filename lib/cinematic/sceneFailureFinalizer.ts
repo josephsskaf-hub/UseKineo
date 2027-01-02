@@ -74,10 +74,11 @@ export async function finalizeSceneFailure(a: {
   if (!cinematicJobsAreTerminal(claim) || (a.allFailed ? done > 0 : done >= (filmeEmBlocos2612(claim.response) ? a.ids.length /* KINEO-BLOCO-PERDIDO-2612 — um bloco a menos já devolve */ : Math.ceil(submitted * 0.6)))) {
     await unlock(); return pending
   }
+  const secondFree = claim.creditCost === 0 && claim.engine === 'second-free-0201'
   let refunded: number
   const remake = claim.response?.take2_0201 === true
-  try { refunded = remake ? 0 : await refundRenderCredits(claim.resolutionReference) } catch { return pending }
-  if (!remake && refunded <= 0) {
+  try { refunded = remake || secondFree ? 0 : await refundRenderCredits(claim.resolutionReference) } catch { return pending }
+  if (!remake && !secondFree && refunded <= 0) {
     const debit = await a.db.from('credit_debits').select('refunded_at').eq('render_id', claim.resolutionReference).maybeSingle()
     if (debit.error || typeof debit.data?.refunded_at !== 'string' || !debit.data.refunded_at) return pending
   }

@@ -33,6 +33,8 @@ import { OFFER_290_ENABLED, OFFER_290_RESGATE_ENABLED } from '@/lib/flags'
 import { offer290RescueEligibility } from '@/lib/offers/offer290Rescue' // KINEO-AVULSO-290-2CHECKOUT-0111 — a regra do resgate (a mesma da tela)
 import Stripe from 'stripe'
 import { createHash } from 'node:crypto'
+import { SEGUNDO_NA_VOLTA_0201 } from '@/lib/segundoNaVolta0201'
+import { assinaturas0201, cancelamento0201 } from '@/lib/voltaStripe0201'
 import { paidPlanMessage } from '@/lib/billing/paypalPaidPeriod0101'
 import { paypalFetch } from '@/lib/paypal'
 // KINEO-STRIPE-ATRASO-2026-09-28 — a regra ÚNICA "esta assinatura ainda dá acesso?" (active/trialing/past_due),
@@ -1238,8 +1240,9 @@ async function buildAndRedirect(
   // only a closed category here. Never store the raw Referer: it may contain a
   // prompt or other query-string data. This is event attribution only; it does
   // not enter Stripe Session parameters, pricing or idempotency.
+  const checkoutReferer = req.headers.get('referer')
   const checkoutEntrySurface = classifyCheckoutEntrySurface(
-    req.headers.get('referer'),
+    checkoutReferer,
     appUrl,
     req.nextUrl.searchParams.get('checkout_entry_surface'),
   )
@@ -3286,12 +3289,16 @@ async function buildAndRedirect(
   let couponRetry = ''
   const issueSessionFor = (finalCustomerId: string) => {
     sessionParams.customer = finalCustomerId
+    const key = checkoutIdempotencyKeyFor(finalCustomerId) + couponRetry
+    const cancel = SEGUNDO_NA_VOLTA_0201 === 'public' && browserSessionId && sessionParams.cancel_url
+      ? cancelamento0201(sessionParams.cancel_url, user.id, key) : sessionParams.cancel_url
+    const marcado = cancel !== sessionParams.cancel_url
     return createCheckoutWithPublicPromoTruth(
       promisedPublicPromo,
       promisedPublicPromoVerified,
       () => stripe.checkout.sessions.create(
-        sessionParams,
-        { idempotencyKey: checkoutIdempotencyKeyFor(finalCustomerId) + couponRetry },
+        marcado ? { ...sessionParams, cancel_url: cancel } : sessionParams,
+        { idempotencyKey: marcado ? key + ':volta0201' : key },
       ),
     )
   }
@@ -3412,6 +3419,8 @@ async function buildAndRedirect(
         ? WELCOME20_AUTO_SOURCE
         : promisedPublicPromoVerified ? WELCOME20_REQUESTED_SOURCE : checkoutMetadata.public_promo_source ?? null,
       stripe_session_id: session.id,
+      ...(SEGUNDO_NA_VOLTA_0201 === 'public' ? assinaturas0201(user.id, browserSessionId, session.id,
+        session.cancel_url, checkoutReferer?.split(/[?#]/, 1)[0] ?? null, req.nextUrl.searchParams.get('saida0201')) : {}),
       ...(episodeAttemptHash ? { episode_attempt_hash: episodeAttemptHash } : {}),
       // KINEO-MENSAL-3H-0911 — os 30% do 1º mês (3 h da conta nova): aplicado ou o motivo de não ter sido; o fim da janela desta conta.
       monthly_first_month_3h_applied: monthlyFirstMonthApplied,

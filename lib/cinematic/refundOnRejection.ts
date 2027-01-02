@@ -90,9 +90,11 @@ export async function refundCinematicBirthOnProviderRejection(args: {
     const reference = (claim.resolutionReference ?? '').trim()
     if (!reference.startsWith('cinematic-')) return 0
 
+    // A permissão não tem débito. O UPDATE assinado também devolve a vaga, no mesmo commit.
+    const secondFree = claim.creditCost === 0 && claim.engine === 'second-free-0201'
     const remake = claim.response?.take2_0201 === true
-    const amount = remake ? 0 : await refundRenderCredits(reference)
-    if (!remake && amount <= 0) return 0
+    const amount = remake || secondFree ? 0 : await refundRenderCredits(reference)
+    if (!remake && !secondFree && amount <= 0) return 0
 
     // Soltar o claim é OBRIGATÓRIO, não cosmético: um claim que continua
     // `settled` depois do estorno diz "já pago" para a próxima tentativa de
@@ -112,6 +114,10 @@ export async function refundCinematicBirthOnProviderRejection(args: {
         reason: RELEASE_REASON,
         reference,
       })
+    }
+    if (secondFree) {
+      if (!released.ok) console.warn('[second-free] release not confirmed', released.error)
+      return 0
     }
     if (!released.ok) {
       // Mesmo desfecho documentado em compose/status: o dinheiro JÁ voltou e o
@@ -165,4 +171,21 @@ export async function refundCinematicBirthOnProviderRejection(args: {
     )
     return 0
   }
+}
+
+// O índice do cron pode estar atrasado. Releia o recibo e o pedido assinado
+// antes de fechar uma montagem esgotada sem render.
+export async function encerrarMontagem0201(args: {
+  db: SupabaseClient; secret: string; userId: string; generationId: string
+}) {
+  const { db, userId, generationId } = args
+  const { loadVerifiedCinematicClaim, isSecondFreeClaim } = await import('@/lib/cinematic/claim')
+  const birth = await loadVerifiedCinematicClaim(args)
+  if (!birth.ok || !birth.claim || !isSecondFreeClaim(birth.claim) || birth.claim.status !== 'settled') return false
+  const { data, error } = await db.from('events').select('metadata')
+    .eq('user_id', userId).eq('name', 'compose_submission_claim').eq('path', '/api/compose')
+    .eq('session_id', generationId).maybeSingle()
+  if (error || data?.metadata?.render_id || data?.metadata?.status === 'done') return false
+  const closed = await releaseCinematicClaim({ ...args, reason: RELEASE_REASON, reference: birth.claim.resolutionReference })
+  return closed.ok
 }

@@ -7,6 +7,7 @@ export const PUBLIC_ENTRY_PAGES: ReadonlySet<string> = new Set([
 const known = new Set([
   ...PUBLIC_ENTRY_PAGES, '/create', '/studio', '/images', '/account', '/create/image',
   '/cartoon', '/clips', '/ads', '/recreate', '/library', '/my-videos', '/history',
+  '/studio/create', '/studio/film-ready', '/film-complete',
   '/generate', '/dashboard', '/chatgpt', '/free', '/checkout',
   '/checkout/success', '/checkout/cancel', '/examples', '/watch',
 ])

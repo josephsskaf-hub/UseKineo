@@ -247,11 +247,18 @@ async function consultarPortao(a: ConsultaDoPortao, webhook?: string): Promise<G
 export async function refundFailedFree15Gate(a: Context & { claim: CinematicClaim; reason: string }): Promise<number | null> {
   const reference = a.claim.resolutionReference
   if (!reference?.startsWith('cinematic-')) return null
-  await refundRenderCredits(reference)
-  const ledger = await a.db.from('credit_debits').select('amount, refunded_at').eq('render_id', reference).eq('user_id', a.userId).maybeSingle()
-  if (ledger.error || !ledger.data?.refunded_at) return null
-  const amount = Number(ledger.data.amount)
-  if (!Number.isFinite(amount) || amount < 0) return null
+  let amount = 0
+  if (a.claim.creditCost === 0 && a.claim.engine === 'second-free-0201') {
+    const { releaseCinematicClaim } = await import('@/lib/cinematic/claim')
+    const closed = await releaseCinematicClaim({ ...a, generationId: a.claim.generationId, reason: 'provider_failed_refunded', reference })
+    if (!closed.ok) return null
+  } else {
+    await refundRenderCredits(reference)
+    const ledger = await a.db.from('credit_debits').select('amount, refunded_at').eq('render_id', reference).eq('user_id', a.userId).maybeSingle()
+    if (ledger.error || !ledger.data?.refunded_at) return null
+    amount = Number(ledger.data.amount)
+    if (!Number.isFinite(amount) || amount < 0) return null
+  }
   const event = await a.db.from('events').upsert({
     id: uuidFrom(`kineo:free15-gate-failed:v1:${a.userId}:${a.renderId}`), name: FREE15_GATE_FAILED_EVENT,
     user_id: a.userId, path: '/api/compose/status', session_id: a.renderId,

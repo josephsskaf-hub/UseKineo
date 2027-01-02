@@ -1,6 +1,7 @@
 'use client'
 
 // VOLTA-DOS-PLANOS-2512 — a tela de quem abriu o pagamento de um plano e voltou. Só desenha: preço, cobrança e cliques chegam decididos por app/checkout/cancelled/page.tsx.
+import SegundoNaVolta0201 from '@/components/checkout/SegundoNaVolta0201'
 import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
 import { KineoBrandIcon } from '@/components/KineoBolt'
@@ -57,6 +58,7 @@ export default function VoltaDosPlanos(p: VoltaDosPlanosProps) {
         <h1>{gratis ? c.gratis : filme ? c.proximo : c.plano}</h1>
         {gratis ? <p className="vp-ideia">{c.gratisTexto}</p> : filme ? <p className="vp-ideia" dir="auto">{filme.ideia}</p> : null}
         {p.gratis ? <Link href={p.gratis.href} className="vp-botao" data-kineo="volta-filme-gratis" onClick={p.gratis.clicou}>{c.fazer}</Link> : null}
+        {!p.gratis && <SegundoNaVolta0201 surface="cancelled" />}
       </section>
       <section className="vp-plano" aria-labelledby="vp-nome">
         <h2 id="vp-nome">{p.plano}</h2>

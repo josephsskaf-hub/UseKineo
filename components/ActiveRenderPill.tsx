@@ -66,7 +66,8 @@ import { dispensarAvisos, filmesDoAviso } from '@/lib/create/avisoUnico0201'
 import { announceLibraryReady } from '@/lib/library/libraryReady1312'
 import { listenForFilmReady } from '@/lib/filmReadySignal1312'
 import { useAccountActor } from '@/components/AccountActorContext'
-import { parseVideoQualityFailure, type VideoQualityFailure } from '@/lib/cinematic/qualityFailureUi'
+import { useInterfaceLanguage } from '@/components/InterfaceLanguage'
+import { secondFreeCopy, parseVideoQualityFailure, type VideoQualityFailure } from '@/lib/cinematic/qualityFailureUi'
 const POLL_MS = 15000
 const MIN_PROBE_GAP_MS = 10000
 // Remembers the LAST video the user waved away, so a dismissed "ready" pill
@@ -490,7 +491,7 @@ export default function ActiveRenderPill({ naCriacao }: { naCriacao?: (f: FilmeN
         type="button"
         onClick={handleAction}
         title={
-          probe.state === 'failed' && probe.message
+          probe.state === 'failed' && probe.message && !probe.failure?.secondFreeRestored
             ? probe.message
             : renderNoMotor
               ? FRASE_RENDER_NO_MOTOR
@@ -502,7 +503,7 @@ export default function ActiveRenderPill({ naCriacao }: { naCriacao?: (f: FilmeN
         <span className="render-heading">
           {probe.state === 'rendering'
             ? `Rendering… ${formatElapsedShort(tick - probe.startedAtMs)}`
-            : "Render didn't finish"}
+            : probe.state === 'failed' && probe.failure?.secondFreeRestored ? <ExtraFilmMessage /> : "Render didn't finish"}
         </span>
         <span className="render-primary">{alvo.badge}</span>
       </button>
@@ -513,6 +514,11 @@ export default function ActiveRenderPill({ naCriacao }: { naCriacao?: (f: FilmeN
       )}
     </div>
   )
+}
+
+function ExtraFilmMessage() {
+  const language = useInterfaceLanguage('avisos')
+  return <span lang={language} dir="auto">{secondFreeCopy[language].join(' ')}</span>
 }
 
 function FilmStatus({ failed = false }: { failed?: boolean }) {

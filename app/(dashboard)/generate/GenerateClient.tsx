@@ -80,6 +80,7 @@ import { freeFilmNoticeCopy, freeFilmRefused } from '@/lib/entrega/freeFilmNotic
 import { avisoDeConteudo, fraseDaFalha, pedidoSemMotor, respostaSemCobranca, saldoDeAgora } from '@/lib/entrega/saidaDaFalha2312'
 import FreeFilmNotice from '@/components/create/FreeFilmNotice'
 import SecondFilm from '@/components/growth/SecondFilm0101'
+import SegundoNaVolta0201 from '@/components/checkout/SegundoNaVolta0201'
 import { deviceForFilm, restoreSecondEditor, secondEligible, type DeviceFilm } from '@/lib/growth/segundoFilme0101'
 import { nativeFilmApp } from '@/lib/growth/filmReturn0101'
 import { kling4TrialReplacement } from '@/lib/kling4TrialClaim'
@@ -19253,7 +19254,7 @@ export default function GenerateClient({
                   <span aria-hidden="true">⬇</span> {readyLabels?.download ?? 'Download'} MP4
                 </a>
               </>}
-              followUp={<>{readyOfferForFilm(nextBox && publicVideoId ?
+              followUp={<>{publicVideoId && <SegundoNaVolta0201 surface="ready" />}{readyOfferForFilm(nextBox && publicVideoId ?
                 <SecondFilm actor={initialUserId} video={publicVideoId} language={language} suggestion={nextIdea}>
                   {fullVersionOfferEligible ? link => <FilmReadyFullVersionUpsell videoId={publicVideoId} actor={initialUserId} umaOferta freeFilmSeconds={finalVideoSeconds ?? duration} differentFilm={link} /> : undefined}
                 </SecondFilm> : <>

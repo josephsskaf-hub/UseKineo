@@ -34,6 +34,7 @@ export const dynamic = 'force-dynamic'
 const FILM_ID_PATTERN = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
 
 const SERVER_ONLY_EVENTS = new Set([
+  'second_free_started', 'second_free_delivered', 'second_free_failed', 'second_free_returned_0201',
   'affiliate_kit_started_0201', 'affiliate_kit_claimed_0201',
   'creatomate_accepted_0101', 'creatomate_quota_alert', 'creatomate_quota_hwm',
   'copia_limpa_sweep_0101', 'copia_limpa_fonte_0101', 'copia_limpa_fila_0101', 'copia_limpa_falha_0101',

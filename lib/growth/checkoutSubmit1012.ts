@@ -1,3 +1,4 @@
+import { marcarSaida0201 } from './voltaPagamento0201'
 import { CHECKOUT_POST_IGUAL_1012 } from './checkoutPostRelease1012'
 import { rememberFilmCheckout } from './filmReturn0101'
 
@@ -86,6 +87,7 @@ export function submitCheckout1012(raw: string, dismissed?: AbortSignal): boolea
     // need not add a confirmation when the page already prepared it.
     const release = guardSubmittedLink(url.href)
     const forget = url.searchParams.has('film_complete') && rememberFilmCheckout(url)
+    try { marcarSaida0201(url) } catch { /* falha da oferta nunca impede o pagamento */ }
     try { submitForm(url); return } catch { release() }
     try { window.location.assign(url.href) } catch { if (forget) forget() }
   }
