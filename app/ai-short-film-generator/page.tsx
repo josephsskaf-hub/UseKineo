@@ -5,6 +5,7 @@ import { LOTE1_LANDINGS } from '@/lib/seo/paginasLote1'
 import { AberturaDoFilme } from '@/components/seo/AberturasDeBusca'
 import { PaginaClaraTopo } from '@/components/seo/PaginaClara'
 import { CENAS_ZERO } from '@/lib/home/homeZeroCenas'
+import { STANDARD_DURATIONS } from '@/lib/standardDurations'
 import ShortFilmGuide from './ShortFilmGuide'
 
 export const dynamic = 'force-static'
@@ -20,13 +21,17 @@ export default function Page() {
       @media (max-width: 860px) {
         body:has(.kineo-consent) .klp.edition-home .hz .hz-abre[aria-labelledby=short-film-title] { padding-top: 292px }
       }
+      @media (min-width: 380px) and (max-width: 860px) and (max-height: 720px) {
+        body:has(.kineo-consent) .klp.edition-home .hz .hz-abre[aria-labelledby=short-film-title] { padding-top: 260px }
+        body:has(.kineo-consent) #short-film-title + .cena-lead { font-size: 14px !important; line-height: 1.3 !important; margin-bottom: 10px !important }
+      }
     `}</style>
     <div data-kineo="arrival-fold">
       <AberturaDoFilme campaign={landing.campaign} example={landing.examples[0]} scriptExample="At dawn, a fisherman saw a light where no boat should be." scriptShortcut regionalOffer tela={{
         tituloId: 'short-film-title', abre: 'capitao', lista: scenes,
         topo: <>
           <h1 id="short-film-title">{landing.badge}</h1>
-          <p className="cena-lead">A story or script in, a narrated vertical film out.</p>
+          <p className="cena-lead">Give Kineo a story idea or narration script and choose a target length of {Math.min(...STANDARD_DURATIONS)} to {Math.max(...STANDARD_DURATIONS)} seconds to get one vertical MP4 with generated scenes, voiceover, captions and optional music, ready to review without stitching clips together.</p>
         </>,
       }} />
     </div>
