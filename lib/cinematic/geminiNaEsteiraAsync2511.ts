@@ -33,7 +33,7 @@ import { gravarSeloDoFilmeGratis2511 } from '@/lib/kling4TrialBudget' // [reviso
 import { writeServerEvent } from '@/lib/serverEvents'
 import { reservarKling4DaPorta0212 } from '@/lib/cinematic/filme15sSemH30212Server' // KINEO-FILME-15S-SEM-H3-0212
 import { prazoFotos3112, fazFotosNaQueda2712, lerReservaGuardada2712, reservaComFotos2712, type FotosNaQuedaNoEvento2712 } from '@/lib/cinematic/soAFotoQueVai2712' // SO-A-FOTO-QUE-VAI-2712
-import { registrarFotos3112 } from './custoFotos3112'
+import { contaFotos3112 } from './custoFotos3112'
 
 const ESPERAS_FALA_MS = [0, 10_000, 20_000, 40_000] as const
 const TETO_FALA_MS = 360_000
@@ -524,8 +524,7 @@ export async function avancarGemini2511(args: Identity, deps: DepsDoGemini = {})
   if (comFotos && prazoFotos) {
     const t0 = Date.now()
     try {
-      const quem = deps.fotosNaQueda ?? (await import('@/lib/cinematic/soAFotoQueVaiServer2712')).fotosNaQuedaDeVerdade2712({ userId: args.userId, casa: comFotos.casa }), feitas = await fazFotosNaQueda2712(comFotos.fotos, quem, prazoFotos)
-      if (usaTeto2912(marker) && quem.conta) await registrarFotos3112(args, 'queda', 0, quem.conta.nano)
+      const quem = deps.fotosNaQueda ?? (await import('@/lib/cinematic/soAFotoQueVaiServer2712')).fotosNaQuedaDeVerdade2712({ userId: args.userId, casa: comFotos.casa }, [], usaTeto2912(marker) ? contaFotos3112(args, typeof marker.country === 'string' ? marker.country : null, 'queda') : undefined), feitas = await fazFotosNaQueda2712(comFotos.fotos, quem, prazoFotos)
       entrada = reservaComFotos2712(guardada.input, comFotos.com, feitas); fotosNaQueda = { pedidas: comFotos.fotos.length, feitas: feitas.size, ms: Date.now() - t0, ...(quem.atrasadas?.length ? { atrasadas: [...quem.atrasadas] } : {}) }
     } catch { entrada = guardada.input; fotosNaQueda = { pedidas: comFotos.fotos.length, feitas: 0, ms: Date.now() - t0 } }
   }

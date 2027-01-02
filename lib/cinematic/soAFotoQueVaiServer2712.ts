@@ -6,7 +6,7 @@ import { comOlho2712 } from '@/lib/cinematic/olhoDoConferente2712'
 import { gerarStillComFolha } from '@/lib/cinematic/personagemAjusteServer'
 import type { FotoNaQueda2712 } from '@/lib/cinematic/soAFotoQueVai2712'
 
-export const fotosNaQuedaDeVerdade2712 = (a: { userId: string; /** a conta da casa: a chave dos leitores novos vale */ casa?: boolean }, atrasadas: string[] = [], conta = { nano: 0 }) => ({
+export const fotosNaQuedaDeVerdade2712 = (a: { userId: string; /** a conta da casa: a chave dos leitores novos vale */ casa?: boolean }, atrasadas: string[] = [], conta?: Parameters<typeof gerarStillComFolha>[0]['conta']) => ({
   /** os pedidos aceitos que passaram do prazo */
   atrasadas, conta,
   fazer: async (p: FotoNaQueda2712): Promise<string | null> => { const r = await gerarStillComFolha({ prompt: p.prompt, imageUrls: p.folhas, aspect: '9:16', userId: a.userId, engine: 'personagem:queda', pollWindowMs: 36_000, fichas: p.pessoas, conta }); if (r.motivo === 'provider_timeout' && r.requestId) atrasadas.push(r.requestId); return r.url },

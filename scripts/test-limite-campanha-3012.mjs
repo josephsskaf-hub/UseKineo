@@ -92,20 +92,25 @@ const compile = (body, names) => {
 }
 const id = '11111111-1111-4111-8111-111111111111'
 const full = { reason: 'free_films_full_today', refunded: true, saved: true }
-function dispatch(s) {
+function dispatch(s,mutar) {
+  const gerarFotos=compile(slice(s,'const custoImagens3112 =','const textoDaCasa2612 =')+
+    `for (let seed=0;seed<quantidade;seed++)
+      await generateCinematicSceneStill({scenePrompt:'A blue dinghy by the pier',styleSuffix:'',seed})
+    return custoImagens3112`,['fotoComFichaLigada2612','kling4TrialCandidate','isPaidUser','casaExata0212','retomadaSemH3_1012',
+      'contaFotos3112','generationId','user','paisDoRequest','req','folhasCedo2712','fotosDeTexto3112','gerarStillOuRetrato2612','quantidade','personagemRelatoFinal'])
   const codeForBranch = [
     slice(s, 'const confirmCinematicRefund =', 'const audioNoClique ='),
     slice(s, 'const releaseBirthClaim =', 'releaseActiveBirthClaim = releaseBirthClaim'),
     'let kling4Trial = null, segundo0201 = false',
-    slice(s, 'const inicioComAbertura0201 =', '// ═══ KINEO-BANCO-PROVA-2710'),
+    slice(s, 'const gratis3012 =', 'const conta0201 ='),
     slice(s, 'if (kling4TrialCandidate && scenes.length === 3', '// KINEO-ASSINANTE-SEM-H3-0712 [ASSINANTE-SEM-H3-TERCEIRO-DEGRAU-0712]'),
     'return kling4Trial',
   ].join('\n')
   let exec
-  return async ({ pais = 'BR', filled = true, code = 'ok', nova = false, spoken = false, house = false, paid = false, porta = false, robo = false, failure = '', race = false, refund = true, vidu = false, excesso = 0, fotos = false, local = false, abertura = null } = {}) => {
+  return async ({ pais = 'BR', filled = true, code = 'ok', nova = false, spoken = false, house = false, paid = false, porta = false, robo = false, failure = '', race = false, refund = true, vidu = false, excesso = 0, fotos = false, local = false, abertura = null, saida = '' } = {}) => {
     const requests = [], events = [], filters = [], state = {}, refunds = [], releases = []
     let reads = 0, posts = 0
-    const custos = []
+    const custos = [], aceites = [], polls = []
     const db = {
       auth: { admin: { getUserById: async () => ({ data: null }) } },
       from(table) {
@@ -148,12 +153,6 @@ function dispatch(s) {
     const deps = {
       body: { prompt: 'My script', original_idea: 'My idea' }, ...logic, ...budget, ...retry, ...country, orchestrateKling4Trial, cinematicAdmin: db, cost: 1, billingReference: 'cinematic-test',
       vidu3112: { ativo: vidu }, generationId: 'film-3012', user: { id }, req: { headers: { get: () => pais } },
-      conta0201: abertura ?? {flux:0,qwen:0},
-      custoImagens3112: fotos===true ? {flux:4,nano:abertura?1:0} : fotos || null,
-      personagemRelatoFinal: fotos===true ? {} : null,
-      ...(fotos ? createOfflineLoader({mocks:{'@/lib/serverEvents':{writeServerEvent:async e=>{
-        custos.push({session_id:e.sessionId,metadata:{...e.metadata},reserva:requests.length})
-      }}}}) : load)('lib/cinematic/custoFotos3112.ts'),
       activeBirthClaim: { debitConfirmed: true, billingReference: 'cinematic-test' },
       refundRenderCredits: async ref => { refunds.push(ref); return refund ? 1 : 0 },
       releaseCinematicClaim: async claim => { releases.push(claim); return { ok: true } },
@@ -163,26 +162,67 @@ function dispatch(s) {
       porta0212: porta, retomadaSemH3_1012: robo, isPaidUser: paid, casaExata0212: house, falaExigida2412: spoken,
       refDoDebito1412: () => 'cinematic-test', reservaDaPorta0212: async () => ({ allowed: true }),
       envio0212: {}, kling4Posts: 0, aplicarSujeitoNoKling4: async () => {},
-      tentarGemini2511: async () => { posts++; return { requestId: 'receipt' } },
+      tentarGemini2511: async () => {
+        posts++
+        if(saida==='recusa')throw new (load('lib/kling4Trial').Kling4TrialRefusedError)(0)
+        if(saida==='exceção')throw Error('submit')
+        return { requestId: 'receipt' }
+      },
       pararSemFalaAgora2412: () => 'dialogue', enviarSoFalado2412: (_, deps) => deps.tentar(),
+    }
+    if(fotos){
+      const h=createOfflineLoader({source:mutar,env:{FAL_KEY:'offline'},
+        globals:{AbortController,setTimeout,clearTimeout,fetch:async ()=>{
+          const request_id='foto-'+aceites.length
+          aceites.push(request_id)
+          return Response.json({request_id})
+        }},
+        mocks:{'@fal-ai/client':{fal:{config(){},queue:{
+          status:async (_,p)=>{polls.push(custos.some(c=>c.metadata.request_id===p.requestId));return {status:'COMPLETED'}},
+          result:async()=>({images:[]})}}},
+          '@/lib/safety/contentModeration':{},'@/lib/serverEvents':{writeServerEvent:async e=>{
+            custos.push({session_id:e.sessionId,metadata:{...e.metadata},reserva:requests.length})
+            return true
+          }}}})
+      const conta=await gerarFotos({...deps,fotoComFichaLigada2612:()=>true,folhasCedo2712:null,fotosDeTexto3112:null,
+        personagemRelatoFinal:null,quantidade:fotos===true?4:fotos,...h('lib/cinematic/custoFotos3112.ts'),
+        ...h('lib/cinematic/folhaDoObjetoServer2612.ts')})
+      if(abertura){
+        const a=h('lib/hollywood/anchors.ts'), foto={scenePrompt:'A blue dinghy',styleSuffix:'',seed:10}
+        await a.fotoQwen0201(foto,conta.qwen)
+        await a.generateCinematicSceneStill({...foto,fluxAceito:conta.abertura})
+        await h('lib/cinematic/personagemAjusteServer.ts').gerarStillComFolha({prompt:'A blue dinghy',imageUrls:['https://example.org/a.jpg'],aspect:'9:16',userId:id,engine:'test',pollWindowMs:1000,fichas:[],conta})
+      }
     }
     exec ??= compile(codeForBranch, Object.keys(deps))
     const result = await exec(deps)
-    return { result, posts, requests, reads, events, refunds, releases, state, filters, custos }
+    return { result, posts, requests, reads, events, refunds, releases, state, filters, custos, aceites, polls }
   }
 }
 
+function conferirFotos(r,valores,pais='BR'){
+  assert.equal(r.aceites.length,valores.length)
+  assert.deepEqual(r.polls,valores.map(()=>true),'a cobrança deve estar gravada antes do primeiro poll')
+  assert.deepEqual(r.custos.map(c=>c.metadata.request_id),r.aceites)
+  assert.deepEqual(r.custos.map(c=>c.metadata.fotos_milliusd),valores)
+  for(const c of r.custos){
+    assert.equal(c.session_id,'film-3012')
+    assert.equal(c.reserva,0)
+    assert.equal(c.metadata.etapa,'inicio')
+    assert.equal(c.metadata.pais_campanha,pais)
+  }
+}
 async function fotosNoTeto(s) {
   const run = dispatch(s)
   for (const nova of [false,true]) {
     for (const op of [{}, {pais:'US',code:'cap'}]) {
       const a = await run({fotos:true,nova,...op})
       assert.equal(a.result.status,422)
-      assert.deepEqual(a.custos,[{session_id:'film-3012',metadata:{etapa:'inicio',flux:4,nano:0,fotos_milliusd:60,pais_campanha:op.pais??'BR'},reserva:op.code?1:0}])
+      conferirFotos(a,[15,15,15,15],op.pais)
     }
     for (const local of [true,false]) for (const excesso of [-60,-59]) {
       const a = await run({nova,local,excesso,fotos:true,vidu:true,filled:false})
-      assert.deepEqual(a.custos,[{session_id:'film-3012',metadata:{etapa:'inicio',flux:4,nano:0,fotos_milliusd:60},reserva:1}])
+      conferirFotos(a,[15,15,15,15])
       assert.equal(a.posts,excesso===-60?1:0)
       if (!a.posts) {
         assert.deepEqual(a.result.body,full)
@@ -194,85 +234,86 @@ async function fotosNoTeto(s) {
   }
 }
 await fotosNoTeto(source)
-async function semElenco(s){
-  const run=dispatch(s)
-  const fotosDaRota=slice(s,'const custoImagens3112 =','const textoDaCasa2612 =')+
-    '\nfor(const seed of [1,2,3]) await generateCinematicSceneStill({seed}); return custoImagens3112'
-  const simulacao={fotoComFichaLigada2612:()=>true,kling4TrialCandidate:true,isPaidUser:false,casaExata0212:false,
-    folhasCedo2712:null,fotosDeTexto3112:null,personagemRelatoFinal:null,
-    gerarStillOuRetrato2612:async ({seed})=>'https://example.org/foto-'+seed+'.jpg'}
-  const fotos=await compile(fotosDaRota,Object.keys(simulacao))(simulacao)
-  assert.deepEqual(fotos,{flux:3,nano:0})
-  for(const op of [{},{pais:'US',code:'cap'},{filled:false,excesso:-44},{filled:false,excesso:-45}]){
-    const r=await run({fotos,vidu:true,...op})
-    const liberado=op.excesso===-45
-    assert.equal(r.posts,liberado?1:0)
-    if(!liberado)assert.equal(r.result.status,422)
-    assert.deepEqual(r.custos,[{session_id:'film-3012',reserva:op.code||op.filled===false?1:0,
-      metadata:{etapa:'inicio',flux:3,nano:0,fotos_milliusd:45,...(op.filled!==false&&{pais_campanha:op.pais??'BR'})}}])
+await assert.rejects(()=>fotosNoTeto(change(source,"tetoGeral3112 ? 'geral' : 'outros'","false ? 'geral' : 'outros'")),assert.AssertionError)
+
+async function conferirTotal({cabemPerdas3112},custos,pais,valor){
+  const fotos=[...custos,...custos,{session_id:'fora',metadata:{...custos[0].metadata,request_id:'ignorar',pais_campanha:false}}]
+  for(const reserva of [null,'liberada','ativa'])for(const excesso of [0,1]){
+    const filmes=[{job_id:'outro',...row(pais,(pais==='BR'?20000:60000)-valor+excesso-(reserva==='ativa'?2355:0))}]
+    if(reserva)filmes.push({job_id:'film-3012',...row(pais,2355,null,reserva==='ativa'?null:reserva)})
+    const db={from(t){
+      const data=t==='events'?fotos:filmes
+      return {select(){return this},in(){return this},eq(){return this},gte(){return this},gt(){return this},
+        then(ok){ok({data,count:data.length})}}
+    }}
+    assert.equal(await cabemPerdas3112(db,pais,'2027-01-02'),!excesso,JSON.stringify({pais,reserva,valor,excesso}))
   }
+}
+async function saidas(s,mutar,mostrar=false){
+  const run=dispatch(s,mutar)
+  const tabela=[]
+  for(const [saida,op,motivo] of [
+    ['sucesso',{filled:false,excesso:-45},'ok'],
+    ['teto geral',{pais:'US',code:'cap'},'geral'],
+    ['teto regional',{},'outros'],
+    ['unavailable',{filled:false,code:'unavailable'},'unavailable'],
+    ['teto_24h',{filled:false,code:'teto_24h'},'teto_24h'],
+    ['recusa',{filled:false,excesso:-45},'provider_refused'],
+    ['exceção',{filled:false,excesso:-45},'provider_submit_failed'],
+  ]){
+    const r=await run({fotos:3,vidu:true,saida,...op})
+    conferirFotos(r,[15,15,15],op.pais)
+    if(saida.startsWith('teto ')){
+      assert.equal(r.result.status,422)
+      assert.equal(r.events.at(-1).metadata.grupo,motivo)
+    }else assert.equal(r.result.reason??(r.result.job?'ok':'sem envio'),motivo)
+    assert.equal(r.posts,Number(['sucesso','recusa','exceção'].includes(saida)))
+    await conferirTotal(logic,r.custos,op.pais??'BR',45)
+    tabela.push({saida,USD:r.custos.reduce((v,c)=>v+c.metadata.fotos_milliusd,0)/1000})
+  }
+  if(mostrar)console.table(tabela)
+  const limite=await run({fotos:3,vidu:true,filled:false,excesso:-44})
+  assert.equal(limite.posts,0)
+  assert.equal(limite.result.status,422)
   const linha=s.split('\n').find(t=>t.includes('ctxDespacho().fotosComFicha2712 ='))
   const ctx={}, deps={ctxDespacho:()=>ctx,comFicha2712:['foto'],personagemRelatoFinal:null,
     ...load('lib/cinematic/soAFotoQueVai2712.ts'),response:{scene_fal_inputs:['foto']},cedo2712:{},naQueda2712:{}}
   await compile(linha,Object.keys(deps))(deps)
   assert.equal(ctx.fotosComFicha2712?.no_motor,1)
 }
-await semElenco(source)
+await saidas(source,undefined,true)
 for(const [de,para] of [
   ['custoImagens3112 && !pedido.fluxAceito','personagemRelatoFinal && custoImagens3112 && !pedido.fluxAceito'],
-  ['custoImagens3112, inicioComAbertura0201','personagemRelatoFinal ? custoImagens3112 : null, inicioComAbertura0201'],
   ['comFicha2712.length || personagemRelatoFinal','personagemRelatoFinal'],
-])await assert.rejects(()=>semElenco(change(source,de,para)),assert.AssertionError)
-console.log('OK três FLUX sem elenco, com e sem reserva, e resumo de fotos com ficha')
+])await assert.rejects(()=>saidas(change(source,de,para)),assert.AssertionError)
+for(const [de,para] of [['await onAccepted(requestId)','void requestId'],['await onAccepted(requestId)',"await onAccepted('um-id')"]])
+  await assert.rejects(()=>saidas(source,(f,t)=>f==='lib/falQueue.ts'?change(t,de,para):t),assert.AssertionError)
 async function aberturaNoTeto(s) {
   const run=dispatch(s)
-  // Quatro fotos comuns, uma com ficha, um Qwen e um FLUX de abertura.
   for(const excesso of [-247,-246]){
-    const r=await run({fotos:true,vidu:true,filled:false,excesso,abertura:{qwen:1,flux:1}})
-    assert.deepEqual(r.custos,[{session_id:'film-3012',metadata:{etapa:'inicio',flux:5,nano:1,qwen:1,fotos_milliusd:247,pais_campanha:'BR'},reserva:0}])
+    const r=await run({fotos:true,vidu:true,filled:false,excesso,abertura:true})
+    conferirFotos(r,[15,15,15,15,12,25,150])
     assert.equal(r.posts,excesso===-247?1:0)
   }
 }
 await aberturaNoTeto(source)
-for(const [de,para] of [
-  ['custoImagens3112?.flux ?? 0, custoImagens3112?.nano ?? 0, conta0201','0, 0, conta0201'],
-  ['custoImagens3112, inicioComAbertura0201','custoImagens3112, false'],
-]) await assert.rejects(()=>aberturaNoTeto(change(source,de,para)),assert.AssertionError)
-for (const [de,para] of [
-  ['if (jaReservou) await registrarInicio(false)','if (!jaReservou) await registrarInicio(false)'],
-  ['await registrarInicio(true)',''],
-  ["tetoGeral3112 ? 'geral' : 'outros'","false ? 'geral' : 'outros'"],
-]) await assert.rejects(()=>fotosNoTeto(change(source,de,para)),assert.AssertionError)
-
-async function semReserva({cabemPerdas3112}){
-  for(const pais of ['BR','US']){
-    const barrado=await dispatch(source)({pais,fotos:true,vidu:true,abertura:{qwen:1,flux:1},code:'cap'})
-    assert.equal(barrado.result.status,422)
-    assert.equal(barrado.posts,0)
-    assert.equal(barrado.custos.length,1)
-    const evento=barrado.custos[0]
-    assert.equal(evento.metadata.pais_campanha,pais)
-    assert.equal(evento.metadata.fotos_milliusd,247)
-    const fotos=[evento,evento,{session_id:'fora',metadata:{...evento.metadata,pais_campanha:false}}]
-    for(const excesso of [0,1]){
-      const filmes=[{job_id:'outro',...row(pais,(pais==='BR'?20000:60000)-247+excesso)}]
-      const db={from(t){
-        const data=t==='events'?fotos:filmes
-        return {select(){return this},in(){return this},eq(){return this},gte(){return this},gt(){return this},
-          then(ok){ok({data,count:data.length})}}
-      }}
-      assert.equal(await cabemPerdas3112(db,pais,'2027-01-02'),!excesso)
-      filmes.push({job_id:evento.session_id,...row(pais,2355,null,'liberada')})
-      assert.equal(await cabemPerdas3112(db,pais,'2027-01-02'),!excesso)
-    }
-  }
+for(const pais of ['BR','US']){
+  const barrado=await dispatch(source)({pais,fotos:true,vidu:true,abertura:true,code:'cap'})
+  assert.equal(barrado.result.status,422)
+  assert.equal(barrado.posts,0)
+  conferirFotos(barrado,[15,15,15,15,12,25,150],pais)
+  const semReserva=m=>conferirTotal(m,barrado.custos,pais,247)
+  await semReserva(logic)
+  const estorno={...barrado.custos.at(-1),metadata:{...barrado.custos.at(-1).metadata,estorno:true}}
+  await conferirTotal(logic,[estorno,...barrado.custos],pais,97)
+  for(const [de,para] of [
+    ['for (const [job_id, country] of paisDasFotos)','for (const [job_id, country] of [])'],
+    ['paisDasFotos.delete(f.job_id)','void f'],
+    ['p.metadata.pais_campanha === false','false'],
+    ['pedidos.set(id,','pedidos.set(p.session_id,'],
+    ['(porFilme.get(filme) ?? 0) + valor','valor'],
+  ])await assert.rejects(()=>semReserva(createOfflineLoader({source:(f,t)=>f===policy?change(t,de,para):t})(policy)),assert.AssertionError)
 }
-await semReserva(logic)
-for(const [de,para] of [
-  ['for (const [job_id, country] of paisDasFotos)','for (const [job_id, country] of [])'],
-  ['paisDasFotos.delete(f.job_id)','void f'],
-  ['p.metadata.pais_campanha !== false','true'],
-])await assert.rejects(()=>semReserva(createOfflineLoader({source:(f,t)=>f===policy?change(t,de,para):t})(policy)),assert.AssertionError)
 console.log('OK fotos sem reserva, teto geral e por grupo, sem duplicar após a reserva')
 
 async function suite(s) {

@@ -18,11 +18,10 @@ import type { FichaDePersonagem } from '@/lib/cinematic/folhaDePersonagem'
 const BYTES_DO_CABECALHO = 65_535
 const BYTES_PRAZO_MS = 5_000
 
-const comContagem = (conta?: { nano: number }): DepsStillComFolha['pedir'] => async (input, pollWindowMs, retomar) => {
+const comContagem = (conta?: { nano: (requestId: string, estorno?: boolean) => Promise<void> }): DepsStillComFolha['pedir'] => async (input, pollWindowMs, retomar) => {
   let requestId: string
   try {
-    requestId = retomar || await submitFalQueueOnce(ESTRELA_EDIT_SLUG, input) // KINEO-ELENCO-TRAVA-0311 — retomar: o pedido já feito (prazo estourado) só é LIDO de novo, sem novo POST pago
-    if (conta && !retomar) conta.nano++
+    requestId = retomar || await submitFalQueueOnce(ESTRELA_EDIT_SLUG, input, undefined, undefined, conta?.nano) // KINEO-ELENCO-TRAVA-0311 — retomar: o pedido já feito (prazo estourado) só é LIDO de novo, sem novo POST pago
   } catch (err) {
     console.warn('[personagem] submit do edit falhou (cena volta ao still de hoje):', err instanceof Error ? err.message : String(err))
     return { url: null, motivo: 'provider_failed', envioFalhou: true } // KINEO-ELENCO-TRAVA-0311 — o POST lançou (ambíguo ou recusado): sem id, NUNCA se posta de novo (lib/falQueue: transporte/5xx podem ter cobrado)
@@ -39,7 +38,7 @@ const comContagem = (conta?: { nano: number }): DepsStillComFolha['pedir'] => as
         return img?.url ? { url: img.url, motivo: 'ok', largura: img.width ?? null, altura: img.height ?? null } : { url: null, motivo: 'provider_failed' }
       }
       if (st.status === 'FAILED') {
-        if (conta && !retomar) conta.nano--
+        if (conta) await conta.nano(requestId, true)
         return { url: null, motivo: 'provider_failed', requestId, jobFalhou: true } // KINEO-ELENCO-TRAVA-0311 — a fal DISSE que o job falhou: só este caso de provider_failed pode ganhar um novo POST
       }
       authFails = 0
@@ -81,7 +80,7 @@ export async function gerarStillComFolha(args: {
   pollWindowMs: number
   fichas: ReadonlyArray<Pick<FichaDePersonagem, 'tipo'>>
   retomar?: string | null // KINEO-ELENCO-TRAVA-0311 — o pedido do prazo estourado, lido de novo (sem novo POST)
-  conta?: { nano: number }
+  conta?: { nano: (requestId: string, estorno?: boolean) => Promise<void> }
 }): Promise<ResultadoStillComFolha> {
   const key = process.env.FAL_KEY
   if (!key) return { url: null, motivo: 'no_key', razao: null, reconferida: false }

@@ -60,14 +60,23 @@ export async function cabemPerdas3112(db: SupabaseClient, pais: string | null, d
     if (!perdas.length && !corrida && !adicionais) return true
     const custos = new Map<string, number>(), inicio = new Map<string, number>(), queda = new Map<string, number>()
     const paisDasFotos = new Map<string, string | null>()
+    const pedidos = new Map<string, { filme: string; valor: number }>()
     for (const p of perdas) {
       const valor = p.metadata?.fotos_milliusd
       if (valor != null) {
         if (!Number.isSafeInteger(valor) || valor < 0) return false
-        const etapa = p.metadata.etapa === 'inicio' ? inicio : queda
-        if (p.metadata.pais_campanha !== false && (p.metadata.etapa === 'inicio' || p.metadata.etapa === 'queda')) {
+        if (p.metadata.pais_campanha === false) continue
+        if (p.metadata.etapa === 'inicio' || p.metadata.etapa === 'queda') {
           paisDasFotos.set(p.session_id, p.metadata.pais_campanha ?? paisDasFotos.get(p.session_id) ?? null)
         }
+        const id = p.metadata.request_id
+        if (typeof id === 'string' && id) {
+          // Um retorno FAILED do edit cancela o pedido mesmo se for lido antes do aceite.
+          if (p.metadata.estorno || !pedidos.has(id)) pedidos.set(id, { filme: p.session_id, valor: p.metadata.estorno ? 0 : valor })
+          continue
+        }
+        // Recibos anteriores já trazem a soma por etapa.
+        const etapa = p.metadata.etapa === 'inicio' ? inicio : queda
         etapa.set(p.session_id, Math.max(etapa.get(p.session_id) ?? 0, valor))
         continue
       }
@@ -83,7 +92,9 @@ export async function cabemPerdas3112(db: SupabaseClient, pais: string | null, d
       return typeof q.range === 'function' ? q.order('job_id').order('user_id').range(de, ate) : q
     })
     if (!reservas) return false
-    const fotos = (id: string) => (inicio.get(id) ?? 0) + (queda.get(id) ?? 0)
+    const porFilme = new Map<string, number>()
+    for (const { filme, valor } of pedidos.values()) porFilme.set(filme, (porFilme.get(filme) ?? 0) + valor)
+    const fotos = (id: string) => (inicio.get(id) ?? 0) + (queda.get(id) ?? 0) + (porFilme.get(id) ?? 0)
     const filmes = reservas.map(f => ({ ...f, released_at: null, settled_milliusd: fotos(f.job_id) + Math.max(custos.get(f.job_id) ?? 0,
       f.released_at ? 0 : f.settled_milliusd ?? (f.race_reserved ? 3584 : f.reserved_milliusd)) }))
     // A foto pode ter sido paga antes de o teto impedir a criação da reserva.

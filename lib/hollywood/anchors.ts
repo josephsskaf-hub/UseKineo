@@ -89,8 +89,8 @@ async function generateAnchorImage(
   // (the Hollywood anchors keep the original 35s window by default).
   pollWindowMs: number = 35_000,
   aspect?: string | null,
-  qwen?: { signal: AbortSignal; aceito: () => void },
-  fluxAceito?: () => void,
+  qwen?: { signal: AbortSignal; aceito: (requestId: string) => void },
+  fluxAceito?: (requestId: string) => void,
 ): Promise<string | null> {
   const input: Record<string, unknown> = {
     prompt,
@@ -107,9 +107,7 @@ async function generateAnchorImage(
   const model: string = qwen ? 'alibaba/qwen-image-3.5/text-to-image' : ANCHOR_IMAGE_MODEL
   let requestId: string
   try {
-    requestId = qwen ? await submitFalQueueOnce(model, input, undefined, qwen.signal) : await submitFalQueueOnce(model, input)
-    if (qwen) qwen.aceito()
-    else fluxAceito?.()
+    requestId = await submitFalQueueOnce(model, input, undefined, qwen?.signal, qwen?.aceito ?? fluxAceito)
   } catch (err) {
     console.error(
       '[hollywood-anchors] single queue submit failed:',
@@ -285,7 +283,7 @@ export function cinematicSceneStillPrompt(args: { scenePrompt: string; styleSuff
   ) // KINEO-ROMANCE-ADULTO-2026-10-13
   return ajustarStill0612(bruto, cena)
 } // KINEO-ROMANCE-ADULTO-2026-10-13
-export async function fotoQwen0201(args: Parameters<typeof generateCinematicSceneStill>[0], aceito: () => void) {
+export async function fotoQwen0201(args: Parameters<typeof generateCinematicSceneStill>[0], aceito: (requestId: string) => void) {
   const key = process.env.FAL_KEY
   if (!key) return null
   const prompt = cinematicSceneStillPrompt(args)
@@ -297,7 +295,7 @@ export async function fotoQwen0201(args: Parameters<typeof generateCinematicScen
 }
 
 export async function generateCinematicSceneStill(args: {
-  fluxAceito?: () => void
+  fluxAceito?: (requestId: string) => void
   /** This scene's own visual prompt, with the approved mode/style/era applied. */
   scenePrompt: string
   /** The run's shared style suffix (route styleSuffix / globalStyle) — glued to

@@ -193,11 +193,13 @@ async function filmar(falhar=false,source,obra=escrita) {
   assert.equal(q[0].enable_prompt_expansion,false)
   assert.ok(!q[0].prompt.includes(ceia.states[1]))
   for(const t of [...ceia.props,ceia.start,ceia.present])assert.ok(q[0].prompt.includes(t),q[0].prompt)
-  const [custo]=r.evento('custo_fotos_3112')
-  assert.equal(custo.qwen,1)
-  assert.equal(custo.pais_campanha,false)
-  assert.equal(custo.fotos_milliusd,falhar?37:12)
-  if(falhar==='sem-url') {assert.equal(custo.flux,1);return}
+  const custos=r.evento('custo_fotos_3112')
+  assert.equal(custos.filter(c=>c.qwen===1).length,1)
+  assert.ok(custos.every(c=>c.pais_campanha===false && c.request_id))
+  assert.equal(new Set(custos.map(c=>c.request_id)).size,custos.length)
+  assert.equal(custos.reduce((s,c)=>s+c.fotos_milliusd,0),falhar?37:12)
+  assert.equal(custos.filter(c=>c.flux===1).length,Number(!!falhar))
+  if(falhar==='sem-url')return
   const evento=r.evento('cinematic_still_critic').find(e=>e.path_kind==='classico' && e.cena===1)
   assert.ok(evento && evento.chamadas>0 && !('motivo' in evento) && !('instrucao' in evento))
   const salvo=r.claim[0].metadata.response
@@ -219,7 +221,7 @@ async function filmar(falhar=false,source,obra=escrita) {
   if(falhar) {
     const flux=enviado(/fal-ai\/flux\/dev/).find(p=>p.prompt===q[0].prompt)
     assert.equal(flux.image_size,q[0].image_size)
-    assert.equal(custo.flux,1)
+    assert.equal(custos.find(c=>c.flux===1).fotos_milliusd,25)
   } else console.log('GATO',motor.prompt)
 }
 
@@ -313,7 +315,7 @@ async function custoFlux(source){
   let aceitos=0,recusar=false
   const a=createOfflineLoader({source,globals:{...globals,console:{error(){},warn(){}}},env:{FAL_KEY:'offline'},
     mocks:{'@fal-ai/client':{fal:{config(){},queue:{status:async()=>({status:'COMPLETED'}),result:async()=>({images:[]})}}},
-      '@/lib/falQueue':{FalQueueSubmitError:Error,submitFalQueueOnce:async()=>{if(recusar)throw Error('rejected');return 'aceito'}}}})(anchors)
+      '@/lib/falQueue':{FalQueueSubmitError:Error,submitFalQueueOnce:async (m,p,post,signal,pago)=>{if(recusar)throw Error('rejected');await pago?.('aceito');return 'aceito'}}}})(anchors)
   const foto=()=>a.generateCinematicSceneStill({scenePrompt:'A gray cat in a kitchen',styleSuffix:'',seed:9,fluxAceito:()=>aceitos++})
   assert.equal(await foto(),null)
   assert.equal(aceitos,1)
@@ -322,7 +324,7 @@ async function custoFlux(source){
   assert.equal(aceitos,1)
 }
 await custoFlux()
-await assert.rejects(()=>custoFlux((f,t)=>f===anchors?t.replace('else fluxAceito?.()',''):t),assert.AssertionError)
+await assert.rejects(()=>custoFlux((f,t)=>f===anchors?t.replace('qwen?.aceito ?? fluxAceito','qwen?.aceito'):t),assert.AssertionError)
 for(const [de,para] of [['dentroDoPrazo0201(22_000','dentroDoPrazo0201(23_000'],['enable_safety_checker: true,','enable_safety_checker: false,'],["'alibaba/qwen-image-3.5/text-to-image'","'fal-ai/flux/dev'"]]){
   await assert.rejects(()=>tetoQwen((f,t)=>f===anchors?t.replace(de,para):t),assert.AssertionError,de)
 }

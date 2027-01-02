@@ -376,7 +376,11 @@ if(lote==='casa'||lote==='cliente'){
   assert.deepEqual(x.de('cena'),[])
   const {valorFotos3112}=x.r.mundo.load('lib/cinematic/custoFotos3112.ts')
   const flux=bases.length+1
-  assert.deepEqual(x.r.evento('custo_fotos_3112'),[{etapa:'inicio',flux,nano:0,fotos_milliusd:valorFotos3112(flux,0)}])
+  const recibos=x.r.evento('custo_fotos_3112')
+  assert.equal(recibos.length,flux)
+  assert.equal(new Set(recibos.map(r=>r.request_id)).size,flux)
+  assert.ok(recibos.every(r=>r.request_id && r.etapa==='inicio' && r.flux===1 && r.nano===0 && r.fotos_milliusd===valorFotos3112(1,0)))
+  assert.equal(recibos.reduce((s,r)=>s+r.fotos_milliusd,0),valorFotos3112(flux,0))
   console.log('PASS cliente em movimento, ficha como referência, bases descartadas',bases.length,'milliUSD',valorFotos3112(bases.length,0))
   }else{
   // Mesmo som de cena nos dois lados da comparação da abertura interna.

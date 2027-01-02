@@ -12,7 +12,7 @@ import { consultarReserva3112, medirVidu3112 } from './envioVidu3112'
 import { cabeEnvio3112, custoVidu3112, type MarcaVidu, type PedidoVidu } from './reservaVidu3112'
 import { EnvioDoKling4Incerto, submitKling4DaQueda } from './geminiNaEsteira2511'
 import { prazoFotos3112, fazFotosNaQueda2712, lerReservaGuardada2712, reservaComFotos2712 } from '@/lib/cinematic/soAFotoQueVai2712'
-import { registrarFotos3112 } from './custoFotos3112'
+import { contaFotos3112 } from './custoFotos3112'
 import type { Identidade3112 } from './tetoLongo3112'
 
 type Args = Identidade3112 & { claim: CinematicClaim; now?: number }
@@ -50,9 +50,8 @@ export async function ultimoKling3112(a: Args, v: MarcaVidu, corrida?: Motor2912
       limite === undefined ? Infinity : limite - custoVidu3112({ ...v, kling: true }).cost_usd * 1000)
     if (fotos && prazoFotos) {
       try {
-        const deps = (await import('./soAFotoQueVaiServer2712')).fotosNaQuedaDeVerdade2712({ userId: a.userId, casa: fotos.casa })
+        const deps = (await import('./soAFotoQueVaiServer2712')).fotosNaQuedaDeVerdade2712({ userId: a.userId, casa: fotos.casa }, [], usaTeto2912(m) ? contaFotos3112(a, typeof m.country === 'string' ? m.country : null, 'queda') : undefined)
         input = reservaComFotos2712(input, fotos.com, await fazFotosNaQueda2712(fotos.fotos, deps, prazoFotos))
-        if (usaTeto2912(m)) await registrarFotos3112(a, 'queda', 0, deps.conta.nano)
       } catch { /* conservar o pedido assinado sem fotos tardias */ }
     }
     if ((a.now ?? Date.now()) >= prazoVidu3112(claim.response)) motivo = 'prazo'
