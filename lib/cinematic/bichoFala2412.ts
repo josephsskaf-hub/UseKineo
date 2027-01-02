@@ -84,7 +84,8 @@ const PARES_FAMOSOS: ReadonlyArray<readonly [RegExp, string]> = [[/\b(?:Donald|D
 // "A toothless old man" e "a gumball machine" são palavras comuns. Com maiúscula, rótulo de fala, "the dragon" ou alguém da mesma obra por perto, é o personagem.
 const PALAVRA_QUE_E_NOME_0101 = [
   /(?<![\p{L}\p{N}])(?:toothless|gumball)\s*(?::|,?\s+the\s+(?:[\p{L}-]+\s+){0,2}(?:dragon|cat|night\s+fury)(?![\p{L}]))/iu,
-  /(?=[\s\S]*(?<![\p{L}])(?:[Tt]oothless|[Gg]umball)(?![\p{L}]))[\s\S]*(?<![\p{L}])(?:Berk|Hiccup|Watterson|Elmore|[Nn]ight\s+[Ff]ury)(?![\p{L}])/u,
+  /^(?=[\s\S]*(?<![\p{L}])toothless(?![\p{L}]))[\s\S]*(?<![\p{L}])(?:berk|hiccup|astrid|stormfly|(?:night|light)\s+fury)(?![\p{L}])/iu,
+  /^(?=[\s\S]*(?<![\p{L}])gumball(?![\p{L}]))[\s\S]*(?<![\p{L}])(?:darwin|watterson|elmore|anais)(?![\p{L}])/iu,
   /(?<=[\p{Ll},;]\s)(?:Toothless|Gumball)(?![\p{L}\p{N}])(?!\s+(?:machines?|vending|dispensers?)(?![\p{L}]))/u,
   /(?<![\p{L}\p{N}])(?:Toothless|Gumball)(?![\p{L}\p{N}])(?!\s*,|\s+(?:and|but|yet|or|old|elderly|ag(?:e)?ing|bald|man|men|woman|women|grand\p{L}*|granny|smiles?|grins?|mouths?|jaws?|machines?|vending|dispensers?)(?![\p{L}]))/u,
 ]
