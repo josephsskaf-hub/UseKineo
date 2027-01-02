@@ -21,11 +21,17 @@ const casa = load('lib/internalAccounts.ts').INTERNAL_EXACT_EMAILS[0]
 const cliente = 'writer@example.org'
 const id = '11111111-1111-4111-8111-111111111111'
 const arquivos = new Map(), armazenamento = { env: ENV_FALSO, db: bancoFalso({}, null, {id}, arquivos) }
-const historia = {...gato,l2:'We looked away for a moment and the whole ham was gone before we could eat.'}
+const events = ['jumps onto the dinner table','steals a ham','races between the chairs']
+const historia = {...gato,l2:'We looked away for a moment and the whole ham was gone before we could eat.',
+  coverage:events.map((_,i)=>({voice:[i+1],shot:[i+1]}))}
 const escrever = salaHistoria({armazenamento, casa, ideia, ligado:{historia_3112:true}, velho:'',
-  texto:JSON.stringify({...historia,coverage:[1,2,3].map(i=>({voice:[i],shot:[i]}))}),
-  okIdeia:JSON.stringify({kind:'story',minor:false,events:[gato.s1,gato.s2,gato.s3]}), okHistoria:'{"minor":false}'})
+  texto:JSON.stringify(historia),
+  okIdeia:JSON.stringify({kind:'story',minor:false,events}), okHistoria:'{"minor":false}'})
+const conferirHistoria = r => assert.deepEqual({...r.meta?.historia?.acontecimentos},{pedidos:3,narrados:3,mostrados:3})
+const semEventos = await escrever({}, {user:{id,email:casa},leituraIdeia:'{"kind":"story","minor":false}'})
+assert.throws(()=>conferirHistoria(semEventos),assert.AssertionError)
 const obra = await escrever({}, {user:{id,email:casa}})
+conferirHistoria(obra)
 assert.equal(obra.prova.mapa_0201.motivo,'ok')
 assert.equal(obra.prova.idade_0201.menor_saida,false)
 const antigo = ['HOOK','MICRO REWARD 1','PAYOFF'].map((k,i)=> k+': [Pexels: '+gato['s'+(i+1)]+'] '+gato['l'+(i+1)]).join('\n\n')
@@ -46,6 +52,7 @@ const bloqueios = [
   ['foto_cliente',{foto:true},'p.foto'],
   ['foto_cliente',{pedido:{characterId:'f'}},'b.characterId'],
   ['padrao',{motor:'gemini'},"p.motor !== 'muse2'"],
+  ['escolha',{motor:'gemini',pedido:{motor_0201:'gemini',language:'en'}},'b.motor_0201'],
 ]
 for(const [motivo,extra,alvo] of bloqueios) {
   const p={motor:'muse2',pedido:{},segundos:15,textos:[],elenco:[],...extra}

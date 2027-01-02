@@ -257,7 +257,7 @@ console.log('PASS QUEM-CHEGA-0101 · chave, escritor curto e cheio, motor com e 
 const anteriores = new Map([historia, tomada, 'app/api/generate-script/route.ts',
   'app/api/generate-video-cinematic/route.ts', 'lib/cinematic/falaLongaGratis2212.ts'].map(f =>
   [f, execFileSync('git', ['show', 'b453ac978:' + f], { encoding: 'utf8', maxBuffer: 8e6 })]))
-const anterior = comReciboGemini0201(anteriores)
+const anterior = comReciboGemini0201(anteriores,{escolha:true})
 const casa = carregar()('lib/internalAccounts.ts').INTERNAL_EXACT_EMAILS[0]
 const cliente = 'cliente@example.org', uid = '11111111-1111-4111-8111-111111111111'
 const principal = 'The tall bald waiter in a red apron'

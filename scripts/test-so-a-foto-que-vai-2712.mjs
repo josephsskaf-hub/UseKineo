@@ -120,11 +120,19 @@ const H = {
   // a leitura antiga da folha, onde ela ainda roda, pode pedir outra depois que o retrato já apareceu: o da tela sai, porque não é mais o do filme
   async trocada(aRota) {
     const [dona] = carrega()('lib/internalAccounts.ts').INTERNAL_EXACT_EMAILS, foto = { medium: 'photo_or_realistic_render', characters: 1, traits: [] }, desenho = { ...foto, medium: 'cartoon_3d' }, le = (...quais) => ({ toJSON: () => (quais.length > 1 ? quais.shift() : quais[0]) }), retrato = (q) => q.telas.filter(([c]) => c === 0).map(([, e, u, m]) => [e, u, m])
-    const x = await filme(NADIA15, { aRota, leitorAntigo: true, email: dona, ...MOCA, folha: le(desenho, foto) }), [f1, f2] = x.de('folha'); assert.deepEqual(retrato(x), [['PASS', f1, null], ['DESCARTADA', f1, 'folha_trocada']]); assert.deepEqual(x.motor[0].corpo.image_urls, [img(f2)])
+    // A troca da folha é verificada no Gemini, que recebe image_urls.
+    const gemini = { email: dona, corpo: { duration: 15, motor_0201: 'gemini' }, ...MOCA }
+    const x = await filme(NADIA15, { aRota, leitorAntigo: true, ...gemini, folha: le(desenho, foto) }), [f1, f2] = x.de('folha'); assert.deepEqual(retrato(x), [['PASS', f1, null], ['DESCARTADA', f1, 'folha_trocada']]); assert.deepEqual(x.motor[0].corpo.image_urls, [img(f2)])
+    assert.match(x.motor[0].url, /google\/gemini-omni/)
+    if (!aRota) {
+      const padrao = await filme(NADIA15, { leitorAntigo: true, email: dona, ...MOCA, folha: le(desenho, foto) })
+      assert.deepEqual(retrato(padrao), retrato(x))
+      assert.ok(padrao.r.pedidos.some(p => p.url.includes('/meta/muse-video-2')))
+    }
     // a antiga recusou as duas, e a nova tinha aceitado a primeira: a folha não vai ao motor, e a foto da abertura é feita com ela
-    const y = await filme(NADIA15, { aRota, leitorAntigo: true, email: dona, ...MOCA, folha: le(desenho) }); assert.deepEqual([y.motor[0].corpo.image_url, y.conta, retrato(y).map(([e]) => e)], [img('cena-1-1'), { feitas: 1, no_motor: 1, usd: 0.15 }, ['PASS']])
+    const y = await filme(NADIA15, { aRota, leitorAntigo: true, ...gemini, folha: le(desenho) }); assert.deepEqual([y.motor[0].corpo.image_url, y.conta, retrato(y).map(([e]) => e)], [img('cena-1-1'), { feitas: 1, no_motor: 1, usd: 0.15 }, ['PASS']])
     // no código ele está desligado: a folha da casa é lida uma vez, como a do cliente
-    const z = await filme(NADIA15, { aRota, email: dona, ...MOCA, folha: le(desenho) }); assert.deepEqual([z.de('folha').length, retrato(z).map(([e]) => e), z.motor[0].corpo.image_urls], [1, ['PASS'], [img(z.de('folha')[0])]]); assert.ok(!('kling4_juiz_da_folha' in z.k) && !('kling4_juiz_da_folha' in z.r.json))
+    const z = await filme(NADIA15, { aRota, ...gemini, folha: le(desenho) }); assert.deepEqual([z.de('folha').length, retrato(z).map(([e]) => e), z.motor[0].corpo.image_urls], [1, ['PASS'], [img(z.de('folha')[0])]]); assert.ok(!('kling4_juiz_da_folha' in z.k) && !('kling4_juiz_da_folha' in z.r.json))
   },
   // o cliente com as chaves na casa: o filme de antes. Só a conta das fotos entra no evento, em todas as contas
   async cliente() {

@@ -3,6 +3,7 @@
 // Rodar: node scripts/test-duas-fotos-2812.mjs · só uma parte: SO=E · só um caso da rota: SO=R CASOS=a · só as provas, sem as contraprovas: SO_A_SUITE=1 · só algumas contraprovas: SO_MUT=0-9.
 //   K · a chave.   T · a pergunta e a resposta.   E · a escolha.   P · a imagem preta, pelo tamanho do arquivo.   R · a rota inteira.   M · contraprovas.
 import assert from 'node:assert/strict'
+import { fotosGemini, conferirFotos, noAr } from './test-support/fotos-gemini-0201.mjs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import fs from 'node:fs'
@@ -52,7 +53,7 @@ const COM_GENTE = [['clockmaker reading letter', 'Anton the clockmaker finds a l
 /** Um filme de 15 s pela rota inteira. `acha(leitor)` = a foto que ele prefere; `foto({ segunda, cena })` = 'preta', null (não sai) ou quantos ms demora. */
 async function filme(f, { email = CASA, corpo = {}, acha = () => 'segunda', foto = () => 0, partes = PARTES3, ideia = 'Three odd things in my garden: a blue wheelbarrow full of tulips, a stone well with a green bucket, and a sundial that is always late.' } = {}) {
   const gente = partes === COM_GENTE, script = partes.map(([p, x], i) => `${['HOOK', 'MICRO REWARD 1', 'PAYOFF'][i]}: [Pexels: ${p}] ${x}`).join('\n\n'), fotos = [], lidas = [], doId = new Map(), J = (o) => new Response(JSON.stringify(o), { status: 200, headers: { 'content-type': 'application/json' } })
-  const r = await pedirFilme({ email, perfil: { plan: 'creator', has_paid: true, trial_status: null, video_credits: 150 }, idea: ideia, script, source: fonte(f), folha: { medium: 'photo_or_realistic_render', characters: 1, traits: [] }, corpo: { duration: 15, voice_mode: 'narrator', dialogue_or_ask: undefined, dialogue_idea: undefined, script_mode: 'verbatim', look: 'photoreal', look_source: 'create_film', juiz_do_pedido_2712: false, ...corpo },
+  const r = await pedirFilme({ email, perfil: { plan: 'creator', has_paid: true, trial_status: null, video_credits: 150 }, idea: ideia, script, source: typeof f === 'function' ? f : fonte(f), folha: { medium: 'photo_or_realistic_render', characters: 1, traits: [] }, corpo: { duration: 15, voice_mode: 'narrator', dialogue_or_ask: undefined, dialogue_idea: undefined, script_mode: 'verbatim', look: 'photoreal', look_source: 'create_film', juiz_do_pedido_2712: false, ...(email === CASA && { motor_0201: 'gemini' }), ...corpo },
     redeAntes: async (url, init) => { const daFoto = /^https:\/\/fal\.media\/c(\d)-(primeira|segunda)\.png$/.exec(url); if (daFoto && init.method === 'HEAD') return arquivo(foto({ segunda: daFoto[2] === 'segunda', cena: Number(daFoto[1]) }) === 'preta' ? 33_321 : 304_092)
       const m = /^https:\/\/queue\.fal\.run\/fal-ai\/flux\/dev(?:\/requests\/([^/?]+)(\/status)?)?$/.exec(url.split('?')[0]); if (!m) return null
       if (!m[1]) { const b = init.corpo, cena = 1 + partes.findIndex(([, , v]) => b.prompt.includes(v.replace(/\.$/, ''))), x = { id: 'f' + (fotos.length + 1), cena, semente: b.seed, prompt: b.prompt }; fotos.push(x); doId.set(x.id, x); return J({ request_id: x.id }) }
@@ -68,7 +69,7 @@ async function filme(f, { email = CASA, corpo = {}, acha = () => 'segunda', foto
       if (/continuity supervisor/.test(t)) return '{"scenes":[]}'
       return null } })
   const g = r.envios.filter((x) => /google\/gemini-omni/.test(x)).map((x) => JSON.parse(x.slice(x.indexOf('{')))), nome = (u) => u?.split('/').pop().replace('.png', '') ?? null
-  return { status: r.status, json: r.json, fotos: fotos.filter((x) => x.cena), lidas, motor: g[0] ?? null, abre: nome(g[0]?.image_url), evento: r.evento('duas_fotos_2812'), critico: r.evento('cinematic_still_critic').map((e) => nome(e.url_final)), banco: r.tabelas.events.filter((e) => e.name === 'banco_prova_caso').map((e) => e.metadata)[0], saldo: r.saldo }
+  return { status: r.status, json: r.json, enviadas: fotosGemini(r), fotos: fotos.filter((x) => x.cena), lidas, motor: g[0] ?? null, abre: nome(g[0]?.image_url), evento: r.evento('duas_fotos_2812'), critico: r.evento('cinematic_still_critic').map((e) => nome(e.url_final)), banco: r.tabelas.events.filter((e) => e.name === 'banco_prova_caso').map((e) => e.metadata)[0], saldo: r.saldo }
 }
 const porCena = (r) => [1, 2, 3].map((n) => r.fotos.filter((x) => x.cena === n).length)
 async function R(f, quais = process.env.CASOS ?? 'abcdefghij') {
@@ -76,6 +77,9 @@ async function R(f, quais = process.env.CASOS ?? 'abcdefghij') {
   // a · na casa, a abertura nasce em dobro: o mesmo pedido, outra semente. A escolhida abre o filme e é a que o conferente de sempre julga; no resto, o pedido ao motor é o do cliente, letra por letra
   if (vai('a')) {
     const cliente = await filme(f, { email: 'a@example.org', corpo: { duas_fotos_2812: 'todas', juiz_do_pedido_2712: undefined } }), dois = await filme(f), um = await filme(f, { acha: () => 'primeira' }); assert.deepEqual([cliente.status, porCena(cliente), cliente.lidas.length, cliente.evento.length, cliente.abre], [200, [2, 1, 1], 4, 1, 'c1-segunda'], JSON.stringify(cliente.json).slice(0, 200))
+    const anterior = await filme(noAr, { email: 'a@example.org', corpo: { duas_fotos_2812: 'todas', juiz_do_pedido_2712: undefined } })
+    conferirFotos(anterior.enviadas, cliente.enviadas)
+    conferirFotos(anterior.enviadas, dois.enviadas)
     assert.deepEqual([dois.status, porCena(dois), dois.lidas.length, dois.abre, dois.critico.filter((x) => /^c1/.test(x ?? ''))], [200, [2, 1, 1], 4, 'c1-segunda', ['c1-segunda']]); assert.deepEqual([um.abre, um.critico.filter((x) => /^c1/.test(x ?? ''))], ['c1-primeira', ['c1-primeira']]); const [x, y] = dois.fotos.filter((z) => z.cena === 1); assert.equal(x.prompt, y.prompt); assert.notEqual(x.semente, y.semente)
     assert.deepEqual({ ...dois.motor, image_url: 0 }, { ...um.motor, image_url: 0 }); assert.deepEqual([dois.evento.length, dois.evento[0].cena, dois.evento[0].escolhida, dois.evento[0].como, dois.evento[0].ensaio, um.evento[0].escolhida], [1, 1, 2, 'os_dois', false, 1]); assert.ok(!/tulip|wheelbarrow/i.test(JSON.stringify(dois.evento[0]))); assert.ok(dois.lidas[0].u.includes('LINE: ' + PARTES3[0][1]) && dois.lidas[0].u.includes('TEXT: Red tulips fill')); assert.equal(dois.saldo, um.saldo)
   }

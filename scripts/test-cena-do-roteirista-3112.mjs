@@ -43,7 +43,7 @@ async function filmar(c, {resposta=c,extra={},source,email=cliente,perfil,oferta
       if(f==='lib/cinematic/recusaDoMotor2812.ts') return t // o campo novo do recibo é privado também na base
       if(f===rota && texto!==t && !texto.includes('origem_0201')) {
         assert.ok(t.includes('origem_0201'))
-        texto=comReciboGemini0201(new Map([[rota,texto]]))(f,t)
+        texto=comReciboGemini0201(new Map([[rota,texto]]),{escolha:true})(f,t)
       }
       if(f!==rota || texto.includes('tomada_0101')) return texto
       return texto.replace('response = { ...response, cena_do_roteirista: relatoRoteirista3112 }',

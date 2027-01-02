@@ -82,6 +82,11 @@ async function C(f) {
   assert.deepEqual(leituras,[CENA.url])
   assert.deepEqual(mapa.idas.map(i=>i.texto.includes('layout-data')), [true,false])
   assert.deepEqual(mapa.idas.map(i=>i.prazo),boa.idas.map(i=>i.prazo))
+  const dupla = []
+  const ambos = await olha(() => resposta(), { ...CENA, mapa0201: { dupla:true, sistema:' set_read', pergunta:' layout-data', ler:(url,_,segundo)=>dupla.push([url,segundo]) } })
+  assert.deepEqual(ambos.idas.map(i=>i.texto.includes('layout-data')), [true,true])
+  assert.deepEqual(dupla.sort((a,b)=>Number(a[1])-Number(b[1])), [[CENA.url,false],[CENA.url,true]])
+  assert.deepEqual(ambos.idas.map(i=>i.prazo),boa.idas.map(i=>i.prazo))
   // os dois acham errada: cai, com o defeito que os dois viram; por motivos diferentes, com os dois motivos. O terceiro não é chamado
   const cai = await olha(dizem(resposta(PLACA), resposta({ ...PLACA, subject: 'a red car' }))); assert.deepEqual([cai.quem, cai.r.veredito, cai.r.problemas, cai.r.motivo, cai.r.nota], [['um', 'dois'], 'FAIL', ['texto'], 'the sign says NO ENTREY', 30]); assert.deepEqual(cai.r.olho.viram[1].viu, ['texto: the sign says NO ENTREY', 'sujeito: missing a red car'])
   const cada = await olha(dizem(resposta(PLACA), resposta({ turned: 'sideways', ground_side: 'left' }))); assert.deepEqual([cada.quem.length, cada.r.problemas, cada.r.nota, cada.r.olho.como, cai.r.olho.como], [2, ['texto', 'artefato'], 20, 'dois_motivos', 'concordam'])
@@ -184,7 +189,8 @@ const MUTANTES = [
   muda('D', OLHO, 'olhoLigado2712(casa) && !e.mesmoRosto', 'olhoLigado2712(casa)'), muda('D', OLHO, "(chave === 'casa' && casa)", "chave === 'casa'"), muda('D', CRITICO, '...(v1.olho ? { olho: v1.olho } : {})', ''), muda('D', CRITICO, '...(vN.olho ? { olho: vN.olho } : {})', ''), muda('D', CRITICO, "r.modelo = 'dois-leitores-2712'", ''), muda('D', CRITICO, ' && (opts.filme?.semOlho ?? 0) < 2', ''), muda('D', CRITICO, 'opts.filme.semOlho = (opts.filme.semOlho ?? 0) + 1', ''), muda('D', CRITICO, "agora, ...(e.olho ? { restanteMs: restante(), filme } : {}) })\n    r.chamadas = 1", 'agora })\n    r.chamadas = 1'),
   muda('D', JUIZ, '...comOlho2712(d.casa2612 === true, {', '...comOlho2712(false, {'), muda('D', JUIZ, '...comOlho2712(d.casa2612 === true, {', '...comOlho2712(true, {'), muda('D', JUIZ, '{ mesmoRosto: d.mesmoRosto }', '{}'), muda('D', SEMFOLHA, '...(deps.olho ? { olho: deps.olho } : {})', ''),
 ]
-MUTANTES.push(muda('C', OLHO, 'leitor === DOIS_LEITORES_2712[0] ? e.mapa0201', 'true ? e.mapa0201'))
+for (const condicao of ['true','!segundo'])
+  MUTANTES.push(muda('C', OLHO, '!segundo || e.mapa0201?.dupla ? e.mapa0201', condicao+' ? e.mapa0201'))
 const vivos = []
 for (const [parte, f, de] of MUTANTES) { let caiu = false; try { await PARTES[parte](f) } catch { caiu = true } if (!caiu) vivos.push(`${parte}: ${de.slice(0, 100)}`) }
 assert.deepEqual(vivos, [], 'contraprova sobreviveu')
