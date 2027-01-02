@@ -946,7 +946,7 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
     const rewrite = typeof takeWriter !== 'undefined' && takeWriter
     const permitido = !medir2512 && !avisoModeracao3112 && !temaModerado.unavailable && temaModerado.mode !== 'off' &&
       !temaModerado.wouldBlock?.length && (!temaModerado.flagged || (typeof permiteMarcaCrua0201 === 'function' &&
-        permiteMarcaCrua0201(temaModerado, body, casa2912, rewrite ? moderationInput : topicOriginal, language)))
+        permiteMarcaCrua0201(temaModerado, body, casa2912, typeof rewrite !== 'undefined' && rewrite ? moderationInput : topicOriginal, language)))
     const historia = permitido && ((rewrite && body.engine === 'seedance' && alvoSegundos === 15 && body.voice_mode !== 'characters') ||
       entraHistoria3112(body, topicOriginal, alvoSegundos, casa2912, colado.pasted))
     const lerVisual = permitido && !(typeof fechado0101 !== 'undefined' && fechado0101) && typeof pedidoVisual0101 === 'function' && typeof admiteVisual0101 === 'function' &&
@@ -970,14 +970,14 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
           const c = await direto.chat.completions.create(corpo as unknown as Parameters<typeof direto.chat.completions.create>[0], { timeout, maxRetries: 0, signal })
           if (corpo.response_format?.json_schema?.name === 'historia_3112' && 'choices' in c &&
               c.choices.some(x => recusou3112(x) || looksLikeModelRefusal(x.message.content ?? ''))) {
+            escritas0201.recusou = true
             if (recusaFiel0201) recusaFiel0201.abort()
-            else escritas0201.recusou = true
           }
           if (!('choices' in c) || c.choices.length !== 1) return null
           const escolha = c.choices[0]
           return escolha.finish_reason === 'stop' && !escolha.message.refusal ? escolha.message.content : null
         },
-        ...(rewrite && { remake: { system: rewrite.system, user: rewrite.user } }),
+        ...(rewrite && { escritas0201, remake: { system: rewrite.system, user: rewrite.user } }),
         ...(recusaFiel0201 ? { violenciaCrua0201: true, signal: recusaFiel0201.signal } : { escritas0201 }),
         moderarEntrada: async (text, orcamentoMs, signal) => {
           let aviso = false
@@ -1015,6 +1015,7 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
         },
       }, escreverAtual3112) : null
     const completion = disputa ? disputa.completion : await escreverAtual3112()
+    if (rewrite && escritas0201.recusou) return refusalTake2()
     if (recusaFiel0201 && (recusaFiel0201.signal.aborted || completion?.choices.some(x => recusou3112(x) || looksLikeModelRefusal(x.message.content ?? '')))) {
       return await recusar(422, { reason: 'model_refused_topic', error: WRITER_MESSAGE_3112 }, user.id, { reason: 'model_refused_topic' })
     }

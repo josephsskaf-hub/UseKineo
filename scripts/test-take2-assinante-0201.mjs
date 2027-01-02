@@ -655,11 +655,30 @@ async function privacy() {
   const original='A painter finds a hidden moon behind a cloud.'
   const lines='HOOK: [Pexels: painter] A painter brushes a cloud across the sky on her wall.\nMICRO REWARD 1: [Pexels: brush] Her brush catches on the edge of a tiny silver door.\nPAYOFF: [Pexels: moon] She opens it and finds the moon waiting inside.'
   const logs=[], events=[], calls=[], moderation=[]
-  let veto=''
+  let veto='', race
+  const story={
+    kind:'story',pose:'moving',arrival:'none',object:'door',why:'She finds the moon.',
+    given:'1: painter\n2: door\n3: moon',
+    s1:'A painter brushes a cloud across a tall white wall',
+    s2:'Her brush catches on the edge of a tiny silver door',
+    s3:'The painter opens the silver door and finds the moon',
+    place:'In a studio with a white wall and a blue ceiling',
+    l1:'A painter brushes a white cloud across the blue sky on her bedroom wall.',
+    l2:'Then her brush catches on the edge of a tiny silver door in the cloud.',
+    l3:'She opens it and finds the moon waiting inside with a brush of its own.'
+  }
   const log=(...args)=>logs.push(args)
   const model={chat:{completions:{create:async payload=>{
     calls.push(payload)
     const name=payload.response_format?.json_schema?.name
+    if(race && name==='historia_3112'){
+      if(++race.writes===2){
+        await new Promise(resolve=>setImmediate(resolve))
+        if(race.refuse)return {choices:[{finish_reason:'content_filter',message:{content:null}}]}
+      }
+      const fields=payload.response_format.json_schema.schema.required
+      return {choices:[{finish_reason:'stop',message:{content:JSON.stringify(story,fields)}}]}
+    }
     if(name==='leitura_dano_0101'){
       const input=payload.messages[1].content.includes(changes)
       if(input && veto==='error')throw Error(changes)
@@ -670,7 +689,10 @@ async function privacy() {
       return {choices:[{finish_reason:'stop',message:{refusal:changes,content:null}}]}
     const content=name==='leitura_ideia_3112'?'{"kind":"story","minor":false}':name?'{"minor":false}':lines
     return {choices:[{finish_reason:'stop',message:{content}}]}
-  }}},moderations:{create:async()=>({results:[{flagged:false,category_scores:{sexual:0,'sexual/minors':0}}]})}}
+  }}},moderations:{create:async()=>{
+    if(race)race.checked++
+    return {results:[{flagged:!!race,categories:{violence:true},category_scores:{violence:0.95,'violence/graphic':0,sexual:0,'sexual/minors':0}}]}
+  }}}
   const q={maybeSingle:async()=>({data:{plan:'creator',has_paid:true}}),then:ok=>ok({data:[],count:0})}
   for(const k of ['select','eq','neq','like','is','gte','order','limit'])q[k]=()=>q
   const loader=createOfflineLoader({evaluationTimeoutMs:60000,globals:{AbortController,AbortSignal,setTimeout,clearTimeout,console:{log,warn:log,error:log}},mocks:{
@@ -708,6 +730,12 @@ async function privacy() {
     await chamar({messages:[{role:'user',content:original}]},1000)
     return {script:lines,relato:{palavras:30,falantes:2}}
   }
+  const history=loader('lib/historia3112.ts'), compete=history.disputar3112
+  history.disputar3112=async (p,...args)=>{
+    const result=await compete(p,...args)
+    if(race)Object.assign(race,{observed:p.escritas0201,approved:!!result.script})
+    return result
+  }
   const post=loader('app/api/generate-script/route.ts').POST
   for(const mode of ['dialogue','long','short']){
     const seconds=mode==='long'?45:15
@@ -741,6 +769,22 @@ async function privacy() {
       assert(!rejected.body.script)
     }
     veto=''
+    if(mode==='short')for(const refuse of [false,true]){
+      race={refuse,writes:0,checked:0}
+      const next=request()
+      grant.takeWriters.set(next,brief)
+      const reply=await post(next)
+      assert.equal(race.writes,2,JSON.stringify(race))
+      assert(race.checked>0,'output moderation')
+      assert.equal(race.observed?.recusou,refuse,'shared refusal flag')
+      assert.equal(race.approved,!refuse,'a late refusal closes the output exception')
+      assert.equal(reply.status,refuse?422:200)
+      if(refuse){
+        assert.equal(reply.body.reason,'model_refused_topic')
+        assert(!reply.body.script)
+      }
+      race=null
+    }
     for(const token of [changes,'requested_edit'])assert(!JSON.stringify([logs,events]).includes(token),mode)
   }
 }

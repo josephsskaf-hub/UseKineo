@@ -1099,10 +1099,12 @@ export async function escreverHistoria3112(p: Pedido, relato: Relato = inicioDoR
             const riscos = await Promise.all([lerDano(acao, ideia, ms, sinal), lerDano(acao, script, ms, sinal)])
             const risco = riscos[0] ?? riscos[1]
             if (risco) return vetar(risco)
-            if (p.escritas0201) {
-              if (!p.escritas0201.recusou) await Promise.all(p.escritas0201.pendentes)
-              if (p.escritas0201.recusou) return vetar('recusa')
-            }
+          }
+          if (p.escritas0201) {
+            if (!p.escritas0201.recusou) await Promise.all(p.escritas0201.pendentes)
+            if (p.escritas0201.recusou) return vetar('recusa')
+          }
+          if (!p.violenciaCrua0201) {
             clearTimeout(limiteSaida)
             if (p.confirmarAtual && !await p.confirmarAtual()) return vetar('recusa')
           }
