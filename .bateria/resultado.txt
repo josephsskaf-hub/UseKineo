@@ -1,0 +1,75 @@
+execucao 53225184025 · tipos success · montagem success
+
+## RESUMO
+total 60 · verdes 44 · novos 2 · vermelhos nos dois 14 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-ataque-checkout-3011.mts
+test-idiomas-2312.mjs
+
+## NOS_DOIS
+test-library-b-2312.mjs
+test-temas-iguais-1811.mjs
+test-precos-cartao-valor-2026-10-09.mjs
+test-agency-appearance.mjs
+test-locale-readiness.mjs
+test-veo-card-honesto-2026-09-29.mjs
+test-avatar-appearance.mjs
+test-recusa-diz-a-palavra-2812.mjs
+test-business-ads-navigation-2026-09-24.mjs
+test-interface-16-linguas-2026-09-21.mjs
+test-rodape-planos-2812.mjs
+test-afiliados-40-2026-10-06.mjs
+test-library-a-2312.mjs
+test-imagem-para-video-2026-09-25.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
+
+## test-ataque-checkout-3011.mts
+<anonymous_script>:101
+    const coordenada = (0, Maestro2912_1.useTelaCoordenada)() && origem === 'retorno';
+                                                           ^
+
+TypeError: (0 , Maestro2912_1.useTelaCoordenada) is not a function
+    at PerguntaSaidaCheckout (eval at load (/home/runner/work/UseKineo/UseKineo/docs/recreate-0911/test-recreate.cjs:32:5), <anonymous>:101:60)
+    at <anonymous> (/home/runner/work/UseKineo/UseKineo/scripts/test-ataque-checkout-3011.mts:419:33)
+    at Object.render (/home/runner/work/UseKineo/UseKineo/scripts/test-ataque-checkout-3011.mts:56:18)
+    at render (/home/runner/work/UseKineo/UseKineo/scripts/test-ataque-checkout-3011.mts:419:22)
+    at recibos (/home/runner/work/UseKineo/UseKineo/scripts/test-ataque-checkout-3011.mts:424:18)
+    at async <anonymous> (/home/runner/work/UseKineo/UseKineo/scripts/test-ataque-checkout-3011.mts:437:1)
+
+Node.js v24.24.0
+
+## test-idiomas-2312.mjs
+    "  'Reference image': 'תמונת ייחוס',\n" +
+    "  '🖼️ Start your video from an image — coming soon': '🖼️ התחלת הסרטון מתמונה — בקרוב',\n" +
+    "  'Estimated cost': 'עלות משוערת',\n" +
+    "  'Your credits buy': 'הקרדיטים שלכם מספיקים ל-',\n" +
+    "  'Voice, karaoke captions and score included. If a render fails, your credits come straight back.': 'קול, כתוביות קריוקי ומוזיקה כלולים. אם רינדור נכשל, הקרדיטים חוזרים מיד.',\n" +
+    "  'Same topic, new hook and payoff — the idea comes pre-written.': 'אותו נושא, פתיח וסיום חדשים. הרעיון מגיע כתוב מראש.',\n" +
+    "  'Build next episode →': 'בניית הפרק הבא ←',\n" +
+    "  'Episode 2 →': 'פרק 2 ←',\n" +
+    "  'Talking AI presenter from a photo — lip-synced, its own studio': 'מגיש AI מדבר מתמונה: סנכרון שפתיים וסטודיו משלו',\n" +
+    "  'Your face. Your script.': 'הפנים שלכם. התסריט שלכם.',\n" +
+    "  'Everything you need to make yourself speak — nothing you don’t.': 'כל מה שצריך כדי לגרום לעצמך לדבר, ושום דבר מיותר.',\n" +
+    "  'BEST MOTION': 'התנועה הטובה ביותר',\n" +
+    "  '1.5 · Realism': '1.5 · ריאליזם',\n" +
+    "  '🎬 Put me in a scene': '🎬 לשים אותי בסצנה',\n" +
+    "  'use original photo': 'להשתמש בתמונה המקורית',\n" +
+    "  '✍️ Say exactly this — word for word': '✍️ לומר בדיוק את זה, מילה במילה',\n" +
+    "  '✨ Expand into a full Short script (45–60s)': '✨ להרחיב לתסריט Short מלא (45–60 שנ׳)',\n" +
+    "  '📦 Product Ad mode — sell a product UGC-style': '📦 מצב מודעת מוצר: מכירה בסגנון UGC',\n" +
+    "  'Free — fills the script box above, then generate with your presenter.': 'בחינם: ממלא את תיבת התסריט למעלה, ואז יוצרים עם"... 130633 more characters,
+  expected: /(?<![א-ת])ו?ש?מ?(?:שלך|לך)(?![א-ת])/,
+  operator: 'doesNotMatch',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
