@@ -3,10 +3,11 @@
 // KINEO-ZERO-SCENES-FALLBACK-2026-09-04
 // Prova, lendo o arquivo REAL, que um construtor de cenas vazio nao vira mais
 // filme perdido: o outro construtor tenta, com trava contra narrar instrucao.
+import { trechosDaRota } from './test-support/trechos-rota-cinematica.mjs'
 import { readFileSync } from 'node:fs'
 
 const ROTA = 'app/api/generate-video-cinematic/route.ts'
-const src = readFileSync(ROTA, 'utf8')
+const src = trechosDaRota(readFileSync(ROTA, 'utf8'))
 let ok = 0
 const falhas = []
 const checa = (n, c) => { if (c) { ok++; console.log(`  ok  ${n}`) } else { falhas.push(n); console.log(`  XX  ${n}`) } }

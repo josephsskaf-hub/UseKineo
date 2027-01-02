@@ -7,6 +7,7 @@
 //   (D) a rota chama o juiz ANTES das imagens-chave e do 1º POST, só no Kling 4 grátis, atrás do interruptor, e grava o evento;
 //   (M) mutantes ficam vermelhos.
 import fs from 'node:fs'
+import { trechosDaRota } from './test-support/trechos-rota-cinematica.mjs'
 import { inicioEnsaioClassico } from './test-support/ensaio-classico-3012.mjs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 
@@ -134,7 +135,7 @@ function provas(L) {
 const base = provas(carrega())
 checa(`A, B e C verdes nos prompts reais da Maya${base.length ? ': ' + base.join(' · ') : ''}`, base.length === 0)
 // (D) a rota
-const rota = lf(fs.readFileSync('app/api/generate-video-cinematic/route.ts', 'utf8'))
+const rota = trechosDaRota(lf(fs.readFileSync('app/api/generate-video-cinematic/route.ts', 'utf8')))
 const iBloco = rota.indexOf('if (kling4TrialCandidate && fichaAntesDoRenderLigada() && !qualidadeHerdada) { // KINEO-FICHA-ANTES-DO-RENDER-1311')
 // revisão independente 14/11 (C3): o "último toque" NÃO era o relógio — depois dele a rota ainda troca a ficha (pessoa do pedido, origem, trava de estilo),
 // trava o desenho e limita o Kling 2.5. O juiz roda depois de TODOS e antes do ensaio de $0.

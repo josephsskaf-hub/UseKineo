@@ -1,5 +1,6 @@
 // KINEO-FILME15-PERFEITO-2610: real failing signed prompt excerpts supplied 26/10.
 // Pure visual rewrite; no env file, network, narration changes or paid work.
+import { trechosDaRota } from './test-support/trechos-rota-cinematica.mjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import vm from 'node:vm'
@@ -47,7 +48,7 @@ const mutant = raw.replace('let safe = prompt', 'return prompt; let safe = promp
 assert.notEqual(mutant, raw)
 const mutated = createOfflineLoader({ source: (name, text) => name === file ? mutant : text })(file)
 assert.throws(() => contract(mutated), assert.AssertionError, 'no-op sanitizer mutant must fail the same real cases')
-const route = fs.readFileSync('app/api/generate-video-cinematic/route.ts', 'utf8')
+const route = trechosDaRota(fs.readFileSync('app/api/generate-video-cinematic/route.ts', 'utf8'))
 const line = route.split(/\r?\n/).find(text => text.includes('if (seedanceShortFilm) for') && text.includes('sanitizarObjetos15'))
 assert.ok(line, 'real final vector calls sanitizer inside the Seedance15 gate')
 assert.ok(route.indexOf(line) < route.indexOf('const sceneStills:'), 'sanitize before any classic still')

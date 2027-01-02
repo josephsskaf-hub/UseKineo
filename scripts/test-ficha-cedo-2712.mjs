@@ -15,7 +15,7 @@ const trecho = (r, de, ate) => { const i = r.indexOf(de), f = r.indexOf(ate, i);
 
 // ═══ A ═══ o trecho da rota que pede a folha, com cada condição
 function A(rota = lf(ROTA)) {
-  const js = trecho(rota, '    const esperarElenco2912 =', '    let scenes: { description: string'), F = (nome, protagonista = false) => ({ nome, protagonista })
+  const js = trecho(rota, '    const esperarElenco2912 =', '    const cenasDoRoteiro = await montarCenasDoRoteiro({'), F = (nome, protagonista = false) => ({ nome, protagonista })
   const roda = (muda = {}, elenco = [F('Orin', true), F('the kite')]) => {
     const pedidos = [], guardadas = [], cedo2712 = { pedidas: 0, usadas: 0, nulas: 0 }, m = { casa: true, chaves: ['cedo', 'folha'], ...muda }
     const escopo = { modo2812: 'observa', falantes2412: null, kling4TrialCandidate: false, verbatimDoCliente2011: false, casaExata0212: true, porta0212: null, duration: 15, viaMultiBloco0612: { ativa: true }, ehStandardMultiBloco0612: true, vaiEmBlocos0912: a => a.viaAtiva, fotoComFichaLigada2612: (qual, casa) => m.chaves.includes(qual) && casa === true, faladoPedido2511: false, contaDaCasaNoEnsaio2412: false, contaDaCasaExata2511: () => m.casa, user: { email: 'a@example.org' }, body: { dry_run: m.dry_run, original_idea: 'ideia' }, bancoProvaStills: false, hollywoodPath: false, wantsSora: false, CINEMATIC_ANCHOR_ENABLED: true, personagem: { ativo: true }, qualidadeFilme: { gerarFolha: true }, estrelaAtiva: false, qualidadeHerdada: null, privatePair: null, romanceAdulto: { ativo: false },

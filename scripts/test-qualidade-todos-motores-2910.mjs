@@ -1,4 +1,5 @@
 // KINEO-QUALIDADE-TODOS-MOTORES-2910 — runtime das fontes reais + ligações de todos os caminhos; sem rede ou fornecedor.
+import { trechosDaRota } from './test-support/trechos-rota-cinematica.mjs'
 import assert from 'node:assert/strict'
 import { readFileSync, existsSync } from 'node:fs'
 import { dirname, join, posix } from 'node:path'
@@ -32,7 +33,7 @@ async function test(name, run) {
   try { await run(); passed++; console.log(`ok ${name}`) } catch (error) { failures.push(name); console.error(`FAIL ${name}: ${String(error.message).slice(0, 1200)}`) }
 }
 const copy = (x) => JSON.parse(JSON.stringify(x))
-const route = read('app/api/generate-video-cinematic/route.ts')
+const route = trechosDaRota(read('app/api/generate-video-cinematic/route.ts'))
 const Q = load('lib/cinematic/filmQuality.ts')
 const style = load('lib/cinematic/sceneStyle.ts').deriveStyleAnchor('stylized 3D animated film')
 const falas = ['This robot had one day left to live… and one final gift to give.',

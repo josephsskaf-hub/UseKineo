@@ -6,6 +6,7 @@
 //   (C) o texto que vai ao Kling 4 (promptDaCenaKling4) mantém o estado;
 //   (D) a rota chama a camada pela fala de cada cena, antes das imagens-chave, e grava o evento;
 //   (M) mutantes ficam vermelhos.
+import { trechosDaRota } from './test-support/trechos-rota-cinematica.mjs'
 import fs from 'node:fs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 
@@ -62,7 +63,7 @@ function provas(L) {
 
 const base = provas(carrega())
 checa(`A, B e C verdes nas falas e planos reais${base.length ? ': ' + base.join(' · ') : ''}`, base.length === 0)
-const rota = lf(fs.readFileSync('app/api/generate-video-cinematic/route.ts', 'utf8'))
+const rota = trechosDaRota(lf(fs.readFileSync('app/api/generate-video-cinematic/route.ts', 'utf8')))
 const iCamada = rota.indexOf('estadoNegadoNoFilme(classicScenePrompts, scenes.map((s) => s.voiceover ?? \'\'))')
 const iStills = rota.indexOf('const sceneStills: (string | null)[] = new Array(scenes.length).fill(null)')
 checa('D a rota usa a fala de cada cena, antes das imagens-chave', iCamada > 0 && iCamada < iStills)

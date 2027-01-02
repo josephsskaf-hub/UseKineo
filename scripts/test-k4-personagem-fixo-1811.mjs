@@ -63,7 +63,10 @@ async function suite(change) {
   assert.equal(previewHttp({k4_personagem_fixo:true,dry_run:true,k4_reference_plan:{quality,story,shots}}).body.estimated_video_cost_usd,3.14)
   assert.equal(previewHttp({k4_personagem_fixo:true,dry_run:true},'external@example.org').status,403)
   assert.equal(previewHttp({k4_personagem_fixo:true,dry_run:true}).status,422)
-  const admission=route.slice(route.indexOf('if (ensaioPersonagemFixo && KLING4_TRIAL_LIVE'),route.indexOf('// KINEO-QUALIDADE-TODOS-MOTORES-2910 — signed snapshot'))
+  const startAdmission = route.indexOf('if (ensaioPersonagemFixo && KLING4_TRIAL_LIVE')
+  const endAdmission = route.indexOf('\n  return {\n    historiaReal1411, papelEOnomeado1411,', startAdmission)
+  assert.ok(startAdmission > 0 && endAdmission > startAdmission)
+  const admission = route.slice(startAdmission, endAdmission)
   const admit=Function('ensaioPersonagemFixo','KLING4_TRIAL_LIVE','seedanceShortFilm','kidsPedidoAdmitido','classicVisualMode','personagemElenco',
     'let kling4TrialCandidate=false,aspectRequested;'+ts.transpile(admission)+';return kling4TrialCandidate')
   for(const [flag,mode,cast,expected] of [[true,'character_story',quality.characters,true],[false,'character_story',quality.characters,false],
