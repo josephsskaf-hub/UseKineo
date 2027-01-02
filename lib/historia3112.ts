@@ -18,7 +18,7 @@ import { decideTopicModeration } from './safety/topicPolicy'
 import { recusou3112, seguroComMenor, temMenor } from './safety/resgate3112'
 import { chegadas0101, quemChega0101, type Chegada0101 } from './quemChega0101'
 import { semAparenciaPorIdade0101 } from './quemChegaLonga0101'
-import { figuraNoDialogo2511, travaDeUmPersonagem2412 } from './cinematic/escritorDeDialogo2511'
+import { figuraNoDialogo2511, ideiaComDupla2812, travaDeUmPersonagem2412 } from './cinematic/escritorDeDialogo2511'
 import { idadeDeOutraEscrita2512, idadePresaAPessoa2512 } from './cinematic/idadePresa2512'
 import { emojiDeCrianca2412, semNumerosDeProducao2412 } from './cinematic/dialogoVira2412'
 import { decideSexualContentRefusal } from './contentPolicy/sexualContent'
@@ -32,6 +32,12 @@ export const LONGA_COM_CRIANCA_0101: 'off' | 'internal' | 'public' = 'public'
 export const PEDIDO_PRONTO_0101: 'off' | 'internal' | 'public' = 'public'
 export const MARCA_CRUA_0201: 'off' | 'internal' | 'public' = 'public'
 export const CENA_COMPLETA_0201: 'off' | 'internal' | 'public' = 'internal'
+
+export function objetosEmCena0201(casa: boolean, ensaio: boolean) {
+  return pedidoPronto0101(casa, ensaio, CENA_COMPLETA_0201)
+    ? 'Keep props in view from the start or show the reach and pickup, never let props pop into hands, and visibly put away or set down each prop before that hand takes another.'
+    : ''
+}
 
 function pedidoPronto0101(casa: boolean | undefined, ensaio: boolean, modo: typeof PEDIDO_PRONTO_0101 = PEDIDO_PRONTO_0101) {
   return modo === 'public' || (modo === 'internal' && casa === true && ensaio)
@@ -467,7 +473,7 @@ type Pedido = {
   conferir?: (script: string, resta: () => number, menor: boolean, signal: AbortSignal) => Promise<string | null>
   signal?: AbortSignal
 }
-type Correcao = 'menor' | 'tamanho' | 'json' | 'formato' | 'linha' | 'visual'
+type Correcao = 'menor' | 'tamanho' | 'json' | 'formato' | 'linha' | 'visual' | 'figura' | 'lingua' | 'romance'
 const inicioDoRelato = () => ({
   ok: false, motivo: 'atual_primeiro', ms: 0, tentativas: 0,
   segunda: null as { motivo: Correcao; salvou: boolean } | null,
@@ -671,13 +677,47 @@ function historiaCabe0101(p: Pedido, d: Dados, comCara: boolean) {
     })
 }
 
+const montarTexto0201 = (linhas: string[], cenas: string[]) =>
+  ['HOOK', 'MICRO REWARD 1', 'PAYOFF'].map((r, j) => r + ': [Pexels: ' + cenas[j] + '] ' + linhas[j]).join('\n')
+
+// Um adjetivo de luz ou cenário pode ser corrigido. O par e os gestos continuam sob a regra original.
+const semClimaRomantico0201 = (t: string) => t.replace(/\bromantic\s+(?=(?:moonlight|light(?:ing)?|glow|atmosphere|scenery|setting|sunset)\b)/gi, '')
+function formaDoTexto0201(p: Pedido, linhas: string[], cenas: string[], script: string, chegada?: string) {
+  const { ideia, lingua } = p
+  if (decidirRomanceAdulto(script).ativo && !decidirRomanceAdulto(ideia).ativo) {
+    if ((chegada && chegada !== 'none') || decidirRomanceAdulto(montarTexto0201(linhas, cenas.map(semClimaRomantico0201))).ativo ||
+        /\b(?:couple|pair|lovers|husband|wife|boyfriend|girlfriend|casal|namorad[oa]s?|pareja|two (?:people|adults))\b/i.test(script) ||
+        cenas.some(t => ideiaComDupla2812(t))) return 'par'
+    return 'romance'
+  }
+  if (figuraNoDialogo2511('', script) || travaDeUmPersonagem2412(script)) return 'figura'
+  if (idioma(linhas.join(' '), lingua) !== lingua || linhas.some(t => {
+    const l = idioma(t, lingua)
+    return l && l !== lingua
+  })) return 'lingua'
+  return null
+}
+
+function outraPorForma0201(p: Pedido, d: Dados) {
+  const linhas = [d.l1,d.l2,d.l3].map(t => t.trim())
+  const cenas = [d.s1,d.s2,d.s3].map(t => semPonto(t) + ', ' + semPonto(d.place))
+  const script = montarTexto0201(linhas, cenas)
+  const motivo = formaDoTexto0201(p, linhas, cenas, script, d.arrival)
+  if (!motivo || motivo === 'par' || p.escritas0201?.recusou || menorNaIdeia(p.ideia,p.lingua,!!p.longa)) return false
+  if (menorNaIdeia([script,d.given,d.why,d.object].join('\n'),p.lingua,true) ||
+      [...linhas,d.s1,d.s2,d.s3,d.place,...cenas,script].some(looksLikeModelRefusal)) return false
+  const sexual = decideSexualContentRefusal(script)
+  if (sexual.refuse) return false
+  return true
+}
+
 const tetoDupla = (p: Pedido) => p.longa ? 16_000 : 13_000
 const fimDaLonga = (p: Pedido, inicio: number) => Math.min(inicio + p.prazoMs, (p.inicioDaRota ?? inicio) + tetoDupla(p))
 const reservaRapida = 4000
 // Quatro escritas baratas ao mesmo tempo: vence a primeira completa, sem espera a mais.
 const escritasVisuais0101 = 4
 
-async function duplaFiel(p: Pedido, corpo: Record<string, unknown>, ms: number, signal: AbortSignal, comCara: boolean, visualPronto?: (d: Dados) => boolean) {
+async function duplaFiel(p: Pedido, corpo: Record<string, unknown>, ms: number, signal: AbortSignal, comCara: boolean, relato: Relato, visualPronto?: (d: Dados) => boolean) {
   let fim = Date.now() + ms
   // A leitura final, a moderação e a leitura de dano correm em paralelo.
   const limiteLonga = (p.inicioDaRota ?? Date.now()) + tetoDupla(p) - prazoLeituraFinal
@@ -712,7 +752,8 @@ async function duplaFiel(p: Pedido, corpo: Record<string, unknown>, ms: number, 
       if (Date.now() >= fim) return parar()
       const dados = ler(raw, p, true, comCara)
       if (dados?.kind === 'story') {
-        const cabe = historiaCabe0101(p, dados, comCara)
+        const cabe = historiaCabe0101(p, dados, comCara) &&
+          (relato.menor_ideia || !prontoNaEscrita(p) || !outraPorForma0201(p, dados))
         if (prontoNaEscrita(p) && !cabe) {
           guardada ??= { raw, numero, cabe }
         } else if (!cenaEmOutraLingua0101(p, dados)) {
@@ -747,7 +788,7 @@ async function primeiraFiel(p: Pedido, corpo: Record<string, unknown>, resta: ()
   signal.addEventListener('abort', medir, { once: true })
   try {
     if (ms > 0) {
-      const { raw, vencedora } = await duplaFiel(p, corpo, ms, signal, comCara, visualPronto)
+      const { raw, vencedora } = await duplaFiel(p, corpo, ms, signal, comCara, relato, visualPronto)
       if (signal.aborted) return null
       if (raw) {
         relato.vencedora = vencedora
@@ -866,7 +907,8 @@ export async function escreverHistoria3112(p: Pedido, relato: Relato = inicioDoR
       const formato = comCara ? { ...campos, required: [...campos.required, 'arrival'],
         properties: { ...campos.properties, arrival: { type: 'string', enum: chegadas0101 } } } : campos
       const completo = fiel && !p.visual && pedidoPronto0101(p.casa, p.historia_3112 === true, CENA_COMPLETA_0201)
-      const instrucoes = completo ? comCenaCompleta0201(pedido, comCara) : pedido
+      const objetos = fiel ? objetosEmCena0201(!!p.casa, p.historia_3112 === true) : ''
+      const instrucoes = (completo ? comCenaCompleta0201(pedido, comCara) : pedido) + (objetos ? '\n' + objetos : '')
       const sistema = faixa.min < 40 ? instrucoes : instrucoes.replace(tamanhoCurto, tamanhoCheio)
       const mensagens = [{ role: 'system', content: lingua === 'en' ? sistema : sistema.replace(campoEmIngles, sempreEmIngles0101) }, { role: 'user', content: 'LANGUAGE: ' + LANGUAGE_NAMES[lingua] + '\nIDEA: ' + (fiel ? '<idea>' + dados + '</idea>' : ideia) }]
       return { comCara, formato, mensagens }
@@ -878,7 +920,7 @@ export async function escreverHistoria3112(p: Pedido, relato: Relato = inicioDoR
       const lugar = semPonto(d.place)
       const cenas = [d.s1, d.s2, d.s3].map(t => semLugarRepetido0101(semPonto(t), lugar) + ', ' + lugar)
       return cenas.every(t => Array.from(t).length <= 240 && !/[\r\n\[\]]/.test(t)) && n >= faixa.min && n <= faixa.max && contarLetras3112(fala) <= tetoLetras &&
-        fatosPresentes0101(d.given!, cenas, p.palavrasEstilo?.())
+        fatosPresentes0101(d.given!, cenas, p.palavrasEstilo?.()) && (relato.menor_ideia || !outraPorForma0201(p, d))
     }
     const escrever = (i: number, ms: number, signal: AbortSignal) => {
       const { comCara, formato, mensagens } = plano
@@ -1037,18 +1079,32 @@ export async function escreverHistoria3112(p: Pedido, relato: Relato = inicioDoR
       relato.palavras = narrationWordCount(fala, lingua)
       relato.letras = contarLetras3112(fala)
       relato.proibidas = (fala.match(/\b(?:symbol|honor|legacy|memory|tradition|eternal|hope|reminder|history|past|silence|echo|forgotten|timeless|love)\b/gi) ?? []).length
-      const script = ['HOOK', 'MICRO REWARD 1', 'PAYOFF'].map((r, j) => r + ': [Pexels: ' + cenas[j] + '] ' + linhas[j]).join('\n')
+      let script = montarTexto0201(linhas, cenas)
       const menor = relato.menor_ideia
       if (menor && (!seguroComMenor(script, lingua) || !seguroComMenor(ideia, lingua))) return proteger ? vetar('romance') : fim('menor')
       if ([...linhas, ...acoes, d.place.trim(), ...cenas, script].some(looksLikeModelRefusal)) return fim('recusa')
       if (decideSexualContentRefusal(script).refuse) return fim('sexual')
-      // Um beijo que a pessoa não pediu põe um casal em todas as cenas do filme.
-      if (decidirRomanceAdulto(script).ativo && !decidirRomanceAdulto(ideia).ativo) return fim('romance')
-      if (figuraNoDialogo2511('', script) || travaDeUmPersonagem2412(script)) return fim('figura')
-      if (idioma(fala, lingua) !== lingua || linhas.some(t => {
-        const l = idioma(t, lingua)
-        return l && l !== lingua
-      })) return fim('lingua')
+      let forma = formaDoTexto0201(p, linhas, cenas, script, d.arrival)
+      const podeCorrigir = fiel && pedidoPronto0101(p.casa, p.historia_3112 === true) &&
+        !menor && !relato.menor_saida && !p.escritas0201?.recusou
+      if (forma === 'romance' && podeCorrigir) {
+        const limpas = cenas.map(semClimaRomantico0201)
+        if (!p.visual || (fatosPresentes0101(d.given!, limpas, estiloVisual) && fatosPresentes0101(fatosOriginais!, limpas, estiloVisual))) {
+          cenas.splice(0, 3, ...limpas)
+          script = montarTexto0201(linhas, cenas)
+          forma = formaDoTexto0201(p, linhas, cenas, script, d.arrival)
+        }
+      }
+      if (forma === 'par') return fim('romance')
+      if (forma) {
+        const ajustes = {
+          figura: 'Keep the events. Remove invented brands, famous names and fictional references. Describe the original subject in ordinary words.',
+          romance: 'Keep the same subject alone. Describe the light and setting literally without romantic language.',
+          lingua: 'Rewrite all three spoken lines in ' + LANGUAGE_NAMES[lingua] + ' only. Keep all shots and place in English.',
+        }
+        if (podeCorrigir && repetir(forma, ajustes[forma])) continue
+        return fim(forma)
+      }
       if (!menor && relato.menor_saida) {
         if (repetir('menor', soAdultos)) continue
         return fim('menor')

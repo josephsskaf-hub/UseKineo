@@ -139,8 +139,14 @@ for(const emPe0101 of [false,true]){
 }
 const visual={...corrigida,kind:'visual',lettering:[],given:'1: sheet\n2: Pingo\n3: fabric bird'}
 const filme=async h=>simular(h,rita,{lerVisual:true,somenteVisual:true},visual,'visual')
-assert.deepEqual(await filme(atual),await filme(antes))
-assert.ok((await filme(atual)).script)
+const comObjetos=await filme(atual)
+assert.ok(comObjetos.script)
+for(const w of escritas(comObjetos)){
+  const frase='\n'+atual.objetosEmCena0201(true,true)
+  assert.ok(w.messages[0].content.endsWith(frase))
+  w.messages[0].content=w.messages[0].content.slice(0,-frase.length)
+}
+assert.deepEqual(comObjetos,await filme(antes))
 for(const [de,para] of [
   ['self-contained picture','picture'],['EVERY visible action','the main action'],
   ['never use a pronoun','use a pronoun'],['the same short name or role','the full description'],

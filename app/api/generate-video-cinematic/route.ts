@@ -4,6 +4,7 @@ import { quemChega0101 } from '@/lib/quemChega0101'
 import { direcaoDoRoteiro0101 } from '@/lib/cinematic/falaLongaGratis2212'
 import { escritaVisual0101, pedidoVisual0101, visualAtivo0101 } from '@/lib/pedidoVisual0101'
 import { abrirPlano0101 } from '@/lib/cinematic/cenaDoRoteirista3112'
+import { objetosEmCena0201 } from '@/lib/historia3112'
 import { complementoVidu3112 } from '@/lib/cinematic/acompanharVidu3112'
 import { observarBase3112 } from '@/lib/cinematic/fotoBaseBasta3112'
 import { registrarFotos3112, valorFotos3112 } from '@/lib/cinematic/custoFotos3112'
@@ -11590,7 +11591,10 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
           motivo => { if (typeof relatoRoteirista3112 !== 'undefined') relatoRoteirista3112.tomada_0101 = motivo },
           typeof quemChega0101 === 'function' && typeof casaExata0212 !== 'undefined' && quemChega0101(casaExata0212 && body.como_cliente !== true) &&
           typeof direcao0101 !== 'undefined' && !!direcao0101 && direcao0101.chegada,
-          typeof salto0101 !== 'undefined' ? salto0101 : null) : texto
+          typeof salto0101 !== 'undefined' ? salto0101 : null,
+          typeof objetosEmCena0201 === 'function' && typeof body !== 'undefined'
+            ? objetosEmCena0201(typeof casaExata0212 !== 'undefined' && casaExata0212 && body.como_cliente !== true,
+              (body as Record<string, unknown>).historia_3112 === true && !(typeof contaDaCasaNoEnsaio2412 !== 'undefined' && contaDaCasaNoEnsaio2412)) : '') : texto
       let umaSo0101 = false
       const tomada3112 = (texto: string) => {
         const novo = usarTomada3112(texto)
