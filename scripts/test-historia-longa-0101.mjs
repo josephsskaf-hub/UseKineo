@@ -164,7 +164,8 @@ const formas=["Don't change a single word.",'Don’t rewrite this.', 'Keep every
   'Não altere nada.', 'Word for word.', '[Verse]', '[Chorus]', 'Verse 1:', 'Chorus:',
   '— Cadê a chave?\n— Está na caixa.', 'ANA\nThe key is gone.\nBEN\nNo, it is here.',
   '“Where is it?” Ana whispered.\n“By the bell,” Ben replied.',
-  '1. A brown bag.\n2. A flask of tea.', 'Tips:\n- Check the handle.\n- Wash the box.',
+  // A lista só fica de fora quando os itens são a maior parte do texto.
+  ['1. A brown bag with two leather straps and a zip that opens from both sides of the top.','2. A steel flask of black tea with a dented lid and a cord tied around the narrow neck.','3. A wool blanket folded twice, kept dry under the lid of the old wooden box by the door.'].join('\n'), 'Tips:\n- Check the handle.\n- Wash the box.',
   'Ad: One bag for every trip.', 'Give me five packing tips.', 'Crie um anúncio para uma bolsa.']
   .map(t=>t+'\n'+boa.l1+' '+boa.l2+' '+boa.l3)
 formas.push(('Old Man in Red: Do you have the blue key for the gate?\nYoung Woman by Door: The gate was wide open all morning.\n').repeat(2))

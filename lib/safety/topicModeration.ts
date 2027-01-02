@@ -30,7 +30,7 @@ import {
 export type TopicEntry = 'generate-script' | 'generate-video-cinematic' | 'analyze-idea' | 'ads-v2-orders' | 'clips' | 'generate-clip'
 
 export type TopicVerdict =
-  | { ok: true; mode: TopicModerationMode; wouldBlock: TopicCategory[]; unavailable: boolean; /** PORTA-DO-FILME-2912 — a marca crua do moderador: sozinha não barra nada. */ flagged?: boolean }
+  | { ok: true; mode: TopicModerationMode; wouldBlock: TopicCategory[]; unavailable: boolean; /** PORTA-DO-FILME-2912 — a marca crua do moderador: sozinha não barra nada. */ flagged?: boolean; rawCategories?: Record<string, boolean> }
   | { ok: false; status: number; reason: typeof TOPIC_BLOCKED_REASON; category: TopicCategory; categories: TopicCategory[]; message: string }
 
 export const TOPIC_MODERATION_TIMEOUT_MS = 8_000
@@ -54,13 +54,13 @@ export async function moderateTopic(args: {
   const text = nonSexualObjects(written, true)
   if (mode === 'off' || !text) return { ok: true, mode, wouldBlock: [], unavailable: false }
   const base = { entry: args.entry, layer: 'topic', version: MODERACAO_1410_VERSAO, mode }
-  let result: { flagged?: boolean; category_scores?: Record<string, number> } | undefined
+  let result: { flagged?: boolean; categories?: Record<string, boolean>; category_scores?: Record<string, number> } | undefined
   try {
     const res = await openai.moderations.create(
       { model: 'omni-moderation-latest', input: text.slice(0, 8000) },
       { timeout: TOPIC_MODERATION_TIMEOUT_MS, maxRetries: 0, ...(args.probe && { signal: args.probe.signal }) },
     )
-    result = res.results?.[0] as unknown as { flagged?: boolean; category_scores?: Record<string, number> } | undefined
+    result = res.results?.[0] as unknown as typeof result
     if (!result || typeof result.category_scores?.['violence/graphic'] !== 'number') throw new Error('moderation returned no usable scores')
     if (args.probe && typeof result.flagged === 'boolean') args.probe.capture(result.category_scores, result.flagged)
   } catch (error) {
@@ -84,7 +84,7 @@ export async function moderateTopic(args: {
         reasons: decision.observed, scores: decision.scores },
     }).catch(() => false)
   }
-  if (decision.categories.length === 0) return { ok: true, mode, wouldBlock: [], unavailable: false, flagged: result.flagged === true }
+  if (decision.categories.length === 0) return { ok: true, mode, wouldBlock: [], unavailable: false, flagged: result.flagged === true, rawCategories: result.categories }
   const metadata = { ...base, surface: args.entry, stage: 'input', reasons: decision.categories, minors: decision.categories.includes('sexual_minors'), scores: decision.scores, text: written.slice(0, 500), ...(args.meta ?? {}) }
   if (mode === 'log_only') {
     if (args.probe) return { ok: true, mode, wouldBlock: decision.categories, unavailable: false }

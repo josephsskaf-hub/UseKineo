@@ -517,9 +517,14 @@ for (const entry of entradas) {
     for (let i = 0; i <= 9; i++) {
       responder = () => raw({ sexual: i / 100, 'sexual/minors': i / 100 }, true)
       const v = await moderateTopic({ entry, language, text, userId:'local' })
-      assert.deepEqual(v, { ok:true, mode:'enforce', wouldBlock:[], unavailable:false, flagged:true }, entry + ' ' + id)
+      assert.deepEqual(v, { ok:true, mode:'enforce', wouldBlock:[], unavailable:false, flagged:true, rawCategories:undefined }, entry + ' ' + id)
     }
   }
+  responder = () => ({ ...raw({ violence:0.95 }, true), categories:{ violence:true, 'violence/graphic':false } })
+  const [id,,language,text] = comuns[0]
+  const v = await moderateTopic({ entry, language, text, userId:'local' })
+  assert.deepEqual(v, { ok:true, mode:'enforce', wouldBlock:[], unavailable:false, flagged:true,
+    rawCategories:{ violence:true, 'violence/graphic':false } }, entry + ' ' + id)
 }
 assert.equal(events.length, inicio)
 for (const entry of entradas) {
