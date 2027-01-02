@@ -1,0 +1,33 @@
+.ak-kit {
+  --edge: color-mix(in srgb, var(--text) 14%, transparent);
+  background: var(--card); color: var(--text); font-family: var(--font-sans);
+  border: 1px solid var(--edge); border-radius: 20px; padding: clamp(16px, 3vw, 28px);
+  margin-bottom: 26px; box-shadow: var(--sh-card); scroll-margin-top: 80px;
+}
+.ak-kit :is(h2,h3,p) { margin: 0 }
+.ak-kit h2 { font-size: clamp(1.4rem, 3vw, 2rem); font-weight: 700; letter-spacing: -.04em; line-height: 1.2 }
+.ak-kit p { margin-top: 6px; color: color-mix(in srgb, var(--text) 76%, var(--card)); font-size: .875rem; line-height: 1.5 }
+.ak-kit :is(strong,a) { color: var(--accent) }
+.ak-kit button { display: flex; align-items: center; gap: 9px; font: inherit; font-size: .9rem; font-weight: 700; cursor: pointer; color: inherit; background: none; border: 0; padding: 0 }
+.ak-kit .ak-toggle { width: 100%; justify-content: space-between; font-size: 1.1rem }
+.ak-post { margin-top: 22px; display: grid; grid-template-columns: minmax(220px, 32%) minmax(0, 1fr); gap: clamp(20px, 3vw, 36px); align-items: center }
+.ak-screen { position: relative; overflow: hidden; border-radius: 15px; background: #09090a }
+.ak-screen video { display: block; width: 100%; height: clamp(410px, 55vh, 520px); object-fit: contain }
+.ak-screen button { position: absolute; inset: 0; width: 100%; justify-content: center }
+.ak-kit .ak-screen button:focus-visible { outline-offset: -4px }
+.ak-copy h3 { font-size: clamp(1.1rem, 2vw, 1.35rem); font-weight: 700; letter-spacing: -.025em; line-height: 1.25 }
+.ak-kit .ak-action { padding: 0 18px; border: 1px solid var(--edge); min-height: 46px; justify-content: center; margin-top: 14px; background: var(--card2) }
+.ak-kit .ak-primary { background: var(--accent); color: var(--on-accent); border: none }
+.ak-caption { margin-top: 20px; background: var(--bg); border-radius: 14px; padding: 16px 18px; font-size: .92rem; line-height: 1.48; white-space: pre-wrap; overflow-wrap: anywhere; user-select: all }
+.ak-options { margin-top: 22px; display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px }
+.ak-options h3 { grid-column: 1 / -1; font-weight: 700; font-size: 1rem }
+.ak-options button { border: 1px solid var(--edge); text-align: left; padding: 8px 16px 8px 8px; background: var(--card2); line-height: 1.35 }
+.ak-options button:hover,.ak-kit .ak-action:hover { border-color: var(--accent) }
+.ak-options video { width: 54px; height: 64px; border-radius: 7px; object-fit: cover; pointer-events: none }
+.ak-options span { margin-left: auto; font-size: 1.25rem; color: var(--accent) }
+@media (max-width: 720px) {
+  .ak-post,.ak-options { grid-template-columns: 1fr }
+  .ak-screen video { height: min(46svh, 410px) }
+  .ak-kit .ak-action { width: 100% }
+  .ak-caption { font-size: .88rem; padding: 14px }
+}
