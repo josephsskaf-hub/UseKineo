@@ -55,7 +55,7 @@ function mundo(m,op={}) {
   const db={
     from(t){
       if(t==='kling4_trial_films'){
-        const data=Array.from({length:op.grupoCheio?7:1},(_,i)=>({job_id:i?String(i):generationId,country:'BR',reserved_milliusd:2355,
+        const data=Array.from({length:op.grupoCheio && rpc.includes('reserve_race')?7:1},(_,i)=>({job_id:i?String(i):generationId,country:'BR',reserved_milliusd:2355,
           settled_milliusd:null,released_at:null,race_reserved:i<4}))
         return {select(){return this},eq(){return this},is(){return this},gt(){return {data,count:data.length}}}
       }
@@ -63,7 +63,7 @@ function mundo(m,op={}) {
       const filtros=[]
       let patch
       const q={
-        select(col,opts){if(opts){leituras++;if(opts.count!=='exact'||col.includes('prompt'))erros.push(col)}return q},
+        select(col,opts){if(col==='session_id,metadata')return {eq(){return this},gte(){return {data:[],count:0}}};if(opts){leituras++;if(opts.count!=='exact'||col.includes('prompt'))erros.push(col)}return q},
         eq(k,v){filtros.push([k,v]);return q},update(p){patch=p;return q},
         async maybeSingle(){
           await Promise.resolve()
@@ -85,6 +85,7 @@ function mundo(m,op={}) {
       return q
     },
     async rpc(name,p){
+      if(name==='teto_envio_0201')return {data:p.p_versao?{code:'ok'}:{code:'ler',versao:'local',piso:0,dia:iso(inicio).slice(0,10),pais:'BR'}}
       if(name!=='settle_kling4_trial'||p.p_job_id!==generationId||p.p_user_id!==userId)erros.push(name)
       rpc.push(p.p_result)
       return {data:{code:op.cheio&&p.p_result==='reserve_race'?'cap':'ok'}}
@@ -363,7 +364,7 @@ async function nascer(m,op={}) {
     trecho('    if (kling4Trial) {\n      const promptsDaReserva','      if (kling4Encaixe.r)')+
     '}\nreturn {kling4Trial,response}'
   const caminho=[]
-  const deps={...a.load(O),...a.load('lib/cinematic/geminiNaEsteira2511.ts'),
+  const deps={segundo0201:false,...a.load('lib/limiteCampanha3012.ts'),...a.load(O),...a.load('lib/cinematic/geminiNaEsteira2511.ts'),
     ...a.load('lib/kling4Trial.ts'),Date:a.clock,process:{env:{}},writeServerEvent:a.gravar,
     user:{id:userId,email:'teste@example.org'},generationId,cinematicAdmin:a.db,req:{headers:{}},paisDoRequest:()=>'BR',
     motorDoFilmeGratis2511:async()=>op.motor??null,geminiNaEsteiraLigado:()=>true,MOTOR_CAIU_2912:'public',
@@ -496,7 +497,7 @@ const mutantes=[
   [negativos,O,'metadata->>superficie.eq.film','metadata->>superficie.eq.clip'],
   [negativos,O,'metadata->>fase.eq.observada','metadata->>fase.eq.outra'],
   [teto,'lib/limiteCampanha3012.ts','soma + (f.settled_milliusd ?? (f.race_reserved ? 3584 : f.reserved_milliusd))','soma + (f.settled_milliusd ?? f.reserved_milliusd)'],
-  [perdas,'lib/limiteCampanha3012.ts','f.released_at ? 0 : f.settled_milliusd ?? (f.race_reserved ? 3584 : f.reserved_milliusd)','f.released_at ? 0 : f.settled_milliusd ?? f.reserved_milliusd'],
+  [perdas,'lib/limiteCampanha3012.ts','f.released_at || entregue ? 0 : f.settled_milliusd ?? (f.race_reserved ? 3584 : f.reserved_milliusd)','f.released_at || entregue ? 0 : f.settled_milliusd ?? f.reserved_milliusd'],
   [teto,A,"segunda && await acertarTeto2912(args, 'reserve_race')","segunda"],
   [nascimento,G,'disputa2912 && !motor2511','false && !motor2511'],
   [nascimento,G,'!estrelaAtiva && !falaExigida2412','!falaExigida2412'],

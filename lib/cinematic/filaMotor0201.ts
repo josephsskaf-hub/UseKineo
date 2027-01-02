@@ -1,5 +1,5 @@
 import { reporMapa0201 } from '@/lib/mapaPrivado0201'
-import { cabemPerdas3112 } from '@/lib/limiteCampanha3012'
+import { reservarEnvio0201 } from '@/lib/limiteCampanha3012'
 import { custo0201, entradaDireta0201, MOTORES_0201, type Direto0201 } from './motorPadrao0201'
 import { falha0201, motivo0201, type Origem0201 } from './registroMotor0201'
 import { filaComAviso3112 } from './filaComAviso3112'
@@ -144,9 +144,7 @@ export async function enviar0201(a: Conta, estado: Envio0201, motor: Direto0201,
   if (!abertura || foto !== abertura) return
   const key = process.env.FAL_KEY
   if (!foto || !foto.startsWith('https://') || !key || entrada.duration !== 15) return
-  if (gratis && !await cabemPerdas3112(a.db, pais ?? null, new Date().toISOString().slice(0, 10),
-    undefined, Math.ceil(MOTORES_0201[motor].micros * entrada.duration / 1000))) return
-  if (gratis && !await teto(a, motor, 'reservar')) return
+  if (gratis && !await reservarEnvio0201(a, motor)) return
   const model = MOTORES_0201[motor].modelo
   const body = entradaDireta0201(motor, foto, entrada.prompt, e.aspect_ratio === '16:9' ? '16:9' : '9:16')
   const submittedAt = new Date(Date.now()).toISOString()
@@ -287,6 +285,7 @@ export async function avancar0201(a: Args & { now?: number }): Promise<Kling4Tri
   const aviso = endereco3112('fal', a.userId, a.generationId, perfil?.data?.email)
   const entrada = d.rascunho ? { ...d.entrada, resolution: '360p' as const } : d.entrada
   let recusa: string | undefined
+  if (d.gratis && !await reservarEnvio0201(a, 'inicio')) return parar(vez.claim, false)
   const job = await submitGeminiTrialVideo(await reporMapa0201(a.userId, entrada), { onRecusa: (_, texto) => { recusa = texto }, apiKey: process.env.FAL_KEY ?? '', fetchImpl: (url, init) => {
     const fila = new URL(String(url))
     if (aviso) fila.searchParams.set('fal_webhook', aviso)

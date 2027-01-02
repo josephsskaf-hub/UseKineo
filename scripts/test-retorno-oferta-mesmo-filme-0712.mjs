@@ -30,7 +30,7 @@ function module(src,name,imports,globals={}){
   if(!compiled.has(src))compiled.set(src,ts.transpileModule(src,{fileName:name,compilerOptions:{
     jsx:ts.JsxEmit.ReactJSX,module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true}}).outputText)
   const exports={}
-  vm.runInNewContext(compiled.get(src),{exports,URL,URLSearchParams,AbortController,...globals,
+  vm.runInNewContext(compiled.get(src),{exports,URL,URLSearchParams,AbortController,process:{env:{}},...globals,
     require:id=>{assert.ok(Object.hasOwn(imports,id),'Unexpected import in '+name+': '+id);return imports[id]}},{filename:name})
   return exports
 }

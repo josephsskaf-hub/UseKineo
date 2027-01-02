@@ -372,6 +372,7 @@ export default async function StudioCreatePage({ searchParams }: StudioCreatePag
         paisConfirmado={Boolean(paisDaListaConfirmado(paisDoRequest(headers())))}
         initialViralPrompt={seedPrompt}
         initialUserId={user.id}
+        readyEmail={Boolean(user.email && process.env.RESEND_API_KEY)}
         espera3112={esperaAtiva3112(contaDaCasaExata(user.email))}
         internalWait3112={contaDaCasaExata(user.email)}
         {...(isDryRunAccount(user.email) ? { casa3112: true } : {})}

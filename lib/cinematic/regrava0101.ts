@@ -1,3 +1,4 @@
+import { reservarEnvio0201 } from '@/lib/limiteCampanha3012'
 import { reporMapa0201 } from '@/lib/mapaPrivado0201'
 import type { CinematicClaim, CinematicClaimMutation } from './claim'
 import type { Kling4TrialAdvance } from '@/lib/kling4TrialAsyncStatus'
@@ -141,6 +142,7 @@ export async function avancar(args: Args, anterior: Estado, clipe: string | unde
     const perfil = await args.db.from('profiles').select('email').eq('id', args.userId).maybeSingle()
     const aviso = endereco3112('fal', args.userId, args.generationId, perfil.data?.email)
     if (!aviso || !await reservar(args).catch(() => false) || restante() <= 0) return primeira()
+    if (usaTeto2912(c.response!.kling4_trial as Record<string, unknown>) && !await reservarEnvio0201(args, 'refilmagem')) return primeira()
     s.limite = Math.min(teto, (s.primeiraFim ?? normal) + EXTRA_MS)
     s.refazendo = true
     s.extra += FILMAGEM
