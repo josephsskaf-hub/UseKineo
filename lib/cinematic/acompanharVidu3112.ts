@@ -3,7 +3,7 @@ import { cancelarReservaUmaVez3112, prazoVidu3112 } from './prazoVidu3112'
 import { randomUUID } from 'node:crypto'
 import { vincularVidu3112, transicaoMotor2912, type CinematicClaim } from './claim'
 import { acertarTeto2912, usaTeto2912, type Motor2912 } from './motorCaiu2912'
-import { corridaCabe3112 } from '@/lib/limiteCampanha3012'
+import { corridaCabe3112, reservarEnvio0201 } from '@/lib/limiteCampanha3012'
 import { gravarSeloDoFilmeGratis2511 } from '@/lib/kling4TrialBudget'
 import { KLING4_TRIAL_TIMEOUT_MS } from '@/lib/kling4Trial'
 import { decisaoNoPrazoDoKling4 } from '../kling4TrialReserva1911'
@@ -55,6 +55,7 @@ export async function ultimoKling3112(a: Args, v: MarcaVidu, corrida?: Motor2912
       } catch { /* conservar o pedido assinado sem fotos tardias */ }
     }
     if ((a.now ?? Date.now()) >= prazoVidu3112(claim.response)) motivo = 'prazo'
+    else if (usaTeto2912(m) && !await reservarEnvio0201(a, 'kling_apos_vidu')) motivo = 'teto'
     else try { klingId = await submitKling4DaQueda(k.model, input, { apiKey: process.env.FAL_KEY ?? '' }) }
     catch (e) {
       conteudo = e instanceof EnvioDoKling4Incerto && e.conteudo

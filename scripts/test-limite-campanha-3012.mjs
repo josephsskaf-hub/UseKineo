@@ -116,6 +116,9 @@ function dispatch(s,mutar) {
       from(table) {
         const q = {
           select(columns, opts) {
+            if (!vidu && (columns === 'session_id,metadata' || columns.startsWith('job_id,country,'))) {
+              q.count = 0; q.data = []; return q
+            }
             if (vidu && columns === 'session_id,metadata') {
               const perda = { session_id: 'film-3012', metadata: { custo_perdido_usd: 3.78 } }
               q.data = [perda, perda]; q.count = 2
@@ -141,7 +144,7 @@ function dispatch(s,mutar) {
             if (failure === 'error') q.error = Error('read')
             return q
           },
-          eq(...a) { if (table === 'kling4_trial_films') filters.push(a); return q },
+          eq(...a) { if (table === 'kling4_trial_films' && q.count !== 0) filters.push(a); return q },
           is(...a) { if (table === 'kling4_trial_films') filters.push(a); return q },
           gt() { return q }, gte() { return q }, in() { return q }, like() { return q }, neq() { return q },
           maybeSingle: async () => ({ data: null }),
@@ -343,7 +346,7 @@ async function suite(s) {
       assert.equal(a.requests[0].name, 'reserve_kling4_trial')
       assert.equal(a.requests[0].data.p_cap_24h, nova ? false : undefined)
       assert.deepEqual([a.refunds.length, a.events.length], [0, 0])
-      assert.equal(a.reads, 'pais' in options ? 0 : options.failure ? 1 : 2)
+      assert.equal(a.reads, 'pais' in options ? 0 : 2)
     }
   }
   for (const opts of [{ house: true }, { paid: true }, { porta: true }, { robo: true }]) {

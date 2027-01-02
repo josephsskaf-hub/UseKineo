@@ -44,7 +44,8 @@ async function filme(email, falhar = false, source) {
   const repor = r.mundo.load('lib/mapaPrivado0201.ts').reporMapa0201
   assert.equal((await repor(id,salvo.scene_fal_inputs[0])).prompt, pedido.prompt)
   const fotos = r.tabelas.events.filter(e=>e.name==='custo_fotos_3112')
-  assert.equal(fotos.length, falhar ? 2 : 1)
+  assert.equal(fotos.filter(e=>e.metadata.qwen || e.metadata.fotos_milliusd===25).length, falhar ? 2 : 1)
+  assert.equal(fotos.filter(e=>e.metadata.fotos_milliusd===15).length, 2)
   assert.ok(fotos.every(e=>e.metadata.pais_campanha==='US'))
   const muse = r.mundo.load('lib/cinematic/motorPadrao0201.ts').custo0201('muse2')
   assert.equal(salvo.kling4_trial.cost_usd, muse)
@@ -64,7 +65,7 @@ async function filme(email, falhar = false, source) {
 }
 await filme(casa)
 await filme(casa,true)
-const base = fonteGit('75efd7594')
+const base = fonteGit('9d90e5d00')
 assert.ok(base)
 assert.equal(await filme(cliente), await filme(cliente,false,base.fonte))
 console.log('OK mapa e Muse com Qwen e FLUX, cliente igual à base')

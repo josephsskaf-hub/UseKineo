@@ -1,3 +1,4 @@
+import { reservarEnvio0201 } from '@/lib/limiteCampanha3012'
 // KINEO-GEMINI-NA-ESTEIRA-2511 — o acompanhamento do filme grátis que nasceu no Gemini Omni Flash 1.2 (lib/kling4TrialAsyncStatus o chama). Ordem:
 //   pronto = entrega; falha provada (422/FAILED) = queda na hora; passou do prazo = UMA consulta (já feita aqui) e a espera extra só se está rodando;
 //   KINEO-TRIAL-OMNI-0212 [dono 02/12]: com TRIAL_OMNI_0212 'on', passar do prazo NÃO derruba o Gemini — só a API sem resposta depois do prazo + o extra
@@ -303,6 +304,7 @@ export async function avancarGemini2511(args: Identity, deps: DepsDoGemini = {})
         const enviando = { ...motor, segundaChance: { ...chance, estado: 'enviando' as const, desde: agora() } }
         const dono = await transicaoMotor2912(args, enviando).catch(() => null)
         if (!dono?.ok) return pendente
+        if (usaTeto2912(marker) && !await reservarEnvio0201(args, 'reenvio')) return pendente
         const eventoEnvio = registrar('gemini_esteira_reenvio_2912', { tentativa: 3, esperou_ms: agora() - chance.apos + ESPERA_CORRIDA_MS })
         let erroTerceiro: string | undefined
         const recibo = await submitGeminiTrialVideo(await reporMapa0201(args.userId, original), { apiKey: process.env.FAL_KEY ?? '', prazoDoReciboMs: 5000 }, claim.falModels[0])
@@ -414,6 +416,7 @@ export async function avancarGemini2511(args: Identity, deps: DepsDoGemini = {})
       // A própria transição pode atravessar o limite. A consulta seguinte fecha pela queda habitual.
       if (falado && agora() - enviado >= TETO_FALA_MS) return { kind: 'pending', claim: ini.claim }
       let semPedido = narrado && agora() - enviado > 120_000
+      if (!semPedido && usaTeto2912(marker) && !await reservarEnvio0201(args, 'reenvio')) semPedido = true
       const eventoReenvio = !semPedido && registrar('gemini_esteira_reenvio_2912', { segundos: Math.floor(idade / 1000), erro: semSinal ? 'recusa' : erro, ...(falado ? { reenvio: feitos + 1 } : {}),
         ...(narrado && falhaNarrada ? { tentativa: 2, esperou_ms: agora() - falhaNarrada.apos + ESPERA_NARRADO_MS } : {}) })
       const job = semPedido ? null : await submitGeminiTrialVideo(await reporMapa0201(args.userId, entrada), { apiKey: process.env.FAL_KEY ?? '' }, claim.falModels[0]).catch(e => {
@@ -479,6 +482,7 @@ export async function avancarGemini2511(args: Identity, deps: DepsDoGemini = {})
       if (corrida) return semCorrida('teto', ini.claim)
       return semKling4('teto')
     }
+    if (usaTeto2912(marker) && !await reservarEnvio0201(args, 'vidu')) return corrida ? semCorrida('teto', ini.claim) : semKling4('teto')
     const envio = await enviarVidu3112(args, await reporMapa0201(args.userId, entradaVidu0101(original, marker)), caminho, omni)
     vidu = envio.marca
     if (limiteMilliusd !== undefined) vidu.limiteMilliusd = limiteMilliusd
@@ -534,6 +538,7 @@ export async function avancarGemini2511(args: Identity, deps: DepsDoGemini = {})
   // A trava do envio já tem um único dono. Só a corrida compra dois clipes.
 
   if (vidu && agora() >= prazoVidu3112(ini.claim.response)) return encerrarNoPrazo3112({ ...args, claim: ini.claim })
+  if (usaTeto2912(marker) && !await reservarEnvio0201(args, 'kling')) return corrida ? semCorrida('teto', ini.claim) : semKling4('teto')
   let kid: string
   try { kid = await (deps.submitKling ?? ((m: string, i: Record<string, unknown>) => submitKling4DaQueda(m, i, { apiKey: process.env.FAL_KEY ?? '' })))(guardada.model, entrada) }
   catch (e) {

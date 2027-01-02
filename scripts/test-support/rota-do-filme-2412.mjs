@@ -68,7 +68,17 @@ export function bancoFalso(tabelas, rpc, usuario, arquivos = new Map()) {
     } })
     return api
   }
-  return { from: consulta, rpc: async (nome, args) => { const f = rpc[nome]; return f ? f(args) : { data: null, error: { code: 'PGRST202', message: 'no function ' + nome } } },
+  const pisos = new Map()
+  return { from: consulta, rpc: async (nome, args) => {
+    if (nome === 'teto_envio_0201' && !rpc?.[nome]) {
+      const id = args.p_job_id
+      if (!args.p_versao) return {data:{code:'ler',versao:'local',dia:new Date().toISOString().slice(0,10),
+        pais:linhas('kling4_trial_films').find(f=>f.job_id===id)?.country ?? 'US',piso:pisos.get(id) ?? 0}}
+      if (args.p_motor) return rpc.motor_filme_0201({...args,p_acao:'reservar'})
+      pisos.set(id,args.p_piso)
+      return {data:{code:'ok'}}
+    }
+    const f = rpc[nome]; return f ? f(args) : { data: null, error: { code: 'PGRST202', message: 'no function ' + nome } } },
     auth: { getUser: async () => ({ data: { user: { ...usuario } }, error: null }), admin: { getUserById: async () => ({ data: { user: usuario }, error: null }) } },
     storage: { createBucket: async () => ({ data: {}, error: null }), updateBucket: async () => ({ data: {}, error: null }), getBucket: async () => ({ data: {}, error: null }), from: () => ({ download: async p => ({ data: arquivos.has(p) ? new Blob([arquivos.get(p)]) : null, error: null }), upload: async (p, b) => { arquivos.set(p, b); return { data: { path: p }, error: null } }, getPublicUrl: (p) => ({ data: { publicUrl: 'https://banco.example/storage/' + p } }), createSignedUrl: async (p) => ({ data: { signedUrl: 'https://banco.example/storage/' + p }, error: null }), list: async () => ({ data: [], error: null }) }) } }
 }
