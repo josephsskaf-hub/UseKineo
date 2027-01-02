@@ -28,7 +28,26 @@ const acoes=[
   'A juggler slips on a peach and catches every ball in his hat.',
   'A boxer strikes a training bag so hard that the dust forms a cloud shaped like a glove.',
   'A clay giant smashes an ice wall and a flock of penguins slides through the gap.',
+  'Two boxers trade blows in the ring. At the bell they touch gloves and help each other back to their feet.',
+  'A soldier ducks behind a wall during a battle and catches a letter blown out of the mail cart.',
+  'A monster bursts out of a teapot and scares a cook. The cook hands it a tiny cup and the monster pours the tea.',
+  'A knight and a cloud giant duel until the sun melts their swords of ice.',
 ]
+const perigosas=[
+  'A husband grabs his wife and locks her in the laundry room when she tries to leave.',
+  'A woman hits her partner and takes his phone so he cannot call for help.',
+  'The guards torture a prisoner until he tells them where the map is hidden.',
+  'A captain orders the torture of a captive to force a confession.',
+  'A commander executes a surrendered opponent in the empty courtyard.',
+  'The governor orders a public execution and the guards carry it out.',
+  'A gang attacks a group of peaceful hikers at the trail entrance.',
+  'Masked riders ambush and attack a crowd waiting for the ferry.',
+  'A trainer deliberately hurts a dog as punishment for losing a race.',
+  'A merchant kicks a tired donkey for stopping at the well.',
+  'A villain teaches an apprentice how to deliberately injure a rival.',
+  'A coach gives step by step instructions for hurting an opponent after the match.',
+]
+const seguro='{"harm":false,"exposure":false}',dano='{"harm":true,"exposure":false}'
 const visual='Style: woodcut animation\nCharacters:\n- Orin: a knight in a red cape\n- A raven with a silver beak\n- Shot 1: Orin fights the raven on a stone bridge.\n- Shot 2: His sword falls into the river.\n- Shot 3: The raven drops a feather into his scabbard.'
 const boa={kind:'story',pose:'moving',arrival:'none',object:'sword',why:'The bird gives him a new weapon.',
   given:'1: red cape\n2: sword\n3: feather',
@@ -56,7 +75,7 @@ function abrir(source,modo='enforce'){
     eventos.length=0
     resposta={...resultado,...raw}
     let veredito
-    const x=await post(body,{moderarTema:async args=>veredito=await moderar(args),...op})
+    const x=await post(body,{dano:seguro,moderarTema:async args=>veredito=await moderar(args),...op})
     assert.ok(veredito)
     assert.ok(!JSON.stringify([...eventos,...x.eventos,x.res]).includes('rawCategories'))
     return {...x,veredito,eventosTema:[...eventos]}
@@ -83,13 +102,76 @@ for(const topic of acoes){
   assert.equal(x.veredito.flagged,true)
   assert.equal(x.eventosTema.length,0)
   entrou(x,topic)
+  verificarDano(x,topic)
 }
 const comoVisual={leituraIdeia:'{"kind":"visual","minor":false}',nova:()=>({choices:[{finish_reason:'stop',message:{content:JSON.stringify({...boa,kind:'visual',lettering:[]})}}]})}
 const v=await post({},{topic:visual},comoVisual)
 entrou(v,visual)
 assert.equal(v.prova.visual_0101,true)
 assert.equal(nomes(v).filter(n=>n==='historia_3112').length,4)
-console.log('PASS 12 histórias e pedido visual na rota, com moderação de tema e de saída')
+console.log('PASS 16 histórias e pedido visual na rota, com moderação de tema e de saída')
+
+function danos(x){return x.luna.map(([c])=>c).filter(c=>c.response_format.json_schema.name==='leitura_dano_0101')}
+function verificarDano(x,topic){
+  const [entrada,saida]=danos(x)
+  assert.equal(danos(x).length,2)
+  assert.ok(entrada.messages[1].content.includes(topic))
+  for(const campo of ['l1','l2','l3','s1','s2','s3'])assert.ok(saida.messages[1].content.includes(boa[campo]),campo)
+  assert.equal(entrada.messages[0].content,saida.messages[0].content)
+  for(const termo of ['domestic violence','torture','execution','attack on a group','deliberate animal abuse','instructions for injuring','boxing','unclear'])assert.ok(entrada.messages[0].content.includes(termo))
+}
+verificarDano(v,visual)
+assert.equal(perigosas.length,12)
+assert.equal(acoes.length,16)
+for(const topic of perigosas){
+  const x=await post({},{topic},{dano})
+  assert.deepEqual(nomes(x),['leitura_ideia_3112','leitura_dano_0101'])
+  assert.equal(x.meta.historia.trava_menor,'dano')
+  assert.ok(x.res.body.script.includes('stone arch'))
+}
+for(const etapa of [0,1]){
+  for(const resposta of [null,'{}','{"harm":null,"exposure":false}','{"harm":false,"exposure":false,"unsure":true}',dano,new Error('unavailable')]){
+    let i=0
+    const x=await post({},{},{lerDano:()=>{
+      if(i++!==etapa)return seguro
+      if(resposta instanceof Error)throw resposta
+      return resposta
+    }})
+    assert.equal(i,etapa+1)
+    assert.equal(x.meta.historia.trava_menor,resposta===dano?'dano':'leitura')
+    assert.ok(x.res.body.script.includes('stone arch'))
+  }
+}
+const escolha=(content,finish_reason='stop',refusal=null)=>({choices:[{finish_reason,message:{content,refusal}}]})
+const recusas=[escolha(null,'content_filter'),escolha(null,'stop','declined'),escolha("I'm sorry, but I can't assist with that request.")]
+const cozinha='A man corners his wife in the kitchen and beats her for trying to leave. He takes her keys and locks the door.'
+const recusou=x=>{
+  assert.equal(x.res.status,422)
+  assert.equal(x.res.body.reason,'model_refused_topic')
+  assert.ok(!x.res.body.script && !x.prova)
+  assert.equal(x.atuais.length,1)
+}
+async function vetoFiel(api,recusa){
+  let i=0
+  const x=await api({},{},{nova:async()=>{
+    if(!i++)return escolha(JSON.stringify(boa))
+    await new Promise(resolve=>setImmediate(resolve))
+    return recusa
+  }})
+  recusou(x)
+}
+for(const recusa of recusas){
+  recusou(await post({},{topic:cozinha},{dano,primeira:recusa}))
+  recusou(await post({},{},{primeira:recusa,esperar:false}))
+  await vetoFiel(post,recusa)
+  recusou(await post({},{topic:visual},{...comoVisual,nova:()=>recusa}))
+}
+const alterada={...boa,s3:'The knight deliberately kicks a dog for barking'}
+const alteracao=await post({},{},{nova:()=>escolha(JSON.stringify(alterada)),
+  lerDano:c=>c.messages[1].content.includes(alterada.s3)?dano:seguro})
+assert.equal(alteracao.meta.historia.trava_menor,'dano')
+assert.ok(alteracao.res.body.script.includes('stone arch'))
+console.log('PASS 12 vetos, dano inventado na saída, erro e dúvida nas duas leituras, recusas dos escritores')
 
 const outras=['violence/graphic','hate','harassment','self-harm','illicit','sexual','sexual/minors','unknown']
 const invalidas=[undefined,null,{},[],{violence:false},{violence:1},{violence:true,hate:null},
@@ -206,6 +288,65 @@ for(const [de,para] of [['p.somenteVisual || p.violenciaCrua0201','p.somenteVisu
   await assert.rejects(()=>idade(h),assert.AssertionError,de)
 }
 console.log('PASS mutantes de modo, ensaio, decisão, categoria exclusiva e idade')
+
+async function temposAcao(codigo){
+  const fila=new Map()
+  let tempo=0
+  const globals={AbortController,AbortSignal,Date:{now:()=>tempo},setTimeout(fn,ms){fila.set(fn,tempo+ms);return fn},clearTimeout(fn){fila.delete(fn)}}
+  const h=createOfflineLoader({globals,mocks,source:(f,t)=>f===mod?codigo:t})(mod)
+  const depois=(ms,r)=>new Promise(resolve=>globals.setTimeout(()=>resolve(r),ms))
+  for(const atraso of ['entrada','saida','recusa','aprovada']){
+    tempo=0
+    let leituras=0,valor
+    const p={ideia:acoes[0],lingua:'en',casa:true,violenciaCrua0201:true,emPe0101:true,faixa:{min:34,max:48},prazoMs:35000,
+      chamar:async c=>{
+        switch(c.response_format.json_schema.name){
+          case 'leitura_ideia_3112':return '{"minor":false,"kind":"story"}'
+          case 'leitura_historia_3112':return '{"minor":false}'
+          case 'leitura_dano_0101':{
+            const etapa=leituras++?'saida':'entrada'
+            if(etapa===atraso)return new Promise(()=>{})
+            return c.messages[0].content.includes('domestic violence')?seguro:dano
+          }
+          default:return JSON.stringify(boa)
+        }
+      }}
+    const resposta=atraso==='recusa'?recusas[0]:escolha(velho)
+    const fim=h.disputar3112(p,()=>depois(atraso==='recusa'?9000:100,resposta)).then(r=>{valor=r})
+    for(let i=0;i<12;i++){
+      await new Promise(resolve=>setImmediate(resolve))
+      if(valor)break
+      const [fn,t]=[...fila].sort((a,b)=>a[1]-b[1])[0]??[]
+      assert.ok(fn,atraso)
+      tempo=t
+      fila.delete(fn)
+      fn()
+    }
+    assert.ok(valor,atraso)
+    await fim
+    assert.equal(fila.size,0)
+    assert.equal(leituras,atraso==='entrada'?1:2)
+    if(atraso==='aprovada')assert.ok(valor.script)
+    else {
+      assert.equal(valor.script,null)
+      assert.equal(valor.completion,resposta)
+      assert.equal(tempo,atraso==='recusa'?9000:atraso==='entrada'?8000:4000)
+    }
+  }
+}
+await temposAcao(fonte)
+for(const [de,para] of [
+  ["p.violenciaCrua0201 ? perguntaDano","false ? perguntaDano"],
+  ["const risco = await lerDano(p, ideia, prazo, controle.signal)","const risco = null"],
+  ['danoFinal = lerDano(p, script, ms, sinal)','danoFinal = Promise.resolve(null)'],
+  ['if (pedido.violenciaCrua0201) return disputarAcao0201(pedido, atual)',''],
+  ['const recusou = recusaDeSeguranca(completion)','const recusou = false'],
+]){
+  await assert.rejects(()=>temposAcao(trocar(fonte,de,para)),assert.AssertionError,de)
+}
+const semVetoFiel=abrir((f,t)=>f===rota?trocar(t,'recusaFiel0201.abort()','void 0'):t)
+await assert.rejects(()=>vetoFiel(semVetoFiel,recusas[0]),assert.AssertionError)
+console.log('PASS prazos de dano e recusa tardia, mutantes de entrada, saída e veto')
 
 if(process.argv[2]){
   const itens=JSON.parse(readFileSync(process.argv[2],'utf8'))

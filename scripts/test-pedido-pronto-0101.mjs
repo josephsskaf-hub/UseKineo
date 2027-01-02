@@ -220,7 +220,7 @@ const curta = {tr:['Bir adam eski bir çanı eline alıyor ve usulca bakıyor.',
   fi:['Yksi mies ottaa pienen kellon ja katsoo sitä nyt.','Hän vie sen ovelle ja nostaa sen ihan hitaasti ylös.','Kun hän avaa oven, hän kuulee taas tutun äänen.']}
 const ideia='A sailor returns a brass bell to a shop.'
 const semResposta = null
-async function escrever(h,opcoes,respostas,atrasos=[]){
+async function escrever(h,opcoes,respostas,atrasos=[],disputar=false){
   agora=0
   const chamadas=[],escritas=[],sinais=[]
   const chamar=async (c,ms,sinal)=>{
@@ -240,7 +240,8 @@ async function escrever(h,opcoes,respostas,atrasos=[]){
   }
   let resultado
   const p={ideia,lingua:'en',faixa:{min:34,max:48},prazoMs:24000,chamar,casa:true,historia_3112:true,...opcoes}
-  const fim=h.escreverHistoria3112(p).then(r=>{resultado=r})
+  const rodada=disputar?h.disputar3112(p,async()=>'reserva'):h.escreverHistoria3112(p)
+  const fim=rodada.then(r=>{resultado=r})
   for(let i=0;i<8;i++){
     await new Promise(r=>setImmediate(r))
     if(resultado)break
@@ -320,6 +321,26 @@ async function janela(h){
   }
 }
 await janela(atual)
+async function reservaFinal(h){
+  for(const [chegada,inicio,espera] of [[4000,0,true],[8000,0,true],[11000,0,false],[13000,0,false],[14000,0,false],[8000,-2000,false]]){
+    for(const rival of [true,false]){
+      let revisao
+      const op={longa:true,inicioDaRota:inicio,ideia:sim[6],prazoMs:35000,conferir:async()=>{
+        revisao=agora
+        return new Promise(resolve=>globals.setTimeout(()=>resolve(null),1000))
+      }}
+      const r=await escrever(h,op,[estrangeira,rival?boa:semResposta],[chegada,chegada+500],true)
+      ganhou(r,espera&&rival?2:1)
+      const t=chegada+(espera?(rival?500:3000):0)
+      assert.equal(revisao,t)
+      assert.equal(r.chamadas.find(([, ,c])=>c.response_format.json_schema.name==='leitura_historia_3112')[0],t)
+      assert.equal(r.tempo,t+1000)
+      assert.ok(r.tempo-inicio<16000)
+    }
+  }
+}
+await reservaFinal(atual)
+console.log('PASS disputa em inglês aos 4, 8, 11, 13 e 14 s com concorrente pronta ou travada')
 async function pisos(h){
   for(const [lingua,versao] of [['fi',fi],['tr',tr]]){
     const op={lingua}
@@ -479,8 +500,11 @@ for(const [de,para,prova] of [
   ["'görüntü|bölüm|anlatıcı'","'bölüm|anlatıcı'",estrutura],
   ['.replace(emojiInicial, \'\')','',estrutura],
   ['<= 2000 && formaAdmitida0101(ideia, body, casa)','<= 2000 && formaAdmitida0101(ideia, {}, false)',portaVisual],
-  ['agora + 3000','fim',janela],
-  ['agora + 3000','agora + 1000',janela],
+  ['agora + 3000 > limiteLonga','false',reservaFinal],
+  ['+ tetoDupla(p) - prazoLeituraFinal','+ tetoDupla(p)',reservaFinal],
+  ['(p.inicioDaRota ?? Date.now()) + tetoDupla(p)','Date.now() + tetoDupla(p)',reservaFinal],
+  ['Math.min(fim, agora + 3000)','fim',janela],
+  ['Math.min(fim, agora + 3000)','Math.min(fim, agora + 1000)',janela],
   ['Math.min(fim, agora + 3000)','agora + 3000',janela],
   ['linguaDoTexto2612(d.place)','true',janela],
   ['++falasElenco >= 2','++falasElenco >= 3',dialogoNoElenco],

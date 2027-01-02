@@ -465,7 +465,10 @@ async function suite(change) {
     const semEstilo = [
       ["pisoPorLetras, permiteMarcaCrua0201 } from '@/lib/historia3112'", "pisoPorLetras } from '@/lib/historia3112'"],
       ["      !temaModerado.wouldBlock?.length && (!temaModerado.flagged || (typeof permiteMarcaCrua0201 === 'function' &&\n        permiteMarcaCrua0201(temaModerado, body, casa2912, topicOriginal, language)))", "      !temaModerado.flagged && !temaModerado.wouldBlock?.length"],
-      ['        ...(temaModerado.flagged && { violenciaCrua0201: true }),\n', ''],
+      ['    const recusaFiel0201 = faixaHistoria && temaModerado.flagged ? new AbortController() : null\n', ''],
+      ["          if (recusaFiel0201 && corpo.response_format?.json_schema?.name === 'historia_3112' && 'choices' in c &&\n              c.choices.some(x => recusou3112(x) || looksLikeModelRefusal(x.message.content ?? ''))) recusaFiel0201.abort()\n", ''],
+      ['        ...(recusaFiel0201 && { violenciaCrua0201: true, signal: recusaFiel0201.signal }),\n', ''],
+      ["    if (recusaFiel0201 && (recusaFiel0201.signal.aborted || completion?.choices.some(x => recusou3112(x) || looksLikeModelRefusal(x.message.content ?? '')))) {\n      return await recusar(422, { reason: 'model_refused_topic', error: WRITER_MESSAGE_3112 }, user.id, { reason: 'model_refused_topic' })\n    }\n", ''],
       ["faixaHistoria3112, marcarCenas3112, pisoPorLetras } from '@/lib/historia3112'", "faixaHistoria3112, marcarCenas3112 } from '@/lib/historia3112'"],
       ["admiteVisual0101(topicOriginal, body, casa2912)", "admiteVisual0101(topicOriginal)"],
       ["    let pisoAceito0101: number | undefined\n    const disputa = faixaHistoria ? await disputar3112({", "    const disputa = faixaHistoria ? await disputar3112({"],

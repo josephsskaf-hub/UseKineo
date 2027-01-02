@@ -229,6 +229,7 @@ const comVeto = `  const recusa = (pedido.longa || pedido.lerVisual) && criancaN
 const semVeto = `  const normal = atual(antigo.signal).then(completion => ({ completion }), erro => ({ erro }))
   const historia = escreverHistoria3112({ ...pedido, signal: nova.signal }, relato)`
 const disputaCurta = atual.slice(atual.indexOf('export async function disputar3112'))
+  .replace('  if (pedido.violenciaCrua0201) return disputarAcao0201(pedido, atual)\n','')
   .replace(janelaFiel,'').replace('resolve(null), limite','resolve(null), toleranciaMs')
   .replace(comVeto,semVeto)
   .replace("      if (recusa?.signal.aborted && relato.menor_ideia && (pedido.longa || 'visual' in relato)) return vetada(primeiro.completion)\n",'')
@@ -621,7 +622,7 @@ const mutantes=[
   ['Array.from(t).length > tetoDaPista','false'],['Array.from(t).length > tetoDaPista','Array.from(t).length >= tetoDaPista'],
   ['...acoes, lugar].some','...acoes].some'],["menorCerto(cenas.join(' '), 'en')","menorCerto(acoes.join(' '), 'en')"],
   ["cenas.join(' / ')","acoes.join(' / ')"],
-  ['casa && body.historia_3112','body.historia_3112'],['segundos !== 15','false'],['> 160','> 161'],['> 30','> 31'],
+  ['casa && body.historia_3112 === true))','body.historia_3112 === true))'],['segundos !== 15','false'],['> 160','> 161'],['> 30','> 31'],
   ['|| body.returning',''],['|| body.forceAuthoring',''],['!aspas.test(ideia)','true'],['!noticia.test(ideia)','true'],
   ['!ideiaEmLista2512(ideia)','true'],['!falasRotuladas2512(ideia)','true'],['strict: true, schema','strict: false, schema'],
   ["menorCerto(cenas.join(' '), 'en')","false"],['n < 8','n < 7'],['n > 19','n > 20'],['relato.letras > tetoLetras','false'],

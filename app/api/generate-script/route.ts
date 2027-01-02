@@ -907,6 +907,7 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
     const disputar = historia || lerVisual
     const faixaHistoria = disputar && faixaHistoria3112(language, faixaK4Pago)
     const longa = disputar && Array.from(topicOriginal).length > 160
+    const recusaFiel0201 = faixaHistoria && temaModerado.flagged ? new AbortController() : null
     let pisoAceito0101: number | undefined
     const disputa = faixaHistoria ? await disputar3112({
         ideia: longa ? topicOriginal : topic, longa, inicioDaRota, lingua: language, prazoMs: Math.min(restante(), OPENAI_SCRIPT_TIMEOUT_MS, 57_000 - (Date.now() - inicioDaRota)),
@@ -918,11 +919,13 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
         chamar: async (corpo, timeout, signal) => {
           const direto = openaiDireto2512()
           const c = await direto.chat.completions.create(corpo as unknown as Parameters<typeof direto.chat.completions.create>[0], { timeout, maxRetries: 0, signal })
+          if (recusaFiel0201 && corpo.response_format?.json_schema?.name === 'historia_3112' && 'choices' in c &&
+              c.choices.some(x => recusou3112(x) || looksLikeModelRefusal(x.message.content ?? ''))) recusaFiel0201.abort()
           if (!('choices' in c) || c.choices.length !== 1) return null
           const escolha = c.choices[0]
           return escolha.finish_reason === 'stop' && !escolha.message.refusal ? escolha.message.content : null
         },
-        ...(temaModerado.flagged && { violenciaCrua0201: true }),
+        ...(recusaFiel0201 && { violenciaCrua0201: true, signal: recusaFiel0201.signal }),
         moderarEntrada: async (text, orcamentoMs, signal) => {
           let aviso = false
           const m = await moderateContent({ surface: 'script', stage: 'input', text, userId: user.id,
@@ -956,6 +959,9 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
         },
       }, escreverAtual3112) : null
     const completion = disputa ? disputa.completion : await escreverAtual3112()
+    if (recusaFiel0201 && (recusaFiel0201.signal.aborted || completion?.choices.some(x => recusou3112(x) || looksLikeModelRefusal(x.message.content ?? '')))) {
+      return await recusar(422, { reason: 'model_refused_topic', error: WRITER_MESSAGE_3112 }, user.id, { reason: 'model_refused_topic' })
+    }
     const novaHistoria = disputa?.historia.ok === true
     // Somente a vencedora recebe a faixa do Omni. A reserva mantém todas as réguas anteriores.
     if (novaHistoria && faixaHistoria) {
