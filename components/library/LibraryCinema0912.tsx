@@ -4,6 +4,7 @@ import ReportFilm from '@/components/ReportFilm'
 import { useMensagem } from '@/components/Maestro2912'
 
 import { OfertaBuscada } from '@/components/temporada/Oferta'
+import WrittenFilm from './WrittenFilm0201'
 import { useUiCopy, useInterfaceLanguage } from '@/components/InterfaceLanguage'
 
 // KINEO-DUELO-LIBRARY-0912 — Screening Room ("Luz de set") com estratégia do 2º vídeo no topo.
@@ -115,6 +116,7 @@ const playedInLibrary = new Set<string>()
 export default function LibraryCinema0912({
   films,
   episode2: proposedEpisode,
+  writtenEnabled = false,
   ownerId,
   fullVersionFor = null,
   loadError = false,
@@ -125,6 +127,7 @@ export default function LibraryCinema0912({
   /** The film whose full version this account can still buy; null for subscribers. */
   fullVersionFor?: string | null
   episode2: LibraryEpisode2Draft | null
+  writtenEnabled?: boolean
   loadError?: boolean
   /** TEMPORADA-2612 — a porta da Library está aberta para esta conta. */
   temporada?: boolean
@@ -708,6 +711,7 @@ export default function LibraryCinema0912({
     <div className="klib0912 la edition-palette" data-library-cinema-0912="1" data-library-a="" style={{ '--luz': luz } as CSSProperties}>
       <style dangerouslySetInnerHTML={{ __html: STUDIO_PALETTE }} />
       <h1 className="la-leitor">{t('Library')}</h1>
+      {writtenEnabled && own && !loadError && <WrittenFilm key={actor} actor={actor} />}
 
       {/* Erro de leitura nunca se confunde com Library vazia. */}
       {loadError && (

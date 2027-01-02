@@ -96,6 +96,8 @@ export function tocarSomDePronto() {
 }
 
 export interface ReadyBeaconOpcoes {
+  /** Web Push owns the system notification, even if the tab is still open. */
+  pushOnly?: boolean
   steady?: boolean
   /** toca o som curto de pronto (só com a aba no fundo e se a pessoa já interagiu). */
   som?: boolean
@@ -176,7 +178,7 @@ export function useReadyBeacon(pronto: boolean, titulo = '🎬 Your film is read
     // Notificação do sistema — SÓ com permissão já concedida. Ver o cabeçalho:
     // pedir permissão aqui seria trocar um aviso útil por um popup irritante.
     try {
-      if ('Notification' in window && Notification.permission === 'granted') {
+      if (!opcoes.pushOnly && 'Notification' in window && Notification.permission === 'granted') {
         const n = new Notification(aviso, {
           body: 'Kineo finished. Click to watch and download.',
           // `tag` colapsa avisos: dois renders seguidos não empilham duas

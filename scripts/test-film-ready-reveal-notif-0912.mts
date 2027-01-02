@@ -142,7 +142,7 @@ roda('lib/growth/filmeProntoAviso0912.ts', AVISO, regrasAviso, [
   ['som longo', 'duracao: 0.28', 'duracao: 1.5'],
 ])
 roda('lib/renders/emVoo0912.ts', EMVOO, regrasEmVoo, [
-  ['claim de cenas pendente conta', "if (m.status !== 'settled' || !Number.isFinite(t)) continue", 'if (!Number.isFinite(t)) continue'],
+  ['claim de cenas pendente conta', "if ((m.status !== 'settled' && !estaNascendo(row, agoraMs)) || !Number.isFinite(t)) continue", 'if (!Number.isFinite(t)) continue'],
   ['erro depois do nascimento ignorado', "    if (morreu(id, t)) continue\n    if (!saida.has(id))", '    if (!saida.has(id))'],
   ['filme pronto continua em voo', 'if (renderId && prontos.has(renderId)) continue', ''],
   ['começa a contar na montagem', 'Math.min(t, nasceuEm.get(id) ?? t)', 't'],
@@ -152,7 +152,7 @@ roda('lib/renders/emVoo0912.ts', EMVOO, regrasEmVoo, [
 ])
 roda('lib/growth/emailFilmePronto.ts', EMAIL, regrasEmail, [
   ['destino volta à Library solta', "export const EMAIL_FILME_REVELACAO_LIVE = true as boolean", "export const EMAIL_FILME_REVELACAO_LIVE = false as boolean"],
-  ['link do lembrete perde from', '  if (origem) q.from = origem\n  return `${appUrl', '  return `${appUrl'],
+  ['link do lembrete perde from', '  if (origem) q.from = origem\n  if (para)', '  if (para)'],
   ['origem aceita qualquer coisa', "return raw === 'nudge' ? 'nudge' : null", "return (raw as any) ?? null"],
   ['revelação em outra página', "export const EMAIL_FILME_REVELACAO_PATH = '/studio/film-ready'", "export const EMAIL_FILME_REVELACAO_PATH = '/library'"],
 ])
@@ -181,26 +181,26 @@ const fontes: Regra[] = [
      ['som sem o filtro', '    if (!podeTocarSom({ hasBeenActive: nav?.userActivation?.hasBeenActive ?? null, marcouInteracao })) return\n', '']]],
   ['useReadyBeacon: nunca pede permissão sozinho; notificação clicada volta à aba e mede', 'components/video/useReadyBeacon.ts', (s) =>
     !/requestPermission/.test(s) && s.includes("Notification.permission === 'granted'") && /n\.onclick = \(\) => \{[\s\S]{0,200}window\.focus\(\)[\s\S]{0,300}'film_ready_notification_clicked'/.test(s),
-    [['pede permissão no pronto', "if ('Notification' in window && Notification.permission === 'granted') {", "if ('Notification' in window) { void Notification.requestPermission()"],
+    [['pede permissão no pronto', "if (!opcoes.pushOnly && 'Notification' in window && Notification.permission === 'granted') {", "if ('Notification' in window) { void Notification.requestPermission()"],
      ['clique não volta à aba', 'try { window.focus() } catch { /* o navegador decide */ }', '']]],
   ['useReadyBeacon: a volta à aba depois do pronto vira film_ready_tab_returned, uma vez', 'components/video/useReadyBeacon.ts', (s) =>
     /if \(!voltou\) \{\n\s*voltou = true\n\s*void trackEvent\('film_ready_tab_returned'/.test(s),
     [['volta sem evento', "void trackEvent('film_ready_tab_returned'", "void Promise.resolve('film_ready_tab_returned'"]]],
   ['Premiere: convite "Notify me when it\'s ready" recusável; permissão só no clique', 'components/premiere/Premiere.tsx', (s) =>
-    s.includes('{CONVITE_AVISO_TEXTO}') && s.includes('{CONVITE_AVISO_RECUSA}') && s.includes('localStorage.setItem(CONVITE_AVISO_RECUSADO_KEY') &&
-    /onClick=\{async \(\) => \{\n\s*let next: Perm = 'default'\n\s*try \{ next = \(await Notification\.requestPermission\(\)\)/.test(s) && (s.match(/requestPermission/g) ?? []).length === 1,
-    [['convite sem recusa', '{CONVITE_AVISO_RECUSA}', ''], ['permissão pedida ao montar', "useEffect(() => { setPerm(readPerm()); setDeclined(readDeclined()) }, [])", "useEffect(() => { void Notification.requestPermission(); setPerm(readPerm()); setDeclined(readDeclined()) }, [])"]]],
+    s.includes('{CONVITE_AVISO_TEXTO}') && s.includes('{timing ? copy.no : CONVITE_AVISO_RECUSA}') && s.includes('localStorage.setItem(CONVITE_AVISO_RECUSADO_KEY') &&
+    /onClick=\{async \(\) => \{\n\s*ask\(true\)\s*let next: Perm = 'default'\n\s*try \{ next = \(await Notification\.requestPermission\(\)\)/.test(s) && (s.match(/Notification\.requestPermission\(/g) ?? []).length === 1,
+    [['convite sem recusa', '{timing ? copy.no : CONVITE_AVISO_RECUSA}', ''], ['permissão pedida ao montar', "confere(); setDeclined(readDeclined())", "void Notification.requestPermission(); confere(); setDeclined(readDeclined())"]]],
   ['GenerateClient: filme pede som e mede; título com progresso só na espera; outros filmes no palco', 'app/(dashboard)/generate/GenerateClient.tsx', (s) =>
     s.includes("readyKey: phase === 'done' && finalVideoUrl ? publicVideoId : null") &&
-    s.includes("useReadyBeacon(filmReadyReveal.canSignal, '● Your film is ready', undefined, { som: true, surface: 'film', badgeFavicon: true })") &&
-    /if \(typeof document === 'undefined' \|\| !isProcessingPhase\(phase\)\) return\n\s*document\.title = tituloDaEspera\(pctDaAba\)/.test(s) &&
+    s.includes("useReadyBeacon(filmReadyReveal.canSignal, '● Your film is ready', undefined, { som: !escutandoNoPronto, surface: 'film', badgeFavicon: true, steady: newWait, pushOnly: earlyNotice })") &&
+    /if \(typeof document === 'undefined' \|\| !isProcessingPhase\(phase\)\) return\n\s*if \(!newWait\) document\.title = tituloDaEspera\(pctDaAba\)/.test(s) &&
     s.indexOf('document.title = tituloDaEspera(pctDaAba)') > s.indexOf("sprint-ui #12") && s.indexOf('const pctDaAba') > s.indexOf('const [displayProgress, setDisplayProgress]') &&
     s.indexOf('const outrosEmVoo = useOutrosFilmesEmVoo') < s.indexOf('KINEO-HOOK-ANTES-DO-RETURN-0312 — este hook mora ANTES') &&
-    s.includes('const outrosEmVoo = useOutrosFilmesEmVoo(isProcessingPhase(phase), generationId)') && s.includes('<OutrosFilmesEmVoo filmes={outrosEmVoo} />'),
-    [['filme sem som', "{ som: true, surface: 'film', badgeFavicon: true }", "{ surface: 'film', badgeFavicon: true }"],
-     ['título com progresso no pronto também', "if (typeof document === 'undefined' || !isProcessingPhase(phase)) return\n    document.title = tituloDaEspera(pctDaAba)", "if (typeof document === 'undefined') return\n    document.title = tituloDaEspera(pctDaAba)"],
+    s.includes('const outrosEmVoo = useOutrosFilmesEmVoo(showRender && isProcessingPhase(phase) && Boolean(currentFilmId), currentFilmId)') && s.includes('<OutrosFilmesEmVoo filmes={outrosEmVoo} />'),
+    [['filme sem som', "{ som: !escutandoNoPronto, surface: 'film', badgeFavicon: true, steady: newWait, pushOnly: earlyNotice }", "{ surface: 'film', badgeFavicon: true }"],
+     ['título com progresso no pronto também', "if (typeof document === 'undefined' || !isProcessingPhase(phase)) return\n    if (!newWait) document.title = tituloDaEspera(pctDaAba)", "if (typeof document === 'undefined') return\n    document.title = tituloDaEspera(pctDaAba)"],
      ['hook depois do return antecipado (erro 310)', '  // KINEO-FILME-PRONTO-0912 [dono 09/12] — com a aba no fundo', '  // KINEO-HOOK-ANTES-DO-RETURN-0312 — este hook mora ANTES (simulado: o bloco ficou depois do return)\n  // KINEO-FILME-PRONTO-0912 [dono 09/12] — com a aba no fundo'],
-     ['outros filmes incluem o do palco', 'useOutrosFilmesEmVoo(isProcessingPhase(phase), generationId)', 'useOutrosFilmesEmVoo(isProcessingPhase(phase), null)']]],
+     ['outros filmes incluem o do palco', 'useOutrosFilmesEmVoo(showRender && isProcessingPhase(phase) && Boolean(currentFilmId), currentFilmId)', 'useOutrosFilmesEmVoo(isProcessingPhase(phase), null)']]],
   ['cron do lembrete: os 3 links do filme vão à revelação (from=nudge); texto igual', 'app/api/cron/send-video-ready/route.ts', (s) =>
     s.includes("const filmUrl = videoIdValido(video.id) ? emailFilmeHref(APP_URL, video.id, 'nudge') : url") && (s.match(/\$\{filmUrl\}/g) ?? []).length === 3 &&
     !/href="\$\{url\}"/.test(s) && !s.includes('grab the download here: ${url}') && s.includes('Watch it and grab the download here: ${filmUrl}'),

@@ -114,7 +114,8 @@ function Voice({ voice, line, touched, finish, release, next }: {
     <span key={i}>{i && i % 6 === 0 ? <br /> : null}{w.word} </span>)}</p>
 }
 
-export function Espera3112({ wait, surface, photos, notify }: {
+export function Espera3112({ wait, surface, photos, notify, earlyNotify }: {
+  earlyNotify?: (id: string, start: number) => ReactNode
   wait: Wait; surface: 'film' | 'cartoon'; photos: readonly FotoDaEspera[]; notify?: ReactNode
 }) {
   const t = useFluxoCopy(copy)
@@ -288,7 +289,12 @@ export function Espera3112({ wait, surface, photos, notify }: {
     : t('The final film is sharper, with captions.')
   const heading = wait.draft && motion ? 'First look' : step ? step.moment === 'ending' ? t('How it ends') : step.moment === 'line2' ? t(stage) : scene
     : motion ? 'First look' : moment === 'scene2' ? 'Scene 2, coming up' : stage
-  return <section className="ew-room" data-middle={step ? true : undefined} data-motion={motion ? true : undefined} data-premiere-layout="fluxo" aria-label={t('Your film is being made')}>
+  const note = late ? <p>{t('Your film is still being made.')}</p>
+    : explain && clock.notice === 'switch' ? <p>{t('We switched cameras to keep your film moving')}</p>
+    : explain && clock.notice === 'estimate' ? <p>{t('Updated for your camera.')}</p>
+    : explain ? <p>{clock.attempts === 1 && <>{t('The first take failed.')}{earlyNotify ? ' ' : <br />}</>}{t("We're filming it again:")}{earlyNotify ? ' ' : <br />}{eta}</p>
+    : stay ? <p>{t('Stay a few more seconds')}</p> : null
+  return <section className="ew-room" data-early={earlyNotify ? true : undefined} data-middle={step ? true : undefined} data-motion={motion ? true : undefined} data-premiere-layout="fluxo" aria-label={t('Your film is being made')}>
     <div className="ew-copy">
       <div className="ew-time" role="status">
         <span key={title}>{title}</span>
@@ -304,11 +310,7 @@ export function Espera3112({ wait, surface, photos, notify }: {
           : null}
       </div>
       <div className="ew-note" role="status">
-        {late ? <p>{t('Your film is still being made.')}</p>
-          : explain && clock.notice === 'switch' ? <p>{t('We switched cameras to keep your film moving')}</p>
-          : explain && clock.notice === 'estimate' ? <p>{t('Updated for your camera.')}</p>
-          : explain ? <p>{clock.attempts === 1 && <>{t('The first take failed.')}<br /></>}{t("We're filming it again:")}<br />{eta}</p>
-          : stay ? <p>{t('Stay a few more seconds')}</p> : notify}
+        {earlyNotify ? <><div className="ew-context">{note}</div>{earlyNotify(id, memory.start)}</> : note ?? notify}
       </div>
     </div>
     <div className="ew-frame">

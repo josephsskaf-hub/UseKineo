@@ -12,6 +12,7 @@ import MrrReactivationReturn from '@/components/growth/MrrReactivationReturn'
 import LibraryCinema0912 from '@/components/library/LibraryCinema0912'
 import { libraryCinema0912Ativo } from '@/lib/library/libraryCinema0912'
 import { loadLibraryCinemaData } from '@/lib/library/libraryEpisode2Server'
+import { mostraRoteiro } from '@/lib/library/roteiroPronto0201'
 import { portaAberta2612 } from '@/lib/temporada2612/portasAbertas'
 
 export const metadata = { title: 'Library — Kineo' }
@@ -26,6 +27,7 @@ export default async function LibraryPage({ searchParams }: { searchParams?: { v
         <>
           <MrrReactivationReturn />
           <LibraryCinema0912
+            writtenEnabled={mostraRoteiro(user)}
             ownerId={user.id}
             films={cinema.films}
             episode2={cinema.episode2}

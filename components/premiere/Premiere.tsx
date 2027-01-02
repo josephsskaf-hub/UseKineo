@@ -21,10 +21,12 @@ import '../create/cartoon-screen.css'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { trackEvent } from '@/lib/analytics'
 import { useNaLingua } from '@/components/NaLingua'
-import { downloadVideoFile } from '@/lib/videoDownload' // KINEO-ESTREIA-DOWNLOAD-1911
+import { useInterfaceLanguage } from '@/components/InterfaceLanguage'
+import { esperaVoltaCopy } from '@/lib/ui/esperaVolta0201'
+import { aparelhoIOS, downloadVideoFile } from '@/lib/videoDownload' // KINEO-ESTREIA-DOWNLOAD-1911
 import { estreiaBaixaPeloModulo, nomeDoVideoDaEstreia, superficieDaEstreia } from '@/lib/premiereDownload' // KINEO-ESTREIA-DOWNLOAD-1911
 import { useReadyBeacon } from '@/components/video/useReadyBeacon'
-import { inscreverAviso2712 } from '@/lib/inscricaoDoAviso2712' // AVISO-DE-PRONTO-2712
+import { inscreverAviso2712, podeInscrever2712 } from '@/lib/inscricaoDoAviso2712' // AVISO-DE-PRONTO-2712
 import type { FotoDaEspera } from '@/lib/growth/fotosDaEspera2712' // FOTO-NA-ESPERA-2712
 import { CONVITE_AVISO_RECUSA, CONVITE_AVISO_RECUSADO_KEY, CONVITE_AVISO_TEXTO, FILME_PRONTO_0912_VERSION, estadoDoConvite } from '@/lib/growth/filmeProntoAviso0912' // KINEO-FILME-PRONTO-0912
 import s from './premiere.module.css'
@@ -94,7 +96,24 @@ function readDeclined(): boolean {
   try { return localStorage.getItem(CONVITE_AVISO_RECUSADO_KEY) === '1' } catch { return false }
 }
 
-export function PremiereNotify({ surface, steady }: { surface: PremiereSurface; steady?: boolean }) {
+type Timing = { id: string; start: number; email: boolean }
+function supportsFilmPush() {
+  try {
+    if (!podeInscrever2712() || typeof Notification.requestPermission !== 'function') return false
+    return !aparelhoIOS() || window.matchMedia('(display-mode: standalone)').matches ||
+      (navigator as Navigator & { standalone?: boolean }).standalone === true
+  } catch { return false }
+}
+const shown = new Set<string>()
+function timedMeta(timing?: Timing) {
+  return timing ? { attempt_id: timing.id, seconds: Math.max(0, Math.floor((Date.now() - timing.start) / 1000)) } : {}
+}
+
+export function PremiereNotify({ surface, steady, timing }: { surface: PremiereSurface; steady?: boolean; timing?: Timing }) {
+  const copy = esperaVoltaCopy[useInterfaceLanguage('avisos')]
+  const invite = useRef<HTMLSpanElement>(null)
+  const [asking, ask] = useState(false)
+  const [checked, check] = useState(false)
   const [perm, setPerm] = useState<Perm>('unsupported')
   const [declined, setDeclined] = useState(false)
   // AVISO-DE-PRONTO-2712 — o aviso que chega com a página fechada depende da inscrição. Sem ela, a tela só promete o que a aba faz sozinha.
@@ -107,6 +126,7 @@ export function PremiereNotify({ surface, steady }: { surface: PremiereSurface; 
   useEffect(() => {
     const confere = () => { const agora = readPerm(); setPerm(agora); if (agora === 'granted') void inscrever(false) }
     confere(); setDeclined(readDeclined())
+    check(true)
     // A resposta pode vir de outro lugar da tela (a caixinha antes de gerar) com esta sala já aberta.
     let vivo = true, estado: PermissionStatus | null = null
     void navigator.permissions?.query({ name: 'notifications' as PermissionName }).then((s) => { if (vivo) { estado = s; s.addEventListener('change', confere) } }).catch(() => {})
@@ -115,6 +135,34 @@ export function PremiereNotify({ surface, steady }: { surface: PremiereSurface; 
   }, [])
   const naLingua = useNaLingua(), noun = NOUN[surface]
   const estado = estadoDoConvite(perm, declined, inscrito)
+  const canPush = !timing || (checked && supportsFilmPush())
+  const visible = checked && canPush && estado === 'convite'
+  useEffect(() => {
+    const node = invite.current
+    if (!timing || !node || !visible) return
+    const key = 'kineo:invite:0201:' + timing.id
+    const record = () => {
+      if (document.hidden || shown.has(key)) return
+      const rect = node.getBoundingClientRect()
+      if (!rect.height || rect.bottom <= 0 || rect.top >= window.innerHeight) return
+      shown.add(key)
+      try {
+        if (sessionStorage.getItem(key)) return
+        sessionStorage.setItem(key, '1')
+      } catch { /* in-memory deduplication still applies */ }
+      void trackEvent('premiere_notify_shown', { surface, ...timedMeta(timing), version: FILME_PRONTO_0912_VERSION })
+    }
+    record()
+    const observer = typeof IntersectionObserver === 'undefined' ? null : new IntersectionObserver(record)
+    observer?.observe(node)
+    document.addEventListener('visibilitychange', record)
+    return () => { observer?.disconnect(); document.removeEventListener('visibilitychange', record) }
+  }, [visible, surface, timing?.id, timing?.start])
+  if (timing) {
+    if (!checked || estado === 'nada') return null
+    if (estado === 'ligado') return <span className="ew-enabled" role="status">✓ {copy.on}</span>
+    if (!canPush || estado === 'aba') return <span className="ew-fallback">{copy.tab}{timing.email && <> {copy.mail}</>}</span>
+  }
   if (estado === 'ligado') {
     return naLingua(<span className={`${s.btn} ${s.btnOn}`} role="status">✓ We&apos;ll ping you when your {noun} is ready</span>)
   }
@@ -124,30 +172,34 @@ export function PremiereNotify({ surface, steady }: { surface: PremiereSurface; 
   }
   if (estado === 'nada') return null
   return naLingua(
-    <span className={s.notifyInvite} data-notify-invite="">
+    <span ref={invite} className={s.notifyInvite} data-notify-invite="">
       <button
         type="button"
+        disabled={asking}
         className={s.btn}
         onClick={async () => {
+          ask(true)
           let next: Perm = 'default'
           try { next = (await Notification.requestPermission()) as Perm } catch { next = readPerm() }
           setPerm(next)
-          void trackEvent('premiere_notify_opted', { surface, permission: next, version: FILME_PRONTO_0912_VERSION })
+          void trackEvent('premiere_notify_opted', { surface, permission: next, ...timedMeta(timing), version: FILME_PRONTO_0912_VERSION })
           if (next === 'granted') await inscrever(true)
+          ask(false)
         }}
       >
-        <span aria-hidden="true">🔔</span> {CONVITE_AVISO_TEXTO}
+        {timing ? <><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M18 9a6 6 0 0 0-12 0c0 6-2.5 6-2.5 8h17C20.5 15 18 15 18 9M10 20q2 2 4 0" /></svg>{copy.notify}</> : <><span aria-hidden="true">🔔</span> {CONVITE_AVISO_TEXTO}</>}
       </button>
       <button
         type="button"
         className={s.notifyDecline}
+        disabled={asking}
         onClick={() => {
           try { localStorage.setItem(CONVITE_AVISO_RECUSADO_KEY, '1') } catch { /* sem storage: some só nesta tela */ }
           setDeclined(true)
           void trackEvent('premiere_notify_declined', { surface, version: FILME_PRONTO_0912_VERSION })
         }}
       >
-        {CONVITE_AVISO_RECUSA}
+        {timing ? copy.no : CONVITE_AVISO_RECUSA}
       </button>
     </span>
   )
@@ -193,6 +245,7 @@ function ItemTile({ item, kind, failedLabel, mudo = false }: { item: PremiereIte
 }
 
 export function PremiereStage(props: {
+  earlyNotify?: (id: string, start: number) => ReactNode
   wait3112?: Wait
   firstLook?: ReactNode
   surface: PremiereSurface
@@ -245,7 +298,8 @@ export function PremiereStage(props: {
     const covers = items.flatMap((item, i) => item.posterLimpo && item.posterUrl ? [{ cena: i + 1, url: item.posterUrl }] : [])
     return <Espera3112 key={props.wait3112.id} wait={props.wait3112} surface={surface}
       photos={[...fotos, ...covers]}
-      notify={props.notify !== false ? <PremiereNotify surface={surface} steady /> : null} />
+      earlyNotify={props.pronto ? undefined : props.earlyNotify}
+      notify={!props.pronto && !props.earlyNotify && props.notify !== false ? <PremiereNotify surface={surface} steady /> : null} />
   }
   const perguntas = <>{surface === 'film' ? <EsperaPerguntas0511 /> : null}</> // KINEO-PERGUNTAS-NA-ESPERA-0511 — 1 clique, pulável, só na espera do filme
   if (props.layout === 'fluxo') return <EsperaNoFluxo firstLook={props.firstLook} rotulo={`Your ${NOUN[surface]} is being made`} frase={props.status ?? props.now?.text ?? props.title} titulo={props.title} agora={props.status ? props.now?.text : null}

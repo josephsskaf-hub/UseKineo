@@ -3,6 +3,7 @@ import { RENDER_WAIT_MEASUREMENT } from './renderWaitCopy'
 
 type Release = 'off' | 'internal' | 'public'
 export const ESPERA_QUE_PRENDE_3112: Release = 'public'
+export const AVISO_DESDE_O_COMECO_0201: Release = 'public'
 export const MEIO_DA_ESPERA_3112: Release = 'public'
 export const meioAtivo3112 = (internal = false) => esperaAtiva3112(internal, MEIO_DA_ESPERA_3112)
 export const esperaAtiva3112 = (internal: boolean, mode: Release = ESPERA_QUE_PRENDE_3112) =>
