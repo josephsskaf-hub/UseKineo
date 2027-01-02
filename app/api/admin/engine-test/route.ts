@@ -118,9 +118,10 @@ const PROBE_EVENT = 'admin_engine_probe'
 // 15 s (2 × 1,2285) + 2 Vidu de 15 s (2 × 1,425) = 13,2675 ≤ 13,30; qualquer pedido seguinte passaria de 13,30 e é recusado.
 const PROBE_DAILY_CAP_USD = 13.3
 // KINEO-BANCADA-MOTORES-0201 — dono 02/01/2027 05:49: US$ 15,00 uma vez só para os cinco motores.
-// US$ 12,285 na janela + US$ 15,00 = US$ 27,285. Teto de US$ 27,30 até 04/01, depois volta a US$ 13,30 (Brasília).
-const BENCH_CAP_USD = 27.30
-const BENCH_BUDGET_USD = 15
+// US$ 12,285 na janela + US$ 15,00 = US$ 27,285. Às 06:18 do mesmo dia o dono aprovou mais US$ 20,00: US$ 16,00 entram aqui (dez histórias e um
+// Kling 4.5) e o resto paga filmes completos pelo site. Verba da rodada US$ 31,00, teto de US$ 43,30 até 04/01, depois volta a US$ 13,30 (Brasília).
+const BENCH_CAP_USD = 43.30
+const BENCH_BUDGET_USD = 31
 const BENCH_START = Date.parse('2027-01-02T05:49:00-03:00')
 const BENCH_END = Date.parse('2027-01-05T00:00:00-03:00')
 const PROBE_WINDOW_MS = 24 * 60 * 60 * 1000 // "dia" = 24 h corridas antes do pedido (mais apertado que o dia do calendário)
@@ -147,6 +148,7 @@ type SingleImageProfile = {
   photo: 'image_url' | 'start_image_url'
   fixed: Record<string, string | boolean>
   usdPerSecond1080p?: number
+  horizontal?: true // aceita também 16:9
 }
 type ProbeEndpoint = { usdPerSecond: number; multiPrompt: boolean; perfil?: PerfilDaSonda2511; singleImage?: SingleImageProfile }
 const PROBE_ENDPOINTS: Record<string, ProbeEndpoint> = {
@@ -157,7 +159,7 @@ const PROBE_ENDPOINTS: Record<string, ProbeEndpoint> = {
   'minimax/h3-max-turbo/reference-to-video': { usdPerSecond: H3_MAX_TURBO_REF_USD_PER_S_768P_2511, multiPrompt: false, perfil: 'h3_max_turbo' }, // KINEO-SONDA-DOIS-MOTORES-2511
   'meta/muse-video-2/image-to-video': {
     usdPerSecond: 0.08, multiPrompt: false,
-    singleImage: { photo: 'image_url', fixed: { resolution: '720p', aspect_ratio: '9:16' } },
+    singleImage: { photo: 'image_url', fixed: { resolution: '720p', aspect_ratio: '9:16' }, horizontal: true },
   },
   'pixverse/v7/image-to-video': {
     usdPerSecond: 0.07104, multiPrompt: false,
@@ -187,6 +189,7 @@ function singleImageError(profile: SingleImageProfile, input: Record<string, unk
   if (!imageAllowed(input[profile.photo], storageBase)) return 'image_not_allowed'
   for (const [key, value] of Object.entries(profile.fixed)) {
     if (key === 'resolution' && profile.usdPerSecond1080p && input.resolution === '1080p') continue
+    if (key === 'aspect_ratio' && profile.horizontal && input.aspect_ratio === '16:9') continue
     if (input[key] !== value) return 'bad_' + key
   }
   return null

@@ -213,19 +213,19 @@ test('plano com chave a mais ou prompt de 513: 400', async () => {
 })
 
 // ── Trava de dinheiro ──
-test('teto do dia: já há US$ 26,00 e chega um pedido de US$ 2,355 → 429 sem envio', async () => {
-  const h = harness(ROUTE, { db: fakeDb({ rows: [ev(18), ev(8)] }) })
+test('teto do dia: já há US$ 42,00 e chega um pedido de US$ 2,355 → 429 sem envio', async () => {
+  const h = harness(ROUTE, { db: fakeDb({ rows: [ev(34), ev(8)] }) })
   const r = await refusedWithoutSend(h, 'probe=1', probe(K4, kling()), 429, 'daily_cap')
-  assert.equal(r.body.day_total_usd, 26); assert.equal(r.body.est_usd, 2.355); assert.equal(r.body.cap_usd, 27.30)
+  assert.equal(r.body.day_total_usd, 42); assert.equal(r.body.est_usd, 2.355); assert.equal(r.body.cap_usd, 43.30)
 })
-test('exatamente US$ 27,30 no total ainda passa (o teto é "passar de")', async () => {
-  const h = harness(ROUTE, { db: fakeDb({ rows: [ev(24.945)] }) })
+test('exatamente US$ 43,30 no total ainda passa (o teto é "passar de")', async () => {
+  const h = harness(ROUTE, { db: fakeDb({ rows: [ev(40.945)] }) })
   const r = await h.post('probe=1', probe(K4, kling()))
-  assert.equal(r.status, 200, JSON.stringify(r.body)); assert.equal(r.body.day_total_usd, 27.30); assert.equal(h.fal.submits.length, 1)
+  assert.equal(r.status, 200, JSON.stringify(r.body)); assert.equal(r.body.day_total_usd, 43.30); assert.equal(h.fal.submits.length, 1)
 })
-test('um centavo acima de US$ 27,30 no total é recusado sem envio', async () => {
-  const r = await refusedWithoutSend(harness(ROUTE, { db: fakeDb({ rows: [ev(24.955)] }) }), 'probe=1', probe(K4, kling()), 429, 'daily_cap')
-  assert.equal(r.body.day_total_usd, 24.955); assert.equal(r.body.cap_usd, 27.30)
+test('um centavo acima de US$ 43,30 no total é recusado sem envio', async () => {
+  const r = await refusedWithoutSend(harness(ROUTE, { db: fakeDb({ rows: [ev(40.955)] }) }), 'probe=1', probe(K4, kling()), 429, 'daily_cap')
+  assert.equal(r.body.day_total_usd, 40.955); assert.equal(r.body.cap_usd, 43.30)
 })
 test('o teto volta a US$ 13,30 na virada de 04 para 05/01 em Brasília', async () => {
   const end = Date.parse('2027-01-05T00:00:00-03:00')
@@ -363,9 +363,9 @@ test('a conta do teste A (revisora §9.2): 0,658 + 1,2285 na janela; o Vidu e o 
   h = harness(ROUTE, { db: fakeDb({ rows }) }); r = await h.post('probe=1', probe(GEM, kling({ duration: 15 })))
   assert.equal(r.status, 200, JSON.stringify(r.body)); assert.ok(r.body.day_total_usd <= 13.3, String(r.body.day_total_usd))
 })
-test('Vidu e H3 no mesmo teto do dia: passar de US$ 27,30 recusa sem envio', async () => {
-  await refusedWithoutSend(harness(ROUTE, { db: fakeDb({ rows: [ev(26)] }) }), 'probe=1', probe(VIDU, vidu()), 429, 'daily_cap')
-  await refusedWithoutSend(harness(ROUTE, { db: fakeDb({ rows: [ev(26)] }) }), 'probe=1', probe(H3, h3()), 429, 'daily_cap')
+test('Vidu e H3 no mesmo teto do dia: passar de US$ 43,30 recusa sem envio', async () => {
+  await refusedWithoutSend(harness(ROUTE, { db: fakeDb({ rows: [ev(42)] }) }), 'probe=1', probe(VIDU, vidu()), 429, 'daily_cap')
+  await refusedWithoutSend(harness(ROUTE, { db: fakeDb({ rows: [ev(42)] }) }), 'probe=1', probe(H3, h3()), 429, 'daily_cap')
 })
 test('Vidu com fala: vai como pedido e custa o mesmo que mudo', async () => {
   const custos = []
@@ -454,7 +454,8 @@ for (const [endpoint, input, cost] of shots) {
       await reject(partial, 'missing_input_key')
       if (typeof value === 'boolean') await reject({ ...input, [key]: !value }, 'bad_' + key)
     }
-    if ('aspect_ratio' in input) await reject({ ...input, aspect_ratio: '16:9' }, 'bad_aspect_ratio')
+    if ('aspect_ratio' in input) await reject({ ...input, aspect_ratio: '1:1' }, 'bad_aspect_ratio')
+    if ('aspect_ratio' in input && endpoint !== shots[0][0]) await reject({ ...input, aspect_ratio: '16:9' }, 'bad_aspect_ratio')
     await reject({ ...input, [photo]: [OUR_IMG, FAL_IMG] }, 'image_not_allowed')
   })
 }
@@ -471,22 +472,28 @@ test('uma foto da fal, duração inteira de 4 a 15 s e texto de até 4000 caract
     await refusedWithoutSend(harness(ROUTE), 'probe=1', probe(endpoint, { ...input, prompt }), 400, 'bad_prompt')
   }
 })
+test('o Muse grava também deitado, com o mesmo preço', async () => {
+  const [endpoint, input] = shots[0]
+  const h = harness(ROUTE), deitado = { ...input, aspect_ratio: '16:9' }
+  const r = await h.post('probe=1', probe(endpoint, deitado))
+  assert.equal(r.status, 200, JSON.stringify(r.body)); assert.equal(h.fal.submits[0].input.aspect_ratio, '16:9')
+})
 test('a quinta casa do PixVerse conta no teto das 24 h', async () => {
   const [endpoint, input] = shots[1]
-  const exact = harness(ROUTE, { db: fakeDb({ rows: [ev(26.44752)] }) })
-  assert.equal((await exact.post('probe=1', probe(endpoint, input))).body.day_total_usd, 27.30)
-  const above = harness(ROUTE, { db: fakeDb({ rows: [ev(26.44753)] }) })
+  const exact = harness(ROUTE, { db: fakeDb({ rows: [ev(42.44752)] }) })
+  assert.equal((await exact.post('probe=1', probe(endpoint, input))).body.day_total_usd, 43.30)
+  const above = harness(ROUTE, { db: fakeDb({ rows: [ev(42.44753)] }) })
   await refusedWithoutSend(above, 'probe=1', probe(endpoint, input), 429, 'daily_cap')
 })
-test('US$ 15 uma vez só entre os cinco motores, inclusive depois de 24 h', async () => {
+test('US$ 31 uma vez só entre os cinco motores, inclusive depois de 24 h', async () => {
   const [endpoint, input] = shots[0]
   const withSpend = amount => {
     const row = ev(amount, 25 * 60)
     row.metadata.endpoint = shots[1][0]
     return harness(ROUTE, { db: fakeDb({ rows: [row, ev(12.285)] }) })
   }
-  assert.equal((await withSpend(14.04).post('probe=1', probe(endpoint, input))).status, 200)
-  await refusedWithoutSend(withSpend(14.05), 'probe=1', probe(endpoint, input), 429, 'bench_cap')
+  assert.equal((await withSpend(30.04).post('probe=1', probe(endpoint, input))).status, 200)
+  await refusedWithoutSend(withSpend(30.05), 'probe=1', probe(endpoint, input), 429, 'bench_cap')
 })
 test('os quatro pedidos antigos mantêm os campos e a ordem', async () => {
   for (const [engine, model, input] of [
@@ -538,9 +545,10 @@ const MUTANTS = [
   ...(EM_PROMO_VIDU ? [['Vidu sempre no preço cheio', 'agora < VIDU_Q4_PROMO_ATE_2511 ? VIDU_Q4_REF_USD_PER_S_720P_PROMO_2511 : VIDU_Q4_REF_USD_PER_S_720P_2511', 'VIDU_Q4_REF_USD_PER_S_720P_2511']] : []), // o desconto acabou em 30/11: depois disso o preço cheio é o certo
   ['H3 sem a reserva das fotos', ' + (input.reference_image_urls as unknown[]).length * H3_REF_RESERVA_USD_POR_FOTO_2511', ''],
   ['H3 sem o 1 s a mais da saída (§9.1)', '(seconds + 1) * H3_MAX_TURBO_REF_USD_PER_S_768P_2511', 'seconds * H3_MAX_TURBO_REF_USD_PER_S_768P_2511'],
-  ...[20.75, 4, 4.66, 6.1, 8.3, 13.3].map(cap => ['teto antigo de US$ ' + cap, 'const BENCH_CAP_USD = 27.30', 'const BENCH_CAP_USD = ' + cap]),
-  ['um centavo acima do aprovado', 'const BENCH_CAP_USD = 27.30', 'const BENCH_CAP_USD = 27.31'],
+  ...[20.75, 4, 4.66, 6.1, 8.3, 13.3, 27.3].map(cap => ['teto antigo de US$ ' + cap, 'const BENCH_CAP_USD = 43.30', 'const BENCH_CAP_USD = ' + cap]),
+  ['um centavo acima do aprovado', 'const BENCH_CAP_USD = 43.30', 'const BENCH_CAP_USD = 43.31'],
   ['aumento sem data de fim', 'now < BENCH_END', 'true'],
+  ['deitado para todos os motores', 'profile.horizontal && ', ''],
   ['renovar a verba da rodada', 'if (bench && endpoint.singleImage)', 'if (false)'],
   ['preço do PixVerse sem a quinta casa', 'usdPerSecond: 0.07104', 'usdPerSecond: 0.071'],
   ['Kling 1080p cobrado como rascunho', 'usdPerSecond1080p: 0.246', 'usdPerSecond1080p: 0.066'],
