@@ -22,13 +22,16 @@ const ingles = { s1: 'The thin gray-haired keeper in a blue coat climbs the stai
 const espanhol = { s1: 'El farero canoso y delgado, con abrigo azul, sube la escalera con la vela amarilla',
   s2: 'El farero canoso y delgado, con abrigo azul, protege la vela amarilla del viento',
   s3: 'El farero canoso y delgado, con abrigo azul, levanta la vela amarilla hacia el mar oscuro' }
+const curta = 'Arriba levanta la vela, y allá lejos brillan tres luces cortas.'
+const comprida = { l1: 'El farero sube despacio la interminable escalera con una pequeña vela encendida mientras afuera ruge la tormenta más larga del invierno.',
+  l2: 'Hace exactamente treinta años que un solo barco, siempre el mismo, le responde desde lejos con tres luces cortas.' }
 const mista = { ...ingles, s1: espanhol.s1 }
 const ideias = { es: 'Un faro viejo se apaga en la tormenta y el farero sube con una vela para guiar a un solo barco.',
   en: 'An old lighthouse goes dark in a storm and the keeper climbs with a candle to guide one boat.' }
 const pausa = ms => new Promise(r => setTimeout(r, ms))
 
 // escritas: o que cada chamada paralela devolve e quando.
-async function contar(h, lingua, escritas) {
+async function contar(h, lingua, escritas, extra = {}) {
   const pedidos = [], abortadas = []
   const chamar = async (corpo, _ms, sinal) => {
     const nome = corpo.response_format.json_schema.name
@@ -41,7 +44,7 @@ async function contar(h, lingua, escritas) {
     return cena && JSON.stringify({ ...campos, ...fala, ...cena })
   }
   const relato = {}
-  const r = await h.escreverHistoria3112({ ideia: ideias[lingua], lingua, faixa: { min: 30, max: 48 }, prazoMs: 9000, casa: false,
+  const r = await h.escreverHistoria3112({ ideia: ideias[lingua], lingua, faixa: { min: 30, max: 48 }, prazoMs: 9000, casa: false, ...extra,
     emPe0101: true, palavrasEstilo: () => '', chamar, moderarEntrada: async () => true }, relato)
   return { script: typeof r === 'string' ? r : r?.script ?? '', pedidos, abortadas, relato }
 }
@@ -70,6 +73,22 @@ async function guarda(h) {
   // 6. As duas vieram em espanhol: o filme sai assim mesmo, como hoje, sem nova chamada.
   const i = await contar(h, 'es', [[0, espanhol], [20, espanhol]])
   assert.ok(i.script.includes(espanhol.s1) && i.pedidos.length === 2, 'nunca fica sem roteiro')
+  // 6b. Entre duas em espanhol vale a primeira que cabe na voz, nunca a que obriga a corrigir.
+  const k = await contar(h, 'es', [[0, { ...espanhol, l3: curta }], [20, { ...espanhol, ...comprida }]])
+  assert.ok(k.script.includes(curta) && k.pedidos.length === 2, 'guarda a primeira que cabe')
+  const l = await contar(h, 'es', [[0, { ...espanhol, ...comprida }], [20, { ...espanhol, l3: curta }]])
+  assert.ok(l.script.includes(curta) && l.pedidos.length === 2, 'troca pela que cabe')
+  // 6c. A inglesa que não cabe na voz não derruba uma história pronta; sem outra pronta, ela segue para a correção.
+  const m = await contar(h, 'es', [[0, { ...espanhol, l3: curta }], [20, { ...ingles, ...comprida }]])
+  assert.ok(m.script.includes(curta) && m.pedidos.length === 2, 'inglesa comprida perde')
+  const n = await contar(h, 'es', [[0, { ...espanhol, ...comprida }], [20, { ...ingles, ...comprida }], [0, { ...ingles, l3: curta }]])
+  assert.ok(n.script.includes(ingles.s1) && n.pedidos.length === 3, 'nenhuma cabe: corrige a inglesa')
+  // 6d. Outro alfabeto conta como outra língua.
+  const o = await contar(h, 'es', [[0, { ...ingles, s2: 'Худой седой смотритель в синем пальто прикрывает жёлтую свечу от ветра' }], [60, ingles]])
+  assert.ok(o.script.includes(ingles.s2), 'alfabeto cirílico')
+  // 6e. A outra nunca responde: no fim da janela entra a que chegou, sem chamada a mais.
+  const q = await contar(h, 'es', [[0, espanhol], [60000, ingles]], { prazoMs: 4400 })
+  assert.ok(q.script.includes(espanhol.s1) && q.pedidos.length === 2 && q.abortadas.includes(2), 'silêncio da outra')
   // 7. A outra falhou: vale a que chegou.
   const j = await contar(h, 'es', [[0, espanhol], [20, null]])
   assert.ok(j.script.includes(espanhol.s1), 'falha da outra não derruba')
@@ -81,9 +100,13 @@ const troca = (de, para) => { assert.equal(fonte.split(de).length, 2, de); retur
 const mutantes = {
   'ordem fraca': troca("lingua === 'en' ? sistema : sistema.replace(campoEmIngles, sempreEmIngles0101)", 'sistema'),
   'ordem também em inglês': troca("lingua === 'en' ? sistema : sistema.replace(campoEmIngles, sempreEmIngles0101)", 'sistema.replace(campoEmIngles, sempreEmIngles0101)'),
-  'aceita qualquer língua': troca("const outraLingua = dados?.kind === 'story' && cenaEmOutraLingua0101(p, dados)", 'const outraLingua = false'),
-  'recusa sempre': troca("p.lingua !== 'en' && [d.s1, d.s2, d.s3].some(t => linguaDoTexto2612(t))", 'true'),
-  'joga fora a única': troca("if (dados?.kind === 'visual' || outraLingua) outra = raw", "if (dados?.kind === 'visual') outra = raw"),
+  'aceita qualquer língua': troca('if (!cenaEmOutraLingua0101(p, dados)) {', 'if (true) {'),
+  'recusa sempre': troca("p.lingua !== 'en' && [d.s1, d.s2, d.s3].some(t => dominantScript(t) || linguaDoTexto2612(t))", 'true'),
+  'não vê outro alfabeto': troca('dominantScript(t) || linguaDoTexto2612(t)', 'linguaDoTexto2612(t)'),
+  'fica com a última': troca('else if (!guardada || (cabe && !guardada.cabe)) guardada =', 'else guardada ='),
+  'nunca troca a primeira': troca('else if (!guardada || (cabe && !guardada.cabe)) guardada =', 'else if (!guardada) guardada ='),
+  'inglesa vence sempre': troca('if (!guardada?.cabe || cabe) return encerrar(raw, numero)', 'return encerrar(raw, numero)'),
+  'joga fora a única': troca('const parar = () => guardada ? encerrar(guardada.raw, guardada.numero) : encerrar(outra, null)', 'const parar = () => encerrar(outra, null)'),
   'só olha a última pista': troca('[d.s1, d.s2, d.s3].some(', '[d.s3].some('),
 }
 for (const [nome, codigo] of Object.entries(mutantes)) await assert.rejects(() => guarda(carregar(codigo)), assert.AssertionError, nome)

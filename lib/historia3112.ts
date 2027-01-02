@@ -404,7 +404,14 @@ function ajustarTamanho({ palavras, letras }: Relato, { min, max }: Faixa) {
 // O motor e as conferências leem a cena em inglês. O escritor às vezes a deixa na língua da pessoa.
 const campoEmIngles = 'Write every other field in English.'
 const sempreEmIngles0101 = 'Every other field is ALWAYS in English, even when the idea is in another language: translate given, why, object, place, s1, s2 and s3.'
-const cenaEmOutraLingua0101 = (p: Pedido, d: Dados) => p.lingua !== 'en' && [d.s1, d.s2, d.s3].some(t => linguaDoTexto2612(t))
+const cenaEmOutraLingua0101 = (p: Pedido, d: Dados) => p.lingua !== 'en' && [d.s1, d.s2, d.s3].some(t => dominantScript(t) || linguaDoTexto2612(t))
+// O mesmo tamanho que a conferência da fala exige mais adiante.
+function falaCabe0101(p: Pedido, d: Dados) {
+  const linhas = [d.l1, d.l2, d.l3].map(t => t.trim()), fala = linhas.join(' ')
+  const palavras = narrationWordCount(fala, p.lingua)
+  return palavras >= p.faixa.min && palavras <= p.faixa.max && contarLetras3112(fala) <= tetoLetras &&
+    linhas.map(t => narrationWordCount(t, p.lingua)).every(n => n >= 8 && n <= 19)
+}
 
 const tetoDupla = (p: Pedido) => p.longa ? 16_000 : 13_000
 const fimDaLonga = (p: Pedido, inicio: number) => Math.min(inicio + p.prazoMs, (p.inicioDaRota ?? inicio) + tetoDupla(p))
@@ -420,13 +427,15 @@ async function duplaFiel(p: Pedido, corpo: Record<string, unknown>, ms: number, 
   return new Promise<{ raw: string | null; vencedora: number | null }>(resolve => {
     let pendentes = quantas
     let outra: string | null = null
+    // Uma história inteira com a cena em outra língua espera a concorrente, sem perder o lugar.
+    let guardada: { raw: string | null; numero: number; cabe: boolean } | null = null
     const encerrar = (raw: string | null, vencedora: number | null) => {
       clearTimeout(timer)
       signal.removeEventListener('abort', parar)
       controles.forEach((c, i) => { if (vencedora !== i + 1) c.abort() })
       resolve({ raw, vencedora })
     }
-    const parar = () => encerrar(outra, null)
+    const parar = () => guardada ? encerrar(guardada.raw, guardada.numero) : encerrar(outra, null)
     const timer = setTimeout(parar, ms)
     signal.addEventListener('abort', parar, { once: true })
     const tentar = async (numero: number) => {
@@ -436,10 +445,15 @@ async function duplaFiel(p: Pedido, corpo: Record<string, unknown>, ms: number, 
       if (sinal.aborted) return
       if (Date.now() >= fim) return parar()
       const dados = ler(raw, p, true, comCara)
-      const outraLingua = dados?.kind === 'story' && cenaEmOutraLingua0101(p, dados)
-      if ((dados?.kind === 'story' && !outraLingua) || (dados?.kind === 'visual' && (!visualPronto || visualPronto(dados)))) return encerrar(raw, numero)
+      if (dados?.kind === 'story') {
+        const cabe = falaCabe0101(p, dados)
+        if (!cenaEmOutraLingua0101(p, dados)) {
+          if (!guardada?.cabe || cabe) return encerrar(raw, numero)
+        } else if (!guardada || (cabe && !guardada.cabe)) guardada = { raw, numero, cabe }
+      }
+      if (dados?.kind === 'visual' && (!visualPronto || visualPronto(dados))) return encerrar(raw, numero)
       // Falta um fato ou sobra fala: espera a outra escrita, que já está a caminho, antes de corrigir esta.
-      if (dados?.kind === 'visual' || outraLingua) outra = raw
+      if (dados?.kind === 'visual') outra = raw
       // Uma classificação válida não impede a outra chamada de trazer uma história.
       if (dados?.kind === 'other') outra ??= raw
       if (--pendentes === 0) parar()
