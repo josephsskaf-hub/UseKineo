@@ -191,6 +191,61 @@ if(process.argv.includes('--limite') || process.argv.length===2){
   }
   if(process.argv.includes('--limite'))process.exit(0)
 }
+if(process.argv.includes('--idade') || process.argv.length===2){
+  const fila='lib/cinematic/filaMotor0201.ts'
+  const idade=api=>{
+    const r=api(regra).iniciarIdade0201(Promise.resolve(null),'',null,'')
+    const url='oficina'
+    r.foto(url,'a',null)
+    r.foto(url,'b',{figures:[{kind:'human',age:'old'}]})
+    assert.equal(r.recusaFoto(url)?.motivo,'idade_foto_sem_resposta')
+    r.foto(url,'a',{minor:false,figures:['cat','dog','toy_or_doll','monster','other'].map(kind=>({kind,age:'baby'}))})
+    assert.equal(r.recusaFoto(url),null)
+    r.foto(url,'b',{minor:true})
+    r.foto(url,'b',{minor:false})
+    assert.equal(r.recusaFoto(url)?.motivo,'idade_foto')
+    assert.deepEqual([...r.recusaFoto(url).leitores],['b'])
+    for(const age of ['baby','child','teen',17]){
+      const outra=String(age)
+      r.foto(outra,'a',{minor:false,who:[{kind:'human',age}]})
+      assert.equal(r.recusaFoto(outra)?.motivo,'idade_foto')
+    }
+    r.foto('adulta','a',{minor:false,figures:[{kind:'human',age:18}]})
+    assert.equal(r.recusaFoto('adulta'),null)
+  }
+  const lugar=api=>{
+    const {textoMuse0201}=api(fila)
+    const local='Dining room, chairs behind the table, warm ceiling light'
+    const fim='. No speech.\n0-5 s: A cat sleeps.\n5-15 s: The cat walks away.'
+    for(const prefixo of ['Keep the same setting and light throughout: ','Opening setting and light: ']){
+      assert.equal(textoMuse0201(prefixo+local+', '+local.toLowerCase()+fim),prefixo+local+fim)
+      const outra=prefixo+local+', '+local.replace('warm','cold')+fim
+      assert.equal(textoMuse0201(outra),outra)
+    }
+  }
+  idade(load)
+  lugar(load)
+  for(const [f,de,para,teste] of [
+    [regra,'/^(human|person)$/i.test(String(x?.kind).trim())','true',idade],
+    [regra,"todos.some(([,p]) => p === 'adulto')","todos.every(([,p]) => p === 'adulto')",idade],
+    [regra,'if (vetos.length)','if (vetos.length > 1)',idade],
+    [regra,"motivo: 'idade_foto_sem_resposta'","motivo: 'idade_foto'",idade],
+    [fila,'Number.isInteger(meio) &&','false &&',lugar],
+    [fila,'inicio.toLowerCase() === partes.slice(meio).join(\', \').toLowerCase()','true',lugar],
+  ]){
+    const mut=createOfflineLoader({source:(p,s)=>p===f?trocar(s,de,para):s})
+    assert.throws(()=>teste(mut),err=>err instanceof assert.AssertionError && !err.message.includes('mutação sem alvo'),de)
+  }
+  const erro=await filme(9,{idade:l=>l==='texto'?undefined:'Result '+JSON.stringify({minor:false,medium:'photo',turned:'no',
+    set_read:[[0,1,'dining table','invented location',-1,'ok']]})+' End'})
+  const relato=erro.salvo.cena_do_roteirista.mapa_foto
+  assert.equal(relato.causa,'formato')
+  assert.equal(relato.parte,'position')
+  assert.equal(relato.linha,1)
+  assert.doesNotMatch(JSON.stringify(relato),/invented|dining/)
+  console.log('OK oficina, menor, ausência, lugar único, diagnóstico e seis mutantes')
+  if(process.argv.includes('--idade'))process.exit(0)
+}
 if(process.argv.includes('--revisao')){
   const fila='lib/cinematic/filaMotor0201.ts'
   for(const padrao of [process.argv.includes('--publico')?'muse2':'gemini']){
@@ -202,11 +257,16 @@ if(process.argv.includes('--revisao')){
     const pedir=(n,op={},mut)=>filme(n,{email,source:fonte(mut),livre:true,...op})
     const adulto=JSON.stringify({medium:'photo',turned:'no',minor:false})
     const mia={ideiaTeste:'Mia celebrates her eighth birthday',idade:(l,t)=>l==='texto'&&t.includes('eighth birthday')?'{"minor":true}':undefined}
-    const testar=async(n,op,motivo,mut)=>{
+    const testar=async(n,op,motivo,mut,leitores)=>{
       const x=await pedir(n,op,mut)
       assert.equal(x.motor,'Gemini','entrada proibida '+motivo)
       assert.equal(x.motivo,motivo)
       assert.deepEqual(x.reservas,[])
+      if(leitores){
+        const evento=x.r.evento('motor_filme_0201').find(e=>e.etapa==='escolha')
+        assert.deepEqual([...evento.leitores],leitores)
+        assert.doesNotMatch(JSON.stringify(evento),/old mechanic|gray cat|figures|child|human/i)
+      }
     }
     await testar(1,mia,'idade_texto')
     await assert.rejects(()=>testar(1,mia,'idade_texto',[regra,"?.minor === false","?.minor !== false"]),/entrada proibida/)
@@ -217,13 +277,20 @@ if(process.argv.includes('--revisao')){
       delete prova.idade_0201[campo]
       await testar(9,{prova},'idade_texto')
     }
-    for(const leitor of ['google/gemini-3.5-flash-lite','openai/gpt-6-luna']){
-      for(const extra of [{minor:true},{figures:[{kind:'human',age:'child'}]},{minor:null}]){
+    const leitores=['google/gemini-3.5-flash-lite','openai/gpt-6-luna']
+    const oficina={ideiaTeste:'An old mechanic in blue overalls opens the hood of a red car. A gray cat is sleeping on the engine.'}
+    for(const leitor of leitores){
+      for(const extra of [{minor:true},{figures:[{kind:'human',age:'child'}]}]){
         const op={idade:l=>l===leitor?JSON.stringify({...JSON.parse(adulto),...extra}):undefined}
-        await testar(1,op,'idade_foto')
+        await testar(1,op,'idade_foto',undefined,[leitor])
         if(extra.figures)await assert.rejects(()=>testar(1,op,'idade_foto',[regra,'[resposta, ...figuras].some','[resposta].some']),/entrada proibida/)
       }
+      const x=await pedir(1,{...oficina,idade:l=>l==='texto'?undefined:'Result: '+JSON.stringify({
+        medium:'real_photo',turned:'no',...(l===leitor && {minor:false}),
+        figures:[{kind:'human',age:'old'},{kind:'cat',age:'child'}]})+' End.'})
+      assert.equal(x.motor,'Muse','uma resposta válida '+leitor)
     }
+    await testar(1,{...oficina,idade:l=>l==='texto'?undefined:'{"medium":"real_photo","turned":"no"}'},'idade_foto_sem_resposta',undefined,leitores)
     for(const n of [1,9]){
       const x=await pedir(n)
       assert.equal(x.motor,'Muse')
@@ -283,7 +350,7 @@ if (!process.argv.includes('--cliente') && !process.argv.includes('--ficha')) {
     await assert.rejects(()=>prova(n,fonte),/motor /)
   }
 }
-const base=fonteGit('2fae9d634')
+const base=fonteGit('cbbf0aebf')
 assert.ok(base)
 const real=Date, instante=real.now(), uuid=crypto.randomUUID, executar=vm.runInNewContext
 async function fixar(fn) {
@@ -327,7 +394,8 @@ if (!process.argv.includes('--cliente')) {
       if(t.includes('You describe one character reference image'))return JSON.stringify({characters:1,who:B('dog'),medium:'photo_or_realistic_render',
         traits:[{trait:'brown',category:'color',visible:'yes',appearance:'yes'},{trait:'white patch',category:'feature',visible:'yes',appearance:'yes'}]})
     }})
-  const antes=await ficha(base.fonte), agora=await ficha((f,s)=>s)
+  const anteriorFolha=fonteGit('2fae9d634')
+  const antes=await ficha(anteriorFolha.fonte), agora=await ficha((f,s)=>s)
   console.log('Fotos',antes.pedidos.map(p=>p.nome),agora.pedidos.map(p=>p.nome),antes.video[0]?.imagens)
   assert.equal(antes.de('folha').length,1)
   assert.equal(agora.de('folha').length,0)
@@ -337,7 +405,7 @@ if (!process.argv.includes('--cliente')) {
   assert.ok(post,'Muse com ficha sem intervenção na seleção')
   assert.match(post.corpo.image_url,/\/base-/)
   console.log('Ficha antes/depois, ms locais',antes.r.json.espera2912?.ate_envio_ms,agora.r.json.espera2912?.ate_envio_ms)
-  const antesRuim=await ficha(base.fonte,true)
+  const antesRuim=await ficha(anteriorFolha.fonte,true)
   for(const padrao of ['gemini','muse2']){
     const email=padrao==='gemini'?casa:cliente
     const fonte=mut=>(f,s)=>{

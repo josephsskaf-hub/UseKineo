@@ -1,4 +1,4 @@
-import { aplicarFoto0201, correcoesFoto0201, lerFoto0201, perguntaFoto0201 } from './mapaLido0201'
+import { aplicarFoto0201, correcoesFoto0201, lerFoto0201, perguntaFoto0201, type ParteFoto0201 } from './mapaLido0201'
 
 export const FOTO_QWEN_0201: 'off' | 'internal' | 'public' = 'internal'
 
@@ -52,6 +52,7 @@ export function fotoMapa0201(m: Mapa0201, lugar: string, estilo: string) {
 export function conferirMapa0201(m: Mapa0201, pistas: readonly string[] = [], falas: readonly string[] = [], dupla = false) {
   const lidas = new Map<string, NonNullable<ReturnType<typeof lerFoto0201>>>()
   const falhas = new Map<string, 'formato' | 'ausente' | 'prazo' | 'leitor'>()
+  const detalhes = new Map<string, { parte: ParteFoto0201; linha?: number }>()
   const vistas = new Map<string, boolean[][]>()
   const itens = [...m.props, m.start, ...(m.present ? [m.present] : [])]
   const faltam = (url: string) => {
@@ -68,32 +69,43 @@ export function conferirMapa0201(m: Mapa0201, pistas: readonly string[] = [], fa
     aplicar(url: string, acoes: readonly string[]) {
       const r = aplicarFoto0201(m, lidas.get(url), acoes, falas)
       if (dupla && r.relato.motivo === 'sem_leitura')
-        Object.assign(r.relato, { causa: falhas.get(url) ?? (lidas.size ? 'outra_foto' : 'sem_resposta') })
+        Object.assign(r.relato, { causa: falhas.get(url) ?? (lidas.size ? 'outra_foto' : 'sem_resposta') }, detalhes.get(url))
       return r
     },
     falhou(url: string, erro?: string | null) {
       if (!falhas.has(url)) falhas.set(url, /timeout|prazo|abort/i.test(erro ?? '') ? 'prazo' : 'leitor')
     },
     ler(url: string, raw: string, segundo = false) {
-      if (segundo && lidas.has(url)) return
+      const anterior = lidas.get(url)
+      const cobertura = (vista: NonNullable<typeof anterior>) => new Set(vista.linhas.map(r => r[0])).size
+      if (segundo && anterior && cobertura(anterior) === itens.length) return
+      const informar = (parte: ParteFoto0201, linha?: number) => {
+        if (!segundo || !detalhes.has(url)) detalhes.set(url, { parte, ...(linha && { linha }) })
+      }
       try {
-        const d = JSON.parse(raw)
+        const d = JSON.parse(dupla ? raw.match(/\{[\s\S]*\}/)?.[0] ?? '' : raw)
         if (dupla && Array.isArray(d?.set_read) && d.set_read.length <= 12) {
+          const inteiro = (v: unknown) => typeof v === 'string' && /^-?\d{1,2}$/.test(v.trim()) ? Number(v) : v
           d.set_read = d.set_read.map((r: Record<string, unknown> | unknown[]) => {
-            const linha = Array.isArray(r) ? r : [r?.itemIndex, r?.visibleCount, r?.identity, r?.position, r?.relativeToItemIndex, r?.issue]
-            return linha.map((v: unknown, i: number) => typeof v === 'string' && [0,1,4].includes(i) && /^-?\d{1,2}$/.test(v) ? Number(v) : v)
+            const linha = Array.isArray(r) ? r.slice(0,6) : [r?.itemIndex, r?.visibleCount, r?.identity, r?.position, r?.relativeToItemIndex, r?.issue]
+            return linha.map((v: unknown, i: number) => [0,1,4].includes(i) ? inteiro(v) : v)
           })
+          for (const k of ['set_at','set_skip']) if (Array.isArray(d[k])) d[k] = d[k].map((r: unknown) =>
+            Array.isArray(r) && r.length >= 3 ? [inteiro(r[0]), inteiro(r[1]), r[2]] : r)
         }
-        const vista = lerFoto0201(m, d)
+        const vista = lerFoto0201(m, d, dupla ? informar : undefined)
         if (vista) {
+          if (anterior && (cobertura(anterior) > cobertura(vista) || segundo && cobertura(anterior) === cobertura(vista))) return
           lidas.set(url, vista)
           return
         }
-        falhas.set(url, d.set_read == null ? 'ausente' : 'formato')
+        if (!segundo || !falhas.has(url)) falhas.set(url, d.set_read == null ? 'ausente' : 'formato')
         const lista = d.set_visible
         if (Array.isArray(lista) && lista.length === itens.length && lista.every(x => typeof x === 'boolean'))
           vistas.set(url, [...(vistas.get(url) ?? []), lista])
-      } catch { falhas.set(url, 'formato') }
+      } catch {
+        if (!segundo || !falhas.has(url)) { falhas.set(url, 'formato'); informar('json') }
+      }
     },
     faltam,
     melhor(a: string, b: string) {

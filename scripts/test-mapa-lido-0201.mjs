@@ -114,3 +114,63 @@ for(const [de,para] of mutantes){
   await assert.rejects(()=>provar(carregar(fonte.replace(de,para))),assert.AssertionError,de)
 }
 console.log('PASS cachorro, lados, roda, extra, falta, duplicata, escolha, gesto acessório, conflito e '+mutantes.length+' mutantes')
+
+const cenario='lib/mapaDoCenario0201.ts'
+function parcial(loader){
+  const api=loader(cenario)
+  const conferir=()=>api.conferirMapa0201(feira,cenas,falas,true)
+  const linhas=[['0',' 1 ','sleeping dog','right','2','ok','metadata'],
+    {itemIndex:'2',visibleCount:'1',identity:'woman in green',position:'frame_right',relativeToItemIndex:'-1',issue:'ok',extra:true}]
+  const mapa=conferir()
+  const raw='Here is the result.\n'+JSON.stringify({set_read:linhas,set_at:[['1','0','in front of her']],more:1})+'\nDone.'
+  mapa.ler(A,raw)
+  const r=mapa.aplicar(A,cenas)
+  assert.equal(r.relato.motivo,'lida')
+  assert.equal(r.cenas[0],'The woman steps over the sleeping dog at her right')
+  assert.equal(r.mapa.props.length,1)
+  assert.equal(r.mapa.present,'')
+  assert.doesNotMatch(JSON.stringify(r.relato),/dog|vendor|metadata/)
+  mapa.ler(A,JSON.stringify(visto),true)
+  assert.equal(mapa.aplicar(A,cenas).mapa.props.length,2)
+  mapa.ler(A,raw)
+  assert.equal(mapa.aplicar(A,cenas).mapa.props.length,2)
+  const so=conferir()
+  so.ler(A,JSON.stringify({set_read:[linhas[0]]}))
+  const parte=so.aplicar(A,cenas)
+  assert.equal(parte.mapa.props[0],'1 sleeping dog')
+  assert.equal(parte.cenas[0],cenas[0])
+  assert.doesNotMatch(parte.mapa.start,/not visible/)
+  for (const [campo,v,parte] of [[0,50,'itemIndex'],[1,'two','visibleCount'],[2,'unlisted wheel','identity'],
+    [3,'at the invented door','position'],[4,0,'relativeToItemIndex'],[5,'new','issue']]){
+    const linha=[...linhas[0]]
+    linha[campo]=v
+    const q=conferir()
+    q.ler(B,JSON.stringify({set_read:[linhas[1],linha]}))
+    const erro=q.aplicar(B,cenas).relato
+    assert.equal(erro.causa,'formato')
+    assert.equal(erro.parte,parte)
+    assert.equal(erro.linha,2)
+    assert.doesNotMatch(JSON.stringify(erro),/door|wheel/)
+  }
+  for(const [bruto,parte] of [['not JSON','json'],['{"set_read":[]}', 'set_read'],['{"set_read":[[1]]}','linha']]){
+    const q=conferir()
+    q.ler(A,bruto)
+    assert.equal(q.aplicar(A,cenas).relato.parte,parte)
+  }
+  const gemini=api.conferirMapa0201(feira,cenas,falas,false)
+  gemini.ler(A,raw)
+  assert.equal(gemini.aplicar(A,cenas).relato.motivo,'sem_leitura')
+}
+parcial(carregar(fonte))
+for(const [arquivo,de,para] of [
+  [cenario,'dupla ? raw.match','false ? raw.match'],[cenario,'r.slice(0,6)','r'],
+  [cenario,'? Number(v) : v','? v : v'],[cenario,'detalhes.get(url)','undefined'],
+  [cenario,'cobertura(anterior) > cobertura(vista)','false'],
+  [mod,'!informar && itens.some','itens.some'],[mod,'!Object.hasOwn(posicoes,pos)','false'],
+  [mod,"if (r[5] && !alvo) return ''",''],
+]){
+  const s=readFileSync(arquivo,'utf8')
+  assert.ok(s.includes(de),de)
+  assert.throws(()=>parcial(createOfflineLoader({globals,source:(p,t)=>p===arquivo?t.replace(de,para):t})),assert.AssertionError,de)
+}
+console.log('PASS mapa parcial, formato, posição e oito mutantes')

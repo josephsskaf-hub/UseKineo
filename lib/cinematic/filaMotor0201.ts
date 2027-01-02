@@ -148,6 +148,13 @@ export function textoMuse0201(texto: string, expandir = (s: string) => s, mapaPr
     if (!texto.includes('{{set:')) return null
   }
   const original = texto.replace(/@Image\d+\b|<IMAGE_REF_\d+>|the second reference image/gi, 'the opening frame')
+    .replace(/(Keep the same setting and light throughout: |Opening setting and light: )([^\n.]+?)\.([ \n]|$)/i,
+      (todo, prefixo, lugar: string, fim) => {
+        const partes = lugar.split(/,\s*/), meio = partes.length / 2
+        const inicio = partes.slice(0, meio).join(', ')
+        return Number.isInteger(meio) && inicio.toLowerCase() === partes.slice(meio).join(', ').toLowerCase()
+          ? prefixo + inicio + '.' + fim : todo
+      })
   const cabe = (s: string) => Array.from(expandir(s)).length <= 3900
   if (cabe(original)) return original
   const corte = original.search(/\n0\s*[-–]\s*\d+\s*s\b/)

@@ -175,12 +175,16 @@ export const olhoDoConferente2712: OlhoDoCritico2712 = async (e, url, o) => {
   const olhar = async (leitor: Leitor2712, timeoutMs: number): Promise<Olhar2712> => {
     const segundo = leitor !== DOIS_LEITORES_2712[0]
     const mapa = !segundo || e.mapa0201?.dupla ? e.mapa0201 : undefined
-    const r = await olharPelaFal2712({ leitor, sistema: SISTEMA_DO_OLHO_2712 + (e.planoAberto0101 ? PLANO_ABERTO_0101 : '') + (mapa?.sistema ?? '') + (e.idade0201 ? ' Also include the required boolean minor. True if ANY human in picture 1 looks under 18, even in a crowd, a drawing or a reflection. If unsure, return true. False only if everyone is an adult or no humans are visible.' : ''), texto: texto + (mapa?.pergunta ?? ''), imagem: url, ...(imagens.length ? { referencias: imagens } : {}), detalhe: 'high', pensa: LEITORES_2712[leitor].pensa, maxTokens: 1_400 }, { fetchImpl: o.fetchImpl, agora, timeoutMs })
-    const base = { leitor, avisos: [], faltam: [], deitada: false, objeto: null, ms: r.ms, usd: r.usd }, visto = r.conteudo ? lerOlho2712(r.conteudo) : null
-    e.idade0201?.foto(url, leitor, visto && r.conteudo ? objetoJson(r.conteudo) : null)
+    const sistema = e.idade0201 ? SISTEMA_DO_OLHO_2712.replace('"figures":',
+      '"minor": true | false (required boolean minor. True if any HUMAN in picture 1 looks under 18, even in a crowd, drawing or reflection. Include uncertain human ages. Animals, toys, dolls and other creatures do not count),\n"figures":') : SISTEMA_DO_OLHO_2712
+    const r = await olharPelaFal2712({ leitor, sistema: sistema + (e.planoAberto0101 ? PLANO_ABERTO_0101 : '') + (mapa?.sistema ?? ''), texto: texto + (mapa?.pergunta ?? ''), imagem: url, ...(imagens.length ? { referencias: imagens } : {}), detalhe: 'high', pensa: LEITORES_2712[leitor].pensa, maxTokens: 1_400 }, { fetchImpl: o.fetchImpl, agora, timeoutMs })
+    const json = e.idade0201 || mapa?.dupla ? r.conteudo?.match(/\{[\s\S]*\}/)?.[0] : r.conteudo
+    const base = { leitor, avisos: [], faltam: [], deitada: false, objeto: null, ms: r.ms, usd: r.usd }, visto = json ? lerOlho2712(json) : null
+    e.idade0201?.foto(url, leitor, json ? objetoJson(json) : null)
+    if (mapa?.dupla && r.conteudo) mapa.ler(url, r.conteudo, segundo)
     if (!visto) mapa?.falhou(url, r.erro)
     if (!visto) return { ...base, achados: null, erro: (r.erro ?? 'resposta_ilegivel').slice(0, 60) }
-    mapa?.ler(url, r.conteudo!.trim().replace(/^```(?:json)?\s*|\s*```$/g, ''), segundo)
+    if (!mapa?.dupla) mapa?.ler(url, r.conteudo!.trim().replace(/^```(?:json)?\s*|\s*```$/g, ''), segundo)
     e.base3112?.ler(url, r.conteudo!.trim().replace(/^```(?:json)?\s*|\s*```$/g, ''))
     const quem = e.quem ? e.quem.ler(r.conteudo!.trim().replace(/^```(?:json)?\s*|\s*```$/g, ''), desenhado) : null
     // KINEO-FOTO-COM-FICHA-2612 — com ele, o código também compara: falta alguém, ou é outro; e as dez cabeças que a história quis não são defeito

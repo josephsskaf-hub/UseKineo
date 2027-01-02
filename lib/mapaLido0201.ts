@@ -10,7 +10,8 @@ const posicoes = {
 const locais = Object.values(posicoes)
 const erros = ['ok','missing','count','part','blocked']
 const objetos = (m: Mapa0201) => [...m.props, m.start, ...(m.present ? [m.present] : [])]
-export type RelatoFoto0201 = { motivo: 'sem_leitura' | 'lida' | 'conflito' | 'acessorio'; conflitos: number; extras: number; ajustes: number }
+export type ParteFoto0201 = 'json' | 'set_read' | 'linha' | 'itemIndex' | 'visibleCount' | 'identity' | 'position' | 'relativeToItemIndex' | 'issue'
+export type RelatoFoto0201 = { motivo: 'sem_leitura' | 'lida' | 'conflito' | 'acessorio'; conflitos: number; extras: number; ajustes: number; parte?: ParteFoto0201; linha?: number }
 type Vista = { linhas: number[][]; extras: string[]; ajustes: unknown[]; omitir: unknown[] }
 const numero = (n: unknown, max: number): n is number => Number.isInteger(n) && Number(n) >= 0 && Number(n) <= max
 
@@ -28,25 +29,30 @@ export function perguntaFoto0201(m: Mapa0201, pistas: readonly string[], falas: 
 
 // Só nomes já aprovados e posições do vocabulário acima podem ir para o motor.
 // Os índices também permitem reconstruir o quadro sem gravar descrições em eventos.
-export function lerFoto0201(m: Mapa0201, d: Record<string, unknown>): Vista | null {
+export function lerFoto0201(m: Mapa0201, d: Record<string, unknown>, informar?: (parte: ParteFoto0201, linha?: number) => void): Vista | null {
   const itens = objetos(m)
-  if (!Array.isArray(d.set_read) || d.set_read.length > 12) return null
   const linhas: number[][] = []
+  const falha = (parte: ParteFoto0201) => { informar?.(parte, parte === 'set_read' ? undefined : linhas.length + 1); return null }
+  if (!Array.isArray(d.set_read) || !d.set_read.length || d.set_read.length > 12) return falha('set_read')
   for (const r of d.set_read) {
-    if (!Array.isArray(r) || r.length !== 6) return null
+    if (!Array.isArray(r) || r.length !== 6) return falha('linha')
     const [i,n,nome,pos,ref,erro] = r
-    if (!numero(i,itens.length-1) || !numero(n,99) || typeof nome !== 'string' || !nome.trim() ||
-        typeof pos !== 'string' || !Object.hasOwn(posicoes,pos) || !erros.includes(erro)) return null
+    if (!numero(i,itens.length-1)) return falha('itemIndex')
+    if (!numero(n,99)) return falha('visibleCount')
+    if (typeof nome !== 'string' || !nome.trim()) return falha('identity')
+    if (typeof pos !== 'string' || !Object.hasOwn(posicoes,pos)) return falha('position')
+    if (!erros.includes(erro)) return falha('issue')
     const a = itens[i].toLowerCase().indexOf(nome.toLowerCase())
     const onde = locais.indexOf(posicoes[pos as keyof typeof posicoes])
-    if (a < 0 || (n && onde < locais.indexOf(posicoes.frame_left) && (!numero(ref,itens.length-1) || i === ref))) return null
+    if (a < 0) return falha('identity')
+    if (n && onde < locais.indexOf(posicoes.frame_left) && (!numero(ref,itens.length-1) || i === ref)) return falha('relativeToItemIndex')
     if (!n) {
       linhas.push([i,0,a,nome.length,locais.indexOf(posicoes.unknown),0,1])
       continue
     }
     linhas.push([i,n,a,nome.length,onde,onde < locais.indexOf(posicoes.frame_left) ? ref+1 : 0,n ? erros.indexOf(erro) : 1])
   }
-  if (itens.some((_,i)=>!linhas.some(r=>r[0]===i))) return null
+  if (!informar && itens.some((_,i)=>!linhas.some(r=>r[0]===i))) return null
   // Uma quantidade explícita também é verificável quando o leitor marcou "ok".
   for (const [i,item] of itens.entries()) {
     const prefixo = item.trim().toLowerCase().split(/\s+/)[0]
@@ -73,9 +79,9 @@ export function projetarFoto0201(m: Mapa0201, linhas: number[][]): Mapa0201 {
   const descrever = (i: number) => linhas.filter(r=>r[0]===i && r[1]>0).map(r=>
     [r[1],identidade(itens,r),regiao(itens,linhas,r)].filter(Boolean).join(' ')).join('; ')
   const props = m.props.map((_,i)=>descrever(i)).filter(Boolean)
-  const start = descrever(m.props.length) || 'lead not visible at second zero'
+  const start = descrever(m.props.length) || (linhas.some(r=>r[0]===m.props.length) ? 'lead not visible at second zero' : 'follow the opening frame')
   const present = descrever(m.props.length+1)
-  const counts = linhas.some(r=>r[6]===1 || r[6]===2) ? 'keep the visible counts from the opening image' : m.counts
+  const counts = linhas.some(r=>r[6]===1 || r[6]===2) || new Set(linhas.map(r=>r[0])).size < itens.length ? 'keep the visible counts from the opening image' : m.counts
   return { ...m, props, start, present, counts }
 }
 

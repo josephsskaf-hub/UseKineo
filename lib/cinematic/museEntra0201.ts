@@ -25,7 +25,7 @@ export function motivoSemMuse0201(p: {
 }
 
 export type MotivoSemMuse0201 = NonNullable<ReturnType<typeof motivoSemMuse0201>> |
-  'tamanho' | 'idade_texto' | 'idade_foto' |
+  'tamanho' | 'idade_texto' | 'idade_foto' | 'idade_foto_sem_resposta' |
   'sem_abertura' | 'reprovada' | 'teto' | 'sem_envio' | 'recusa_conteudo' | 'falha' | 'prazo'
 
 type Prova = { idades?: ({ menor_ideia?: unknown; menor_saida?: unknown; ideia?: unknown } | undefined)[] }
@@ -53,20 +53,29 @@ export function iniciarIdade0201(prova: Promise<Prova | null>, ideia: string, ha
     const c = r.choices[0]
     texto = c?.finish_reason === 'stop' && !c.message.refusal && JSON.parse(c.message.content ?? 'null')?.minor === false
   }).catch(() => {})
-  const leituras = new Map<string, Set<string>>()
-  const vetos = new Set<string>()
+  type Parecer = 'menor' | 'adulto' | 'sem_resposta'
+  const leituras = new Map<string, Map<string, Parecer>>()
+  function recusaFoto(url: string) {
+    const todos = [...(leituras.get(url) ?? [])]
+    const vetos = todos.filter(([,p]) => p === 'menor')
+    if (vetos.length) return { motivo: 'idade_foto' as const, leitores: vetos.map(([l]) => l).sort() }
+    if (todos.some(([,p]) => p === 'adulto')) return null
+    return { motivo: 'idade_foto_sem_resposta' as const, leitores: todos.map(([l]) => l).sort() }
+  }
   return {
     texto: () => texto,
     foto(url: string, leitor: string, resposta: Record<string, unknown> | null) {
       const figuras = [resposta?.figures, resposta?.who].flatMap(f => Array.isArray(f) ? f : [f])
-      if (resposta?.minor !== false || [resposta, ...figuras].some(x => /^(child|baby|teen|teenager|minor|infant|kid|1[0-7]|\d)$/i.test(String(x?.age).trim()))) {
-        vetos.add(url)
-        return
-      }
-      const vistas = leituras.get(url) ?? new Set<string>()
-      vistas.add(leitor)
+      const menor = resposta?.minor === true || String(resposta?.minor).trim().toLowerCase() === 'true' ||
+        [resposta, ...figuras].some(x => /^(human|person)$/i.test(String(x?.kind).trim()) &&
+          /^(child|baby|teen|teenager|minor|infant|kid|1[0-7]|\d)$/i.test(String(x?.age).trim()))
+      const vistas = leituras.get(url) ?? new Map<string, Parecer>()
+      if (menor) vistas.set(leitor, 'menor')
+      else if (resposta?.minor === false && vistas.get(leitor) !== 'menor') vistas.set(leitor, 'adulto')
+      else if (!vistas.has(leitor)) vistas.set(leitor, 'sem_resposta')
       leituras.set(url, vistas)
     },
-    aprovada: (url: string) => !vetos.has(url) && (leituras.get(url)?.size ?? 0) >= 2,
+    recusaFoto,
+    aprovada: (url: string) => !recusaFoto(url),
   }
 }

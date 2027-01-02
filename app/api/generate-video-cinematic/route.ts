@@ -9908,7 +9908,8 @@ ${prompt}`) } catch { return null } })()
         foto: !!(estrelaAtiva || privatePair || ensaioPersonagemFixo),
         textos: [pedidoDoCliente, body.original_idea, prompt], elenco: elencoDoAjuste,
       })
-    let idadeRecusada0201: 'idade_foto' | 'idade_texto' | undefined
+    let idadeRecusada0201: 'idade_foto' | 'idade_foto_sem_resposta' | 'idade_texto' | undefined
+    let leitoresIdade0201: string[] | undefined
     const paraMuse0201 = !foraMuse0201 && kling4TrialCandidate
     let aberturaMuse0201: string | null = null
     const gerarStillDaCasa3011 = generateCinematicSceneStill // KINEO-VELOCIDADE-3011 — o gerador de sempre (o bloco da folha o sombreia para ler o caderno)
@@ -10165,8 +10166,13 @@ ${prompt}`) } catch { return null } })()
         if (typeof paraMuse0201 !== 'undefined' && paraMuse0201 && foto && fotosDeTexto3112?.has(foto) &&
             bancoProvaCriticoFlux.some(r => r.cena === 1 && stillFoiAprovado(r, foto))) {
           if (!idade0201?.texto()) idadeRecusada0201 = 'idade_texto'
-          else if (!idade0201.aprovada(foto)) idadeRecusada0201 = 'idade_foto'
-          else aberturaMuse0201 = foto
+          else {
+            const recusa = idade0201.recusaFoto(foto)
+            if (recusa) {
+              idadeRecusada0201 = recusa.motivo
+              leitoresIdade0201 = recusa.leitores
+            } else aberturaMuse0201 = foto
+          }
         }
         if ((typeof aberturaMuse0201 !== 'undefined' && aberturaMuse0201) || (typeof comMapa0201 !== 'undefined' && comMapa0201 && sceneStills[0] &&
             bancoProvaCriticoFlux.some(r => r.cena === 1 && stillFoiAprovado(r, sceneStills[0]!)))) {
@@ -11563,7 +11569,7 @@ ${prompt}`) } catch { return null } })()
     if (typeof foraMuse0201 !== 'undefined' && duration === 15 && envio0201.dados?.motor !== 'muse2' && !envio0201.origem) {
       const motivo = foraMuse0201 ?? idadeRecusada0201 ?? (envio0201.tamanho ? 'tamanho' : envio0201.semTeto ? 'teto' : kling4Timing.fixedCharacter ? 'foto_cliente' :
         !paraMuse0201 || aberturaMuse0201 ? 'sem_envio' : bancoProvaCriticoFlux.some(r => r.cena === 1) ? 'reprovada' : 'sem_abertura')
-      void import('@/lib/cinematic/registroMotor0201').then(m => m.semMuse0201({ db: cinematicAdmin, userId: user.id, generationId }, motivo)).catch(() => {})
+      void import('@/lib/cinematic/registroMotor0201').then(m => m.semMuse0201({ db: cinematicAdmin, userId: user.id, generationId }, motivo, leitoresIdade0201)).catch(() => {})
     }
     let despachoFalaLongaAssinante0712: DespachoOmniMultiBlocoResultado0612 | null = null
     let geminiTentadoAssinante0712 = !envio0212.vagaOnda3112 && (envio0212.fase === 'gemini' || envio0212.fase === 'kling4')

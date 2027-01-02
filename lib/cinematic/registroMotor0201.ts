@@ -27,8 +27,8 @@ async function registrar(a: Conta, chave: string, path: string, dados: Record<st
   } catch { /* A medição não interfere no filme. */ }
 }
 
-export function semMuse0201(a: Conta, motivo: import('./museEntra0201').MotivoSemMuse0201) {
-  return registrar(a, 'escolha', '/api/generate-video-cinematic', { etapa: 'escolha', motivo })
+export function semMuse0201(a: Conta, motivo: import('./museEntra0201').MotivoSemMuse0201, leitores?: string[]) {
+  return registrar(a, 'escolha', '/api/generate-video-cinematic', { etapa: 'escolha', motivo, ...(leitores && { leitores }) })
 }
 
 export function falha0201(a: Conta, motor: Motor0201, motivo: Motivo, etapa: 'envio' | 'fila',
