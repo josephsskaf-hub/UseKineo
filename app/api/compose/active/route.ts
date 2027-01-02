@@ -453,12 +453,13 @@ export async function GET(req: Request) {
     // dos demais leitores continuam os mesmos, inclusive para filmes vistos.
     if (busca?.get('nao_visto') === '1' && filmeNaFrente(user.email)) {
       const film = !cinematicResult.error && !videoResult.error && !nascendo
-        ? await filmeNaoVisto(admin, user.id) : null
+        ? await filmeNaoVisto(admin, user.id, true) : null
       if (!film) return NextResponse.json({ ...comecando, state: 'none' })
       return NextResponse.json({
         state: 'completed', nao_visto: true, owner_id: user.id, video_id: film.id,
         video_url: film.video_url, thumbnail_url: film.thumbnail_url, title: film.title,
         completed_at: film.created_at, render_id: film.render_id,
+        pendentes: film.pendentes,
       })
     }
 

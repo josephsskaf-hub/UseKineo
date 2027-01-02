@@ -2,7 +2,7 @@ import { casalLigado0101 } from '@/lib/cinematic/estiloNoTexto0101'
 import { decidirRomanceAdulto } from '@/lib/cinematic/romanceGuard'
 import { iniciarEstilo0101, permitido0101, leiturasInternas0101 } from '@/lib/cinematic/estiloNoTextoServer0101'
 import { emPe0101 } from '@/lib/emPe0101'
-import { admiteVisual0101, disputar3112, entraHistoria3112, faixaHistoria3112, marcarCenas3112 } from '@/lib/historia3112'
+import { admiteVisual0101, disputar3112, entraHistoria3112, faixaHistoria3112, marcarCenas3112, pisoPorLetras, permiteMarcaCrua0201 } from '@/lib/historia3112'
 import { pedidoVisual0101 } from '@/lib/pedidoVisual0101'
 import { lerMenor3112 } from '@/lib/safety/resgate3112'
 import { recusaAtiva3112, origem3112, WRITER_MESSAGE_3112 } from '@/lib/safety/recusa3112'
@@ -543,6 +543,27 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
       ...(takeWriter && { privateInput: true }),
       ...(recusaAtiva3112() && { meta: { text: undefined }, onWarning: marcarAviso3112 }) }) // KINEO-MODERACAO-1410 — antes do escritor e antes dos marcadores prontos; fora do ar = segue (falha aberta)
     if (!temaModerado.ok) return await recusar(temaModerado.status, { error: temaModerado.message, reason: temaModerado.reason, category: temaModerado.category, retryable: false }, user.id, { reason: temaModerado.reason, categories: temaModerado.categories }) // KINEO-MODERACAO-1410
+    // A mudança também passa pela leitura quando o escritor é o de diálogo ou o longo.
+    const refusalTake2 = () => recusar(422, { reason: 'model_refused_topic', error: WRITER_MESSAGE_3112 }, user.id, { reason: 'model_refused_topic' })
+    const checkTake2 = async (text: string) => {
+      const { lerDano } = await import('@/lib/historia3112')
+      const ms = Math.min(4000, teto(4000))
+      let refused = false
+      const risk = await lerDano({ violenciaCrua0201: true, chamar: async (corpo, timeout, signal) => {
+        const direto = openaiDireto2512()
+        const c = await direto.chat.completions.create(corpo as unknown as Parameters<typeof direto.chat.completions.create>[0], { timeout, maxRetries: 0, signal })
+        if (!('choices' in c)) return null
+        refused = c.choices.some(x => recusou3112(x) || looksLikeModelRefusal(x.message.content ?? ''))
+        return !refused && c.choices[0]?.finish_reason === 'stop' ? c.choices[0].message.content : null
+      } }, text, ms, AbortSignal.timeout(ms))
+      if (refused) return refusalTake2()
+      if (risk === 'leitura') return NextResponse.json({ error: 'Could not check this film.' }, { status: 503 })
+      if (risk) return recusar(422, { reason: 'content_not_allowed', error: moderationRefusalMessage('blocked') }, user.id, { reason: 'content_not_allowed' })
+    }
+    if (takeWriter) {
+      const blocked = await checkTake2(moderationInput)
+      if (blocked) return blocked
+    }
     // OBRA 34 — depois das recusas e da cota, antes inclusive do encurtador e do diálogo.
     if (plano2812) {
       const { script, targetSeconds, narracaoPronta } = plano2812.resposta
@@ -703,11 +724,16 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
       // Keep the realistic writer's own adult checks and response format.
       const realisticPair = returning && !desenhado2412 ? returning : null
       if (realisticPair?.some(f => !/\d{2}-year-old/.test(f.aposto))) return NextResponse.json({ dialogueUnavailable: 'style' })
+      let dialogueRefused = false
       const chamarDialogo3112: import('@/lib/cinematic/escritorDeDialogo2511').ChamarModelo = async (corpo, prazoDialogo2511, signal) => {
         if (takeWriter) corpo = { ...corpo, messages: [
           ...corpo.messages, { role:'system', content:takeWriter.system }, { role:'user', content:takeWriter.user }
         ] }
         const c = await openai.chat.completions.create(corpo as unknown as Parameters<typeof openai.chat.completions.create>[0], { timeout: prazoDialogo2511, maxRetries: 0, ...(signal ? { signal } : {}) }) as { choices?: Array<{ finish_reason?: string; message?: { refusal?: unknown; content?: string | null } }> }
+        if (takeWriter && c.choices?.some(x => x.message?.refusal || x.finish_reason === 'content_filter' || looksLikeModelRefusal(x.message?.content ?? ''))) {
+          dialogueRefused = true
+          return null
+        }
         if (signal && (c.choices?.[0]?.message?.refusal || (c.choices?.[0]?.finish_reason && c.choices[0].finish_reason !== 'stop'))) return null
         return c.choices?.[0]?.message?.content ?? null }
       const story = realisticPair ? realisticPair.map(f => f.aposto + '.').join(' ') + '\n' + topic : topic
@@ -723,6 +749,11 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
         } } : {}), ...(umPersonagem2412 ? { umPersonagem: true } : {}), ...(typeof falaLonga2412 !== 'undefined' && falaLonga2412 ? { plano: PLANO_DE_30S_2412 } : {}), regua: reguaDoDialogo2511(user.email, body.dialogue_rule), prazoMs: prazo3112,
         chamar: chamarDialogo3112 }).catch(erro => { corrida3112?.cancelar(); throw erro })
       const provaSoma3112 = corrida3112 ? await corrida3112.escolher(dialogo2511) : typeof somarRoteiro3112 === 'function' && alvoSegundos === 15 ? await somarRoteiro3112(dialogo2511, topic, body, user.email, permiteDupla, movimento3112, ambiente3112, undefined, !!returning, chamarDialogo3112) : undefined
+      if (takeWriter && dialogueRefused) return await refusalTake2()
+      if (takeWriter && dialogo2511.script) {
+        const blocked = await checkTake2(dialogo2511.script)
+        if (blocked) return blocked
+      }
       if (!takeWriter) await writeServerEvent({ name: DIALOGO_ESCRITO_EVENTO, userId: user.id, path: '/api/generate-script', metadata: { ...dialogo2511.relato, ...(corrida3112 ? { soma: corrida3112.soma } : {}), ...(dialogo2511.relato.caminho || movimento3112 ? {} : recusadosParaACasa2511(user.email, dialogo2511.recusados)), target_seconds: alvoSegundos, engine: typeof body.engine === 'string' ? body.engine : null } })
       if (dialogo2511.script && realisticPair?.some(f => !dialogo2511.dialogo?.falantes.includes(f.rotulo))) {
         return NextResponse.json({ dialogueUnavailable: 'describe' })
@@ -907,28 +938,36 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
       { timeout: teto(OPENAI_SCRIPT_TIMEOUT_MS), maxRetries: 0, ...(signal ? { signal } : {}) },
     )
     const permitido = !medir2512 && !avisoModeracao3112 && !temaModerado.unavailable && temaModerado.mode !== 'off' &&
-      !temaModerado.flagged && !temaModerado.wouldBlock?.length
+      !temaModerado.wouldBlock?.length && (!temaModerado.flagged || (typeof permiteMarcaCrua0201 === 'function' &&
+        permiteMarcaCrua0201(temaModerado, body, casa2912, typeof takeWriter !== 'undefined' && takeWriter ? moderationInput : topicOriginal, language)))
     const historia = permitido && ((takeWriter && body.engine === 'seedance' && alvoSegundos === 15 && body.voice_mode !== 'characters') ||
       entraHistoria3112(body, topicOriginal, alvoSegundos, casa2912, colado.pasted))
     const lerVisual = permitido && !(typeof fechado0101 !== 'undefined' && fechado0101) && typeof pedidoVisual0101 === 'function' && typeof admiteVisual0101 === 'function' &&
       pedidoVisual0101(body, alvoSegundos, casa2912) && body.revisao_3012 !== 'colado' &&
-      !/^verbatim$/i.test(String(body.script_mode)) && admiteVisual0101(topicOriginal)
+      !/^verbatim$/i.test(String(body.script_mode)) && admiteVisual0101(topicOriginal, body, casa2912)
     const disputar = historia || lerVisual
     const faixaHistoria = disputar && faixaHistoria3112(language, faixaK4Pago)
     const longa = disputar && (!!takeWriter || Array.from(topicOriginal).length > 160)
+    const recusaFiel0201 = takeWriter || faixaHistoria && temaModerado.flagged ? new AbortController() : null
+    let pisoAceito0101: number | undefined
     const disputa = faixaHistoria ? await disputar3112({
-        ...(takeWriter && { remake: { system: takeWriter.system, user: takeWriter.user } }), ideia: longa ? topicOriginal : topic, longa, inicioDaRota, lingua: language, prazoMs: Math.min(restante(), OPENAI_SCRIPT_TIMEOUT_MS, 57_000 - (Date.now() - inicioDaRota)),
+        ideia: longa ? topicOriginal : topic, longa, inicioDaRota, lingua: language, prazoMs: Math.min(restante(), OPENAI_SCRIPT_TIMEOUT_MS, 57_000 - (Date.now() - inicioDaRota)),
         faixa: faixaHistoria, lerVisual, somenteVisual: !historia,
         palavrasEstilo: typeof leituraEstilo0101 !== 'undefined' ? leituraEstilo0101?.palavras : undefined,
         casa: casa2912,
+        historia_3112: body.historia_3112 === true && body.como_cliente !== true,
         emPe0101: typeof emPe0101 === 'function' && emPe0101(casa2912) && !body.sem_movimento_0101 && !body.characterId && !body.estrela && !body.kids_cartoon && !body.kids_order && !body.cartoon_pair_frame,
         chamar: async (corpo, timeout, signal) => {
           const direto = openaiDireto2512()
           const c = await direto.chat.completions.create(corpo as unknown as Parameters<typeof direto.chat.completions.create>[0], { timeout, maxRetries: 0, signal })
+          if (recusaFiel0201 && corpo.response_format?.json_schema?.name === 'historia_3112' && 'choices' in c &&
+              c.choices.some(x => recusou3112(x) || looksLikeModelRefusal(x.message.content ?? ''))) recusaFiel0201.abort()
           if (!('choices' in c) || c.choices.length !== 1) return null
           const escolha = c.choices[0]
           return escolha.finish_reason === 'stop' && !escolha.message.refusal ? escolha.message.content : null
         },
+        ...(takeWriter && { remake: { system: takeWriter.system, user: takeWriter.user } }),
+        ...(recusaFiel0201 && { violenciaCrua0201: true, signal: recusaFiel0201.signal }),
         moderarEntrada: async (text, orcamentoMs, signal) => {
           let aviso = false
           const m = await moderateContent({ surface: 'script', stage: 'input', text, userId: user.id,
@@ -938,7 +977,12 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
         conferir: async (text, resta, menor, signal) => {
           if (descricaoDeCena && leuADescricaoEmVozAlta(text, topic, longa)) return 'descricao'
           if (payoffIsEmpty(text) || finalFracoDoRoteiro(text) || (tresPartes2512 && fimAberto2512(ultimaFraseDoRoteiro(text)))) return 'final'
-          if (falaNaReguaDaGuarda(text) < faixaHistoria.min || palavrasDoFilmeCurto(text) > faixaHistoria.max ||
+          const palavras = falaNaReguaDaGuarda(text)
+          if (palavras < faixaHistoria.min) {
+            if (typeof pisoPorLetras !== 'function' || !pisoPorLetras({ casa: casa2912, historia_3112: body.historia_3112 === true && body.como_cliente !== true, lingua: language }, parseUserScript(text).narration)) return 'formato'
+            pisoAceito0101 = palavras
+          }
+          if (palavrasDoFilmeCurto(text) > faixaHistoria.max ||
               parseUserScript(text).segments.length !== 3) return 'formato'
           let aviso = false
           const orcamentoMs = Math.min(4000, resta())
@@ -957,10 +1001,13 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
         },
       }, escreverAtual3112) : null
     const completion = disputa ? disputa.completion : await escreverAtual3112()
+    if (recusaFiel0201 && (recusaFiel0201.signal.aborted || completion?.choices.some(x => recusou3112(x) || looksLikeModelRefusal(x.message.content ?? '')))) {
+      return await recusar(422, { reason: 'model_refused_topic', error: WRITER_MESSAGE_3112 }, user.id, { reason: 'model_refused_topic' })
+    }
     const novaHistoria = disputa?.historia.ok === true
     // Somente a vencedora recebe a faixa do Omni. A reserva mantém todas as réguas anteriores.
     if (novaHistoria && faixaHistoria) {
-      pisoFilmeCurto = faixaHistoria.min
+      pisoFilmeCurto = pisoAceito0101 ?? faixaHistoria.min
       tetoFilmeCurto = tetoDuroFilmeCurto = faixaHistoria.max
       faixaDoCinematic = faixaHistoria
     }
@@ -1513,6 +1560,10 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
     // texto que o guard vai recusar em seguida — o loop de novo, com outro nome.
     // Então o estado sai declarado, e a tela não apresenta como pronto.
     if (forceAuthoring) {
+      if (takeWriter) {
+        const blocked = await checkTake2(script)
+        if (blocked) return blocked
+      }
       const palavras = palavrasFinais
       const aindaCurto = faixaNossa ? !cabe : faixaK4 ? Math.min(palavrasNoPortao(script), falaNaReguaDaGuarda(script)) < faixaK4.min : palavras < alvoPalavras // KINEO-K4-NARRACAO-CABE-0111: no Kling 4 grátis, o piso da faixa
       if (aindaCurto) {

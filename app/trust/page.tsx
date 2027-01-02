@@ -1,10 +1,7 @@
-
 import { publicCreateCtaHref } from '@/lib/create/entry'
-import { KineoBrandIcon } from '@/components/KineoBolt'
-import type { CSSProperties } from 'react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import Footer from '@/components/Footer'
+import LegalPage from '@/components/legal/LegalPage'
 import TrustActions from './TrustActions'
 // KINEO-COPY-EQUIPE-1610 — a linha que negava vagas de equipe contradizia o /pricing: o Business inclui BUSINESS_SEATS colegas no Studio Ads
 // (lib/ads/team.ts). E o Studio Ads já tem link privado de aprovação do cliente (lib/ads/v2PostDelivery.ts), então a
@@ -130,120 +127,62 @@ export default function TrustPage() {
     },
   ]
 
-  const sectionTitle: CSSProperties = {
-    color: '#f5f5f7',
-    fontSize: 'clamp(1.55rem, 4vw, 2.25rem)',
-    lineHeight: 1.12,
-    fontWeight: 900,
-    margin: 0,
-  }
-
   return (
-    <main style={{ minHeight: '100vh', background: '#050608', color: '#f5f5f7', fontFamily: 'var(--font-inter), system-ui, sans-serif' }}>
+    <LegalPage
+      date="Last reviewed · August 27, 2026"
+      title="Verify Kineo before you trust it with a card or a client video"
+      description={<>No borrowed logos and no anonymous superlatives. These are the concrete policies, processors and people behind the AI Shorts product at <strong>www.usekineo.com</strong>.</>}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }} />
-
-      <header style={{ borderBottom: '1px solid rgba(255,255,255,.07)', background: 'rgba(5,6,8,.92)' }}>
-        <div style={{ maxWidth: 1120, margin: '0 auto', padding: '17px 20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 18 }}>
-          <Link href="/" style={{ color: '#fff', textDecoration: 'none', fontSize: 18, fontWeight: 900 }}><KineoBrandIcon size={20} /> Kineo</Link>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-            <Link href="/terms" style={{ color: '#a5a5ac', textDecoration: 'none', fontSize: 13, fontWeight: 700 }}>Terms</Link>
-            <Link href="/privacy" style={{ color: '#a5a5ac', textDecoration: 'none', fontSize: 13, fontWeight: 700 }}>Privacy</Link>
-            <Link href="/signup?utm_source=trust&utm_medium=organic&utm_campaign=trust_center" style={{ color: '#fff', textDecoration: 'none', fontSize: 13, fontWeight: 850, background: '#24262c', border: '1px solid rgba(255,255,255,.12)', borderRadius: 999, padding: '9px 15px' }}>Get started</Link>
+      <TrustActions />
+      <section id="verification" data-label="Fast verification">
+        <h2>Fast verification</h2>
+        <dl>{[
+          ['Canonical site', 'www.usekineo.com'],
+          ['Founder', ADVERTISER_OPERATOR],
+          ['Support', 'support@usekineo.com'],
+          ['Payments', 'Stripe-hosted checkout'],
+          ['Customer videos', 'Private by default'],
+          ['Commercial output', 'Allowed under the Terms'],
+        ].map(([label, value]) => (
+          <div key={label}><dt>{label}</dt><dd>{value}</dd></div>
+        ))}</dl>
+      </section>
+      <section id="facts" data-label="Six facts you can check">
+        <p className="legal-note">Six facts you can check</p>
+        <h2>The promise is only as strong as the boundary</h2>
+        {FACTS.map(fact => (
+          <div key={fact.title} className="legal-fact">
+            <div className="legal-note">{fact.eyebrow}</div>
+            <h3>{fact.title}</h3>
+            <p>{fact.body}</p>
+            {fact.link.href.startsWith('mailto:') ? (
+              <a href={fact.link.href}>{fact.link.label} →</a>
+            ) : (
+              <Link href={fact.link.href}>{fact.link.label} →</Link>
+            )}
           </div>
-        </div>
-      </header>
-
-      <div style={{ maxWidth: 1120, margin: '0 auto', padding: '72px 20px 88px' }}>
-        <section style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 420px), 1fr))', gap: 38, alignItems: 'center' }}>
-          <div>
-            <span style={{ display: 'inline-flex', color: '#67e8f9', background: 'rgba(34,211,238,.08)', border: '1px solid rgba(34,211,238,.3)', borderRadius: 999, padding: '7px 12px', fontSize: 11, fontWeight: 900, letterSpacing: '.12em', textTransform: 'uppercase' }}>
-              Last reviewed · August 27, 2026
-            </span>
-            <h1 style={{ fontSize: 'clamp(2.45rem, 6vw, 4.8rem)', letterSpacing: '-.05em', lineHeight: .97, margin: '20px 0 18px', fontWeight: 950 }}>
-              Verify Kineo before you trust it with a card or a client video
-            </h1>
-            <p style={{ color: '#aaaab1', fontSize: 'clamp(1rem, 2.2vw, 1.2rem)', lineHeight: 1.65, maxWidth: 670, margin: 0 }}>
-              No borrowed logos and no anonymous superlatives. These are the concrete policies, processors and people behind the AI Shorts product at <strong style={{ color: '#e5e7eb' }}>www.usekineo.com</strong>.
-            </p>
-            <TrustActions />
-          </div>
-
-          <aside style={{ borderRadius: 24, padding: 24, border: '1px solid rgba(52,211,153,.28)', background: 'radial-gradient(circle at 100% 0%, rgba(52,211,153,.18), transparent 42%), #101116' }}>
-            <div style={{ color: '#6ee7b7', fontWeight: 900, fontSize: 11, letterSpacing: '.13em', textTransform: 'uppercase' }}>Fast verification</div>
-            <div style={{ display: 'grid', gap: 11, marginTop: 18 }}>
-              {[
-                ['Canonical site', 'www.usekineo.com'],
-                ['Founder', ADVERTISER_OPERATOR],
-                ['Support', 'support@usekineo.com'],
-                ['Payments', 'Stripe-hosted checkout'],
-                ['Customer videos', 'Private by default'],
-                ['Commercial output', 'Allowed under the Terms'],
-              ].map(([label, value]) => (
-                <div key={label} style={{ display: 'grid', gridTemplateColumns: 'minmax(110px, .8fr) minmax(0, 1.2fr)', gap: 14, padding: '11px 12px', borderRadius: 12, background: 'rgba(255,255,255,.04)', border: '1px solid rgba(255,255,255,.065)' }}>
-                  <span style={{ color: '#85858c', fontSize: 12, fontWeight: 750 }}>{label}</span>
-                  <span style={{ color: '#f1f5f9', fontSize: 12, fontWeight: 850, overflowWrap: 'anywhere' }}>{value}</span>
-                </div>
-              ))}
-            </div>
-          </aside>
-        </section>
-
-        <section style={{ marginTop: 80 }}>
-          <p style={{ color: '#5cb3ff', fontWeight: 900, fontSize: 11, letterSpacing: '.12em', textTransform: 'uppercase', margin: '0 0 10px' }}>Six facts you can check</p>
-          <h2 style={sectionTitle}>The promise is only as strong as the boundary</h2>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(285px, 1fr))', gap: 14, marginTop: 24 }}>
-            {FACTS.map((fact) => (
-              <article key={fact.title} style={{ padding: 22, borderRadius: 18, background: '#111216', border: '1px solid rgba(255,255,255,.09)' }}>
-                <div style={{ color: '#67e8f9', fontWeight: 900, fontSize: 10, letterSpacing: '.13em', textTransform: 'uppercase' }}>{fact.eyebrow}</div>
-                <h3 style={{ color: '#f5f5f7', fontSize: 18, lineHeight: 1.25, margin: '10px 0 8px', fontWeight: 880 }}>{fact.title}</h3>
-                <p style={{ color: '#929299', fontSize: 14, lineHeight: 1.65, margin: 0 }}>{fact.body}</p>
-                {fact.link.href.startsWith('mailto:') ? (
-                  <a href={fact.link.href} style={{ display: 'inline-block', marginTop: 14, color: '#5cb3ff', fontSize: 13, fontWeight: 800, textDecoration: 'none' }}>{fact.link.label} →</a>
-                ) : (
-                  <Link href={fact.link.href} style={{ display: 'inline-block', marginTop: 14, color: '#5cb3ff', fontSize: 13, fontWeight: 800, textDecoration: 'none' }}>{fact.link.label} →</Link>
-                )}
-              </article>
-            ))}
-          </div>
-        </section>
-
-        <section style={{ marginTop: 76, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 360px), 1fr))', gap: 28, alignItems: 'start' }}>
-          <div>
-            <p style={{ color: '#fbbf24', fontWeight: 900, fontSize: 11, letterSpacing: '.12em', textTransform: 'uppercase', margin: '0 0 10px' }}>Claims deliberately not made</p>
-            <h2 style={sectionTitle}>Trust does not need imaginary proof</h2>
-            <p style={{ color: '#929299', lineHeight: 1.65, margin: '13px 0 0' }}>
-              Kineo is a young, independently operated product. That is not hidden behind enterprise language or badges that have not been earned.
-            </p>
-          </div>
-          <div style={{ padding: 22, borderRadius: 18, background: 'rgba(245,158,11,.065)', border: '1px solid rgba(245,158,11,.24)' }}>
-            <ul style={{ margin: 0, paddingLeft: 20, color: '#c5c5cb', fontSize: 14, lineHeight: 1.8 }}>
-              {NOT_CLAIMED.map((item) => <li key={item}>{item}</li>)}
-            </ul>
-          </div>
-        </section>
-
-        <section style={{ marginTop: 76 }}>
-          <h2 style={sectionTitle}>Questions people ask before creating an account</h2>
-          <div style={{ display: 'grid', gap: 11, marginTop: 20 }}>
-            {FAQ.map((item) => (
-              <details key={item.q} style={{ borderRadius: 15, background: '#111216', border: '1px solid rgba(255,255,255,.09)', padding: '16px 18px' }}>
-                <summary style={{ cursor: 'pointer', color: '#f5f5f7', fontWeight: 820, fontSize: 15 }}>{item.q}</summary>
-                <p style={{ color: '#929299', fontSize: 14, lineHeight: 1.65, margin: '10px 0 0' }}>{item.a}</p>
-              </details>
-            ))}
-          </div>
-        </section>
-
-        <section style={{ marginTop: 76, textAlign: 'center', borderRadius: 24, padding: '38px 22px', background: 'linear-gradient(135deg, rgba(34,211,238,.1), rgba(52,211,153,.1))', border: '1px solid rgba(103,232,249,.25)' }}>
-          <h2 style={{ ...sectionTitle, margin: '0 auto' }}>Verify the output before you pay</h2>
-          <p style={{ color: '#aaaab1', lineHeight: 1.6, margin: '11px auto 20px', maxWidth: 650 }}>
-            Watch public examples, create your own watermarked Fast preview without a card, and only then decide whether Kineo belongs in your workflow.
-          </p>
-          <Link href={publicCreateCtaHref("/signup?utm_source=trust&utm_medium=organic&utm_campaign=trust_center_bottom")} style={{ display: 'inline-flex', color: '#04110c', background: '#34d399', borderRadius: 999, padding: '13px 21px', fontSize: 14, fontWeight: 900, textDecoration: 'none' }}>Create a free preview →</Link>
-        </section>
-      </div>
-
-      <Footer />
-    </main>
+        ))}
+      </section>
+      <section id="limits" data-label="Claims deliberately not made">
+        <p className="legal-note">Claims deliberately not made</p>
+        <h2>Trust does not need imaginary proof</h2>
+        <p>Kineo is a young, independently operated product. That is not hidden behind enterprise language or badges that have not been earned.</p>
+        <ul>{NOT_CLAIMED.map(item => <li key={item}>{item}</li>)}</ul>
+      </section>
+      <section id="questions" data-label="Questions before signing up">
+        <h2>Questions people ask before creating an account</h2>
+        {FAQ.map(item => (
+          <details key={item.q}>
+            <summary>{item.q}</summary>
+            <p>{item.a}</p>
+          </details>
+        ))}
+      </section>
+      <section id="preview" data-label="Verify the output">
+        <h2>Verify the output before you pay</h2>
+        <p>Watch public examples, create your own watermarked Fast preview without a card, and only then decide whether Kineo belongs in your workflow.</p>
+        <Link href={publicCreateCtaHref("/signup?utm_source=trust&utm_medium=organic&utm_campaign=trust_center_bottom")}>Create a free preview →</Link>
+      </section>
+    </LegalPage>
   )
 }

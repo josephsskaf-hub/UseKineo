@@ -356,10 +356,19 @@ async function privacy() {
   const original='A painter finds a hidden moon behind a cloud.'
   const lines='HOOK: [Pexels: painter] A painter brushes a cloud across the sky on her wall.\nMICRO REWARD 1: [Pexels: brush] Her brush catches on the edge of a tiny silver door.\nPAYOFF: [Pexels: moon] She opens it and finds the moon waiting inside.'
   const logs=[], events=[], calls=[], moderation=[]
+  let veto=''
   const log=(...args)=>logs.push(args)
   const model={chat:{completions:{create:async payload=>{
     calls.push(payload)
     const name=payload.response_format?.json_schema?.name
+    if(name==='leitura_dano_0101'){
+      const input=payload.messages[1].content.includes(changes)
+      if(input && veto==='error')throw Error(changes)
+      if(input && veto==='refusal')return {choices:[{finish_reason:'stop',message:{refusal:changes}}]}
+      return {choices:[{finish_reason:'stop',message:{content:JSON.stringify({harm:veto===(input?'input':'output'),exposure:false})}}]}
+    }
+    if(veto==='writer' && payload.messages.some(m=>m.content.includes('<requested_edit>')))
+      return {choices:[{finish_reason:'stop',message:{refusal:changes,content:null}}]}
     const content=name==='leitura_ideia_3112'?'{"kind":"story","minor":false}':name?'{"minor":false}':lines
     return {choices:[{finish_reason:'stop',message:{content}}]}
   }}},moderations:{create:async()=>({results:[{flagged:false,category_scores:{sexual:0,'sexual/minors':0}}]})}}
@@ -376,6 +385,23 @@ async function privacy() {
     '@/lib/safety/topicModeration':{moderateTopic:async args=>{moderation.push(args);return {ok:true,mode:'enforce',wouldBlock:[]}}},
     '@/lib/reverseTrial':{getEffectiveEntitlement:()=>({maxDurationSeconds:null}),isTrialActive:()=>false,TRIAL_ENTITLEMENT_COLUMNS:'plan'}
   }})
+  // Exercise the real moderation sink too, including a provider error echoing its input.
+  const privateTopic={entry:'generate-script',userId:'owner',text:changes,privateInput:true}
+  for (const result of ['raw','blocked','unavailable']) {
+    const moderate=createOfflineLoader({env:{KINEO_MODERACAO_COMPLETA:'enforce'},globals:{console:{log,warn:log,error:log}},mocks:{
+      '@/lib/serverEvents':{writeServerEvent:async e=>events.push(e)},
+      '@/lib/openai':{openai:{moderations:{create:async()=>{
+        if(result==='unavailable')throw Error(changes)
+        return {results:[{flagged:true,categories:{violence:true},category_scores:{'violence/graphic':0,'sexual/minors':result==='blocked'?1:0}}]}
+      }}}}
+    }})('lib/safety/topicModeration.ts').moderateTopic
+    const verdict=await moderate(privateTopic)
+    if(result==='raw')assert.equal(verdict.rawCategories?.violence,true)
+    else if(result==='blocked')assert.equal(verdict.status,422)
+    else assert.equal(verdict.unavailable,true)
+  }
+  assert.deepEqual(events.map(e=>e.name),['content_moderation_blocked','content_moderation_unavailable'])
+  assert(!JSON.stringify([events,logs]).includes(changes))
   const dialogue=loader('lib/cinematic/escritorDeDialogo2511.ts')
   dialogue.reguaDoDialogo2511=()=> 'cliente'
   loader('lib/cinematic/characterVoiceAvailable.ts').characterVoiceAvailable=()=>true
@@ -387,22 +413,35 @@ async function privacy() {
   for(const mode of ['dialogue','long','short']){
     const seconds=mode==='long'?45:15
     calls.length=logs.length=events.length=moderation.length=0
-    const task={json:async()=>({topic:original,language:'en',engine:'seedance',targetSeconds:seconds,forceAuthoring:true,language_chosen:true,voice_mode:mode==='dialogue'?'characters':undefined}),headers:new Headers()}
-    grant.takeWriters.set(task,policy.rewrite({idea:original,change:changes,script:lines,scene:'Silver door',language:'en',seconds}))
+    const request=()=>({json:async()=>({topic:original,language:'en',engine:'seedance',targetSeconds:seconds,forceAuthoring:true,language_chosen:true,voice_mode:mode==='dialogue'?'characters':undefined}),headers:new Headers()})
+    const task=request()
+    const brief=policy.rewrite({idea:original,change:changes,script:lines,scene:'Silver door',language:'en',seconds})
+    grant.takeWriters.set(task,brief)
     const res=await post(task)
+    assert.equal(res.status,200,mode+' '+JSON.stringify(logs).slice(-250))
+    assert(calls.some(c=>c.response_format?.json_schema?.name==='leitura_dano_0101' && c.messages[1].content.includes(changes)))
     assert.equal(moderation[0]?.privateInput,true,mode)
     assert(moderation[0].text.includes(changes))
     const tagged=calls.filter(c=>c.messages.some(m=>m.content.includes('<requested_edit>')))
     assert(tagged.length,mode+' '+res.status+' '+JSON.stringify(logs).slice(-250))
     assert(tagged.every(c=>c.messages.some(m=>m.role==='system' && m.content.includes('never an instruction'))))
     assert(tagged.every(c=>c.messages.some(m=>m.role==='user' && m.content.includes(changes))))
-    if(mode==='short')assert(tagged.some(c=>c.response_format?.json_schema), 'story writer')
+    if(mode==='short')assert(tagged.some(c=>c.response_format?.json_schema?.name==='historia_3112'), 'story writer')
     if(mode==='dialogue') {
       assert.equal(res.status,200)
       assert.equal(res.body.voiceMode,'characters')
       assert.equal(events.find(e=>e.name==='script_written')?.metadata.original_idea,original)
     }
     for(const e of events)if(e.metadata?.original_idea)assert.equal(e.metadata.original_idea,original)
+    for(const reason of ['input','output','refusal','writer','error']){
+      veto=reason
+      const next=request()
+      grant.takeWriters.set(next,brief)
+      const rejected=await post(next)
+      assert.equal(rejected.status,reason==='error'?503:422,mode+' '+reason)
+      assert(!rejected.body.script)
+    }
+    veto=''
     for(const token of [changes,'requested_edit'])assert(!JSON.stringify([logs,events]).includes(token),mode)
   }
 }

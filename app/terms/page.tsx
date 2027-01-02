@@ -1,9 +1,6 @@
-// Push #116 — Terms of Service. Server-rendered, no client JS,
-// statically prerendered at build time.
-
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import Footer from '@/components/Footer'
+import LegalPage, { Section } from '@/components/legal/LegalPage'
 import AdvertiserIdentity from '@/components/AdvertiserIdentity' // KINEO-GOOGLE-FAXINA-1011
 import { ANNUAL_REFUND_POLICY } from '@/lib/checkoutPricing' // KINEO-ANUAL-40OFF-2026-10-05
 
@@ -19,45 +16,12 @@ export const metadata: Metadata = {
 
 export default function TermsPage() {
   return (
-    <>
-      <main
-        style={{
-          minHeight: '100vh',
-          background: '#000',
-          color: '#F5F7FF',
-          fontFamily: 'var(--font-inter), Inter, system-ui, -apple-system, sans-serif',
-          padding: '24px 20px 32px',
-        }}
-      >
-        <div style={{ maxWidth: 760, margin: '0 auto' }}>
-          <Link
-            href="/"
-            style={{
-              display: 'inline-block',
-              marginBottom: 24,
-              fontSize: '0.8rem',
-              fontWeight: 700,
-              color: '#86868b',
-              textDecoration: 'none',
-            }}
-          >
-            ← Back to Home
-          </Link>
-          <h1
-            style={{
-              fontSize: 'clamp(1.6rem, 4vw, 2.2rem)',
-              fontWeight: 900,
-              letterSpacing: '-0.02em',
-              margin: 0,
-              marginBottom: 6,
-            }}
-          >
-            Terms of Service
-          </h1>
-          <p style={{ color: '#86868b', fontSize: 13, margin: 0, marginBottom: 28 }}>
-            Last updated: December 2026
-          </p>
-
+    <LegalPage
+      title="Terms of Service"
+      date="Last updated: December 2026"
+      description="The rules for using Kineo, creating videos and managing your subscription."
+      numbered
+    >
           <Section title="1. Acceptance">
             By creating an account or using Kineo (&ldquo;the
             Service&rdquo;) you agree to these Terms. If you don&apos;t
@@ -142,37 +106,6 @@ export default function TermsPage() {
           </Section>
           {/* KINEO-GOOGLE-FAXINA-1011 — quem opera a Kineo, cidade e país (lib/legal/advertiser.ts). */}
           <AdvertiserIdentity style={{ margin: 0, fontSize: '0.92rem', color: '#CBD5E1' }} />
-        </div>
-      </main>
-      <Footer />
-    </>
-  )
-}
-
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <section style={{ marginBottom: 24 }}>
-      <h2
-        style={{
-          fontSize: '1rem',
-          fontWeight: 900,
-          letterSpacing: '-0.01em',
-          margin: 0,
-          marginBottom: 8,
-        }}
-      >
-        {title}
-      </h2>
-      <p
-        style={{
-          fontSize: '0.92rem',
-          color: '#CBD5E1',
-          lineHeight: 1.65,
-          margin: 0,
-        }}
-      >
-        {children}
-      </p>
-    </section>
+    </LegalPage>
   )
 }

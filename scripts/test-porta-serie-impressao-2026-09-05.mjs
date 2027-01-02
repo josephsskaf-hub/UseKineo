@@ -41,6 +41,7 @@ const TELAS = [
   'app/(dashboard)/studio/StudioClient.tsx',
   'app/(dashboard)/generate/GenerateClient.tsx',
   'components/ActiveRenderPill.tsx',
+  'components/video/WaitingFilm3112.tsx',
 ]
 const CAMINHO_MODULO = 'lib/seriesDoorImpressions.ts'
 

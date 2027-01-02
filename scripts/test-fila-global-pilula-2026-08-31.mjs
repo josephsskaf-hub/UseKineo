@@ -91,14 +91,14 @@ t('F4 next_idea_cleared carrega source=render_pill', /next_idea_cleared'[\s\S]{0
 t('F5 waited_s medido do savedAt', /waited_s: Math\.max\(0, Math\.floor\(\(Date\.now\(\) - ideia\.savedAt\)/.test(pill))
 
 console.log('\nG — ORDEM NO PICO DE ALEGRIA: a ideia DELA ganha da sugestão')
-const readyBranch = nodes.find(node => ts.isIfStatement(node) && node.expression.getText(ast) === "probe.state === 'completed' && (nextSeed || (filaVisivel && fila))")
+const readyBranch = nodes.find(node => ts.isIfStatement(node) && node.expression.getText(ast).includes("probe?.state === 'completed' && probe.url"))
 const bloco = readyBranch?.thenStatement.getText(ast) ?? ''
-t('G0 a fatia do cartão de pronto tem tamanho real', bloco.length > 1500)
-t('G1 com fila, "Next episode" some e vira "Series"', /nextSeed && !\(filaVisivel && fila\)/.test(bloco) && /Series/.test(bloco))
-t('G2 "Make it now" é o botão verde (flex-1)', /handleFilaGo\(fila\)[\s\S]{0,320}flex-1/.test(bloco))
-t('G3 o botão verde de fila vem DEPOIS do Series no DOM (é o último = primário à direita)', bloco.indexOf('Series') < bloco.indexOf('Make it now'))
-t('G4 o subtítulo mostra a ideia guardada quando existe', /filaVisivel && fila \? `Next: \$\{fila\.seed\}` : nextSeed/.test(bloco))
-t('G5 a condição do cartão aceita fila SEM semente de série', /\(nextSeed \|\| \(filaVisivel && fila\)\)/.test(pill))
+t('G0 o cartão liga as ações ao filme que aparece', bloco.includes('<WaitingFilm') && bloco.includes('film.id === finishedId ? probe.seriesSeed : film.title'))
+t('G1 com fila, "Next episode" some e vira "Series"', bloco.includes("filaVisivel && fila ? 'Series' : 'Next episode →'"))
+t('G2 botão primário da fila usa a ideia dela', /handleFilaGo\(fila\)[^]{0,100}className="waiting-watch"/.test(bloco))
+t('G3 a fila vem depois de Series', bloco.indexOf('Series') >= 0 && bloco.indexOf('Series') < bloco.indexOf('Make it now'))
+t('G4 mostra a ideia guardada', bloco.includes('filaVisivel && fila && <span title={fila.seed}>Next: {fila.seed}'))
+t('G5 aceita fila sem semente', bloco.includes('if (!nextSeed && !(filaVisivel && fila)) return null'))
 
 console.log('\nH — A FILA CONTINUA SENDO A MESMA LIB (nenhuma segunda definição)')
 t('H1 a lib continua sem imports', !/^import /m.test(fila))

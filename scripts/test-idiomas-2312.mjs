@@ -20,7 +20,7 @@ const F = {
   fluxCss: 'components/fluxoA/fluxoA.css', reviewCss: 'components/create/fluxo-filme.css', questions: 'components/premiere/EsperaPerguntas0511.tsx',
   film: 'app/(dashboard)/generate/GenerateClient.tsx', cartoon: 'components/kidsCartoon/KidsCartoonTemplate.tsx',
   pricing: 'app/pricing/PricingClient.tsx', saving: 'lib/annualSavingCopy.ts', cartoonBack: 'components/kidsCartoon/CartoonCheckoutBack.tsx', stalled: 'lib/growth/checkoutFallbackTruth.ts',
-  filmReady: 'components/home/HomeFilmReturnLink.tsx', pl: 'lib/ui/interface/mais/pl.ts', account: 'components/auth/useGuestReturn.ts', fr: 'lib/entrega/freeFilmNotice2212.ts',
+  filmReady: 'components/video/WaitingFilm3112.tsx', pl: 'lib/ui/interface/mais/pl.ts', account: 'components/auth/useGuestReturn.ts', fr: 'lib/entrega/freeFilmNotice2212.ts',
 }
 const fields = s => (s.match(/\{\w+\}/g) || []).sort()
 const numbers = s => (s.match(/\d+(?:[.,]\d+)?/g) || []).sort()
@@ -158,6 +158,7 @@ async function check(overrides = {}) {
 
   // Creation screens: every phrase in every language of the menu, and the request goes on as before.
   const flow = JSON.parse(src('flowText'))
+  overrides = { ...overrides, [F.filmReady]: src('filmReady').replace('function Card(', 'export function Card(') }
   assert.deepEqual(Object.keys(flow).sort(), MENU.slice(1).sort(), 'languages of the creation screens')
   const inside = async (code, make, stubs = {}, state) => {
     const dict = code === 'en' ? {} : await loadInterfaceDictionary(code)
@@ -218,11 +219,22 @@ async function check(overrides = {}) {
   }
 
   // The finished film announced on the home.
-  const film = { id: '11111111-2222-4333-8444-555555555555', expires: 9e15 }
-  const ready = code => inside(code, l => { const C = l(F.filmReady).default; return () => h(C, { film, actor: 'a' }) }, {}, true)
+  const film = { id: '11111111-2222-4333-8444-555555555555', title:'Orion', src:'https://local.invalid/film.mp4' }
+  // Serve o cartão real já montado no seu lugar, sem executar a consulta no SSR.
+  const ready = code => inside(code, l => {
+    const C = l(F.filmReady).Card
+    return () => h(C, { films:[film], actor:'a', onde:'/', open:false })
+  }, { 'react-dom': { createPortal: node => node } }, true)
   const english = await ready('en')
-  assert.match(english, /Your film is ready.*Watch now/)
-  for (const code of MENU.slice(1)) assert.doesNotMatch(await ready(code), /Your film|Watch now|Dismiss/, 'finished film on the home in ' + code)
+  assert.match(english, /Your film is ready.*Watch your film.*aria-label="Close"/)
+  for (const code of MENU.slice(1)) {
+    const card = await ready(code)
+    assert.match(card, /waiting-watch.*waiting-close/, code)
+    for (const key of ['Your film is ready','Watch your film']) {
+      assert.ok(card.includes(flow[code][key]), 'finished film on the home in ' + code)
+    }
+    assert.doesNotMatch(card, /Your film|Watch your film|aria-label="Close"/, 'finished film on the home in ' + code)
+  }
 
   // One way of talking to the person in each language, and counts that hold for 2, 3 and 4.
   for (const file of [F.he, F.flowText, F.stalled, F.fr, F.consent, 'lib/renderWaitCopy.ts', 'lib/growth/telaPronta2212.ts', 'components/growth/SameFilmReceiptReturn.tsx', 'components/VideoQualityFailurePanel.tsx'])
@@ -319,8 +331,9 @@ const broken = [
   [F.pricing, "const menuLanguage = useInterfaceLanguage('avisos')", 'const menuLanguage = useInterfaceLanguage()', /yearly saving in he/],
   [F.cartoonBack, "interfaceLanguageIsRtl(lang) ? '→' : '←'", "'←'", /back arrow in he/],
   [F.stalled, "(language === 'he' ? ' ←' : ' →')", "' →'", /forward arrow in he/],
-  [F.filmReady, "useInterfaceLanguage('avisos')", 'useInterfaceLanguage()', /finished film on the home in he/],
-  [F.filmReady, "  nl: ['Je film", "  xx: ['Je film", /finished film on the home in nl/],
+  [F.filmReady, "t('Your film is ready')", "'Your film is ready'", /finished film on the home in es/],
+  [F.filmReady, "t('Watch your film')", "'Watch your film'", /finished film on the home in es/],
+  [F.filmReady, "t('Close')", "'Close'", /finished film on the home in es/],
   [F.he, 'הסיפור שלכם', 'הסיפור שלך', /singular in Hebrew/],
   [F.consent, 'Mit deiner Zustimmung', 'Mit Ihrer Zustimmung', /formal German/],
   [F.fr, 'Votre premier film n’est', 'Ton premier film n’est', /familiar French/],

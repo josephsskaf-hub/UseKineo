@@ -4,8 +4,9 @@
 // Le os arquivos como TEXTO. Nao roda React, nao chama rede, nao gasta credito.
 import { readFileSync } from 'node:fs'
 
+const card = readFileSync(new URL('../components/video/WaitingFilm3112.tsx', import.meta.url),'utf8')
+const style = readFileSync(new URL('../components/video/waiting-film-3112.css', import.meta.url),'utf8')
 const pill = readFileSync(new URL('../components/ActiveRenderPill.tsx', import.meta.url), 'utf8')
-const css = readFileSync(new URL('../app/appearance.css', import.meta.url), 'utf8')
 const series = readFileSync(new URL('../lib/seriesContinuation.ts', import.meta.url), 'utf8')
 const active = readFileSync(new URL('../app/api/compose/active/route.ts', import.meta.url), 'utf8')
 
@@ -37,23 +38,23 @@ console.log('\n== components/ActiveRenderPill.tsx ==')
 check('importa o adaptador de revisao', /import \{ buildStudioSeriesReviewHref \} from '@\/lib\/navigation\/studioSeriesReview'/.test(pill))
 check('probe completed carrega seriesSeed', /state: 'completed'; videoId: string \| null; title: string \| null; seriesSeed: string \| null/.test(pill))
 check('seriesSeed cai no title quando o servidor nao mandar semente', /series_seed[\s\S]{0,400}?data\.title/.test(pill))
-check('handleNextEpisode existe', /function handleNextEpisode\(seed: string, source: 'render_pill' \| 'returning_ready_banner' = 'render_pill'\)/.test(pill))
+check('handleNextEpisode existe', pill.includes('function handleNextEpisode(seed: string)'))
 check('mede com series_continue_clicked', /trackEvent\('series_continue_clicked'/.test(pill))
 check('fonte declarada e render_pill', /source: 'render_pill'/.test(pill))
-check('navega pelo adaptador, nao por URL escrita a mao', /router\.push\(buildStudioSeriesReviewHref\(seed, source\)\)/.test(pill))
-check('escolher o episodio 2 dispensa o aviso do anterior', /handleNextEpisode[\s\S]{0,900}?setDismissedId\(probeIdentity\(probe\)\)/.test(pill))
+check('navega pelo adaptador', pill.includes("router.push(buildStudioSeriesReviewHref(seed, 'render_pill'))"))
+check('escolher o episodio 2 dispensa o aviso do anterior', /handleNextEpisode[^]{0,600}dispensarAvisos\(owner, \[film\]\)/.test(pill))
 // RODADA #9 (2026-09-03) — esta prova estava VERMELHA em origin/main desde a
 // #15 (a fila global entrou na condicao do cartao) e nao era o produto: o
 // cartao vertical continua exigindo video PRONTO; o que mudou foi ele passar a
 // aparecer tambem quando ha ideia guardada sem semente de serie. A invariante
 // que importa (nunca durante um render) segue cobrada na linha de baixo.
 check('cartao so aparece com video pronto',
-  pill.includes("if (probe.state === 'completed' && (nextSeed || (filaVisivel && fila)))"))
+  /probe\?\.state === 'completed' && probe.url[^]{0,250}const cartao = <WaitingFilm/.test(pill) && card.includes('films.length === 1 && actions?.(film)'))
 check('estado rendering nao ganhou botao de episodio', !/isRendering[\s\S]{0,200}Next episode/.test(pill))
-check('botao Watch preservado no cartao novo', /onClick=\{handleAction\}[\s\S]{0,600}Watch/.test(pill))
-check('dismiss preservado no cartao novo', /aria-label="Dismiss video ready notification"/.test(pill))
-check('alvo de toque >= 44px nos botões', /\.render-film button,[^{]+\{[^}]+min-height:44px/.test(css))
-check('cartao cabe no telefone', /\.kineo-render-notice\.render-film \{ position:relative;[^}]+width:min\(366px,calc\(100% - 24px\)\)/.test(css))
+check('Watch abre o filme', card.includes('onClick={play}') && card.includes('requestedPlay: true'))
+check('dismiss preservado no cartao novo', card.includes("aria-label={t('Close')} onClick={close}"))
+check('alvo de toque >= 44px nos botões', /waiting-actions button[^}]*min-height:44px/.test(style) && /waiting-close,.waiting-watch[^}]*min-height:44px/.test(style))
+check('cartao cabe no telefone', style.includes('@media(max-width:640px)') && style.includes('grid-template-columns:53px minmax(0,1fr) 44px'))
 check('pilula original continua existindo para os outros estados', /Rendering… \$\{formatElapsedShort/.test(pill))
 // Os checks abaixo olham o CODIGO, nao os comentarios: este arquivo e todo
 // comentado em portugues por decisao de casa, e um comentario citando
@@ -65,7 +66,7 @@ const pillCode = pill
   .join('\n')
 check('nada de preco, plano, credito ou checkout neste componente', !/(price|pricing|plan|credit|checkout|upgrade)/i.test(pillCode))
 check('continua sem poller proprio (nao chama compose/status)', !/compose\/status/.test(pillCode))
-check('texto do cartao esta em ingles', ['Your film is ready', 'Watch', 'Next episode'].every((t) => pillCode.includes(t)))
+check('texto do cartao esta em ingles', ['Your film is ready', 'Watch', 'Next episode'].every((t) => (pillCode + card).includes(t)))
 check('nenhum texto em portugues visivel ao cliente', !/(Seu v[ií]deo|Pr[oó]ximo epis[oó]dio|Assistir)/.test(pillCode))
 
 console.log(`\n${ok} verificacoes ok, ${fails.length} falhas`)
