@@ -49,7 +49,11 @@ function browser() {
   const env={window:win,document:doc,navigator:{},setTimeout:win.setTimeout,clearTimeout:win.clearTimeout,
     fetch:async (url,init)=>{ heads.push([url,init.method]); return {ok:true} }}
   function submit() {
-    return load('growth/checkoutSubmit1012',{'./checkoutPostRelease1012':{CHECKOUT_POST_IGUAL_1012:true},'./filmReturn0101':{rememberFilmCheckout(){}}},env).submitCheckout1012
+    return load('growth/checkoutSubmit1012',{
+      './checkoutPostRelease1012':{CHECKOUT_POST_IGUAL_1012:true},
+      './filmReturn0101':{rememberFilmCheckout(){}},
+      './voltaPagamento0201':{marcarSaida0201(){}}, // internal
+    },env).submitCheckout1012
   }
   return {win,env,advance,posts,gets,heads,submit}
 }

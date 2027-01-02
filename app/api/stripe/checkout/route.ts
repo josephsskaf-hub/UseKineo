@@ -1240,8 +1240,9 @@ async function buildAndRedirect(
   // only a closed category here. Never store the raw Referer: it may contain a
   // prompt or other query-string data. This is event attribution only; it does
   // not enter Stripe Session parameters, pricing or idempotency.
+  const checkoutReferer = req.headers.get('referer')
   const checkoutEntrySurface = classifyCheckoutEntrySurface(
-    req.headers.get('referer'),
+    checkoutReferer,
     appUrl,
     req.nextUrl.searchParams.get('checkout_entry_surface'),
   )
@@ -3419,7 +3420,7 @@ async function buildAndRedirect(
         : promisedPublicPromoVerified ? WELCOME20_REQUESTED_SOURCE : checkoutMetadata.public_promo_source ?? null,
       stripe_session_id: session.id,
       ...(SEGUNDO_NA_VOLTA_0201 === 'public' ? assinaturas0201(user.id, browserSessionId, session.id,
-        session.cancel_url, req.headers.get('referer'), req.nextUrl.searchParams.get('saida0201')) : {}),
+        session.cancel_url, checkoutReferer?.split(/[?#]/, 1)[0] ?? null, req.nextUrl.searchParams.get('saida0201')) : {}),
       ...(episodeAttemptHash ? { episode_attempt_hash: episodeAttemptHash } : {}),
       // KINEO-MENSAL-3H-0911 — os 30% do 1º mês (3 h da conta nova): aplicado ou o motivo de não ter sido; o fim da janela desta conta.
       monthly_first_month_3h_applied: monthlyFirstMonthApplied,
