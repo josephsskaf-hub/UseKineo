@@ -100,23 +100,17 @@ function databaseLimits(src) {
 const dbLimits=databaseLimits(sql)
 assert.throws(()=>databaseLimits(sql.replace("when 'starter' then 1","when 'starter' then 2")))
 checkSQL(sql)
-function daily(src){
-  const d=Date.parse('2027-01-02T03:00Z')
-  const amount=rows=>rows.filter(r=>r.started>=d || src.includes('finished>=midnight') && r.finished>=d || ['writing','filming'].includes(r.state)).reduce((x,r)=>x+r.cents,0)
-  const run={started:d-60000,cents:1200}
-  assert.equal(amount([{...run,state:'ready',finished:d}]),1200)
-  assert.equal(amount([{...run,state:'failed',finished:d-1}]),0)
-  assert.equal(amount([{...run,state:'filming'}]),1200)
-  assert.equal(amount([{...run,started:d,state:'ready',finished:d}]),1200)
-}
-daily(sql)
-assert.throws(()=>daily(sql.replace('finished>=midnight','false')))
+const originalSum="started>=midnight or finished>=midnight or state in ('writing','filming')"
+const dailySum="coalesce(cost_started,started)>=midnight"
 for (const rule of sqlRules) assert.throws(()=>checkSQL(sql.replaceAll(rule,'mutated')))
 // Run the reservation and the delivery transactions against an isolated PostgreSQL database.
 async function deliveryTransactions() {
   const {PGlite}=require(process.env.KINEO_PGLITE_PATH || '@electric-sql/pglite')
   const db=new PGlite()
   const deliverSql=read('supabase/migrations/20270102040000_take2_delivery.sql')
+  const baseReserve=sql.slice(sql.indexOf('create function public.reserve_take2_0201'),sql.indexOf('revoke all on function'))
+  const updatedReserve=deliverSql.slice(deliverSql.indexOf('create or replace function public.reserve_take2_0201'))
+  assert.equal(updatedReserve,baseReserve.replace('create function','create or replace function').replace(originalSum,dailySum))
   const owner='11111111-1111-4111-8111-111111111111'
   const original='22222222-2222-4222-8222-222222222222'
   const other='33333333-3333-4333-8333-333333333333'
@@ -147,7 +141,7 @@ async function deliveryTransactions() {
         }}
       }})}),()=>({tema:'film'}),()=> 'film',()=>'',{log(){}},async()=>({ok:true,body:'mp4'}))
   const publish=id=>persist({userId:owner,takeGeneration:'take2-'+id,renderId:id,videoUrl:'private',quality:'cinematic_ai',duration:15,topic:'film',creditsUsed:0})
-  const reserve=async (id,film=original)=>(await one("select reserve_take2_0201($1,$2,$3,'paid',326,1200) as state",[owner,film,'take2-'+id])).state
+  const reserve=async (id,film=original,cents=326)=>(await one("select reserve_take2_0201($1,$2,$3,'paid',$4,1200) as state",[owner,film,'take2-'+id,cents])).state
   async function reset() {
     await db.exec(`
       truncate take2_runs, videos, events;
@@ -167,6 +161,35 @@ async function deliveryTransactions() {
   const at=async now=>{
     Date.now=()=>now
     await one("select set_config('test.clock',$1,false)",[new Date(now).toISOString()])
+  }
+  async function sameDay() {
+    const clock=Date.now
+    const cost=policy.reserveCents(60)
+    const hour=3600000
+    try {
+      await reset()
+      await at(midnight)
+      await db.exec(`truncate take2_runs;
+        update profiles set plan='starter';
+        update videos set created_at='${new Date(midnight).toISOString()}';`)
+      assert.equal(await reserve('old',original,cost),'writing')
+      await db.exec("update take2_runs set state='filming' where generation='take2-old'")
+      await at(midnight+21*hour)
+      assert.equal(await expire('take2-old'),true)
+      assert.equal(await reserve('retry',other,cost),'full')
+      await at(midnight+22*hour)
+      assert((await publish('old')).ok)
+      assert((await publish('old')).duplicate)
+      assert.deepEqual((await db.query('select state,cents from take2_runs order by generation')).rows,
+        [{state:'ready',cents:cost},{state:'extended',cents:0}])
+      // Isolate the daily cap from the monthly slot and the extension on the second film.
+      await db.exec(`update profiles set plan='creator';
+        delete from take2_runs where state='extended';`)
+      await at(midnight+24*hour-1)
+      assert.equal(await reserve('before',other,cost),'full')
+      await at(midnight+24*hour)
+      assert.equal(await reserve('after',other,cost),'writing')
+    } finally {Date.now=clock}
   }
   async function rollover(src=server) {
     const clock=Date.now
@@ -191,8 +214,8 @@ async function deliveryTransactions() {
       await Promise.all([q.cron(),q.cron()])
       assert.equal(calls,2)
       assert(!q.closed)
-      const current=()=>one("select state,cents,expired_cents from take2_runs where generation='take2-old'")
-      assert.deepEqual(await current(),{state:'failed',cents:0,expired_cents:1173})
+      const current=()=>one("select state,cents from take2_runs where generation='take2-old'")
+      assert.deepEqual(await current(),{state:'failed',cents:1173})
       assert.equal((await one("select count(*)::int as n from events where name='take2_stuck'")).n,1)
       assert.equal((await one("select count(*)::int as n from events where name='take2_failed'")).n,1)
       // The full daily allowance fits again. Roll back this probe before the late delivery.
@@ -203,8 +226,8 @@ async function deliveryTransactions() {
       await db.exec(`update events set metadata='{"status":"done","render_id":"old"}' where session_id='take2-old'`)
       const [first,replay]=await Promise.all([publish('old'),publish('old')])
       assert(first.ok && first.id && replay.duplicate && first.id===replay.id)
-      assert.deepEqual(await current(),{state:'ready',cents:1173,expired_cents:null})
-      assert.equal(await reserve('another',other),'full')
+      assert.deepEqual(await current(),{state:'ready',cents:1173})
+      assert.equal(await reserve('another',other,1200),'writing')
       assert.equal(await reserve('retry'),'refused')
       assert.equal((await one("select count(*)::int as n from events where name='take2_ready'")).n,1)
       assert.equal((await one("select count(*)::int as n from videos where credits_used=0")).n,1)
@@ -217,7 +240,7 @@ async function deliveryTransactions() {
       await at(midnight+21*3600000)
       await db.exec(`update take2_runs set started='2027-01-02T03:00:00Z',state='filming',finished=null`)
       assert.equal(await expire('take2-old'),true)
-      assert.equal((await current()).cents,0)
+      assert.equal((await current()).cents,326)
     } finally {Date.now=clock}
   }
   async function lateStarter(src=server,phase='writing') {
@@ -241,7 +264,7 @@ async function deliveryTransactions() {
       await Promise.all([q.cron(),q.cron()])
       assert.equal(q.polls,1)
       assert.equal((await one("select count(*)::int as n from events where name='take2_stuck'")).n,1)
-      assert.deepEqual(await one('select state,cents from take2_runs'),{state:'failed',cents:0})
+      assert.deepEqual(await one('select state,cents from take2_runs'),{state:'failed',cents:1173})
       assert.equal(await reserve('retry',other),'writing')
       if(phase!=='writing')await db.exec("update take2_runs set state='filming' where generation='take2-retry'")
       if(phase==='ready')assert((await publish('retry')).ok)
@@ -308,12 +331,20 @@ async function deliveryTransactions() {
       await assert.rejects(race('old'),e=>e.code==='ERR_ASSERTION'||e.code==='23505')
     }
     await db.exec(functions(deliverSql))
+    await sameDay()
+    for(const [from,to] of [["state='failed', finished=stamp","state='failed', finished=stamp, cents=0"],
+        [dailySum,"started>=midnight and state<>'failed'"]]){
+      assert(deliverSql.includes(from))
+      await db.exec(functions(deliverSql.replace(from,to)))
+      await assert.rejects(sameDay(),assert.AssertionError)
+    }
+    await db.exec(functions(deliverSql))
     await rollover()
     for(const phase of ['writing','filming','ready'])await lateStarter(server,phase)
     for(const [from,to] of [['age >= 21','age > 21'],['age >= 21','age >= 20'],['age >= 21','false']])
       await assert.rejects(rollover(server.replace(from,to)),assert.AssertionError)
-    for(const [from,to] of [["interval '21 hours'","interval '20 hours'"],['expired_cents=cents, cents=0','expired_cents=cents, cents=cents'],
-        ['coalesce(expired_cents,cents)','cents'],["and v.status='completed'","and false"]]){
+    for(const [from,to] of [["interval '21 hours'","interval '20 hours'"],[dailySum,originalSum],
+        ['cost_started=started','cost_started=stamp'],["and v.status='completed'","and false"]]){
       assert(deliverSql.includes(from))
       await db.exec(functions(deliverSql.replace(from,to)))
       await assert.rejects(rollover(),assert.AssertionError)
@@ -422,7 +453,7 @@ function fixture(rail='stripe',plan='starter',src=server) {
   return Object.assign(test,{ask:(video='v')=>mod.take(db,'a',video,edit), read:(v='v')=>mod.take(db,'a',v), cron:()=>mod.reconcileTakes(db,async()=>{test.delivered=true})})
 }
 await deliveryTransactions()
-console.log('OK PostgreSQL: 21h expiry, Brasilia midnight, late delivery, both orders, rollback, quota and mutations')
+console.log('OK PostgreSQL: 00h reservation, 21h expiry, 22h delivery, Brasilia midnight, late delivery, both orders, rollback, quota and mutations')
 for(const rail of ['stripe','paypal','dodo','apple']){
   const x=fixture(rail)
   assert.equal((await x.read()).state,'available')

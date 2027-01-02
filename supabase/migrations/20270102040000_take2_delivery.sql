@@ -1,6 +1,6 @@
--- Keep the original provision for late deliveries without charging it to the expiry day.
+-- A late delivery restarts the plan window, but its cost belongs to the original reservation.
 alter table public.take2_runs
-  add column expired_cents integer check (expired_cents >= 0),
+  add column cost_started timestamptz,
   add column late_video text;
 
 create function public.expire_take2_0201(p_generation text)
@@ -29,7 +29,7 @@ begin
     return true;
   end if;
 
-  update take2_runs set state='failed', finished=stamp, expired_cents=cents, cents=0 where generation=p_generation;
+  update take2_runs set state='failed', finished=stamp where generation=p_generation;
   insert into events(name,user_id,path,metadata) values
     ('take2_failed',run.owner_id,'/api/take2',jsonb_build_object('video_id',run.original,'generation_id',p_generation)),
     ('take2_stuck',run.owner_id,'/api/take2',jsonb_build_object('video_id',run.original,'generation_id',p_generation,'state',run.state));
@@ -107,10 +107,55 @@ begin
       returning id into saved;
   end if;
   update take2_runs set state='ready',result=saved,finished=clock_timestamp(),
-    started=coalesce(stamp,started),cents=coalesce(expired_cents,cents),expired_cents=null where generation=p_generation;
+    cost_started=started,started=coalesce(stamp,started) where generation=p_generation;
   insert into events(name,user_id,path,metadata) values('take2_ready',run.owner_id,'/api/take2',
     jsonb_build_object('video_id',run.original,'generation_id',p_generation,'result',saved));
   return jsonb_build_object('id',saved,'duplicate',repeated);
 end $$;
 revoke all on function public.deliver_take2_0201(text,jsonb) from public, anon, authenticated;
 grant execute on function public.deliver_take2_0201(text,jsonb) to service_role;
+
+-- Only the daily sum changes. Keep the original reservation checks and grants.
+create or replace function public.reserve_take2_0201(p_owner uuid, p_video uuid, p_generation text,
+  p_debit text, p_cents integer, p_daily integer)
+returns text language plpgsql set search_path = public, pg_temp as $$
+declare
+  stamp timestamptz;
+  deadline timestamptz;
+  midnight timestamptz;
+  extra timestamptz;
+  allowance integer;
+begin
+  perform pg_advisory_xact_lock(202701020018);
+  select case lower(trim(plan))
+    when 'starter' then 1
+    when 'basic' then 3
+    when 'creator' then 3
+    when 'pro' then 5
+    when 'studio' then 5
+    when 'business' then 10
+    else 0 end into allowance
+    from profiles where id=p_owner and is_pro and has_paid for update;
+  if coalesce(allowance,0) = 0 then return 'refused'; end if;
+  stamp := clock_timestamp();
+  midnight := date_trunc('day',stamp at time zone 'America/Sao_Paulo') at time zone 'America/Sao_Paulo';
+  select created_at + interval '24 hours' into deadline from videos
+    where id=p_video and user_id=p_owner and status='completed' and video_url is not null
+      and published_via is distinct from 'quarantine' and credits_used > 0 for update;
+  select started into extra from take2_runs where original=p_video and state='extended';
+  if extra is not null then deadline := deadline + interval '24 hours'; end if;
+  if deadline is null or stamp > deadline or p_cents <= 0 or p_cents > p_daily
+    or exists(select from take2_runs where result=p_video or (original=p_video and state in ('writing','filming','ready')))
+    or exists(select from events where user_id=p_owner and name='film_gifted_2612' and metadata->>'video_id'=p_video::text)
+    or (select count(*) from take2_runs where owner_id=p_owner and started > stamp - interval '720 hours' and state in ('writing','filming','ready')) >= allowance
+    then return 'refused'; end if;
+  perform 1 from credit_debits where user_id=p_owner and render_id=p_debit and kind='video' and amount>0 and refunded_at is null for update;
+  if not found then return 'refused'; end if;
+  if extra >= midnight then return 'full'; end if;
+  if (select coalesce(sum(cents),0) from take2_runs where coalesce(cost_started,started)>=midnight) + p_cents > p_daily then
+    insert into take2_runs(generation,owner_id,original,result,started,state,cents) values(p_generation,p_owner,p_video,null,stamp,'extended',0) on conflict do nothing;
+    return 'full';
+  end if;
+  insert into take2_runs(generation,owner_id,original,result,started,state,cents) values(p_generation,p_owner,p_video,null,stamp,'writing',p_cents);
+  return 'writing';
+end $$;
